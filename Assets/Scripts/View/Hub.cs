@@ -31,11 +31,12 @@ namespace DiceKnight
         Transform[] holder = new Transform[3]; GameObject[] dieGo = new GameObject[3];
         FaceV[] net = new FaceV[6]; FaceV carry; Ui.Box netBox;
         FaceV[] rowSample = new FaceV[3]; TextMesh[] rowName = new TextMesh[3], rowFx = new TextMesh[3], rowPrice = new TextMesh[3]; SpriteRenderer[] rowBuy = new SpriteRenderer[3], rowSel = new SpriteRenderer[3];
-        Ui.Box[] charBox = new Ui.Box[4]; SpriteRenderer[] charSr = new SpriteRenderer[4], charBuy = new SpriteRenderer[4]; TextMesh[] charName = new TextMesh[4], charCost = new TextMesh[4];
+        static readonly int NC = Rules.CharOrder.Length; const float CB = .86f;   // 캐릭터 칸 수·크기 (6칸이 플레이어 패널에 들어가게)
+        Ui.Box[] charBox = new Ui.Box[NC]; SpriteRenderer[] charSr = new SpriteRenderer[NC], charBuy = new SpriteRenderer[NC]; TextMesh[] charName = new TextMesh[NC], charCost = new TextMesh[NC];
         Btn actBtn, departBtn; List<SpriteRenderer> accents = new List<SpriteRenderer>();
-        float[] faceSc = { 1, 1, 1, 1, 1, 1 }, charSc = { 1, 1, 1, 1 };
+        float[] faceSc = { 1, 1, 1, 1, 1, 1 }, charSc = { 1, 1, 1, 1, 1, 1 };
 
-        static Color AccentOf(string ch) { switch (ch) { case "gambler": return Gfx.Hex(0xc2477a); case "hunter": return Gfx.Hex(0xd08b5b); case "storm": return Gfx.Hex(0x3fd0c0); default: return Gfx.Hex(0x9aa7bd); } }
+        static Color AccentOf(string ch) { switch (ch) { case "mystic": return Gfx.Hex(0x9b7fe0); case "monk": return Gfx.Hex(0xe07a9a); case "gambler": return Gfx.Hex(0xc2477a); case "hunter": return Gfx.Hex(0xd08b5b); case "storm": return Gfx.Hex(0x3fd0c0); default: return Gfx.Hex(0x9aa7bd); } }
         static Color MC(string type) => type == "shield" ? Pal.Blue : type == "key" ? Pal.Violet : Pal.Gold;
         static string MN(string type) => type == "shield" ? "방패" : type == "key" ? "열쇠" : "벼림";
         static string MFx(string type, int lv) => type == "shield" ? (lv >= 2 ? "방어칸에서 눈 2배 +2" : "방어칸에서 눈 2배") : type == "key" ? (lv >= 2 ? "룬을 깸 + 깬 공격 합 +4" : "어떤 룬이든 깸") : (lv >= 2 ? "놓인 칸의 기본 합 +2" : "놓인 칸의 기본 합 +1");
@@ -116,14 +117,14 @@ namespace DiceKnight
             comboTx = Gfx.Text(transform, "", .22f, Pal.Ink, 14, P(Layout.HubComboTable + new Vector2(-2.4f, .35f)), TextAnchor.UpperLeft);
             // 캐릭터 줄 (전투 화면의 플레이어 패널 자리)
             Ui.MakeBox(transform, Layout.PlayerPanelSize, Pal.Panel, Pal.Line, 2, P(Layout.PlayerPanel), true, "charPanel");
-            for (int c = 0; c < 4; c++)
+            for (int c = 0; c < NC; c++)
             {
                 var p = new Vector3(Layout.HubCharX[c], Layout.HubCharY, 0);
-                charBuy[c] = Ui.Rect(transform, new Vector2(1.34f, 1.34f), Pal.Ember, 5, p, "buy"); charBuy[c].enabled = false;
-                charBox[c] = Ui.MakeBox(transform, new Vector2(1.2f, 1.2f), Pal.Lane, Pal.Line, 6, p, true, "charBox");
+                charBuy[c] = Ui.Rect(transform, new Vector2(CB + .14f, CB + .14f), Pal.Ember, 5, p, "buy"); charBuy[c].enabled = false;
+                charBox[c] = Ui.MakeBox(transform, new Vector2(CB, CB), Pal.Lane, Pal.Line, 6, p, true, "charBox");
                 charSr[c] = Gfx.Spr(transform, null, Color.white, 10, p, "portrait");
-                charName[c] = Gfx.TextS(transform, "", .24f, Pal.Ink, 14, new Vector3(p.x, -4.75f, 0));
-                charCost[c] = Gfx.TextS(transform, "", .24f, Pal.Ember, 14, new Vector3(p.x, -4.42f, 0));
+                charName[c] = Gfx.TextS(transform, "", .19f, Pal.Ink, 14, new Vector3(p.x, -4.66f, 0));
+                charCost[c] = Gfx.TextS(transform, "", .2f, Pal.Ember, 14, new Vector3(p.x, -4.42f, 0));
             }
             // 출정
             departBtn = new Btn(transform, Layout.EndBtn, Layout.EndBtnSize, Pal.Gold, Pal.Gold, 40, "depart");
@@ -181,10 +182,10 @@ namespace DiceKnight
         }
         void RefreshChars()
         {
-            for (int c = 0; c < 4; c++)
+            for (int c = 0; c < NC; c++)
             {
                 string id = Rules.CharOrder[c]; var def = Rules.CHARS[id]; bool own = Meta.Owns(id);
-                charSr[c].sprite = Gfx.Art("char_" + id + (own ? "" : "_sil"), 512f / 1.1f);
+                charSr[c].sprite = Gfx.Art("char_" + id + (own ? "" : "_sil"), 512f / .8f);
                 Ui.Set(charName[c], own ? def.name : "???"); charName[c].color = own ? Pal.Ink : Pal.Mute;
                 Ui.Set(charCost[c], own ? "" : def.cost.ToString());
                 charBox[c].edge.color = own && Cur == id ? AccentOf(id) : Pal.Line;
@@ -250,9 +251,9 @@ namespace DiceKnight
                 string tp = BP[id - 30]; string fx = tp == "forge" ? "벼림은 이 면이 놓인 칸의 합을 올려. 싸구려 같아도 쌓이면 무섭지." : tp == "shield" ? "방패는 방어칸에서 눈을 두 배로 쳐 줘. 지키는 주사위에 써." : "열쇠는 어떤 룬이든 열고 들어가지. 룬 골렘 킬러야.";
                 return Meta.HasBlueprint(tp) ? fx : fx + " 도면부터 사게, " + Rules.BlueprintCost + "개.";
             }
-            if (id >= 40 && id < 44)
+            if (id >= 40 && id < 40 + NC)
             {
-                switch (Rules.CharOrder[id - 40]) { case "gambler": return "주사위를 굴리는 게 아니라 주사위에 굴려지는 친구지."; case "hunter": return "말수는 적은데, 빗맞히는 걸 못 봤어."; case "storm": return "저 친구 옆에선 쇠붙이를 들지 말게."; default: return "견습 기사. 한 줄을 꿰뚫는 창이지."; }
+                switch (Rules.CharOrder[id - 40]) { case "gambler": return "주사위를 굴리는 게 아니라 주사위에 굴려지는 친구지."; case "hunter": return "말수는 적은데, 빗맞히는 걸 못 봤어."; case "storm": return "저 친구 옆에선 쇠붙이를 들지 말게."; case "mystic": return "눈 한 번 깜빡이면 적이 할 일을 잊어버리지."; case "monk": return "숨 한 번 고르면 상처가 닫힌다더군."; default: return "견습 기사. 한 줄을 꿰뚫는 창이지."; }
             }
             if (id == 50) return "벌써 가나? 살아서 돌아와. 외상은 안 받아.";
             if (id == 51) return cur.kind != K.None && !cur.ok ? "쇠조각이 모자라네. 한 판 더 뛰고 오게." : "";
@@ -266,7 +267,7 @@ namespace DiceKnight
             for (int i = 0; i < 3; i++) if (In(m, new Vector2(Layout.HubShelfX[i], Layout.HubShelfY), Vector2.one)) return 10 + i;
             for (int f = 1; f <= 6; f++) if (In(m, Layout.NetFace(f), Vector2.one * Layout.NetFaceSize)) return 19 + f;
             for (int r = 0; r < 3; r++) if (In(m, new Vector2(Layout.HubEngraveList.x, Layout.HubEngraveList.y + 1.1f - r * 1.1f), new Vector2(4.9f, 1.0f))) return 30 + r;
-            for (int c = 0; c < 4; c++) if (In(m, new Vector2(Layout.HubCharX[c], Layout.HubCharY), Vector2.one * 1.2f)) return 40 + c;
+            for (int c = 0; c < NC; c++) if (In(m, new Vector2(Layout.HubCharX[c], Layout.HubCharY), Vector2.one * CB)) return 40 + c;
             if (In(m, Layout.EndBtn, Layout.EndBtnSize)) return 50;
             if (In(m, Layout.HubActBtn, Layout.HubActBtnSize)) return 51;
             if (In(m, Layout.HubBlacksmith, Vector2.one * 3f)) return 1;
@@ -332,11 +333,11 @@ namespace DiceKnight
             float pulse = .4f + .5f * (.5f + .5f * Mathf.Sin(tt * 6.2832f)); int scrap = Meta.D.scrap; bool can = scrap >= Meta.CheapestOption(); int nx = Meta.NextFace(selDie);
             for (int f = 1; f <= 6; f++) { var b = net[f - 1].buy; b.enabled = f == nx && nx <= 6 && scrap >= Meta.CarveCost(selDie) && !busy; if (b.enabled) b.color = new Color(Pal.Ember.r, Pal.Ember.g, Pal.Ember.b, pulse); }
             for (int r = 0; r < 3; r++) { rowBuy[r].enabled = !Meta.HasBlueprint(BP[r]) && scrap >= Rules.BlueprintCost && !busy; if (rowBuy[r].enabled) rowBuy[r].color = new Color(Pal.Ember.r, Pal.Ember.g, Pal.Ember.b, pulse * .5f); }
-            for (int c = 0; c < 4; c++) { string id = Rules.CharOrder[c]; charBuy[c].enabled = !Meta.Owns(id) && scrap >= Rules.CHARS[id].cost && !busy; if (charBuy[c].enabled) charBuy[c].color = new Color(Pal.Ember.r, Pal.Ember.g, Pal.Ember.b, pulse); }
+            for (int c = 0; c < NC; c++) { string id = Rules.CharOrder[c]; charBuy[c].enabled = !Meta.Owns(id) && scrap >= Rules.CHARS[id].cost && !busy; if (charBuy[c].enabled) charBuy[c].color = new Color(Pal.Ember.r, Pal.Ember.g, Pal.Ember.b, pulse); }
             departBtn.pulseAmp = can ? 0 : .03f;
             var m = Ui.Mouse(); int h = busy ? 0 : HitTest(m);
             for (int f = 0; f < 6; f++) { float tg = selFace == f + 1 ? 1.06f : h == 20 + f ? 1.03f : 1; faceSc[f] += (tg - faceSc[f]) * (1 - Mathf.Exp(-16 * dt)); if (!busy) net[f].t.localScale = new Vector3(net[f].t.localScale.x < .99f && faceSc[f] < 1.001f ? net[f].t.localScale.x : faceSc[f], faceSc[f], 1); }
-            for (int c = 0; c < 4; c++)
+            for (int c = 0; c < NC; c++)
             {
                 float tg = Rules.CharOrder[c] == Cur ? 1.1f : h == 40 + c ? 1.04f : 1; charSc[c] += (tg - charSc[c]) * (1 - Mathf.Exp(-14 * dt));
                 if (!charLock) { charBox[c].t.localScale = Vector3.one * charSc[c]; charSr[c].transform.localScale = Vector3.one * charSc[c]; }
@@ -352,7 +353,7 @@ namespace DiceKnight
             if (Input.GetMouseButtonDown(0))
             {
                 if (h >= 10 && h < 13) ClickDie(h - 10); else if (h >= 20 && h < 26) ClickFace(h - 19);
-                else if (h >= 30 && h < 33) ClickRow(h - 30); else if (h >= 40 && h < 44) ClickChar(h - 40);
+                else if (h >= 30 && h < 33) ClickRow(h - 30); else if (h >= 40 && h < 40 + NC) ClickChar(h - 40);
             }
             if (Input.GetKeyDown(KeyCode.Alpha1)) ClickDie(0);
             if (Input.GetKeyDown(KeyCode.Alpha2)) ClickDie(1);
@@ -530,7 +531,7 @@ namespace DiceKnight
             yield return Tw.Wait(.3f); var tr = charSr[c].transform; charLock = true; Vector3 b = tr.localPosition;
             yield return Tw.Run(.4f, null, k => tr.localPosition = b + new Vector3(Mathf.Sin(k * Mathf.PI * 6) * .04f, 0, 0)); tr.localPosition = b;
             var flash = Ui.Rect(transform, Vector2.one * 1.3f, Color.white, 95, b, "flash"); Ui.Snd("char_unlock");
-            charSr[c].sprite = Gfx.Art("char_" + id, 512f / 1.1f); Ui.Set(charName[c], Rules.CHARS[id].name); Ui.Set(charCost[c], "");
+            charSr[c].sprite = Gfx.Art("char_" + id, 512f / .8f); Ui.Set(charName[c], Rules.CHARS[id].name); Ui.Set(charCost[c], "");
             Color ac = AccentOf(id); var rg = Ui.Ring(transform, 1f, ac, 94, b, "burst");
             StartCoroutine(Tw.Run(.4f, Ease.OutCubic, k => { if (rg) { rg.transform.localScale = Vector3.one * 2f * k; rg.color = new Color(ac.r, ac.g, ac.b, 1 - k); } }));
             yield return Tw.Wait(.1f); Destroy(flash.gameObject); charLock = false; pRecruit = null;

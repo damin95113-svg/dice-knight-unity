@@ -12,20 +12,20 @@ namespace DiceKnight
         static Sprite cutBig, cutSmall;
 
         // 우상단 모서리 하나가 45°로 깎인 9-slice 스프라이트 (art-bible §3 패널 서명)
-        public static Sprite Cut(bool small) => small ? (cutSmall ? cutSmall : cutSmall = MakeCut(32, 7, 10, 12)) : (cutBig ? cutBig : cutBig = MakeCut(64, 18, 24, 26));
-        static Sprite MakeCut(int n, int r, int cut, int border)
+        public static Sprite Cut(bool small) => small ? (cutSmall ? cutSmall : cutSmall = MakeCut(10, 2, 3)) : (cutBig ? cutBig : cutBig = MakeCut(16, 4, 6));
+        // 픽셀 9-slice (텍셀 = Gfx.Texel): 우상단 계단식 45° 컷, 나머지 모서리 1텍셀 따냄, 맨 아래 줄은 어둡게(베벨). 색은 SpriteRenderer.color가 곱한다.
+        static Sprite MakeCut(int n, int cut, int border)
         {
-            var tex = new Texture2D(n, n, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
+            var tex = new Texture2D(n, n, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Point };
             var px = new Color32[n * n];
             for (int y = 0; y < n; y++) for (int x = 0; x < n; x++)
                 {
-                    float fx = x + .5f, fy = y + .5f, cx = Mathf.Clamp(fx, r, n - r), cy = Mathf.Clamp(fy, r, n - r);
-                    float a = Mathf.Clamp01(r - Vector2.Distance(new Vector2(fx, fy), new Vector2(cx, cy)) + .5f);
-                    a *= Mathf.Clamp01((n - fx + n - fy - cut) / 1.414f + .5f);
-                    px[y * n + x] = new Color32(255, 255, 255, (byte)(255 * a));
+                    bool gone = (n - 1 - x) + (n - 1 - y) < cut || ((x == 0 || x == n - 1) && (y == 0 || y == n - 1));
+                    byte v = (byte)(y == 0 ? 184 : 255);
+                    px[y * n + x] = new Color32(v, v, v, (byte)(gone ? 0 : 255));
                 }
             tex.SetPixels32(px); tex.Apply();
-            return Sprite.Create(tex, new Rect(0, 0, n, n), new Vector2(.5f, .5f), 100f, 0, SpriteMeshType.FullRect, new Vector4(border, border, border, border));
+            return Sprite.Create(tex, new Rect(0, 0, n, n), new Vector2(.5f, .5f), Gfx.PxPPU, 0, SpriteMeshType.FullRect, new Vector4(border, border, border, border));
         }
 
         public static Vector2 Mouse() { var c = Boot.Cam; return c ? (Vector2)c.ScreenToWorldPoint(Input.mousePosition) : Vector2.zero; }
@@ -45,7 +45,7 @@ namespace DiceKnight
         public static Box MakeBox(Transform parent, Vector2 size, Color fill, Color edge, int order, Vector3 pos = default, bool shadow = true, string name = "box", float bw = .03f)
         {
             var b = new Box { bw = bw }; b.t = Gfx.Go(name, parent, pos).transform;
-            b.shadow = Gfx.Spr(b.t, null, Pal.Shadow, order, new Vector3(.05f, -.07f, 0), "shadow"); b.shadow.drawMode = SpriteDrawMode.Sliced; b.shadow.enabled = shadow;
+            b.shadow = Gfx.Spr(b.t, null, Pal.Shadow, order, new Vector3(.06f, -.06f, 0), "shadow"); b.shadow.drawMode = SpriteDrawMode.Sliced; b.shadow.enabled = shadow;
             b.edge = Gfx.Spr(b.t, null, edge, order + 1, default, "edge"); b.edge.drawMode = SpriteDrawMode.Sliced;
             b.fill = Gfx.Spr(b.t, null, fill, order + 2, default, "fill"); b.fill.drawMode = SpriteDrawMode.Sliced;
             b.Resize(size); return b;
@@ -138,7 +138,9 @@ namespace DiceKnight
             switch (id)
             {
                 case "slime": case "slimelet": case "split": return Pal.Green;
-                case "bat": case "hexer": case "rune": case "lich": return Pal.Violet;
+                case "bat": case "hexer": case "rune": case "lich": case "warlock": case "witch": case "archmage": case "wraith": return Pal.Violet;
+                case "shade": case "jailer": case "runeknight": case "warden": return Pal.Blue;
+                case "ghoul": return Pal.Green;
                 case "imp": case "bomb": return Pal.Red;
                 case "skel": return Pal.Ivory;
                 case "priest": return Pal.Blue;

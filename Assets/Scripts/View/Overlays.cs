@@ -163,14 +163,14 @@ namespace DiceKnight
         }
 
         // ───────────────────────── 보상 선택 (B18) ─────────────────────────
-        public IEnumerator PickRelic(List<RelicDef> offer, bool canRest, Action<string> done)
+        public IEnumerator PickRelic(List<RelicDef> offer, bool canRest, Action<string> done, string title = null, string sub = null)
         {
             var S = Game.I ? Game.I.S : null; int n = offer.Count + (canRest ? 1 : 0);
             if (n == 0) { done(null); yield break; }
             active++; var root = NewRoot("relic"); const int B = 100;
             var dim = Ui.Rect(root, new Vector2(20, 12), A(Layout.Dim, 0), B);
-            Gfx.TextS(root, canRest ? "유물 선택" : "시작 유물", .9f, Pal.Gold, B + 10, new Vector3(0, Layout.RewardTitleY + .45f, 0));
-            Gfx.Text(root, canRest ? "하나를 고르거나, 쉬어서 체력을 회복한다   (1~" + n + " 키)" : "첫 유물을 고른다   (1~" + n + " 키)", .24f, Pal.Mute, B + 10, new Vector3(0, Layout.RewardTitleY - .15f, 0));
+            Gfx.TextS(root, title ?? (canRest ? (offer.Count == 0 ? "유물 칸이 가득 찼다" : "유물 선택") : "시작 유물"), .9f, Pal.Gold, B + 10, new Vector3(0, Layout.RewardTitleY + .45f, 0));
+            Gfx.Text(root, sub != null ? sub + "   (1~" + n + " 키)" : canRest ? "하나를 고르거나, 쉬어서 체력을 회복한다   (1~" + n + " 키)" : "첫 유물을 고른다   (1~" + n + " 키)", .24f, Pal.Mute, B + 10, new Vector3(0, Layout.RewardTitleY - .15f, 0));
             var cards = new List<Btn>(); var ids = new string[n]; int pick = -1; bool live = false;
             for (int i = 0; i < n; i++)
             {
@@ -233,16 +233,16 @@ namespace DiceKnight
             Transform[] conf = new Transform[win ? 60 : 0]; var cv = new Vector3[conf.Length];
             for (int i = 0; i < conf.Length; i++) { conf[i] = Ui.Rect(root, Vector2.one * .09f, i % 3 == 0 ? Pal.Ivory : Pal.Gold, B + 30, new Vector3(UnityEngine.Random.Range(-9.6f, 9.6f), UnityEngine.Random.Range(5.5f, 12f), 0), "c").transform; cv[i] = new Vector3(UnityEngine.Random.Range(1.2f, 2.6f), UnityEngine.Random.Range(-1f, 1f), UnityEngine.Random.Range(-200f, 200f)); }
             yield return Tw.Wait(.5f);
-            var ttl = Letters(root, win ? "리치 왕 격파!" : "쓰러졌다…", win ? 1.26f : .9f, win ? Pal.Gold : Pal.Ink, 2.5f, B + 12);
+            var ttl = Letters(root, win ? Rules.MON[Rules.STAGES[Rules.STAGES.Length - 1].boss].name + " 격파!" : "쓰러졌다…", win ? 1.26f : .9f, win ? Pal.Gold : Pal.Ink, 2.5f, B + 12);
             yield return Stamp(ttl, win ? .06f : .05f, win ? 1.6f : 1f, win);
             string line = win ? "체력 " + s.hp + "/" + s.max + " · 유물 " + s.relics.Count + "개 · 총 " + turns + "턴" : (s.stage + 1) + "층 " + turns + "턴 · 유물 " + s.relics.Count + "개 · 처치 " + s.kills;
             Gfx.TextS(root, line, .34f, Pal.Ink, B + 12, new Vector3(0, 1.45f, 0));
             // 정산
-            int f = s.stage, flo = 5 * f * (f + 1) / 2, bos = win ? Rules.ScrapBoss : 0, sum = s.scrap, total = Rules.ScrapSettle(s), kl = Mathf.Max(0, sum - flo - bos);
+            int f = s.stage, flo = Rules.ScrapFloorSum(f), bos = Rules.ScrapBoss * (f / 6 + (win ? 1 : 0)), sum = s.scrap, total = Rules.ScrapSettle(s), kl = Mathf.Max(0, sum - flo - bos);
             var rows = new List<string[]>();   // label, count(-1 = 없음), value
             rows.Add(new[] { "처치", kl.ToString(), kl.ToString() });
             if (f > 0) rows.Add(new[] { "층 돌파", f.ToString(), flo.ToString() });
-            if (win) rows.Add(new[] { "리치 왕", "-1", bos.ToString() });
+            if (bos > 0) rows.Add(new[] { "보스", (bos / Rules.ScrapBoss).ToString(), bos.ToString() });
             if (sum < Rules.ScrapMin) rows.Add(new[] { "대장장이의 외상", "-1", Rules.ScrapMin + "로 올림" });
             var tms = new TextMesh[rows.Count];
             for (int i = 0; i < rows.Count; i++) { tms[i] = Gfx.TextS(root, "", .34f, Pal.Ember, B + 12, new Vector3(-3.5f, .55f - i * .55f, 0)); tms[i].gameObject.SetActive(false); }
@@ -342,11 +342,12 @@ namespace DiceKnight
             doc.P("주사위를 굴려 눈을 확인하고, 아래 트레이의 주사위를 위쪽 공격칸(열마다 하나)이나 왼쪽 방어칸으로 끌어다 놓는다.", .24f, Pal.Ink, W, X, .12f);
             doc.P("턴을 끝내면 놓은 주사위가 한꺼번에 해결된다. 공격칸의 눈 합이 그 열 맨 앞 몬스터의 체력을 깎고, 방어칸의 합은 방어가 되어 이번 적 턴의 피해를 먼저 막는다.", .24f, Pal.Ink, W, X, .1f);
             doc.P("몬스터의 숫자(행동 대기)가 1이면 이번 적 턴에 공격한다. 왼쪽 아래 붉은 칩이 받을 공격의 합이고, 방어가 그 이상이면 파란 '안전'이 뜬다.", .24f, Pal.Ink, W, X, .1f);
-            doc.P("트레이의 주사위를 짧게 클릭하면 고정되어 다시 굴려도 눈이 바뀌지 않는다. 적을 3번 처치할 때마다 빙결 결정이 1개 모이고, 빙결을 켜고 턴을 끝내면 이번 적 턴이 통째로 멈춘다.", .24f, Pal.Ink, W, X, .1f);
+            doc.P("트레이의 주사위를 짧게 클릭하면 고정되어 다시 굴려도 눈이 바뀌지 않는다. " + Hud.SkillDesc(ch.skill).Replace("결정", Rules.SkillName(ch.skill) + " 결정"), .24f, Pal.Ink, W, X, .1f);
             doc.P("콤보 (같은 칸 안의 주사위끼리, 방어칸도 같다)", .34f, Pal.Gold, W, X, .35f);
-            doc.P("눈이 같은 2개 — 페어  ×" + Ui.Num(pair) + "\n눈이 같은 3개 — 트리플  ×" + Ui.Num(tri) + (ch.pierce ? "   (남는 피해가 뒤의 적에게 관통)" : "") + (Rules.StraightOn ? "\n서로 다른 연속 눈 3개 이상 — 스트레이트  ×" + Ui.Num(Rules.StraightMult) : ""), .24f, Pal.Ink, W, X, .12f);
+            doc.P("눈이 같은 2개 — 페어  ×" + Ui.Num(pair) + "\n눈이 같은 3개 — 트리플  ×" + Ui.Num(tri) + (ch.pierce ? "   (남는 피해가 뒤의 적에게 관통)" : "") + (Rules.StraightOn ? "\n서로 다른 연속 눈 3개 이상 — 스트레이트  ×" + Ui.Num(Rules.StraightMult) + "\n연속 눈 4개 이상 — 롱 스트레이트  ×" + Ui.Num(Rules.LongMult) : "") +
+                "\n페어 두 쌍 (4개) — 투페어  ×" + Ui.Num(Rules.TwoPairMult) + "\n트리플 + 페어 (5개) — 풀하우스  ×" + Ui.Num(Rules.FullMult) + "\n눈이 같은 4개 — 포카드  ×" + Ui.Num(Rules.FourMult) + "\n눈이 같은 5개 — 파이브카드  ×" + Ui.Num(Rules.FiveMult) + "\n한 칸에 주사위 5개까지. 여러 족보가 겹치면 배수가 큰 것 하나", .24f, Pal.Ink, W, X, .12f);
             doc.P("조작", .34f, Pal.Gold, W, X, .35f);
-            doc.P("끌어서 놓기: 주사위 이동   클릭: 고정 / 트레이로 되돌리기\nR 다시 굴리기   F 빙결   E 또는 Space 턴 종료\n1~4 보상 선택   F1 규칙   Esc 닫기\n연출 중 화면을 누르고 있으면 빨리 감기", .24f, Pal.Ink, W, X, .12f);
+            doc.P("끌어서 놓기: 주사위 이동   클릭: 고정 / 트레이로 되돌리기\nR 다시 굴리기   F 스킬   E 또는 Space 턴 종료\n1~4 보상 선택   F1 규칙   Esc 닫기\n연출 중 화면을 누르고 있으면 빨리 감기", .24f, Pal.Ink, W, X, .12f);
             doc.P("맵 규칙", .34f, Pal.Gold, W, X, .35f);
             foreach (var r in Rules.MAP_RULES) doc.P("· " + r, .24f, Pal.Ink, W - .3f, X, .08f);
             yield return null;
@@ -375,7 +376,7 @@ namespace DiceKnight
             {
                 var g = Gfx.Go("row", root).transform; var sel = Ui.Rect(g, new Vector2(LW, RH - .04f), A(Pal.Gold, .16f), B + 3, new Vector3(LW / 2, -RH / 2, 0)); sel.enabled = false;
                 string name, let; Color tint; Sprite sp = null;
-                if (kind == 1) { var d = Rules.MON[id]; name = d.name; let = Ui.First(name); tint = Ui.MonColor(id); sp = Gfx.Art("mon_" + id); }
+                if (kind == 1) { var d = Rules.MON[id]; name = d.name; let = Ui.First(name); tint = Ui.MonColor(id); sp = Gfx.Art("mon_" + MonsterView.ArtOf(id)); }
                 else { var d = Rules.Relic(id); name = d.name; let = Ui.First(name); tint = Gfx.Hex(d.color); }
                 var ic = new Vector3(.35f, -RH / 2, 0);
                 if (sp != null) { var sr = Gfx.Spr(g, sp, Color.white, B + 5, ic, "ico"); var b = sp.bounds.size; sr.transform.localScale = Vector3.one * (.5f / Mathf.Max(b.x, b.y)); }

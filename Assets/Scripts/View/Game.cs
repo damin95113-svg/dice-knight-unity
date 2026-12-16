@@ -45,6 +45,8 @@ namespace DiceKnight
             if (Input.GetKeyDown(KeyCode.R)) Reroll();
             if (Input.GetKeyDown(KeyCode.E) || Input.GetKeyDown(KeyCode.Space)) RequestEnd();
             if (Input.GetKeyDown(KeyCode.F)) Freeze();
+            // 칸을 클릭해 고른 뒤 숫자키 1~7: 접시의 그 번호 주사위를 그 칸으로
+            if (board.selAt != -99) for (int k = 1; k <= 7; k++) if (Input.GetKeyDown(KeyCode.Alpha0 + k) || Input.GetKeyDown(KeyCode.Keypad0 + k)) { int i = dice.DieAtSpot(k); if (i >= 0) Place(i, board.selAt); else sfx.Play("ui_deny"); }
         }
 
         // 타이틀 → (첫 실행: 튜토리얼 런) → 정산 → 대장간 → 출정 → 런 → 정산 → 대장간 …
@@ -94,17 +96,28 @@ namespace DiceKnight
         // 층 반복 (튜토리얼 런도 1층 뒤로는 이걸 쓴다)
         public IEnumerator RunFloors()
         {
-            string pick;
             for (; ; )
             {
                 yield return Floor();
                 if (S.hp <= 0) { phase = Phase.Over; yield return hud.GameOver(S, false); yield break; }
                 if (S.stage == Rules.STAGES.Length - 1) { lastWin = true; phase = Phase.Over; yield return hud.GameOver(S, true); yield break; }
-                var offer = Rules.Offer(S); pick = null;
-                yield return hud.PickRelic(offer, true, id => pick = id);
-                if (pick != null) Rules.PickRelic(S, pick); else Rules.Rest(S);
-                Rules.NextStage(S);
+                yield return BetweenFloors();
             }
+        }
+
+        // 층 사이: 막 끝이면 완전 회복 + 막 보상 3택 1, 그다음 유물 3택 1 또는 휴식 (유물 6개면 휴식만)
+        public IEnumerator BetweenFloors()
+        {
+            string pick = null;
+            if (Rules.ActEnd(S.stage))
+            {
+                yield return hud.PickRelic(new List<RelicDef>(Rules.BOONS), false, id => pick = id, (Rules.Act(S.stage) + 1) + "막 돌파!", "체력이 모두 회복된다. 보상 하나를 고른다");
+                Rules.ActBreak(S, pick); pick = null; hud.Sync(S);
+            }
+            var offer = Rules.RelicFull(S) ? new List<RelicDef>() : Rules.Offer(S);
+            yield return hud.PickRelic(offer, true, id => pick = id);
+            if (pick != null) Rules.PickRelic(S, pick); else Rules.Rest(S);
+            Rules.NextStage(S);
         }
 
         // 한 층: 끝나면 S.hp<=0 이거나 Cleared
@@ -163,7 +176,7 @@ namespace DiceKnight
         void LogEnemies(List<Ev> ev)
         {
             int took = 0, blocked = 0; bool any = false;
-            foreach (var e in ev) { if (e.k == "hit") { any = true; took += e.v; blocked += e.b; } if (e.k == "freeze") hud.Log("빙결 — 적 턴이 멈췄다"); if (e.k == "drop") hud.Log("증원이 떨어졌다"); }
+            foreach (var e in ev) { if (e.k == "hit") { any = true; took += e.v; blocked += e.b; } if (e.k == "freeze") hud.Log("빙결 — 적 턴이 멈췄다"); if (e.k == "drop") hud.Log("증원이 떨어졌다"); if (e.k == "confuse") hud.Log("혼란 — 적이 공격을 잊었다"); if (e.k == "mend") hud.Log($"회복 — 체력 +{e.v}"); }
             if (any) hud.Log(blocked > 0 ? $"적의 공격: {took} 피해 ({blocked} 막음)" : $"적의 공격: {took} 피해");
             if (any && Rules.Has(S, "thorns")) hud.PulseRelic("thorns");
         }
@@ -175,6 +188,8 @@ namespace DiceKnight
         {
             if (phase != Phase.Input || i < 0 || i >= S.dice.Count) return;
             if (!tut.AllowPlace(i, at)) { dice.Sync(S); return; }
+            int inSlot = 0; foreach (var d in S.dice) if (d != S.dice[i] && d.at == at) inSlot++;
+            if (at == Rules.Def && S.noDef || at != Rules.Tray && inSlot >= Rules.MaxPerSlot) { sfx.Play("ui_deny"); if (at == Rules.Def && S.noDef) board.Popup(new Vector3(Layout.DefSlot.x, Layout.DefSlot.y + .9f, 0), "방어칸 잠김", Pal.Violet, .3f); dice.Sync(S); return; }
             S.dice[i].at = at; if (at != Rules.Tray) S.dice[i].locked = S.dice[i].curse;
             AfterChange();
         }
@@ -206,7 +221,7 @@ namespace DiceKnight
             if (phase != Phase.Input) return;
             bool was = S.freeze; Rules.ToggleFreeze(S);
             if (was == S.freeze) { sfx.Play("ui_deny"); hud.Deny("freeze"); return; }
-            sfx.Play(S.freeze ? "freeze_arm" : "freeze_thaw"); board.SetFreezeArmed(S.freeze); AfterChange();
+            sfx.Play(S.freeze ? "freeze_arm" : "freeze_thaw"); board.SetFreezeArmed(S.freeze && Rules.Ch(S).skill == "freeze"); AfterChange();
         }
 
         public void RequestEnd() { if (phase == Phase.Input && tut.AllowEnd()) endRequested = true; }

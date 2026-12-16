@@ -118,8 +118,24 @@ const M = {
     '<rect x="17" y="29" width="30" height="7" rx="3.5" fill="#1a1428"/>' +
     (s === 1 ? '' : '<circle cx="26" cy="32.5" r="1.8" fill="#9cf5ff"/><circle cx="38" cy="32.5" r="1.8" fill="#9cf5ff"/>') +
     '<path d="M32 36V51M12 46H52" stroke="#6f7c93" stroke-width="3"/><circle cx="32" cy="46" r="3.2" fill="#ffc94a"/>',
+
+  mystic: s => '<circle cx="50" cy="12" r="7.5" fill="#6b4aa8"/><path d="M50 12m-4 0a4 4 0 1 1 4 4M50 12m-1.6 0a1.6 1.6 0 1 1 1.6 1.6" stroke="#c9a7ff" stroke-width="1.5" fill="none" stroke-linecap="round"/>' +
+    body('M10 61V40Q10 8 32 6Q54 8 54 40V61Z', '#4a3578', '<path d="M10 61V40Q10 8 32 6L26 61Z" fill="#392860"/><path d="M0 52H64V64H0Z" fill="#41306b"/>', hl('M19 20Q32 11 45 20', '#c9a7ff')) +
+    '<path d="M32 20Q47 22 47 38Q47 50 32 52Q17 50 17 38Q17 22 32 20Z" fill="#150d24"/>' +
+    (s === 1 ? '<path d="M22 37Q26 40 30 37M34 37Q38 40 42 37" stroke="#c9a7ff" stroke-width="2" fill="none" stroke-linecap="round"/>' :
+      '<circle cx="26" cy="37" r="2.8" fill="#e6d4ff"/><circle cx="38" cy="37" r="2.8" fill="#e6d4ff"/><circle cx="25.2" cy="36.2" r=".9" fill="#fff"/><circle cx="37.2" cy="36.2" r=".9" fill="#fff"/>') +
+    '<path d="M25 46Q32 49 39 46" stroke="#6b4aa8" stroke-width="1.8" fill="none" stroke-linecap="round"/>',
+
+  monk: s => body('M8 61V40Q8 12 32 10Q56 12 56 40V61Z', '#d9cfc0', '<path d="M8 61V40Q8 12 32 10L26 61Z" fill="#c2b6a5"/><path d="M0 54H64V64H0Z" fill="#b8ab99"/>', '') +
+    body('M17 29Q17 14 32 14Q47 14 47 29Q47 40 41 43H23Q17 40 17 29Z', '#f0d4c0', '<path d="M0 36Q32 33 64 36V64H0Z" fill="#e0bba4"/>', hl('M22 21Q27 17 33 17', '#fff', 2.2)) +
+    '<path d="M16 28Q16 10 32 10Q48 10 48 28Q44 19 32 19Q20 19 16 28Z" fill="#8a6f5a"/>' +
+    (s === 1 ? '<path d="M24 30Q27 33 30 30M34 30Q37 33 40 30" stroke="#1a1020" stroke-width="2" fill="none" stroke-linecap="round"/>' :
+      '<circle cx="27" cy="31" r="2.6" fill="#ffe066"/><circle cx="37" cy="31" r="2.6" fill="#ffe066"/><circle cx="27" cy="31.3" r="1.3" fill="#1a1020"/><circle cx="37" cy="31.3" r="1.3" fill="#1a1020"/><circle cx="26.2" cy="30.3" r=".7" fill="#fff"/><circle cx="36.2" cy="30.3" r=".7" fill="#fff"/>') +
+    '<path d="M28 38Q32 40.5 36 38" stroke="#b5705f" stroke-width="1.8" fill="none" stroke-linecap="round"/>' +
+    [[21, 47, 2.2], [24.5, 52, 2.2], [32, 55, 3], [39.5, 52, 2.2], [43, 47, 2.2]].map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#ff8fb1"/>`).join('') +
+    '<rect x="47" y="46" width="7" height="10" rx="3" fill="#7fcf9a"/><rect x="48.5" y="43" width="4" height="4" fill="#ff8fb1"/><path d="M49 50V54" stroke="#e6ffee" stroke-width="1.4" stroke-linecap="round"/>',
 };
 
 const FILTER = '<filter id="ps" x="-10%" y="-10%" width="125%" height="125%"><feDropShadow dx="0.7" dy="1.1" stdDeviation="0" flood-color="#0B0814" flood-opacity="0.55"/></filter>';
 export function svg(id, s) { uid = 0; return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="512" height="512"><defs>${FILTER}</defs><g filter="url(#ps)">${M[id](s)}</g></svg>`; }
-export const hasChar = ['knight'];
+export const hasChar = ['knight', 'mystic', 'monk'];

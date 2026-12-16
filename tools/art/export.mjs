@@ -28,9 +28,11 @@ function shot(html, png, w, h, bg = '00000000') {
 }
 const page = s => `<!doctype html><html><body style="margin:0;background:transparent;overflow:hidden">${s}</body></html>`;
 const only = process.argv.slice(2);
-const jobs = [...IDS.map(i => ['mon_' + i, i]), ['char_knight', 'knight']].filter(([, i]) => !only.length || only.includes(i));
+const jobs = [...IDS.map(i => ['mon_' + i, i]), ['char_knight', 'knight'], ['char_mystic', 'mystic'], ['char_monk', 'monk']].filter(([, i]) => !only.length || only.includes(i));
 for (const [name, id] of jobs) {
-  [['', 0], ['_blink', 1], ...(id === 'knight' ? [] : [['_wind', 2]])].forEach(([suf, s]) => shot(page(svg(id, s)), resolve(out, name + suf + '.png'), 512, 512));
+  const isChar = name.startsWith('char_');
+  [['', 0], ['_blink', 1], ...(isChar ? [] : [['_wind', 2]])].forEach(([suf, s]) => shot(page(svg(id, s)), resolve(out, name + suf + '.png'), 512, 512));
+  if (isChar && id !== 'knight') shot(page(svg(id, 0).replace(/(fill|stroke)="#[0-9a-fA-F]{3,6}"/g, '$1="#9388aa"').replace(/ opacity="\.\d+"/g, '')), resolve(out, name + '_sil.png'), 512, 512);
   console.log('ok', name);
 }
 // 컨택트 시트: 한 줄에 2마리 x (idle, blink, wind)

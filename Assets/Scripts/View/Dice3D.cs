@@ -10,7 +10,8 @@ namespace DiceKnight
     {
         public event System.Action<int, int> OnPlace;   // (주사위 번호, at)
         public event System.Action<int> OnToggleLock;
-        public event System.Action<int> OnBlankTip;   // 민면으로 착지했다가 넘어져 진짜 눈이 된 주사위 번호
+        public event System.Action<int> OnBlankTip;
+        public event System.Action<string, double, Vector3> OnHand;   // 칸에 족보가 새로 섰다 (태그, 배수, 주사위 중심)   // 민면으로 착지했다가 넘어져 진짜 눈이 된 주사위 번호
         static System.Reflection.MemberInfo suppressMi; static bool suppressLooked;
         static bool BlankTipSuppressed()   // Tutorial.SuppressBlankTip 을 방어적으로 읽음 (필드/프로퍼티 어느 쪽이든)
         {
@@ -216,7 +217,7 @@ namespace DiceKnight
             public SpriteRenderer shadow, ringG, ringV, outline; public GameObject lockGo; public SpriteRenderer[] lockParts;
             public Vector3 pos; public float size = DIE, h, jump, arc, spin, spinZ, punch = 1, hoverK, glow, shadowK = 1, lift;
             public Quaternion rot = Quaternion.identity, tilt = Quaternion.identity, wobQ = Quaternion.identity;
-            public bool rolled, gone, busy, dragging, visible, dirty, stateInit, lockedShown, curseShown, hint, hovered;
+            public bool rolled, gone, busy, dragging, visible, dirty, stateInit, lockedShown, curseShown, hint, hovered, bonus, appliedBonus;
             public int homeAt = Rules.Tray, cell = -1, spot; public Vector2 jit; public float roll;
             public Vector3 tgt; public float tgtSize = DIE; public Coroutine co;
             public float hintA, ringGA, ringGS = 1, ringVA, ringFlash = 1; public float appliedGlow = -1; public Color glowCol = Pal.Gold; public int faces = 6; public bool appliedCurse;
@@ -227,7 +228,7 @@ namespace DiceKnight
         List<Die> lastList; int trayN = 3; float trayStep = 1.3f, nextRattle;
         bool comboReady; string[] prevTag = new string[8]; GameObject[] tagObj = new GameObject[8]; int[] masks = new int[8]; readonly int[] cnt = new int[7];
         D drag; bool dragActive; float dragT; Vector2 dragP0, grab, tiltCur; int hoverAt = -99; D hoverD;
-        static readonly Color ShadowCol = new Color(11 / 255f, 8 / 255f, 20 / 255f, 1f), CurseTint = new Color(205 / 255f, 182 / 255f, 240 / 255f);
+        static readonly Color ShadowCol = new Color(11 / 255f, 8 / 255f, 20 / 255f, 1f), CurseTint = new Color(205 / 255f, 182 / 255f, 240 / 255f), BonusTint = new Color(150 / 255f, 232 / 255f, 212 / 255f);   // 증강 주사위: 옥빛
 
         static void Snd(string cue, float pitch = 1, float vol = 1) { var g = Game.I; if (g != null && g.sfx != null) g.sfx.Play(cue, pitch, vol); }
 
@@ -258,7 +259,7 @@ namespace DiceKnight
         // ================= 위치 계산 =================
         Vector3 TraySpot(D d) => new Vector3((d.spot - (trayN - 1) / 2f) * trayStep + d.jit.x, Layout.Tray.y + d.jit.y, Layout.ZDice);
         Quaternion TrayRot(D d, int v) => FaceRot(v, d.roll);
-        Vector3 SlotWorld(int at, int cell) { var p = Game.I.board.SlotPos(at, Mathf.Max(0, cell)); p.z = Layout.ZDice; return p; }
+        Vector3 SlotWorld(int at, int cell) { var p = Game.I.board.SlotPos(at, Mathf.Max(0, cell)); p.z = Layout.ZDice - (cell >= 4 ? .5f : 0); return p; }
 
         // ================= Sync =================
         void NewSet(State S)
@@ -315,7 +316,7 @@ namespace DiceKnight
         // 잠금·저주 표시 (B05). 처음 보이는 때는 애니메이션 없이 바로.
         void UpdateState(D d, Die sd)
         {
-            bool lk = sd.locked && !sd.curse, cs = sd.curse;
+            bool lk = sd.locked && !sd.curse, cs = sd.curse; d.bonus = sd.bonus;
             if (!d.stateInit)
             {
                 d.stateInit = true; d.lockedShown = lk; d.curseShown = cs; d.ringGA = lk ? 1 : 0; d.ringGS = 1; d.ringVA = cs ? 1 : 0; d.shadowK = lk ? 1.4f : 1;
@@ -560,11 +561,12 @@ namespace DiceKnight
             yield return Tw.Wait(.14f);
             var list = new List<D>(); foreach (var d in ds) if (d.rolled && !d.gone && d.i < S.dice.Count && S.dice[d.i].at == at) list.Add(d);
             if (list.Count == 0) yield break;
-            bool pair = tag == "페어", trip = tag == "트리플", strt = tag == "스트레이트";
+            bool pair = tag == "페어" || tag == "투페어", trip = Rules.Big(tag), strt = tag.EndsWith("스트레이트");
             if (strt) list.Sort((p, q) => S.dice[p.i].v.CompareTo(S.dice[q.i].v));
             // 같은 눈 쌍/삼중에 속한 주사위만 (그 외 태그는 전부)
             if (pair || trip) { var c = new int[7]; foreach (var d in list) c[Mathf.Clamp(S.dice[d.i].v, 1, 6)]++; list.RemoveAll(d => c[Mathf.Clamp(S.dice[d.i].v, 1, 6)] < 2); }
             Vector3 mid = Vector3.zero; foreach (var d in list) mid += d.pos; mid /= list.Count;
+            OnHand?.Invoke(tag, mult, mid);
             Snd(pair ? "combo_pair" : trip ? "combo_triple" : strt ? "combo_straight" : "relic_proc");
             int n = 0;
             foreach (var d in list)
@@ -662,6 +664,7 @@ namespace DiceKnight
             float dt = Time.deltaTime; float pulse = .4f + .5f * (.5f + .5f * Mathf.Sin(Time.time * (2 * Mathf.PI / .8f)));
             var cam = Cam();
             if (cam != null && inputEnabled && Game.I != null && Game.I.S != null) HandleInput(cam);
+            if (Game.I != null && Game.I.board != null) SyncSpotNums();
             for (int k = 0; k < linesUsed; k++) if (hintLines[k].enabled != !(dragActive || !inputEnabled)) hintLines[k].enabled = !(dragActive || !inputEnabled);
             foreach (var d in ds)
             {
@@ -681,6 +684,11 @@ namespace DiceKnight
                 var hov = Pick(cam, m); if (hov != null && (hov.busy || hov.i >= S.dice.Count)) hov = null;
                 if (hov != hoverD) { if (hoverD != null) hoverD.hovered = false; hoverD = hov; if (hov != null) hov.hovered = true; }
                 if (Input.GetMouseButtonDown(0) && hov != null) { drag = hov; dragActive = false; dragT = Time.unscaledTime; dragP0 = pw; grab = (Vector2)hov.pos - pw; }
+                else if (Input.GetMouseButtonDown(0))
+                {   // 빈 곳 클릭: 공격칸·방어칸이면 숫자키 배치 대상으로 고른다
+                    var b = Game.I.board; int at = b.SlotAt(new Vector3(pw.x, pw.y, 0));
+                    b.selAt = at == Rules.Tray || at == -99 || at == b.selAt ? -99 : at; if (b.selAt != -99) Snd("ui_click");
+                }
                 return;
             }
             if (!dragActive && (Time.unscaledTime - dragT > .2f || (pw - dragP0).magnitude >= .15f)) BeginDrag(drag);
@@ -689,6 +697,24 @@ namespace DiceKnight
             {
                 var d = drag; drag = null; bool act = dragActive; dragActive = false;
                 if (!act) Click(d, S); else Drop(d, pw, S);
+            }
+        }
+
+        // 숫자키 n(1부터) = 접시 왼쪽에서 n번째 자리의 주사위 (자리는 굴릴 때 정해지고 놓아도 번호가 안 바뀐다)
+        public int DieAtSpot(int n)
+        {
+            var S = Game.I.S; foreach (var d in ds) if (d.spot == n - 1 && d.i < S.dice.Count && d.rolled && !d.gone && !d.busy && S.dice[d.i].at == Rules.Tray) return d.i;
+            return -1;
+        }
+        TextMesh[] spotNum;
+        void SyncSpotNums()
+        {
+            var S = Game.I ? Game.I.S : null; bool on = S != null && inputEnabled && Game.I.board.selAt != -99;
+            if (spotNum == null) { spotNum = new TextMesh[7]; for (int k = 0; k < 7; k++) { spotNum[k] = Gfx.TextS(transform, (k + 1).ToString(), .26f, Pal.Gold, 60, Vector3.zero); } }
+            for (int k = 0; k < 7; k++)
+            {
+                int i = on ? DieAtSpot(k + 1) : -1; spotNum[k].gameObject.SetActive(i >= 0);
+                if (i >= 0) spotNum[k].transform.localPosition = new Vector3(ds[i].pos.x, Layout.Tray.y - DIE * .75f, Layout.ZPop);
             }
         }
 
@@ -717,7 +743,7 @@ namespace DiceKnight
         {
             Game.I.board.SetHover(-99); hoverAt = -99; d.dragging = false; var sd = S.dice[d.i];
             int at = Game.I.board.SlotAt(new Vector3(pw.x, pw.y, 0)); bool ok = at != -99 && at != sd.at;
-            if (ok && at != Rules.Tray) { int c = 0; for (int k = 0; k < S.dice.Count; k++) if (k != d.i && S.dice[k].at == at) c++; if (c >= 4) { ok = false; Snd("deny"); } }
+            if (ok && at != Rules.Tray) { int c = 0; for (int k = 0; k < S.dice.Count; k++) if (k != d.i && S.dice[k].at == at) c++; if (c >= Rules.MaxPerSlot) { ok = false; Snd("deny"); } }
             d.dirty = true;   // Sync가 안 불리면(거부) 아래에서 되돌림
             if (ok) { OnPlace?.Invoke(d.i, at); StartCoroutine(AfterDrop(d)); }
             else { Sync(S); }
@@ -748,10 +774,10 @@ namespace DiceKnight
                 // 링
                 d.ringG.enabled = d.ringGA > .01f; if (d.ringG.enabled) { var c = Pal.Gold; c.a = d.ringGA * d.ringFlash; d.ringG.color = c; d.ringG.transform.localScale = Vector3.one * d.ringGS; }
                 d.ringV.enabled = d.ringVA > .01f; if (d.ringV.enabled) { var c = Pal.Violet; c.a = d.ringVA * d.ringFlash; d.ringV.color = c; }
-                if (d.appliedGlow != d.glow || d.appliedCurse != d.curseShown)
+                if (d.appliedGlow != d.glow || d.appliedCurse != d.curseShown || d.appliedBonus != d.bonus)
                 {
-                    d.appliedGlow = d.glow; d.appliedCurse = d.curseShown; d.mr.GetPropertyBlock(mpb);
-                    mpb.SetColor("_Color", d.curseShown ? CurseTint : Color.white); mpb.SetColor("_EmissionColor", d.glowCol * (d.glow * .55f)); d.mr.SetPropertyBlock(mpb);
+                    d.appliedGlow = d.glow; d.appliedCurse = d.curseShown; d.appliedBonus = d.bonus; d.mr.GetPropertyBlock(mpb);
+                    mpb.SetColor("_Color", d.curseShown ? CurseTint : d.bonus ? BonusTint : Color.white); mpb.SetColor("_EmissionColor", d.glowCol * (d.glow * .55f)); d.mr.SetPropertyBlock(mpb);
                 }
             }
         }

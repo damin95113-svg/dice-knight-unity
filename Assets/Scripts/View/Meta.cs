@@ -43,7 +43,7 @@ namespace DiceKnight
             if (d.marks == null || d.marks.Length != 18) d.marks = MetaData.NewMarks();
             for (int i = 0; i < 18; i++) if (d.marks[i] == null) d.marks[i] = new MarkSave();
             if (d.blueprints == null) d.blueprints = new List<string>(); if (!d.blueprints.Contains("forge")) d.blueprints.Add("forge");
-            if (d.chars == null) d.chars = new List<string>(); if (!d.chars.Contains("knight")) d.chars.Add("knight");
+            if (d.chars == null) d.chars = new List<string>(); foreach (var c in Rules.CharOrder) if (Rules.CHARS[c].cost == 0 && !d.chars.Contains(c)) d.chars.Add(c);   // 기본 캐릭터는 처음부터
             if (d.tips == null) d.tips = new List<string>();
             if (!d.chars.Contains(d.selectedChar)) d.selectedChar = "knight";
             d.scrap = Mathf.Max(0, d.scrap);

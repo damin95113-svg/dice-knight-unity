@@ -1,5 +1,5 @@
 // -autoshot <abs dir> : 연출 비트마다 연속 프레임을 PNG로 남기고 종료 (사용자가 스크린샷으로 검수). coordinator 소유.
-// 파일 이름 = <비트ID>_<번호>.png (presentation-bible의 B04 등). 캡처는 960x540 RenderTexture.
+// 파일 이름 = <비트ID>_<번호>.png (presentation-bible의 B04 등). 캡처는 1280x720 RenderTexture (픽셀 아트 텍셀 = 2px 정수 배율).
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -24,7 +24,7 @@ namespace DiceKnight
             for (int i = 0; i < a.Length - 1; i++) { if (a[i] == "-autoshot") Dir = a[i + 1]; if (a[i] == "-qaonly") Only = a[i + 1]; }
             Active = Dir != null;
             if (Active) { Directory.CreateDirectory(Dir); Meta.QaKey = true; Tutorial.QaKeyPrefix = "qa_"; PlayerPrefs.DeleteKey("dk_meta_qa");
-                foreach (var k in new[] { "tut_done", "tut_hub", "tip_armor", "tip_back", "tip_blank", "tip_bomb", "tip_freeze", "tip_imp", "tip_return", "tip_rune", "tip_straight" }) PlayerPrefs.DeleteKey("qa_" + k); }
+                foreach (var k in new[] { "tut_done", "tut_hub", "tip_armor", "tip_back", "tip_blank", "tip_bomb", "tip_freeze", "tip_imp", "tip_return", "tip_rune", "tip_straight", "tip_hand_페어", "tip_hand_투페어", "tip_hand_스트레이트", "tip_hand_트리플", "tip_hand_롱 스트레이트", "tip_hand_풀하우스", "tip_hand_포카드", "tip_hand_파이브카드" }) PlayerPrefs.DeleteKey("qa_" + k); }
         }
 
         public static void Begin(Game g)
@@ -66,12 +66,12 @@ namespace DiceKnight
         void Capture(string name)
         {
             var cam = Boot.Cam; var prev = RenderTexture.active;
-            var rt = RenderTexture.GetTemporary(960, 540, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.Default, 4);
-            var img = new Texture2D(960, 540, TextureFormat.RGB24, false);
+            var rt = RenderTexture.GetTemporary(1280, 720, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.Default, 4);
+            var img = new Texture2D(1280, 720, TextureFormat.RGB24, false);
             try
             {
                 cam.targetTexture = rt; cam.Render(); RenderTexture.active = rt;
-                img.ReadPixels(new Rect(0, 0, 960, 540), 0, 0); img.Apply();
+                img.ReadPixels(new Rect(0, 0, 1280, 720), 0, 0); img.Apply();
                 File.WriteAllBytes(Path.Combine(Dir, name + ".png"), img.EncodeToPNG());
             }
             finally { cam.targetTexture = null; RenderTexture.active = prev; RenderTexture.ReleaseTemporary(rt); Destroy(img); }

@@ -8,8 +8,26 @@ namespace DiceKnight
     public static class Gfx
     {
         public const float PPU = 100f;
+        // 픽셀 아트 1텍셀 = 0.03u (1080p에서 3px, 기준 해상도 640x360). Art/px/ 와 픽셀 UI가 모두 이 값 (design/pixel-art.md).
+        public const float PxPPU = 100f / 3, Texel = 1 / PxPPU;
+        public static float SnapTexel(float v) => Mathf.Round(v / Texel) * Texel;
         static readonly Dictionary<string, Sprite> cache = new Dictionary<string, Sprite>();
+        static readonly Dictionary<string, Sprite[]> strips = new Dictionary<string, Sprite[]>();
+
+        // Resources/Art/px/<name>.png 가로 스트립 → 정사각 프레임 배열 (피벗 아래 가운데 = 발밑). 없으면 null.
+        public static Sprite[] Strip(string name)
+        {
+            if (strips.TryGetValue(name, out var a)) return a;
+            var tex = Resources.Load<Texture2D>("Art/px/" + name);
+            if (tex)
+            {
+                tex.filterMode = FilterMode.Point; int h = tex.height, n = Mathf.Max(1, tex.width / h); a = new Sprite[n];
+                for (int i = 0; i < n; i++) a[i] = Sprite.Create(tex, new Rect(i * h, 0, h, h), new Vector2(.5f, 0), PxPPU, 0, SpriteMeshType.FullRect);
+            }
+            return strips[name] = a;
+        }
         static Font font; static Material addMat;
+        public static float FontK = 1;   // 갈무리는 대문자 높이가 em의 0.92 (Noto 0.73) → 0.8배로 맞춘다
 
         public static Color Hex(uint rgb, float a = 1) => new Color(((rgb >> 16) & 255) / 255f, ((rgb >> 8) & 255) / 255f, (rgb & 255) / 255f, a);
 
@@ -96,7 +114,8 @@ namespace DiceKnight
         public static Font KFont()
         {
             if (font) return font;
-            font = Resources.Load<Font>("Fonts/NotoSansKR-Regular");
+            font = Resources.Load<Font>("Fonts/Galmuri11");   // 갈무리11 픽셀 폰트 (OFL 1.1, Fonts/Galmuri-OFL.txt)
+            if (font) FontK = .8f; else font = Resources.Load<Font>("Fonts/NotoSansKR-Regular");
             if (!font) font = Font.CreateDynamicFontFromOSFont(new[] { "Malgun Gothic", "Arial" }, 64);
             return font;
         }
@@ -105,7 +124,7 @@ namespace DiceKnight
         public static TextMesh Text(Transform parent, string s, float size, Color col, int order, Vector3 pos = default, TextAnchor anchor = TextAnchor.MiddleCenter, string name = "txt")
         {
             var g = Go(name, parent, pos); var tm = g.AddComponent<TextMesh>();
-            tm.font = KFont(); tm.fontSize = 96; tm.characterSize = size / (tm.fontSize * .1f); tm.anchor = anchor; tm.alignment = anchor == TextAnchor.MiddleLeft || anchor == TextAnchor.UpperLeft || anchor == TextAnchor.LowerLeft ? TextAlignment.Left : anchor == TextAnchor.MiddleRight || anchor == TextAnchor.UpperRight || anchor == TextAnchor.LowerRight ? TextAlignment.Right : TextAlignment.Center;
+            tm.font = KFont(); tm.fontSize = 96; tm.characterSize = size * FontK / (tm.fontSize * .1f); tm.anchor = anchor; tm.alignment = anchor == TextAnchor.MiddleLeft || anchor == TextAnchor.UpperLeft || anchor == TextAnchor.LowerLeft ? TextAlignment.Left : anchor == TextAnchor.MiddleRight || anchor == TextAnchor.UpperRight || anchor == TextAnchor.LowerRight ? TextAlignment.Right : TextAlignment.Center;
             tm.text = s; tm.color = col; tm.richText = true;
             var mr = g.GetComponent<MeshRenderer>(); mr.sharedMaterial = tm.font.material; mr.sortingOrder = order;
             return tm;

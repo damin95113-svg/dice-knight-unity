@@ -30,7 +30,7 @@ namespace DiceKnight
             var S = Rules.NewGame(seed, new Loadout { faces = new[] { 3, 3, 3 } });
             Mon M(string t, int hp, int cd) { var m = Rules.Mk(t, 0, S); m.hp = m.max = hp; m.cd = cd; return m; }
             S.cols = new List<List<Mon>> {
-                new List<Mon> { M("bat", 6, 3), M("slime", 9, 4) },
+                new List<Mon> { M("bat", 6, 3), M("slime", 9, 3) },   // 뒤 슬라임은 1턴 위층에서 쉰다 → 4턴째 대기 1
                 new List<Mon> { M("slime", 9, 4) },
                 new List<Mon> { M("goblin", 13, 2), M("bat", 6, 2) } };
             S.rows = 3; S.bossCol = -1; S.reinf = new List<string> { "imp" }; S.reinfEvery = S.reinfCd = 3; S.freeze = false; S.curse = 0; S.turn = 1;
@@ -81,8 +81,8 @@ namespace DiceKnight
             Ui.MakeBox(skipRoot, new Vector2(1.8f, .5f), Pal.Panel, Pal.Line, OrdSkip, default, true, "skipbox", .025f);
             Gfx.Text(skipRoot, "건너뛰기", .24f, Pal.Mute, OrdSkip + 4); skipRoot.gameObject.SetActive(false);
         }
-        void Start() { g = Game.I; if (g && g.dice) g.dice.OnBlankTip += OnBlank; }
-        void OnDestroy() { if (g && g.dice) g.dice.OnBlankTip -= OnBlank; }
+        void Start() { g = Game.I; if (g && g.dice) { g.dice.OnBlankTip += OnBlank; g.dice.OnHand += OnHand; } }
+        void OnDestroy() { if (g && g.dice) { g.dice.OnBlankTip -= OnBlank; g.dice.OnHand -= OnHand; } }
 
         void Update()
         {
@@ -171,10 +171,7 @@ namespace DiceKnight
             {
                 if (S.hp <= 0) { g.phase = Phase.Over; yield return g.hud.GameOver(S, false); yield break; }
                 if (S.stage == Rules.STAGES.Length - 1) { g.phase = Phase.Over; yield return g.hud.GameOver(S, true); yield break; }
-                var offer = Rules.Offer(S); string pick = null;
-                yield return g.hud.PickRelic(offer, true, id => pick = id);
-                if (pick != null) Rules.PickRelic(S, pick); else Rules.Rest(S);
-                Rules.NextStage(S);
+                yield return g.BetweenFloors();
                 yield return g.Floor();
             }
         }
@@ -292,8 +289,8 @@ namespace DiceKnight
             yield return Tw.Wait(.3f);
             int nc = s.cols.Count; Vector2 tile = new Vector2(1.4f, 1.4f);
             if (!Flag("tip_freeze") && s.charge >= 1 && Rules.Threat(s) > 0)
-            { SetFlag("tip_freeze"); yield return TipShow("**빙결** — 켜고 턴을 끝내면 적 턴이 통째로 멈춘다", R(Layout.FreezeBtn, Layout.BtnSize), true); yield break; }
-            for (int pass = 0; pass < 5; pass++)
+            { SetFlag("tip_freeze"); var sk = Rules.Ch(s).skill; yield return TipShow("**" + Rules.SkillName(sk) + "** — 켜고 턴을 끝내면 " + (sk == "confuse" ? "공격하려던 적이 넘어간다" : sk == "heal" ? "체력을 30% 회복한다" : "적 턴이 통째로 멈춘다"), R(Layout.FreezeBtn, Layout.BtnSize), true); yield break; }
+            for (int pass = 0; pass < 6; pass++)
                 for (int c = 0; c < nc; c++)
                     for (int r = 0; r < s.cols[c].Count; r++)
                     {
@@ -303,16 +300,34 @@ namespace DiceKnight
                         else if (pass == 2 && front && m.rune > 0) { key = "tip_rune"; txt = $"**룬 {m.rune}** — {m.rune}의 눈이 이 칸에 있어야 피해가 들어간다"; }
                         else if (pass == 3 && (m.t == "priest" || m.t == "hexer")) { key = "tip_back"; txt = m.t == "priest" ? "**사제**는 앞줄에 서면 적을 회복시킨다" : "**저주술사**는 행동하면 주사위 하나가 1로 굳는다"; }
                         else if (pass == 4 && front && m.t == "bomb") { key = "tip_bomb"; txt = $"카운트다운이 끝나면 **{m.atk}**로 터진다"; }
+                        else if (pass == 5 && System.Array.IndexOf(NewMons, m.t) >= 0) { key = "tip_m_" + m.t; txt = "**" + Rules.MON[m.t].name + "** — " + Rules.MON[m.t].desc; }
                         if (key == null || Flag(key)) continue;
                         SetFlag(key); yield return TipShow(txt, R(Layout.TilePos(c, r, nc), tile), false); yield break;
                     }
             if (!Flag("tip_straight") && Rules.StraightOn && HasRun3(s))
             { SetFlag("tip_straight"); yield return TipShow("**연속 눈 셋**을 한 칸에 = 스트레이트 ×2", R(Layout.Tray, new Vector2(4f, 1.2f)), false); }
         }
+        // 흑마법·2막·3막 몬스터: 처음 보면 설명 한 번
+        static readonly string[] NewMons = { "warlock", "witch", "archer", "shade", "warden", "ghoul", "wraith", "jailer", "runeknight", "archmage", "blindking" };
         static bool HasRun3(State s)
         {
             var has = new bool[8]; foreach (var d in s.dice) if (d.at == Rules.Tray && d.v >= 1 && d.v <= 6) has[d.v] = true;
             for (int v = 1; v <= 4; v++) if (has[v] && has[v + 1] && has[v + 2]) return true; return false;
+        }
+        // 족보마다 처음 섰을 때 한 번 (스크립트 튜토리얼이 가르친 페어·트리플은 그때 표시만 해 둔다)
+        static string HandHow(string tag) => tag switch
+        {
+            "페어" => "같은 눈 **2개**를 한 칸에", "투페어" => "페어 **두 쌍**을 한 칸에", "스트레이트" => "**연속 눈 3개**를 한 칸에",
+            "트리플" => "같은 눈 **3개**를 한 칸에", "롱 스트레이트" => "**연속 눈 4개 이상**을 한 칸에", "풀하우스" => "**트리플 + 페어**를 한 칸에 (5개)",
+            "포카드" => "같은 눈 **4개**를 한 칸에", "파이브카드" => "같은 눈 **5개**를 한 칸에", _ => null
+        };
+        void OnHand(string tag, double mult, Vector3 mid)
+        {
+            string how = HandHow(tag), key = "tip_hand_" + tag; if (how == null || Flag(key) || g == null) return;
+            if (scripted) { SetFlag(key); return; }
+            if (hubMode || tipBusy || g.phase != Phase.Input) return;   // 다음에 다시 서면 그때
+            SetFlag(key); if (tag == "스트레이트") SetFlag("tip_straight");
+            StartCoroutine(TipShow($"**{tag} ×{mult:0.##}** — {how}", R(mid, new Vector2(1.6f, 1.4f)), false));
         }
         void OnBlank(int die)
         {

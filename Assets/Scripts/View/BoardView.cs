@@ -43,7 +43,7 @@ namespace DiceKnight
         {
             I = this; st = S;
             for (int i = transform.childCount - 1; i >= 0; i--) Destroy(transform.GetChild(i).gameObject);
-            cols = S.cols.Count; rows = S.rows; hoverAt = -99; freezeArmed = false; thawIn = 0;
+            cols = S.cols.Count; rows = S.rows; hoverAt = -99; selAt = -99; freezeArmed = false; thawIn = 0;
             laneHold = Gfx.Go("lanes", transform).transform; monRoot = Gfx.Go("mons", transform).transform; fxRoot = Gfx.Go("fx", transform).transform;
             lane = new Transform[cols]; tiles = new SpriteRenderer[cols][]; L = new List<MonsterView>[cols]; slots = new Slot[cols]; danger = new float[cols]; dangerBoost = new float[cols]; monCount = new int[cols];
             float top = Layout.FrontY + (rows - 1) * Layout.RowStep + .72f, bot = -2.72f;
@@ -96,6 +96,13 @@ namespace DiceKnight
                 s.label = Gfx.Text(s.root, "공격", .26f, Pal.Line, 7, new Vector3(0, Layout.ProjChipY - Layout.SlotY));
                 s.sub = Gfx.Text(s.root, "", .2f, Pal.Blue, 7, new Vector3(0, Layout.ProjChipY - Layout.SlotY - .3f));
             }
+            else
+            {   // 방어칸: 오른쪽 위에 막을 양 칩
+                var cp = new Vector3(size.x / 2 - .25f, size.y / 2 + .05f);
+                s.chip = Gfx.Panel(s.root, new Vector2(.7f, .34f), Pal.Blue, 6, cp, 8, "chip");
+                s.num = Gfx.Text(s.root, "", .3f, Pal.Pip, 7, cp);
+                s.tag = Gfx.Text(s.root, "", .2f, Pal.Blue, 7, cp + new Vector3(.4f, 0), TextAnchor.MiddleLeft);
+            }
             return s;
         }
         void PlaceDashes(Slot s)
@@ -136,8 +143,11 @@ namespace DiceKnight
 
         // ═══ 위치 ═══
         float RowCenterY(int r) => Layout.FrontY + r * Layout.RowStep + .05f;
+        // 앞 적이 쓰러진 열: 뒤 적은 적 턴 끝까지 한 칸 위에서 쉰다
+        int Up(int c) => st != null && Rules.Held(st, c) ? 1 : 0;
         Vector3 FeetPos(int c, int r, MonsterView v)
         {
+            r += Up(c);
             float sz = r == 0 ? (v.boss ? Layout.BossSize : Layout.MonSize) : .8f; return new Vector3(Layout.LaneX(c, cols), RowCenterY(r) - sz / 2, Layout.ZMon);
         }
         MonsterView Front(int c) => c >= 0 && c < cols && L[c].Count > 0 ? L[c][0] : null;
@@ -162,6 +172,7 @@ namespace DiceKnight
             return -99;
         }
         public void SetHover(int at) { hoverAt = at; }
+        public int selAt = -99;   // 숫자키 배치용으로 고른 칸 (클릭으로 고르고 다시 누르면 해제)
         public void SetFreezeArmed(bool on) { freezeArmed = on; if (frost) frost.gameObject.SetActive(on); }
 
         public bool HoverInfo(Vector3 w, out string title, out string stats, out string desc, out string art)
@@ -169,7 +180,7 @@ namespace DiceKnight
             title = stats = desc = art = null; if (L == null) return false;
             for (int c = 0; c < cols; c++) for (int r = 0; r < L[c].Count; r++)
                 {
-                    var v = L[c][r]; if (!v || v.dying) continue; var tp = new Vector2(Layout.LaneX(c, cols), Layout.FrontY + r * Layout.RowStep);
+                    var v = L[c][r]; if (!v || v.dying) continue; var tp = new Vector2(Layout.LaneX(c, cols), Layout.FrontY + (r + Up(c)) * Layout.RowStep);
                     if (Mathf.Abs(w.x - tp.x) > Layout.Tile / 2 || Mathf.Abs(w.y - tp.y) > Layout.Tile / 2) continue;
                     var d = v.m.Def; title = d.name; art = "mon_" + d.id;
                     stats = "체력 " + v.m.hp + "/" + v.m.max + (v.m.atk > 0 ? " · 공격 " + v.m.atk : "") + (v.m.heal > 0 ? " · 회복 " + v.m.heal : "") + " · " + v.m.every + "턴마다" + (v.m.armor > 0 ? " · 방어도 " + v.m.armor : "") + (v.m.rune > 0 ? " · 룬 " + v.m.rune : "") + (d.boss ? " · 보스" : "");
@@ -183,6 +194,7 @@ namespace DiceKnight
         {
             st = S; if (L == null || S.cols.Count != cols) return;
             if (thawIn > 0 && --thawIn == 0) Thaw();
+            SyncDef(S);
             for (int c = 0; c < cols; c++)
             {
                 var want = S.cols[c]; var old = L[c]; var nl = new List<MonsterView>(want.Count);
@@ -196,21 +208,28 @@ namespace DiceKnight
                 L[c] = nl; var col = want;
                 for (int r = 0; r < nl.Count; r++)
                 {
-                    var v = nl[r]; v.SyncFromMon(); v.SetBlend(r == 0 ? 1 : 0); v.transform.localPosition = FeetPos(c, r, v); v.fx.localScale = Vector3.one; v.fx.localPosition = Vector3.zero; v.liftY = 0; v.extraRot = 0; v.bloat = 1; v.hurtJit = 0;
+                    var v = nl[r]; v.SyncFromMon(); v.SetBlend(r + Up(c) == 0 ? 1 : 0); v.transform.localPosition = FeetPos(c, r, v); v.fx.localScale = Vector3.one; v.fx.localPosition = Vector3.zero; v.liftY = 0; v.extraRot = 0; v.bloat = 1; v.hurtJit = 0;
                     v.proj = 0; v.kill = false; v.armed = false; v.teleKind = 0; v.gameObject.SetActive(true);
-                    if (r == 0)
+                    if (r == 0 && Up(c) == 0)
                     {
                         int pj = Rules.ProjDmg(S, c); v.proj = pj; v.kill = pj > 0 && pj >= v.m.hp;
                         bool acts = v.m.cd == 1 && (v.m.atk > 0 || v.m.heal > 0 || v.m.Def.hex);
                         v.teleKind = v.m.heal > 0 && v.m.atk == 0 ? 2 : v.m.Def.hex ? 3 : 1;
-                        v.armed = acts && !v.kill && !S.freeze && !v.frozen;
+                        v.armed = acts && !v.kill && !(S.freeze && Rules.Ch(S).skill != "heal") && !v.frozen;
                     }
                     v.Refresh();
                 }
-                if (tiles != null) for (int r = 0; r < rows; r++) { var tc = tiles[c][r].color; tc.a = r < nl.Count ? 1f : .45f; tiles[c][r].color = tc; }
+                if (tiles != null) for (int r = 0; r < rows; r++) { var tc = tiles[c][r].color; tc.a = r >= Up(c) && r - Up(c) < nl.Count ? 1f : .45f; tiles[c][r].color = tc; }
                 SyncSlot(S, c);
                 bool dg = nl.Count > 0 && nl[0].ShowDanger; danger[c] = dg ? .18f : 0;
             }
+        }
+
+        void SyncDef(State S)
+        {
+            if (defSlot == null) return; var p = Rules.PowerAt(S, Rules.Def); bool has = false; foreach (var d in S.dice) if (d.at == Rules.Def) has = true;
+            defSlot.chip.gameObject.SetActive(has); defSlot.num.gameObject.SetActive(has); defSlot.tag.gameObject.SetActive(has);
+            defSlot.num.text = p.val.ToString(); defSlot.tag.text = p.tag != "" ? "×" + (p.mult % 1 == 0 ? ((int)p.mult).ToString() : p.mult.ToString("0.0")) : "";
         }
 
         void SyncSlot(State S, int c)
@@ -242,8 +261,8 @@ namespace DiceKnight
         void Update()
         {
             if (L == null) return; float dt = Time.deltaTime;
-            for (int c = 0; c < cols; c++) UpdateSlot(slots[c], hoverAt == c, dt);
-            if (defSlot != null) UpdateSlot(defSlot, hoverAt == Rules.Def, dt);
+            for (int c = 0; c < cols; c++) UpdateSlot(slots[c], hoverAt == c || selAt == c, dt);
+            if (defSlot != null) UpdateSlot(defSlot, hoverAt == Rules.Def || selAt == Rules.Def, dt);
             dangerScroll = (dangerScroll + dt * .3f / .6f) % 1;
             for (int c = 0; c < cols; c++)
             {
@@ -353,7 +372,7 @@ namespace DiceKnight
             var ctr = new Vector3(home.x, RowCenterY(0), 0); Sfx("summon_rise"); StartCoroutine(Circle(ctr, Pal.Violet, 1.6f, .35f));
             yield return Tw.Run(.35f, Ease.OutBack, k => v.fx.localScale = new Vector3(1, Mathf.Max(.001f, k), 1), v);
             v.ui.gameObject.SetActive(true); v.fx.localScale = Vector3.one; Game.I.Shake(.06f, .16f);
-            StartCoroutine(Banner("리치 왕", null, Pal.Violet, .15f, .6f, .15f, .6f, 0)); yield return Tw.Wait(.8f);
+            StartCoroutine(Banner(Rules.MON[v.t].name, null, Pal.Violet, .15f, .6f, .15f, .6f, 0)); yield return Tw.Wait(.8f);
         }
         void Dust(Vector3 pos) { for (int i = 0; i < 6; i++) Spark(pos + new Vector3(Random.Range(-.3f, .3f), .05f, 0), new Vector2(Random.Range(-.5f, .5f), Random.Range(.1f, .4f)), new Color(.65f, .6f, .75f, .6f), .14f, .4f, 0, true); }
         IEnumerator Circle(Vector3 pos, Color c, float d, float dur)
@@ -408,7 +427,7 @@ namespace DiceKnight
             var groups = new Dictionary<int, List<Ev>>(); var tail = new List<Ev>(); int cur = -1; bool inTail = false;
             foreach (var e in ev)
             {
-                if (e.k == "wave" || e.k == "echo") inTail = true;
+                if (e.k == "wave" || e.k == "echo" || e.k == "fork") inTail = true;
                 if (inTail) { tail.Add(e); continue; }
                 if (e.k == "charge") { if (cur >= 0) groups[cur].Add(e); continue; }
                 if (e.c != cur || !groups.ContainsKey(e.c)) { cur = e.c; if (!groups.ContainsKey(cur)) groups[cur] = new List<Ev>(); }
@@ -473,6 +492,14 @@ namespace DiceKnight
                     }
                 case "armor":
                     if (!v) return 0; Burst(v.Center, Pal.Blue, 8, 1.2f, .13f, .35f, 1, true); Flare(v.Center, Pal.Blue, 1f, .12f); Popup(v.Center + new Vector3(0, .45f, 0), "막힘", Pal.Blue, .34f); StartCoroutine(v.Wobble(2)); Sfx("armor_clank"); return 0;
+                case "miss":   // 그림자 도적 회피 / 망령 통과 / 눈먼 왕 금지된 눈
+                    if (!v) return 0; Popup(v.Center + new Vector3(0, .45f, 0), e.t, Pal.Mute, .34f); StartCoroutine(v.Wobble(2)); Sfx("armor_clank", 1.3f); return 0;
+                case "grow":
+                    if (!v) return 0; Popup(v.Center + new Vector3(0, .45f, 0), "공격 +" + e.v, Pal.Red, .3f); Flare(v.Center, Pal.Red, .9f, .12f); return 0;
+                case "chain":
+                    Popup(new Vector3(Layout.DefSlot.x, Layout.DefSlot.y + .9f, 0), "방어칸 잠금!", Pal.Violet, .34f); Ring(new Vector3(Layout.DefSlot.x, Layout.DefSlot.y, 0), Pal.Violet, .5f, 1.6f, .35f); Sfx("rune_deny"); return 0;
+                case "page":
+                    if (!v) return 0; Popup(v.Center + new Vector3(0, .7f, 0), e.v == 0 ? "봉인의 장" : "무딤의 장", Pal.Violet, .36f); StartCoroutine(Circle(v.Center, Pal.Violet, 1.2f, .3f)); return 0;
                 case "rune":
                     if (!v) return 0; StartCoroutine(RuneBarrier(v)); Popup(v.Center + new Vector3(0, .45f, 0), "룬 " + v.shownRune + " 필요", Pal.Violet, .34f); v.StartCoroutine(RunePunch(v)); Sfx("rune_deny"); return 0;
                 case "runebreak":
@@ -497,7 +524,7 @@ namespace DiceKnight
                         return .15f;
                     }
                 case "charge":
-                    Popup(new Vector3(Layout.FreezeBtn.x, Layout.FreezeBtn.y + .8f, 0), "빙결 충전!", Pal.Blue, .34f); Ring(new Vector3(Layout.FreezeBtn.x, Layout.FreezeBtn.y, 0), Pal.Blue, .3f, 1.6f, .3f); Sfx("charge_chime"); return 0;
+                    Popup(new Vector3(Layout.FreezeBtn.x, Layout.FreezeBtn.y + .8f, 0), Rules.SkillName(Rules.Ch(S).skill) + " 충전!", Pal.Blue, .34f); Ring(new Vector3(Layout.FreezeBtn.x, Layout.FreezeBtn.y, 0), Pal.Blue, .3f, 1.6f, .3f); Sfx("charge_chime"); return 0;
             }
             return 0;
         }
@@ -536,13 +563,13 @@ namespace DiceKnight
             while (i < tail.Count)
             {
                 var e = tail[i];
-                if (e.k == "wave" || e.k == "echo")
+                if (e.k == "wave" || e.k == "echo" || e.k == "fork")
                 {
-                    bool wave = e.k == "wave"; col = wave ? waveCol : Pal.Blue; Vector3 org = wave ? new Vector3(0, -2.4f, 0) : new Vector3(Layout.RelicIconX, 3.9f, 0);
+                    bool wave = e.k == "wave"; col = wave ? waveCol : e.k == "fork" ? Pal.Ember : Pal.Blue; Vector3 org = wave ? new Vector3(0, -2.4f, 0) : new Vector3(Layout.RelicIconX, 3.9f, 0);
                     Sfx(wave ? "storm_zap" : "relic_proc"); Ring(org, col, .3f, 9f, .45f, .9f); if (wave) Game.I.Shake(.06f, .16f);
                     yield return Tw.Wait(.3f); i++;
                     // 이 파동의 dmg/kill 은 전 레인 동시 약한 반응
-                    while (i < tail.Count && tail[i].k != "wave" && tail[i].k != "echo") { float w = React(tail[i], tail[i].c, false, false, false, true, col); i++; if (w > 0) yield return Tw.Wait(w); }
+                    while (i < tail.Count && tail[i].k != "wave" && tail[i].k != "echo" && tail[i].k != "fork") { float w = React(tail[i], tail[i].c, false, false, false, true, col); i++; if (w > 0) yield return Tw.Wait(w); }
                     yield return Tw.Wait(.1f);
                 }
                 else { React(e, e.c, false, false, false, false); i++; }
@@ -559,7 +586,7 @@ namespace DiceKnight
                 for (int r = 0; r < L[c].Count; r++)
                 {
                     var v = L[c][r]; if (!v) continue; var home = FeetPos(c, r, v); float dy = home.y - v.transform.localPosition.y; float dx = home.x - v.transform.localPosition.x;
-                    if (Mathf.Abs(dy) < .01f && Mathf.Abs(dx) < .01f && Mathf.Abs(v.blend - (r == 0 ? 1 : 0)) < .01f) continue;
+                    if (Mathf.Abs(dy) < .01f && Mathf.Abs(dx) < .01f && Mathf.Abs(v.blend - (r + Up(c) == 0 ? 1 : 0)) < .01f) continue;
                     any = true; pend++; StartCoroutine(Counted(MoveTo(v, c, r, r * .05f), () => pend--));
                 }
             }
@@ -568,7 +595,7 @@ namespace DiceKnight
         IEnumerator MoveTo(MonsterView v, int c, int r, float delay)
         {
             yield return Tw.Wait(delay); if (!v) yield break;
-            var a = v.transform.localPosition; var home = FeetPos(c, r, v); float b0 = v.blend, b1 = r == 0 ? 1 : 0;
+            var a = v.transform.localPosition; var home = FeetPos(c, r, v); float b0 = v.blend, b1 = r + Up(c) == 0 ? 1 : 0;
             if (home.y > a.y + .01f)
             { // 위로 폴짝 (분열 자리 비켜 주기)
                 yield return Tw.Run(.18f, Ease.OutCubic, k => { v.transform.localPosition = Vector3.Lerp(a, home, k); v.SetBlend(Mathf.Lerp(b0, b1, k)); }, v);
@@ -589,13 +616,17 @@ namespace DiceKnight
         public IEnumerator PlayEnemies(State S, List<Ev> ev)
         {
             st = S; if (L == null) yield break;
-            var groups = new List<EGroup>(); var tail = new List<Ev>(); EGroup cur = null; bool freeze = false;
+            var groups = new List<EGroup>(); var tail = new List<Ev>(); var after = new List<Ev>(); EGroup cur = null; bool freeze = false;
             foreach (var e in ev)
             {
                 switch (e.k)
                 {
                     case "freeze": freeze = true; break;
                     case "drop": tail.Add(e); break;
+                    case "fall": break;                                  // Settle이 내려앉힌다
+                    case "spike": after.Add(e); break;
+                    case "mend": yield return MendBeat(e.v); break;
+                    case "confuse": ConfuseFx(e.c); break;
                     case "heal": case "hit": cur = new EGroup { c = e.c }; groups.Add(cur); Add(cur, e); break;
                     default: if (cur == null) { cur = new EGroup { c = e.c }; groups.Add(cur); } Add(cur, e); break;
                 }
@@ -616,6 +647,9 @@ namespace DiceKnight
                 foreach (var e in tail) { pend++; StartCoroutine(Counted(DropBeat(e, di++ * .08f), () => pend--)); }
                 while (pend > 0) yield return null;
             }
+            // 위층에서 쉬던 적 낙하 + 가시 바닥
+            yield return Settle();
+            foreach (var e in after) { float w = React(new Ev { k = "dmg", c = e.c, v = e.v }, e.c, false, false, false, true, Pal.Ember); if (w > 0) yield return Tw.Wait(w); }
             // 카운트다운 숫자 일괄 갱신 B10
             bool warn = false; int changed = 0;
             for (int c = 0; c < cols; c++) foreach (var v in L[c]) if (v && v.shownCd != v.m.cd) { v.shownCd = v.m.cd; v.Refresh(); v.Punch(); changed++; if (v.m.cd == 1) warn = true; }
@@ -623,6 +657,18 @@ namespace DiceKnight
             if (changed > 0) yield return Tw.Wait(.15f);
             Sync(S); if (freeze) thawIn = 2;
             if (freeze) for (int c = 0; c < cols; c++) foreach (var v in L[c]) if (v) { v.frozen = true; v.SetTint(Gfx.Hex(0x6cc4ff), .6f); }
+        }
+        // 혼란: 공격하려던 적이 갈팡질팡 (대기 숫자는 B10 일괄 갱신이 되돌린다)
+        void ConfuseFx(int c)
+        {
+            var v = Front(c); if (!v) return;
+            Popup(v.Center + new Vector3(0, .55f, 0), "혼란!", Pal.Violet, .4f); Burst(v.Center, Pal.Violet, 10, 1.2f, .14f, .5f, 0, true); StartCoroutine(v.Wobble(3)); Sfx("hex_cast", 1.3f, .6f);
+        }
+        IEnumerator MendBeat(int h)
+        {
+            var hp = new Vector3(Layout.HpBar.x, Layout.HpBar.y, 0); Sfx("charge_chime");
+            Ring(hp, Pal.Green, .3f, 2f, .35f); Burst(hp, Pal.Green, 14, 1.4f, .15f, .6f, -1f, true); Popup(hp + new Vector3(0, .45f, 0), "+" + h, Pal.Green, .5f);
+            yield return Tw.Wait(.45f);
         }
         static void Add(EGroup g, Ev e) { g.evs.Add(e); switch (e.k) { case "hit": g.hasHit = true; g.hit = e; break; case "boom": g.hasBoom = true; break; case "heal": g.hasHeal = true; break; case "hex": g.hasHex = true; break; case "summon": g.hasSummon = true; break; } }
 

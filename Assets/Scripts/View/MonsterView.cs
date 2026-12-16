@@ -17,6 +17,7 @@ namespace DiceKnight
 
         SpriteRenderer spr, glow, flash, tintSpr, barBg, barTrail, barFill, barProj, curseGlow;
         Sprite sIdle, sBlink, sWind;
+        Sprite[] fIdle, fWind, fHit; float hitLeft, animT;   // 픽셀 프레임 (design/pixel-art.md), 없으면 스틸
         TextMesh hpTx, atkTx, cdTx, armTx, runeTx, bang; SpriteRenderer atkB, cdB, armB, runeB, cdFill, skull;
         Transform atkT, cdT, armT, runeT, barT, skullT;
         SpriteRenderer[] uiSr; Color[] uiBase; float lastUiA = -1;
@@ -34,13 +35,25 @@ namespace DiceKnight
             var g = Gfx.Go("mon_" + mon.t, parent); var v = g.AddComponent<MonsterView>(); v.boss = boss; v.Init(mon); return v;
         }
 
+        // shortcut: 3막 새 몬스터는 기존 그림을 물들여 대신 쓴다. 도트 아트 세션이 mon_<id>를 만들면 자동으로 그 그림을 쓴다
+        static readonly System.Collections.Generic.Dictionary<string, (string art, Color tint)> Stand = new System.Collections.Generic.Dictionary<string, (string, Color)>
+        {
+            ["warlock"] = ("hexer", new Color(.55f, .35f, .9f)), ["witch"] = ("priest", new Color(.75f, .3f, .7f)),
+            ["archer"] = ("skel", new Color(.85f, .8f, .6f)), ["shade"] = ("bat", new Color(.35f, .35f, .45f)),
+            ["warden"] = ("skel", new Color(.6f, .75f, 1f)), ["ghoul"] = ("goblin", new Color(.6f, .75f, .45f)),
+            ["wraith"] = ("bat", new Color(.7f, .9f, 1f, .8f)), ["jailer"] = ("orc", new Color(.6f, .6f, .7f)),
+            ["runeknight"] = ("rune", new Color(.7f, .8f, 1f)), ["archmage"] = ("lich", new Color(.6f, .4f, 1f)), ["blindking"] = ("lich", new Color(1f, .85f, .5f)),
+        };
+        public static string ArtOf(string t) => Gfx.Art("mon_" + t) == null && Stand.ContainsKey(t) ? Stand[t].art : t;
+
         void Init(Mon mon)
         {
             m = mon; t = mon.t; ph = Random.value * 50; nextBlink = Random.Range(2.5f, 5f); evT = Random.Range(2f, 5f);
             fx = Gfx.Go("fx", transform).transform; pivot = Gfx.Go("pivot", fx).transform;
-            sIdle = Gfx.Art("mon_" + t); sBlink = Gfx.Art("mon_" + t + "_blink") ?? sIdle; sWind = Gfx.Art("mon_" + t + "_wind") ?? sIdle;
+            string a = ArtOf(t); sIdle = Gfx.Art("mon_" + a); sBlink = Gfx.Art("mon_" + a + "_blink") ?? sIdle; sWind = Gfx.Art("mon_" + a + "_wind") ?? sIdle;
+            fIdle = Gfx.Strip("mon_" + t + "_idle"); if (fIdle != null) { fWind = Gfx.Strip("mon_" + t + "_wind") ?? fIdle; fHit = Gfx.Strip("mon_" + t + "_hit"); sIdle = fIdle[0]; }
             glow = Gfx.GlowSpr(pivot, Pal.Red, 1.6f, 20); glow.color = new Color(1, 1, 1, 0);
-            spr = Gfx.Spr(pivot, sIdle, Color.white, 22, Vector3.zero, "body");
+            spr = Gfx.Spr(pivot, sIdle, a == t ? Color.white : Stand[t].tint, 22, Vector3.zero, "body");
             tintSpr = Gfx.Spr(pivot, sIdle, new Color(1, 1, 1, 0), 23, Vector3.zero, "tint");
             flash = Gfx.Spr(pivot, sIdle, new Color(1, 1, 1, 0), 24, Vector3.zero, "flash"); flash.sharedMaterial = Gfx.Additive();
             ui = Gfx.Go("ui", transform).transform;
@@ -75,7 +88,7 @@ namespace DiceKnight
         public void Refresh()
         {
             if (m == null) return;
-            hpTx.text = shownHp + "/" + m.max; atkTx.text = shownAtk.ToString(); cdTx.text = frozen || (Game.I && Game.I.S != null && Game.I.S.freeze && !dying && blend > .5f) ? "*" : shownCd.ToString();
+            hpTx.text = shownHp + "/" + m.max; atkTx.text = shownAtk.ToString(); cdTx.text = frozen || (Game.I && Game.I.S != null && Game.I.S.freeze && Rules.Ch(Game.I.S).skill == "freeze" && !dying && blend > .5f) ? "*" : shownCd.ToString();
             armT.gameObject.SetActive(shownArmor > 0 && blend > .5f); armTx.text = shownArmor.ToString();
             runeT.gameObject.SetActive(shownRune > 0 && blend > .5f); runeTx.text = shownRune.ToString();
             atkT.gameObject.SetActive(shownAtk > 0 && blend > .5f);
@@ -87,14 +100,14 @@ namespace DiceKnight
         void ApplySize()
         {
             float full = boss ? Layout.BossSize : Layout.MonSize; size = Mathf.Lerp(.8f, full, blend);
-            spr.transform.localScale = tintSpr.transform.localScale = flash.transform.localScale = Vector3.one * (size / 2f);
-            spr.transform.localPosition = tintSpr.transform.localPosition = flash.transform.localPosition = new Vector3(0, size / 2, 0);
+            spr.transform.localScale = tintSpr.transform.localScale = flash.transform.localScale = Vector3.one * (fIdle != null ? Mathf.Max(1, Mathf.Round(size * 3)) / 3 : size / 2f);   // 픽셀: 1080p 정수 px 배율 (2/3, 1, 4/3)
+            spr.transform.localPosition = tintSpr.transform.localPosition = flash.transform.localPosition = fIdle != null ? Vector3.zero : new Vector3(0, size / 2, 0);
             glow.transform.localPosition = new Vector3(0, size * .5f, 0); glow.transform.localScale = Vector3.one * size * (t == "bomb" ? 3.2f : 1.7f);
             ui.localPosition = new Vector3(0, size / 2, 0);
             spr.color = Color.Lerp(Color.Lerp(Color.white, Pal.Abyss, .25f), Color.white, blend);
             bool f = blend > .5f;
             barT.gameObject.SetActive(f); cdT.gameObject.SetActive(f); hpTx.transform.localPosition = f ? new Vector3(0, -.4f) : new Vector3(.3f, -.3f);
-            hpTx.text = f ? shownHp + "/" + m.max : shownHp.ToString(); hpTx.characterSize = (f ? .22f : .2f) / (hpTx.fontSize * .1f);
+            hpTx.text = f ? shownHp + "/" + m.max : shownHp.ToString(); hpTx.characterSize = (f ? .22f : .2f) * Gfx.FontK / (hpTx.fontSize * .1f);
             Refresh();
             if (orbs != null) foreach (var o in orbs) o.enabled = f;
         }
@@ -105,6 +118,12 @@ namespace DiceKnight
         // ── 연출 코루틴 (BoardView가 시작) ──
         public IEnumerator Hit(float amt, bool big)
         {
+            if (fIdle != null)   // 픽셀: 스쿼시 대신 피격 프레임 + 텍셀 단위 좌우 흔들림
+            {
+                hitLeft = .3f; StartCoroutine(FlashTo(1, .08f));
+                yield return Tw.Run(.24f, null, k => fx.localPosition = new Vector3(Gfx.SnapTexel(Mathf.Sin(k * 25) * (1 - k) * .07f), 0, 0), this);
+                if (fx) fx.localPosition = Vector3.zero; yield break;
+            }
             StartCoroutine(FlashTo(1, .08f));
             var b = new Vector3(1, 1, 1);
             yield return Tw.Run(.08f, null, k => { fx.localScale = new Vector3(1 + .15f * k, 1 - .15f * k, 1); fx.localPosition = new Vector3(0, .1f * k, 0); }, this);
@@ -180,10 +199,18 @@ namespace DiceKnight
             // 배지 색
             if (f) BadgeColors(pulse);
 
+            if (fIdle != null) { sc = Vector2.one; rot = 0; off = new Vector2(Gfx.SnapTexel(off.x), Gfx.SnapTexel(off.y)); }   // 픽셀: 움직임은 프레임이, 흔들림은 텍셀 단위로
             pivot.localPosition = new Vector3(off.x, off.y + liftY, 0); pivot.localScale = new Vector3(sc.x * bloat, sc.y * bloat, 1); pivot.localEulerAngles = new Vector3(0, 0, rot + extraRot);
             // 프레임 선택
             if (blinkLeft > 0) blinkLeft -= dt; else { nextBlink -= dt * (frozen ? 0 : 1); if (nextBlink <= 0) { nextBlink = Random.Range(2.5f, 5f); blinkLeft = .1f; } }
-            var want = wind ? sWind : blinkLeft > 0 ? sBlink : sIdle;
+            Sprite want;
+            if (fIdle != null)
+            {
+                animT += dt * (frozen ? 0 : 1); if (hitLeft > 0) hitLeft -= dt;
+                var set = hitLeft > 0 && fHit != null ? fHit : wind ? fWind : fIdle;
+                want = set == fHit ? set[Mathf.Min(set.Length - 1, (int)((.3f - hitLeft) * 10))] : set[(int)((animT + ph) * (wind ? 8 : 6)) % set.Length];
+            }
+            else want = wind ? sWind : blinkLeft > 0 ? sBlink : sIdle;
             if (spr.sprite != want) spr.sprite = tintSpr.sprite = flash.sprite = want;
             float fa = Mathf.Max(flashA, shine);
             flash.color = new Color(1, 1, 1, fa); tintSpr.color = new Color(tintC.r, tintC.g, tintC.b, tintA + bombTint);
@@ -198,7 +225,7 @@ namespace DiceKnight
 
         void BadgeColors(float pulse)
         {
-            bool fr = Game.I && Game.I.S != null && Game.I.S.freeze && blend > .5f;
+            bool fr = Game.I && Game.I.S != null && Game.I.S.freeze && Rules.Ch(Game.I.S).skill == "freeze" && blend > .5f;
             Color ring = fr ? Pal.Blue : shownCd >= 3 ? Pal.Mute : shownCd == 2 ? Pal.Gold : Pal.Red; Color txt = ring;
             bool red = shownCd <= 1 && !fr && teleKind != 0 && armed;
             cdB.color = ring; cdFill.color = red ? Pal.Red : Pal.Panel; cdTx.color = red ? Pal.Abyss : txt;
