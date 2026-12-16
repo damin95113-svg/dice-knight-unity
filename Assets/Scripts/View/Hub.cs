@@ -1,0 +1,570 @@
+// 허브: 대장간 (design/ui-structure.md §2.9, presentation-bible B21~B26). 한 화면에서 눈 새기기·각인·도면·영입·출정.
+// 사용: Game이 hub.Settle(earned) → hub.Run(depart) → Meta.ToLoadout() 로 출정. 이 컴포넌트가 붙은 GameObject가 루트(Show로 켜고 끈다).
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace DiceKnight
+{
+    public class Hub : MonoBehaviour
+    {
+        // ── 튜토리얼 훅 (tutorial.md §7) ──
+        public bool TutorialMode;
+        public Func<string, bool> AllowAction;              // "select_die:0" "select_face:3" "act" "depart"
+        public bool Busy => busy;
+        bool Allow(string id) => !TutorialMode || AllowAction == null || AllowAction(id);
+
+        enum K { None, Carve, Mark, Blue, Recruit }
+        struct Act { public K kind; public bool ok, warn; public int cost; public string label; }
+
+        const int BG = -50;
+        static readonly string[] BP = { "forge", "shield", "key" };
+        bool built, live, busy, entered, departed, spinLock, charLock; Action<bool> departCb;
+        int selDie, selFace; string pMark, pBlue, pRecruit; Act cur;
+        int shown;                                           // 칩에 보이는 쇠조각
+        int hov = -1; float hovClear; string baseLine = ""; float bubbleT = 1, glowK;
+        float accT = 1; Color accFrom, accTo, acc; float nextBlink, nextTap, blinkT;
+
+        Transform smith, anvil, bubble, scrapChip, ringT; SpriteRenderer smithSr, glowSr, ring; Sprite[] smithSp = new Sprite[4]; Vector3 smithBase;
+        TextMesh scrapTx, recTx, bubbleTx, sumTx, comboTx, comboTitle, actLbl;
+        Transform[] holder = new Transform[3]; GameObject[] dieGo = new GameObject[3];
+        FaceV[] net = new FaceV[6]; FaceV carry; Ui.Box netBox;
+        FaceV[] rowSample = new FaceV[3]; TextMesh[] rowName = new TextMesh[3], rowFx = new TextMesh[3], rowPrice = new TextMesh[3]; SpriteRenderer[] rowBuy = new SpriteRenderer[3], rowSel = new SpriteRenderer[3];
+        Ui.Box[] charBox = new Ui.Box[4]; SpriteRenderer[] charSr = new SpriteRenderer[4], charBuy = new SpriteRenderer[4]; TextMesh[] charName = new TextMesh[4], charCost = new TextMesh[4];
+        Btn actBtn, departBtn; List<SpriteRenderer> accents = new List<SpriteRenderer>();
+        float[] faceSc = { 1, 1, 1, 1, 1, 1 }, charSc = { 1, 1, 1, 1 };
+
+        static Color AccentOf(string ch) { switch (ch) { case "gambler": return Gfx.Hex(0xc2477a); case "hunter": return Gfx.Hex(0xd08b5b); case "storm": return Gfx.Hex(0x3fd0c0); default: return Gfx.Hex(0x9aa7bd); } }
+        static Color MC(string type) => type == "shield" ? Pal.Blue : type == "key" ? Pal.Violet : Pal.Gold;
+        static string MN(string type) => type == "shield" ? "방패" : type == "key" ? "열쇠" : "벼림";
+        static string MFx(string type, int lv) => type == "shield" ? (lv >= 2 ? "방어칸에서 눈 2배 +2" : "방어칸에서 눈 2배") : type == "key" ? (lv >= 2 ? "룬을 깸 + 깬 공격 합 +4" : "어떤 룬이든 깸") : (lv >= 2 ? "놓인 칸의 기본 합 +2" : "놓인 칸의 기본 합 +1");
+        static string Josa(int v) => v == 6 ? "이" : "가";
+        string Cur => Meta.D.selectedChar;
+
+        // ══════════ 구성 ══════════
+        void Awake() { Build(); }
+        void OnDisable() { Time.timeScale = 1; }
+
+        public void Show(bool on)
+        {
+            Build(); gameObject.SetActive(on); live = on;
+            if (!on) { Time.timeScale = 1; entered = false; busy = false; }
+            if (Game.I && Game.I.hud) Game.I.hud.SetMode(on);
+        }
+
+        void Build()
+        {
+            if (built) return; built = true;
+            Vector3 P(Vector2 v, float z = 0) => new Vector3(v.x, v.y, z);
+            Ui.Rect(transform, new Vector2(21, 12), Pal.Abyss, BG, new Vector3(0, 0, 6), "bg");
+            glowSr = Gfx.GlowSpr(transform, Pal.Ember, 10f, BG + 1, P(Layout.HubForgeLight, 5));
+            MakeFlame(P(Layout.HubForgeLight + new Vector2(0, -.6f)));
+            // 상단 바
+            Ui.MakeBox(transform, new Vector2(3.2f, Layout.ChipH), Pal.Panel, Pal.Line, 20, P(Layout.FloorChip), true, "nameChip"); Gfx.TextS(transform, "대장간", .34f, Pal.Ink, 24, P(Layout.FloorChip));
+            scrapChip = Gfx.Go("scrapChip", transform, new Vector3(0, 5.0f, 0)).transform;
+            Ui.MakeBox(scrapChip, new Vector2(3.0f, .64f), Pal.Panel, Pal.Ember, 20, default, true, "box");
+            var icon = Gfx.Go("icon", scrapChip, new Vector3(-1.0f, 0, 0)).transform;
+            for (int i = 0; i < 3; i++) { var r = Ui.Rect(icon, new Vector2(.2f, .2f), Color.Lerp(Pal.Ember, Pal.Ivory, i * .25f), 24, new Vector3((i - 1) * .13f, i == 1 ? .08f : -.05f, 0), "frag"); r.transform.localEulerAngles = new Vector3(0, 0, 30 + i * 40); }
+            scrapTx = Gfx.TextS(scrapChip, "0", .6f, Pal.Ember, 25, new Vector3(.15f, -.02f, 0));
+            Ui.MakeBox(transform, new Vector2(3.4f, Layout.ChipH), Pal.Panel, Pal.Line, 20, P(new Vector2(5.4f, 5.0f)), true, "recChip");
+            recTx = Gfx.TextS(transform, "", .3f, Pal.Mute, 24, P(new Vector2(5.4f, 5.0f)));
+            // 대장장이·모루
+            string[] fr = { "smith", "smith_blink", "smith_up", "smith_down" }; for (int i = 0; i < 4; i++) smithSp[i] = Gfx.Art(fr[i], 160);
+            smithBase = P(Layout.HubBlacksmith, 1);
+            smithSr = Gfx.Spr(transform, smithSp[0], Color.white, 8, smithBase, "smith"); smith = smithSr.transform;
+            anvil = Gfx.Spr(transform, Gfx.Art("smith_anvil", 200), Color.white, 9, P(Layout.HubAnvil, 1), "anvil").transform;
+            bubble = Gfx.Go("bubble", transform, P(Layout.HubBubble)).transform;
+            Ui.MakeBox(bubble, new Vector2(5.0f, 1.4f), Pal.Panel, Pal.Ember, 30, default, true, "box");
+            Ui.Diamond(bubble, .3f, Pal.Panel, 32, new Vector3(-.4f, -.7f, 0), "tail");
+            bubbleTx = Gfx.Text(bubble, "", .27f, Pal.Ink, 36, new Vector3(-2.3f, 0, 0), TextAnchor.MiddleLeft);
+            // 선반: 실제 3D 주사위
+            for (int i = 0; i < 3; i++)
+            {
+                float x = Layout.HubShelfX[i];
+                accents.Add(Ui.Rect(transform, new Vector2(1.3f, .07f), AccentOf("knight"), 10, new Vector3(x, Layout.HubShelfY - .62f, 0), "shelf"));
+                holder[i] = Gfx.Go("shelfDie" + i, transform, new Vector3(x, Layout.HubShelfY, Layout.ZDice)).transform;
+                dieGo[i] = Dice3D.MakeDieVisual(holder[i], Layout.DieSize);
+                Gfx.TextS(transform, (i + 1).ToString(), .22f, Pal.Mute, 12, new Vector3(x + .62f, Layout.HubShelfY - .5f, 0));
+            }
+            ring = Gfx.Panel(transform, Vector2.one * (Layout.DieSize * 1.3f), Pal.Gold, 11, default, 16, "selRing"); ringT = ring.transform;
+            // 면 전개도
+            netBox = Ui.MakeBox(transform, new Vector2(6.0f, 4.6f), Pal.Lane, AccentOf("knight"), 2, P(new Vector2(0, .2f)), true, "netBox"); accents.Add(netBox.edge);
+            for (int f = 1; f <= 6; f++) net[f - 1] = new FaceV(transform, Layout.NetFaceSize, 20 + f * 10, P(Layout.NetFace(f)));
+            carry = new FaceV(transform, .9f, 120, P(Layout.HubAnvil + new Vector2(0, .55f), -1.5f)); carry.t.gameObject.SetActive(false);
+            // 요약 + 실행 버튼
+            sumTx = Gfx.Text(transform, "", .25f, Pal.Ink, 40, P(Layout.HubSummary));
+            actBtn = new Btn(transform, Layout.HubActBtn, Layout.HubActBtnSize, Pal.Gold, Pal.Gold, 40, "act");
+            actBtn.enabled = () => cur.kind != K.None && cur.ok && Allow("exec"); actBtn.click = () => { if (!busy) StartCoroutine(DoAct()); };
+            actLbl = actBtn.Label("", .34f, Pal.Pip, default);
+            // 각인 목록
+            Ui.MakeBox(transform, new Vector2(5.2f, 3.6f), Pal.Panel, Pal.Line, 2, P(Layout.HubEngraveList), true, "engrave");
+            for (int r = 0; r < 3; r++)
+            {
+                float y = Layout.HubEngraveList.y + 1.1f - r * 1.1f, x0 = Layout.HubEngraveList.x - 2.6f, cx = Layout.HubEngraveList.x;
+                rowSel[r] = Ui.Rect(transform, new Vector2(4.9f, 1.0f), Pal.Gold, 5, new Vector3(cx, y, 0), "rowSel"); rowSel[r].enabled = false;
+                rowBuy[r] = Ui.Rect(transform, new Vector2(4.9f, 1.0f), Pal.Ember, 5, new Vector3(cx, y, 0), "rowBuy"); rowBuy[r].enabled = false;
+                Ui.Rect(transform, new Vector2(4.8f, .92f), Pal.Lane, 6, new Vector3(cx, y, 0), "rowBg");
+                rowSample[r] = new FaceV(transform, .8f, 10, new Vector3(x0 + .7f, y, 0));
+                rowName[r] = Gfx.TextS(transform, MN(BP[r]), .32f, Pal.Ink, 14, new Vector3(x0 + 1.35f, y + .24f, 0), TextAnchor.MiddleLeft);
+                rowFx[r] = Gfx.Text(transform, MFx(BP[r], 1), .21f, Pal.Mute, 14, new Vector3(x0 + 1.35f, y - .2f, 0), TextAnchor.MiddleLeft);
+                rowPrice[r] = Gfx.TextS(transform, "", .3f, Pal.Ember, 14, new Vector3(x0 + 5.0f, y + .24f, 0), TextAnchor.MiddleRight);
+            }
+            // 콤보표
+            Ui.MakeBox(transform, new Vector2(5.2f, 2.0f), Pal.Panel, Pal.Line, 2, P(Layout.HubComboTable), true, "combo");
+            comboTitle = Gfx.TextS(transform, "", .3f, Pal.Gold, 14, P(Layout.HubComboTable + new Vector2(-2.4f, .72f)), TextAnchor.MiddleLeft);
+            comboTx = Gfx.Text(transform, "", .22f, Pal.Ink, 14, P(Layout.HubComboTable + new Vector2(-2.4f, .35f)), TextAnchor.UpperLeft);
+            // 캐릭터 줄 (전투 화면의 플레이어 패널 자리)
+            Ui.MakeBox(transform, Layout.PlayerPanelSize, Pal.Panel, Pal.Line, 2, P(Layout.PlayerPanel), true, "charPanel");
+            for (int c = 0; c < 4; c++)
+            {
+                var p = new Vector3(Layout.HubCharX[c], Layout.HubCharY, 0);
+                charBuy[c] = Ui.Rect(transform, new Vector2(1.34f, 1.34f), Pal.Ember, 5, p, "buy"); charBuy[c].enabled = false;
+                charBox[c] = Ui.MakeBox(transform, new Vector2(1.2f, 1.2f), Pal.Lane, Pal.Line, 6, p, true, "charBox");
+                charSr[c] = Gfx.Spr(transform, null, Color.white, 10, p, "portrait");
+                charName[c] = Gfx.TextS(transform, "", .24f, Pal.Ink, 14, new Vector3(p.x, -4.75f, 0));
+                charCost[c] = Gfx.TextS(transform, "", .24f, Pal.Ember, 14, new Vector3(p.x, -4.42f, 0));
+            }
+            // 출정
+            departBtn = new Btn(transform, Layout.EndBtn, Layout.EndBtnSize, Pal.Gold, Pal.Gold, 40, "depart");
+            departBtn.enabled = () => Allow("go"); departBtn.click = () => { if (!busy) StartCoroutine(Depart()); };
+            departBtn.Label("출정", .6f, Pal.Pip, new Vector3(0, .15f, 0)); departBtn.Label("[E]", .24f, Pal.Pip, new Vector3(0, -.65f, 0));
+            accents.Add(Ui.Rect(transform, new Vector2(2.2f, .08f), AccentOf("knight"), 49, new Vector3(Layout.EndBtn.x, Layout.EndBtn.y - 1.2f, 0), "band"));
+            acc = AccentOf("knight"); RefreshAll(true);
+        }
+
+        void MakeFlame(Vector3 pos)
+        {
+            var g = Gfx.Go("flame", transform, pos); var ps = g.AddComponent<ParticleSystem>(); ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+            var m = ps.main; m.loop = true; m.startLifetime = 1f; m.startSpeed = .3f; m.startSize = new ParticleSystem.MinMaxCurve(.12f, .24f); m.startColor = Pal.Ember; m.simulationSpace = ParticleSystemSimulationSpace.Local; m.playOnAwake = false;
+            var em = ps.emission; em.rateOverTime = 8;
+            var sh = ps.shape; sh.shapeType = ParticleSystemShapeType.Box; sh.scale = new Vector3(.8f, .1f, .1f);
+            var v = ps.velocityOverLifetime; v.enabled = true; v.space = ParticleSystemSimulationSpace.Local; v.x = 0; v.y = 1.2f; v.z = 0;
+            var col = ps.colorOverLifetime; col.enabled = true; var gr = new Gradient();
+            gr.SetKeys(new[] { new GradientColorKey(Pal.Ember, 0), new GradientColorKey(Pal.Red, 1) }, new[] { new GradientAlphaKey(.9f, 0), new GradientAlphaKey(0, 1) }); col.color = gr;
+            var r = g.GetComponent<ParticleSystemRenderer>(); r.sortingOrder = 5; var mat = new Material(Gfx.Additive()); mat.mainTexture = Gfx.Glow().texture; r.sharedMaterial = mat;
+            ps.Play();
+        }
+
+        // ══════════ 화면 갱신 ══════════
+        void RefreshAll(bool snap = false)
+        {
+            var d = Meta.D;
+            for (int i = 0; i < 3; i++) if (dieGo[i]) Dice3D.ShowFace(dieGo[i], Mathf.Max(1, d.faces[i]));
+            RefreshNet(); RefreshRows(); RefreshChars(); RefreshCombo(); RefreshAct();
+            Ui.Set(recTx, "최고 " + d.best + "층 · 승리 " + d.wins);
+            if (snap) { shown = d.scrap; SetScrapText(); }
+        }
+        void SetScrapText() { Ui.Set(scrapTx, shown.ToString()); if (Game.I && Game.I.hud) Game.I.hud.SetScrap(shown); } // Hud 상단 칩도 같은 값
+
+        void RefreshNet()
+        {
+            int nextF = Meta.NextFace(selDie);
+            for (int f = 1; f <= 6; f++)
+            {
+                var fv = net[f - 1]; bool lk = f > Meta.Faces(selDie); var m = Meta.MarkAt(selDie, f);
+                bool nxt = lk && f == nextF; int cost = lk ? Rules.FaceCost[f] : 0;
+                fv.Set(f, lk, lk ? null : m.type, lk ? 0 : m.lv, lk ? cost.ToString() : "", nxt ? Pal.Ember : Pal.Mute);
+                fv.sel.enabled = selFace == f; fv.t.gameObject.SetActive(true);
+            }
+        }
+        void RefreshRows()
+        {
+            for (int r = 0; r < 3; r++)
+            {
+                string tp = BP[r]; bool has = Meta.HasBlueprint(tp);
+                rowSample[r].Set(4, false, tp, 1); rowSample[r].body.color = has ? Pal.Ivory : Color.Lerp(Pal.Ivory, Pal.Abyss, .6f);
+                rowFx[r].color = has ? Pal.Mute : Pal.Line; rowName[r].color = has ? Pal.Ink : Pal.Mute;
+                Ui.Set(rowPrice[r], has ? "" : "🔒 도면 " + Rules.BlueprintCost);
+                rowSel[r].enabled = pMark == tp || pBlue == tp;
+            }
+        }
+        void RefreshChars()
+        {
+            for (int c = 0; c < 4; c++)
+            {
+                string id = Rules.CharOrder[c]; var def = Rules.CHARS[id]; bool own = Meta.Owns(id);
+                charSr[c].sprite = Gfx.Art("char_" + id + (own ? "" : "_sil"), 512f / 1.1f);
+                Ui.Set(charName[c], own ? def.name : "???"); charName[c].color = own ? Pal.Ink : Pal.Mute;
+                Ui.Set(charCost[c], own ? "" : def.cost.ToString());
+                charBox[c].edge.color = own && Cur == id ? AccentOf(id) : Pal.Line;
+            }
+        }
+        void RefreshCombo()
+        {
+            var def = Rules.CHARS[Cur];
+            Ui.Set(comboTitle, def.name + " · 체력 " + def.hp + " · 리롤 " + def.rerolls);
+            Ui.Set(comboTx, Ui.Wrap("페어 ×" + Ui.Num(def.pair) + " · 스트레이트 ×2 · 트리플 ×" + Ui.Num(def.triple) + (def.pierce ? " 관통" : "") + "\n" + def.desc, .22f, 4.8f));
+        }
+
+        void RefreshAct()
+        {
+            var d = Meta.D; var a = new Act { kind = K.None }; int n = selDie + 1; string sum = n + "번 주사위 · 면을 골라 봐.";
+            if (pRecruit != null) { var def = Rules.CHARS[pRecruit]; a.kind = K.Recruit; a.cost = def.cost; a.label = "영입 " + a.cost; sum = def.name + " 영입"; }
+            else if (pBlue != null) { a.kind = K.Blue; a.cost = Rules.BlueprintCost; a.label = "도면 해금 " + a.cost; sum = MN(pBlue) + " 도면 해금 · " + MFx(pBlue, 1); }
+            else if (selFace > Meta.Faces(selDie))
+            {
+                if (selFace == Meta.NextFace(selDie)) { a.kind = K.Carve; a.cost = Meta.CarveCost(selDie); a.label = "새기기 " + a.cost; sum = n + "번 주사위 · " + selFace + "의 눈 새기기"; }
+            }
+            else if (selFace > 0)
+            {
+                sum = n + "번 주사위 · " + selFace + "의 눈 · 각인을 골라 봐.";
+                if (pMark != null)
+                {
+                    string block = Meta.MarkBlock(selDie, selFace, pMark);
+                    if (block != null) sum = block;
+                    else
+                    {
+                        var om = Meta.MarkAt(selDie, selFace); bool up = Meta.IsUpgrade(selDie, selFace, pMark); bool over = Meta.HasMark(selDie, selFace) && !up;
+                        a.kind = K.Mark; a.cost = Meta.MarkCostFor(selDie, selFace, pMark); a.label = (up ? "강화 " : over ? "덮어쓰기 " : "벼리기 ") + a.cost;
+                        sum = n + "번 주사위 · " + selFace + "의 눈 → " + MN(pMark) + " Lv" + (up ? 2 : 1) + " (" + MFx(pMark, up ? 2 : 1) + ")";
+                        if (over) { sum += "\n기존 " + MN(om.type) + " Lv" + om.lv + "은 사라집니다"; a.warn = true; }
+                    }
+                }
+            }
+            else if (pMark != null) sum = n + "번 주사위 · " + MN(pMark) + "을 새길 면을 골라 봐.";
+            if (a.kind != K.None) { a.ok = d.scrap >= a.cost; if (!a.ok) sum = "쇠조각 " + (a.cost - d.scrap) + " 부족"; }
+            cur = a; Ui.Set(sumTx, Ui.Wrap(sum, .25f, 5.8f)); sumTx.color = a.kind != K.None && !a.ok ? Pal.Red : a.warn ? Pal.Gold : Pal.Ink;
+            Ui.Set(actLbl, a.kind == K.None ? "—" : a.label);
+        }
+
+        // ══════════ 대사 ══════════
+        static readonly string[] IdleLines = {
+            "눈이 늘면 합은 커지지만, 같은 눈은 덜 나오지.", "한 주사위만 6까지 올려서 큰 한 방으로 쓰는 것도 길이야.",
+            "각인은 면의 값을 안 바꿔. 덧붙일 뿐이지.", "모루는 거짓말을 안 해. 두들긴 만큼 단단해져.", "쇠조각은 쓰라고 있는 거야. 쌓아 두면 녹슬어." };
+        public void Say(string line) { baseLine = line; ShowLine(line); }
+        void ShowLine(string line) { Ui.Set(bubbleTx, line.IndexOf('<') >= 0 ? line : Ui.Wrap(line, .27f, 4.6f)); bubbleT = 0; } // 리치 텍스트(<color>)는 줄바꿈하지 않음
+        string HoverLine(int id)
+        {
+            if (id == 1) return "뭘 쳐다보나. 일감이나 가져와.";
+            if (id == 2) return "쇠조각은 거짓말을 안 해. 쓴 만큼 단단해지지.";
+            if (id >= 10 && id < 13) { int i = id - 10; return (i + 1) + "번 주사위로군. 눈이 " + Meta.Faces(i) + "개 새겨져 있어." + (Meta.Faces(i) < 6 ? "" : " 더 새길 데가 없네."); }
+            if (id >= 20 && id < 26)
+            {
+                int f = id - 19;
+                if (f > Meta.Faces(selDie)) return f == Meta.NextFace(selDie) ? f + "의 눈이라… 쇠조각 " + Meta.CarveCost(selDie) + "개면 새겨 주지." : "앞 눈부터 새겨야지.";
+                var m = Meta.MarkAt(selDie, f); return Meta.HasMark(selDie, f) ? "이 면엔 " + MN(m.type) + " Lv" + m.lv + "이 들어 있어. 더 벼리거나 덮어쓸 수 있네." : "잘 새겨진 " + f + "의 눈이야. 각인을 얹어 볼까?";
+            }
+            if (id >= 30 && id < 33)
+            {
+                string tp = BP[id - 30]; string fx = tp == "forge" ? "벼림은 이 면이 놓인 칸의 합을 올려. 싸구려 같아도 쌓이면 무섭지." : tp == "shield" ? "방패는 방어칸에서 눈을 두 배로 쳐 줘. 지키는 주사위에 써." : "열쇠는 어떤 룬이든 열고 들어가지. 룬 골렘 킬러야.";
+                return Meta.HasBlueprint(tp) ? fx : fx + " 도면부터 사게, " + Rules.BlueprintCost + "개.";
+            }
+            if (id >= 40 && id < 44)
+            {
+                switch (Rules.CharOrder[id - 40]) { case "gambler": return "주사위를 굴리는 게 아니라 주사위에 굴려지는 친구지."; case "hunter": return "말수는 적은데, 빗맞히는 걸 못 봤어."; case "storm": return "저 친구 옆에선 쇠붙이를 들지 말게."; default: return "견습 기사. 한 줄을 꿰뚫는 창이지."; }
+            }
+            if (id == 50) return "벌써 가나? 살아서 돌아와. 외상은 안 받아.";
+            if (id == 51) return cur.kind != K.None && !cur.ok ? "쇠조각이 모자라네. 한 판 더 뛰고 오게." : "";
+            return "";
+        }
+
+        // ══════════ 입력 ══════════
+        static bool In(Vector2 m, Vector2 c, Vector2 s) => Mathf.Abs(m.x - c.x) <= s.x / 2 && Mathf.Abs(m.y - c.y) <= s.y / 2;
+        int HitTest(Vector2 m)
+        {
+            for (int i = 0; i < 3; i++) if (In(m, new Vector2(Layout.HubShelfX[i], Layout.HubShelfY), Vector2.one)) return 10 + i;
+            for (int f = 1; f <= 6; f++) if (In(m, Layout.NetFace(f), Vector2.one * Layout.NetFaceSize)) return 19 + f;
+            for (int r = 0; r < 3; r++) if (In(m, new Vector2(Layout.HubEngraveList.x, Layout.HubEngraveList.y + 1.1f - r * 1.1f), new Vector2(4.9f, 1.0f))) return 30 + r;
+            for (int c = 0; c < 4; c++) if (In(m, new Vector2(Layout.HubCharX[c], Layout.HubCharY), Vector2.one * 1.2f)) return 40 + c;
+            if (In(m, Layout.EndBtn, Layout.EndBtnSize)) return 50;
+            if (In(m, Layout.HubActBtn, Layout.HubActBtnSize)) return 51;
+            if (In(m, Layout.HubBlacksmith, Vector2.one * 3f)) return 1;
+            if (In(m, new Vector2(0, 5f), new Vector2(3f, .64f))) return 2;
+            return 0;
+        }
+
+        // 공개: QA/튜토리얼도 같은 경로로 클릭을 흉내 낸다
+        public void ClickDie(int i)
+        {
+            if (busy || i < 0 || i > 2 || !Allow("shelf" + i)) return;
+            Ui.Snd("hub_select"); selDie = i; selFace = 0; pBlue = pRecruit = null;
+            RefreshNet(); RefreshRows(); RefreshAct(); StartCoroutine(Unfold());
+        }
+        public void ClickFace(int f)
+        {
+            if (busy || f < 1 || f > 6) return;
+            if (f > Meta.Faces(selDie) && f != Meta.NextFace(selDie)) { Ui.Snd("ui_deny"); Say("앞 눈부터 새겨야지."); return; }
+            if (!Allow("face" + f)) return;
+            Ui.Snd("hub_select"); selFace = f; pBlue = pRecruit = null; RefreshNet(); RefreshRows(); RefreshAct();
+        }
+        public void ClickRow(int r)
+        {
+            if (busy || !Allow("mark_" + BP[r])) return; string tp = BP[r]; Ui.Snd("hub_select");
+            if (!Meta.HasBlueprint(tp)) { pBlue = tp; pRecruit = null; Say(MFx(tp, 1) + ". 도면 " + Rules.BlueprintCost + "."); }
+            else
+            {
+                pMark = tp; pBlue = pRecruit = null; if (selFace > Meta.Faces(selDie)) selFace = 0;
+                var b = selFace > 0 ? Meta.MarkBlock(selDie, selFace, tp) : null; if (b != null) Say(b);
+            }
+            RefreshNet(); RefreshRows(); RefreshAct();
+        }
+        public void ClickChar(int c)
+        {
+            if (busy || !Allow("char_" + Rules.CharOrder[c])) return; string id = Rules.CharOrder[c];
+            if (Meta.Owns(id)) { if (Cur == id) return; Meta.Select(id); pRecruit = null; StartCoroutine(SelectFx(c)); }
+            else { Ui.Snd("hub_select"); pRecruit = id; pBlue = null; Say(HoverLine(40 + c)); RefreshRows(); RefreshAct(); }
+        }
+
+        void Update()
+        {
+            if (!live || !built) return; float dt = Time.deltaTime, tt = Time.time;
+            glowK = Mathf.MoveTowards(glowK, entered ? 1 : 0, dt * 2.5f);
+            glowSr.color = new Color(Pal.Ember.r, Pal.Ember.g, Pal.Ember.b, Mathf.Lerp(.30f, .38f, Mathf.PerlinNoise(tt * 2.2f, 3.1f)) * glowK);
+            if (!busy)
+            {
+                smith.localScale = new Vector3(1, 1 + .015f * (1 + Mathf.Sin(tt * 6.2832f / 2.6f)), 1);
+                if (tt > nextBlink) { nextBlink = tt + UnityEngine.Random.Range(2.5f, 5f); blinkT = tt + .12f; }
+                smithSr.sprite = tt < blinkT ? smithSp[1] : smithSp[0];
+                if (entered && tt > nextTap) { nextTap = tt + UnityEngine.Random.Range(6f, 9f); StartCoroutine(IdleTap()); }
+            }
+            if (bubbleT < 1) { bubbleT = Mathf.Min(1, bubbleT + dt * 5); float s = Ease.OutBack(bubbleT); bubble.localScale = new Vector3(s, s, 1); }
+            if (accT < 1) { accT = Mathf.Min(1, accT + dt * 4); acc = Color.Lerp(accFrom, accTo, accT); foreach (var s in accents) s.color = acc; }
+            for (int i = 0; i < 3; i++)
+            {
+                if (spinLock) continue;
+                var p = holder[i].localPosition; float y = Layout.HubShelfY + (i == selDie ? .15f : 0); p.y += (y - p.y) * (1 - Mathf.Exp(-12 * dt)); holder[i].localPosition = p;
+                holder[i].localRotation = Quaternion.Euler(0, tt * 20f + i * 70f, 0);
+            }
+            ringT.localPosition = new Vector3(Layout.HubShelfX[selDie], holder[selDie].localPosition.y, 1);
+            ring.enabled = !spinLock || !busy;
+            // 살 수 있는 것에 Ember 맥동 (바이블 B22-5)
+            float pulse = .4f + .5f * (.5f + .5f * Mathf.Sin(tt * 6.2832f)); int scrap = Meta.D.scrap; bool can = scrap >= Meta.CheapestOption(); int nx = Meta.NextFace(selDie);
+            for (int f = 1; f <= 6; f++) { var b = net[f - 1].buy; b.enabled = f == nx && nx <= 6 && scrap >= Meta.CarveCost(selDie) && !busy; if (b.enabled) b.color = new Color(Pal.Ember.r, Pal.Ember.g, Pal.Ember.b, pulse); }
+            for (int r = 0; r < 3; r++) { rowBuy[r].enabled = !Meta.HasBlueprint(BP[r]) && scrap >= Rules.BlueprintCost && !busy; if (rowBuy[r].enabled) rowBuy[r].color = new Color(Pal.Ember.r, Pal.Ember.g, Pal.Ember.b, pulse * .5f); }
+            for (int c = 0; c < 4; c++) { string id = Rules.CharOrder[c]; charBuy[c].enabled = !Meta.Owns(id) && scrap >= Rules.CHARS[id].cost && !busy; if (charBuy[c].enabled) charBuy[c].color = new Color(Pal.Ember.r, Pal.Ember.g, Pal.Ember.b, pulse); }
+            departBtn.pulseAmp = can ? 0 : .03f;
+            var m = Ui.Mouse(); int h = busy ? 0 : HitTest(m);
+            for (int f = 0; f < 6; f++) { float tg = selFace == f + 1 ? 1.06f : h == 20 + f ? 1.03f : 1; faceSc[f] += (tg - faceSc[f]) * (1 - Mathf.Exp(-16 * dt)); if (!busy) net[f].t.localScale = new Vector3(net[f].t.localScale.x < .99f && faceSc[f] < 1.001f ? net[f].t.localScale.x : faceSc[f], faceSc[f], 1); }
+            for (int c = 0; c < 4; c++)
+            {
+                float tg = Rules.CharOrder[c] == Cur ? 1.1f : h == 40 + c ? 1.04f : 1; charSc[c] += (tg - charSc[c]) * (1 - Mathf.Exp(-14 * dt));
+                if (!charLock) { charBox[c].t.localScale = Vector3.one * charSc[c]; charSr[c].transform.localScale = Vector3.one * charSc[c]; }
+            }
+            if (!TutorialMode && h != hov)
+            {
+                hov = h; string line = h == 0 ? "" : HoverLine(h);
+                if (line != "") { hovClear = 0; ShowLine(line); } else hovClear = .3f;
+            }
+            if (hov == 0 && hovClear > 0) { hovClear -= dt; if (hovClear <= 0) ShowLine(baseLine); }
+            actBtn.Tick(m, !busy, dt); departBtn.Tick(m, !busy, dt);
+            if (busy) { Time.timeScale = Input.GetMouseButton(0) ? 2.5f : 1f; return; }
+            if (Input.GetMouseButtonDown(0))
+            {
+                if (h >= 10 && h < 13) ClickDie(h - 10); else if (h >= 20 && h < 26) ClickFace(h - 19);
+                else if (h >= 30 && h < 33) ClickRow(h - 30); else if (h >= 40 && h < 44) ClickChar(h - 40);
+            }
+            if (Input.GetKeyDown(KeyCode.Alpha1)) ClickDie(0);
+            if (Input.GetKeyDown(KeyCode.Alpha2)) ClickDie(1);
+            if (Input.GetKeyDown(KeyCode.Alpha3)) ClickDie(2);
+            if (Input.GetKeyDown(KeyCode.E) || Input.GetKeyDown(KeyCode.Space)) PressDepart();
+        }
+
+        // ══════════ 흐름 ══════════
+        // 출정 버튼이 눌려 연출이 끝나면 끝난다. depart(true) 도 불러 준다.
+        public IEnumerator Run(Action<bool> depart)
+        {
+            Build(); departCb = depart; departed = false; Show(true); yield return Enter();
+            while (!departed) yield return null;
+            entered = false;
+        }
+        public void PressDepart() { if (!busy && Allow("go")) StartCoroutine(Depart()); }
+
+        // B21: 런에서 번 쇠조각이 위에서 보유량 칩으로 쏟아지고 숫자가 올라간다. Meta.AddScrap은 여기서 한다 (Game은 부르지 말 것).
+        public IEnumerator Settle(int earned)
+        {
+            Build(); Show(true); shown = Meta.D.scrap; SetScrapText(); Meta.AddScrap(earned); busy = true;
+            yield return Enter(); yield return Tw.Wait(.2f);
+            Fly(new Vector3(0, 6.2f, 0), new Vector3(0, 5.0f, 0), Mathf.Min(20, 6 + earned / 4), .6f, Pal.Ember);
+            yield return CountTo(Meta.D.scrap, .6f, true);
+            busy = false; Time.timeScale = 1; RefreshAct();
+        }
+
+        // B22: 진입 — 화덕 불빛, 대장장이 고개 듦, 말풍선
+        IEnumerator Enter()
+        {
+            if (entered) yield break; entered = true; departed = false;
+            if (Game.I && Game.I.sfx) Game.I.sfx.PlayMusic("hub");
+            Ui.Snd("forge_whoosh", 1, .6f); nextTap = Time.time + 5; nextBlink = Time.time + 2;
+            selFace = 0; pMark = pBlue = pRecruit = null; RefreshAll();
+            string line = !Meta.Tip("hubSeen") ? "쇠조각을 주워 왔군. 그 주사위, 눈이 셋뿐이잖나." : Meta.D.lastResult == 2 ? "리치를? 허, 그 주사위 좀 보세." : Meta.D.lastResult == 1 ? "살아 왔으면 됐어. 눈 하나 더 새기자고." : IdleLines[UnityEngine.Random.Range(0, IdleLines.Length)];
+            if (!TutorialMode) Meta.SetTip("hubSeen");
+            Say(line);
+            StartCoroutine(Tw.Run(.25f, Ease.OutBack, k => smith.localRotation = Quaternion.Euler(0, 0, Mathf.LerpUnclamped(8, 0, k)), smith));
+            yield return Tw.Wait(.25f);
+        }
+
+        IEnumerator CountTo(int target, float dur, bool tick = false)
+        {
+            int a = shown, last = a, acc2 = 0;
+            yield return Tw.Run(dur, Ease.OutQuad, k => { shown = Mathf.RoundToInt(Mathf.Lerp(a, target, k)); if (shown != last) { acc2 += Mathf.Abs(shown - last); last = shown; SetScrapText(); if (tick && acc2 >= 2) { acc2 = 0; Ui.Snd("scrap_tally", 1, .5f); } } });
+            shown = target; SetScrapText(); StartCoroutine(Tw.Punch(scrapChip, .12f, .25f));
+        }
+
+        void Fly(Vector3 from, Vector3 to, int n, float dur, Color col)
+        {
+            for (int i = 0; i < n; i++) StartCoroutine(FlyOne(from + new Vector3(UnityEngine.Random.Range(-.6f, .6f), 0, 0), to + new Vector3(UnityEngine.Random.Range(-.3f, .3f), 0, 0), dur, i * (dur * .5f / Mathf.Max(1, n)), col));
+        }
+        IEnumerator FlyOne(Vector3 a, Vector3 b, float dur, float delay, Color col)
+        {
+            yield return Tw.Wait(delay);
+            var g = Ui.Diamond(transform, .16f, col, 90, a, "fly"); float rot = UnityEngine.Random.Range(0, 90f);
+            yield return Tw.Run(dur, Ease.InQuad, k => { if (g) { g.transform.localPosition = Vector3.Lerp(a, b, k) + new Vector3(0, Mathf.Sin(k * Mathf.PI) * .5f, 0); g.transform.localEulerAngles = new Vector3(0, 0, rot + k * 200); } });
+            if (g) Destroy(g.gameObject);
+        }
+
+        // B22-6: 가운데 면에서부터 펼쳐짐
+        IEnumerator Unfold()
+        {
+            int[] order = { 2, 6, 3, 4, 1, 5 };
+            for (int i = 0; i < 6; i++) { var tr = net[order[i] - 1].t; StartCoroutine(Tw.Run(.15f, Ease.OutBack, k => { if (tr) tr.localScale = new Vector3(Mathf.Max(.01f, k), 1, 1); })); yield return Tw.Wait(.03f); }
+        }
+
+        IEnumerator IdleTap()
+        {
+            if (busy) yield break; smithSr.sprite = smithSp[2]; yield return Tw.Wait(.18f); if (busy) yield break;
+            smithSr.sprite = smithSp[3]; Spark(AnvilTop(), 4); Ui.Snd("anvil_strike", 1, .4f); StartCoroutine(Tw.Squash(anvil, .04f, .2f)); yield return Tw.Wait(.12f);
+        }
+        Vector3 AnvilTop() => transform.TransformPoint(new Vector3(Layout.HubAnvil.x, Layout.HubAnvil.y + .45f, -1.6f));
+        void Spark(Vector3 pos, int n) { Gfx.Burst(pos, Pal.Ember, n, 3f, .12f, .4f, 1.5f, 85); }
+
+        // B25 선택
+        IEnumerator SelectFx(int c)
+        {
+            Ui.Snd("char_select"); string id = Rules.CharOrder[c]; accFrom = acc; accTo = AccentOf(id); accT = 0;
+            var tr = charSr[c].transform; StartCoroutine(Tw.Run(.4f, null, k => tr.localEulerAngles = new Vector3(0, 0, Mathf.Sin(k * Mathf.PI * 4) * 8 * (1 - k)), tr));
+            var ct = comboTx.transform; var ctt = comboTitle.transform; Vector3 a = ct.localPosition, b = ctt.localPosition;
+            yield return Tw.Run(.1f, null, k => { ct.localPosition = a + new Vector3(0, k * .2f, 0); ctt.localPosition = b + new Vector3(0, k * .2f, 0); });
+            RefreshChars(); RefreshCombo(); RefreshAct();
+            yield return Tw.Run(.1f, null, k => { ct.localPosition = a - new Vector3(0, (1 - k) * .2f, 0); ctt.localPosition = b - new Vector3(0, (1 - k) * .2f, 0); });
+            ct.localPosition = a; ctt.localPosition = b; Say(HoverLine(40 + c));
+        }
+
+        // ══════════ 실행 (구매 + 연출) ══════════
+        public IEnumerator ActAndWait() { yield return DoAct(); }
+        IEnumerator DoAct()
+        {
+            if (busy || cur.kind == K.None || !cur.ok || !Allow("exec")) yield break;
+            busy = true; var a = cur; int die = selDie, face = selFace; string mk = pMark, bp = pBlue, rc = pRecruit;
+            switch (a.kind)
+            {
+                case K.Carve: yield return ForgeFx(die, face, null, false); break;
+                case K.Mark: yield return ForgeFx(die, face, mk, Meta.IsUpgrade(die, face, mk)); break;
+                case K.Blue: yield return BlueFx(bp); break;
+                case K.Recruit: yield return RecruitFx(rc); break;
+            }
+            busy = false; Time.timeScale = 1; RefreshAll();
+        }
+
+        void SmithPose(int frame, Vector2 off, bool squash)
+        {
+            smithSr.sprite = smithSp[frame]; smith.localPosition = smithBase + (Vector3)off; smith.localScale = squash ? new Vector3(.96f, 1.05f, 1) : Vector3.one;
+        }
+
+        // B23 눈 새기기 / B24 벼리기·강화
+        IEnumerator ForgeFx(int die, int face, string type, bool up)
+        {
+            bool carve = type == null; var om = Meta.MarkAt(die, face); string oType = om.type; int oLv = om.lv;
+            Color heat = carve ? Pal.Ember : MC(type); float[] tints = up ? new[] { .5f, 1f } : new[] { .3f, .6f, 1f };
+            bool ok = carve ? Meta.Carve(die) : Meta.Mark(die, face, type); if (!ok) yield break;
+            StartCoroutine(CountTo(Meta.D.scrap, .5f));
+            Fly(new Vector3(0, 5f, 0), new Vector3(Layout.HubAnvil.x, Layout.HubAnvil.y + .3f, 0), carve ? 8 : 6, .25f, Pal.Ember);
+            var fv = net[face - 1]; Vector3 np = fv.t.localPosition, ap = new Vector3(Layout.HubAnvil.x, Layout.HubAnvil.y + .62f, -1.5f); float big = Layout.NetFaceSize / .9f;
+            if (carve) carry.Set(face, true, null, 0, ""); else carry.Set(face, false, oType, oLv);
+            carry.Heat(Color.white, 0); carry.t.localScale = Vector3.one * big; carry.t.localPosition = np; carry.t.gameObject.SetActive(true); fv.t.gameObject.SetActive(false);
+            yield return Tw.Wait(.1f);
+            yield return Tw.Run(.3f, Ease.InOutQuad, k => { carry.t.localPosition = Vector3.Lerp(np, ap, k) + new Vector3(0, Mathf.Sin(k * Mathf.PI) * .8f, 0); carry.t.localScale = Vector3.one * Mathf.Lerp(big, 1, k); });
+            Ui.Snd("land_thud"); StartCoroutine(Tw.Squash(anvil, .05f, .2f));
+            SmithPose(2, new Vector2(.75f, -.2f), true); yield return Tw.Wait(.2f);
+            for (int k = 0; k < tints.Length; k++)
+            {
+                bool last = k == tints.Length - 1;
+                SmithPose(3, new Vector2(.75f, -.5f), false);
+                Ui.Snd("anvil_strike", Mathf.Pow(2, 2 * k / 12f)); Spark(AnvilTop(), 14); Gfx.Burst(AnvilTop(), Pal.Ivory, 1, 0, .6f, .1f, 0, 86);
+                StartCoroutine(Tw.Squash(anvil, .06f, .2f)); if (Game.I) Game.I.Shake(last ? .05f : .03f, .15f);
+                carry.Heat(last ? Color.white : heat, last ? 1 : tints[k] * .6f);
+                if (carve && k >= 1) carry.Ghost(true, new Color(1, 1, 1, last ? 1 : .6f));
+                yield return Tw.Wait(.07f);
+                SmithPose(2, new Vector2(.75f, -.2f), false); yield return Tw.Wait(.15f);
+            }
+            // 식힘: 흰 링 → 상아색 + 눈 찍힘 + 김
+            var ringFx = Ui.Ring(transform, 1f, Pal.Ivory, 92, new Vector3(ap.x, ap.y, -1.5f), "fxRing"); Ui.Snd("quench");
+            StartCoroutine(Tw.Run(.25f, Ease.OutCubic, k => { if (ringFx) { ringFx.transform.localScale = Vector3.one * 2.2f * k; ringFx.color = new Color(1, 1, 1, 1 - k); } }));
+            Gfx.Burst(AnvilTop() + Vector3.up * .3f, new Color(Pal.Ink.r, Pal.Ink.g, Pal.Ink.b, .3f), 8, 1.1f, .35f, .9f, -.3f, 85);
+            carry.Set(face, false, carve ? null : type, carve ? 0 : (up ? 2 : 1)); int pc = carry.PipCount;
+            for (int i = 0; i < pc; i++) carry.PipScale(i, 0);
+            for (int i = 0; i < pc; i++) { int ii = i; carry.PipScale(ii, 1.4f); StartCoroutine(Tw.Run(.12f, Ease.OutQuad, k => carry.PipScale(ii, Mathf.Lerp(1.4f, 1, k)))); Ui.Snd("ui_hover", 1.2f + i * .08f, .5f); yield return Tw.Wait(.04f); }
+            Ui.Snd(carve ? "face_unlock" : "relic_get", 1, .8f);
+            if (up) Gfx.Burst(AnvilTop(), MC(type), 10, 2f, .12f, .4f, 0, 85);
+            yield return Tw.Wait(.2f); if (ringFx) Destroy(ringFx.gameObject);
+            SmithPose(0, Vector2.zero, false);
+            yield return Tw.Run(.3f, Ease.OutBack, k => { carry.t.localPosition = Vector3.LerpUnclamped(ap, np, k); carry.t.localScale = Vector3.one * Mathf.LerpUnclamped(1, big, k); });
+            carry.t.gameObject.SetActive(false); RefreshNet(); fv.t.gameObject.SetActive(true); StartCoroutine(Tw.Punch(fv.t, .12f, .25f));
+            if (carve) { Dice3D.ShowFace(dieGo[die], face); StartCoroutine(SpinShelf(die)); }
+            Say(carve ? "이제 " + face + Josa(face) + " 나온다." : MN(type) + (up ? " Lv2. 제법 단단해졌군." : " Lv1. 잘 박혔어."));
+            yield return Tw.Wait(.25f);
+        }
+        IEnumerator SpinShelf(int die)
+        {
+            spinLock = true; var h = holder[die];
+            yield return Tw.Run(.4f, Ease.OutCubic, k => h.localRotation = Quaternion.Euler(0, Mathf.Lerp(0, 360, k), 0));
+            spinLock = false;
+        }
+
+        // B24 도면 해금
+        IEnumerator BlueFx(string tp)
+        {
+            int r = Array.IndexOf(BP, tp); if (!Meta.UnlockBlueprint(tp)) yield break;
+            StartCoroutine(CountTo(Meta.D.scrap, .4f)); Ui.Snd("relic_get");
+            Gfx.Burst(transform.TransformPoint(rowSample[r].t.localPosition + new Vector3(0, 0, -1)), Pal.Mute, 6, 2.5f, .12f, .4f, 1.5f, 95);
+            var tr = rowSample[r].t; StartCoroutine(Tw.Run(.5f, Ease.InOutQuad, k => tr.localEulerAngles = new Vector3(0, 0, k * 360), tr));
+            yield return Tw.Wait(.3f); pBlue = null; pMark = tp; RefreshRows(); RefreshAct();
+            Say(MN(tp) + " 도면이야. " + MFx(tp, 1) + ". 새길 면을 골라 보게."); yield return Tw.Wait(.3f);
+        }
+
+        // B25 영입
+        IEnumerator RecruitFx(string id)
+        {
+            int c = Array.IndexOf(Rules.CharOrder, id); if (!Meta.Recruit(id)) yield break;
+            StartCoroutine(CountTo(Meta.D.scrap, .5f)); Fly(new Vector3(0, 5f, 0), new Vector3(Layout.HubCharX[c], Layout.HubCharY, 0), 8, .25f, Pal.Ember);
+            yield return Tw.Wait(.3f); var tr = charSr[c].transform; charLock = true; Vector3 b = tr.localPosition;
+            yield return Tw.Run(.4f, null, k => tr.localPosition = b + new Vector3(Mathf.Sin(k * Mathf.PI * 6) * .04f, 0, 0)); tr.localPosition = b;
+            var flash = Ui.Rect(transform, Vector2.one * 1.3f, Color.white, 95, b, "flash"); Ui.Snd("char_unlock");
+            charSr[c].sprite = Gfx.Art("char_" + id, 512f / 1.1f); Ui.Set(charName[c], Rules.CHARS[id].name); Ui.Set(charCost[c], "");
+            Color ac = AccentOf(id); var rg = Ui.Ring(transform, 1f, ac, 94, b, "burst");
+            StartCoroutine(Tw.Run(.4f, Ease.OutCubic, k => { if (rg) { rg.transform.localScale = Vector3.one * 2f * k; rg.color = new Color(ac.r, ac.g, ac.b, 1 - k); } }));
+            yield return Tw.Wait(.1f); Destroy(flash.gameObject); charLock = false; pRecruit = null;
+            accFrom = acc; accTo = ac; accT = 0; RefreshChars(); RefreshCombo(); Say(HoverLine(40 + c)); yield return Tw.Wait(.5f); if (rg) Destroy(rg.gameObject);
+        }
+
+        // B26 출정
+        IEnumerator Depart()
+        {
+            if (busy || !Allow("go")) yield break; busy = true;
+            if (TutorialMode) { Meta.D.tutDone = true; Meta.Save(); }
+            Ui.Snd("depart"); SmithPose(2, new Vector2(.2f, .1f), false); Say("살아서 돌아와.");
+            spinLock = true; for (int i = 0; i < 3; i++) StartCoroutine(DieHop(holder[i], i * .06f));
+            int sc = Array.IndexOf(Rules.CharOrder, Cur); var ct = charBox[sc].t; var cs = charSr[sc].transform; charLock = true;
+            yield return Tw.Run(.2f, Ease.OutQuad, k => { ct.localScale = cs.localScale = Vector3.one * Mathf.Lerp(1.1f, 1.3f, k); });
+            yield return Tw.Run(.2f, Ease.OutQuad, k => { ct.localScale = cs.localScale = Vector3.one * Mathf.Lerp(1.3f, 1.0f, k); });
+            yield return Tw.Wait(.2f);
+            SmithPose(0, Vector2.zero, false); charLock = false; spinLock = false;
+            departed = true; busy = false; Time.timeScale = 1; departCb?.Invoke(true);
+        }
+        IEnumerator DieHop(Transform h, float delay)
+        {
+            yield return Tw.Wait(delay); Vector3 a = h.localPosition, b = new Vector3(a.x, -3.4f, a.z); float rx = UnityEngine.Random.Range(180, 360);
+            yield return Tw.Run(.3f, Ease.InQuad, k => { h.localPosition = Vector3.Lerp(a, b, k); h.localRotation = Quaternion.Euler(rx * k, 20, 0); });
+        }
+
+        // ══════════ 튜토리얼 훅 ══════════
+        public Vector3 WorldOf(string target)
+        {
+            Vector2 p = Vector2.zero;
+            if (target == "smith") p = Layout.HubBlacksmith; else if (target == "scrap") p = new Vector2(0, 5.0f); else if (target == "exec") p = Layout.HubActBtn; else if (target == "go") p = Layout.EndBtn;
+            else if (target.StartsWith("shelf")) p = new Vector2(Layout.HubShelfX[int.Parse(target.Substring(5))], Layout.HubShelfY);
+            else if (target.StartsWith("face")) p = Layout.NetFace(int.Parse(target.Substring(4)));
+            return transform.TransformPoint(new Vector3(p.x, p.y, 0));
+        }
+    }
+}

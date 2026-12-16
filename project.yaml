@@ -1,0 +1,47 @@
+# CCGS project configuration — single source of truth for project settings.
+schema_version: 1
+
+framework:
+  version: 1.3.0
+  last_upgraded: 2026-12-16
+
+project:
+  name: "Dice Knight (주사위 기사)"
+  genre: "turn-based dice-placement lane combat roguelite"
+  version: "0.1.0"
+  stage: Production
+  kind: game
+
+platform:
+  multiplayer: false
+  online: false
+  targets: [PC]
+  primary_input: "Mouse"
+  gamepad_support: "None"
+  touch_support: "None"
+  cert_tier: none
+
+engine:
+  name: "Unity"
+  version: "6000.6.7f1"
+  language: "C#"
+  rendering: "Built-in"
+  physics: "3D PhysX (dice only)"
+
+specialists:
+  code: "unity-specialist"
+  shader: "unity-shader-specialist"
+  ui: "unity-ui-specialist"
+  additional: []
+
+naming:
+  classes: PascalCase
+  variables: camelCase
+  constants: PascalCase
+  files: PascalCase
+  scenes: PascalCase
+
+# user 2026-12-16: "기획적으로 살릴부분 찾아서 알아서 디벨롭" — autonomous
+modes:
+  automation: autonomous
+  automation_always_ask: [file_deletions]

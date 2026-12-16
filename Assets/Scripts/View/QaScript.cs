@@ -1,0 +1,240 @@
+// -autoshot 시나리오 (coordinator 소유). 비트 ID는 design/presentation-bible.md 번호.
+// 각 단계는 (id, 코루틴). 실패해도 Qa.Run이 다음 단계로 넘어간다.
+using System.Collections;
+using System.Collections.Generic;
+using System.Linq;
+using UnityEngine;
+
+namespace DiceKnight
+{
+    public static class QaScript
+    {
+        static Game G; static State S => G.S;
+        static IEnumerator Wait(float s) { float t = 0; while (t < s) { t += Time.deltaTime; yield return null; } }
+
+        public static List<(string, IEnumerator)> Steps(Game g)
+        {
+            G = g; Hud.AutoClick = 1.2f; Meta.ResetForQa();
+            return new List<(string, IEnumerator)>
+            {
+                ("B01_title", Title()),
+                ("TUT", Tut()),
+                ("B02_floor", NewFloor(7, new[] { 4, 4, 3 }, "knight", 0)),
+                ("B04_roll", Roll()),
+                ("B05_lock", Lock()),
+                ("B07_combo", Combo()),
+                ("B10_telegraph", Telegraph()),
+                ("B11_attack", Attack()),
+                ("SMOKE_floor", Smoke()),
+                ("B04_blank", Blank()),
+                ("B11_storm", Storm()),
+                ("B02_boss", Boss()),
+                ("RELIC_pick", Relic()),
+                ("B19_over", Over()),
+                ("HUB", HubTour()),
+                ("FLOW", Flow()),
+            };
+        }
+
+        static IEnumerator Title() { Qa.Burst("B01", 16, 12); yield return G.hud.Title(); }
+
+        static IEnumerator Tut()
+        {
+            foreach (int code in new[] { 11, 12, 13, 21, 22, 31, 33, 35 })
+            {
+                yield return G.tut.QaStep(G, code); yield return Qa.ShotWait("TUT_" + code);
+            }
+            G.tut.QaEnd();
+        }
+
+        // 새 판 + 층 등장 연출. faces = 주사위별 해금 눈 수
+        static IEnumerator NewFloor(int seed, int[] faces, string ch, int stage)
+        {
+            G.S = Rules.NewGame(seed, new Loadout { faces = faces, ch = ch });
+            for (int s = 0; s < stage; s++) Rules.NextStage(G.S);
+            G.ShowBattle(true); G.phase = Phase.Busy; G.hud.Sync(S);
+            G.board.Build(S); G.dice.Sync(S);
+            Qa.Burst(stage == 0 ? "B02" : "B02boss", 16, 6);
+            yield return G.board.FloorIntro(S);
+            yield return G.hud.TurnBanner(S);
+        }
+
+        static List<int> All() => Enumerable.Range(0, S.dice.Count).Where(i => !S.dice[i].curse).ToList();
+
+        static IEnumerator Roll()
+        {
+            Qa.Burst("B04", 20, 4); yield return G.dice.RollAll(S, All(), true); G.AfterChange(); yield return Wait(.4f);
+            Qa.Burst("B04re", 14, 4); Rules.Reroll(S); yield return G.dice.RollAll(S, new List<int> { 0, 1 }, false); G.AfterChange(); yield return Wait(.3f);
+        }
+
+        static IEnumerator Lock()
+        {
+            S.dice[0].locked = true; G.phase = Phase.Input; G.AfterChange(); yield return Qa.BurstWait("B05", 8, 3);
+            S.dice[0].locked = false; G.AfterChange(); yield return Wait(.3f);
+        }
+
+        static IEnumerator Combo()
+        {
+            // 페어: 0,1번을 같은 눈으로 0번 레인에
+            S.dice[0].v = 3; S.dice[1].v = 3; S.dice[2].v = 1; foreach (var d in S.dice) d.at = Rules.Tray;
+            G.AfterChange(); yield return Qa.ShotWait("B04_candidates"); yield return Wait(.2f);
+            S.dice[0].at = 0; G.AfterChange(); yield return Wait(.3f);
+            S.dice[1].at = 0; G.AfterChange(); yield return Qa.BurstWait("B07pair", 12, 3);
+            // 스트레이트: 1·2·3을 1번 레인에
+            S.dice[0].v = 1; S.dice[1].v = 2; S.dice[2].v = 3; foreach (var d in S.dice) d.at = Rules.Tray; G.AfterChange(); yield return Wait(.3f);
+            S.dice[0].at = 1; S.dice[1].at = 1; G.AfterChange(); yield return Wait(.3f);
+            S.dice[2].at = 1; G.AfterChange(); yield return Qa.BurstWait("B07straight", 12, 3);
+            // 트리플 + 방어칸
+            S.dice[0].v = S.dice[1].v = S.dice[2].v = 3; foreach (var d in S.dice) d.at = Rules.Tray; G.AfterChange(); yield return Wait(.3f);
+            S.dice[0].at = S.dice[1].at = 2; G.AfterChange(); yield return Wait(.3f);
+            S.dice[2].at = 2; G.AfterChange(); yield return Qa.BurstWait("B07triple", 12, 3);
+        }
+
+        static IEnumerator Telegraph()
+        {
+            for (int c = 0; c < S.cols.Count; c++) if (S.cols[c].Count > 0) S.cols[c][0].cd = 1 + c % 3;
+            G.board.Sync(S); G.hud.Sync(S); yield return Qa.BurstWait("B10", 16, 6);
+        }
+
+        static IEnumerator Attack()
+        {
+            G.phase = Phase.Busy; Qa.Burst("B11", 40, 4); yield return G.Resolve(); yield return Wait(.3f);
+        }
+
+        // 자동 플레이어: 입력 단계마다 주사위를 앞줄 적이 있는 레인에 몰아 넣고 턴 종료
+        static IEnumerator AutoPlayer()
+        {
+            for (; ; )
+            {
+                while (G.phase != Phase.Input) yield return null;
+                yield return Wait(.5f);
+                int lane = Enumerable.Range(0, S.cols.Count).Where(c => S.cols[c].Count > 0).OrderBy(c => S.cols[c][0].cd).ThenByDescending(c => S.cols[c][0].hp).DefaultIfEmpty(0).First();
+                for (int i = 0; i < S.dice.Count; i++) if (!S.dice[i].curse) G.Place(i, i == 2 && S.hp < 25 ? Rules.Def : lane);
+                Qa.Shot($"SMOKE_s{S.stage}_t{S.turn}");
+                yield return Wait(.3f); G.endRequested = true;
+                while (G.phase == Phase.Input) yield return null;
+            }
+        }
+
+        static IEnumerator Smoke()
+        {
+            G.S = Rules.NewGame(11, new Loadout { faces = new[] { 6, 6, 6 } });
+            G.ShowBattle(true);
+            var bot = G.StartCoroutine(AutoPlayer());
+            int turns = 0; var floor = G.Floor();
+            // 1층 끝까지 (최대 40초)
+            float t = 0; bool done = false;
+            G.StartCoroutine(Run(floor, () => done = true));
+            while (!done && t < 40) { t += Time.deltaTime; turns++; yield return null; }
+            G.StopCoroutine(bot); G.phase = Phase.Busy;
+            yield return Qa.ShotWait(done ? "SMOKE_end" : "SMOKE_TIMEOUT"); Qa.Dump("SMOKE_renderers");
+            Debug.Log($"QA smoke: done={done} hp={S.hp} stage={S.stage} turn={S.turn} kills={S.kills} scrap={S.scrap}");
+        }
+        static IEnumerator Run(IEnumerator e, System.Action fin) { yield return e; fin(); }
+
+        static IEnumerator Blank()
+        {
+            G.S = Rules.NewGame(5, new Loadout { faces = new[] { 3, 3, 4 } });
+            G.board.Build(S); G.hud.Sync(S); G.dice.Sync(S);
+            for (int k = 0; k < 4; k++) { Qa.Burst("B04blank_" + k, 10, 6); yield return G.dice.RollAll(S, All(), k == 0); yield return Wait(.3f); }
+        }
+
+        static IEnumerator Storm()
+        {
+            G.S = Rules.NewGame(3, new Loadout { ch = "storm" });
+            G.board.Build(S); G.hud.Sync(S); G.dice.Sync(S);
+            yield return G.dice.RollAll(S, All(), true);
+            foreach (var d in S.dice) { d.v = 4; d.at = 1; }
+            G.phase = Phase.Input; G.AfterChange(); yield return Wait(.6f); G.phase = Phase.Busy;
+            Qa.Burst("B11storm", 40, 4); yield return G.Resolve(); yield return Wait(.3f);
+        }
+
+        static IEnumerator Boss() { yield return NewFloor(2, new[] { 6, 6, 6 }, "knight", 5); yield return Wait(.5f); yield return Qa.ShotWait("B02boss_end"); }
+
+        static IEnumerator Relic()
+        {
+            string pick = null; Qa.Burst("RELIC", 10, 8);
+            yield return G.hud.PickRelic(Rules.Offer(S), true, id => pick = id);
+            Debug.Log("QA relic pick " + pick);
+        }
+
+        static IEnumerator Over()
+        {
+            S.hp = 0; S.scrap = 23; G.board.Sync(S); G.hud.Sync(S);
+            Qa.Burst("B19", 14, 10); yield return G.hud.GameOver(S, false);
+        }
+
+        // 실제 흐름: 새 저장 → 타이틀 → 튜토리얼 런 → 정산 → 대장간(첫 방문 안내) → 출정 → 두 번째 전투 첫 턴.
+        // 입력은 Game/Hub의 공개 입력 함수만 쓴다 (튜토리얼 가드를 그대로 통과해야 함)
+        static IEnumerator Flow()
+        {
+            Meta.ResetForQa(); foreach (var k in new[] { "tut_done", "tut_hub" }) PlayerPrefs.DeleteKey("qa_" + k);
+            G.hud.ClearLog(); G.S = null;
+            var flow = G.StartCoroutine(G.Flow());
+            float t0 = Time.time; string last = ""; int battles = 0; bool inHub = false, sawHubIntro = false; float stuck = 0; string stuckSig = "";
+            void Mile(string m) { if (m == last) return; last = m; Debug.Log($"QA flow {Time.time - t0:0.0}s: {m}"); }
+            float nextDiag = 0;
+            while (Time.time - t0 < 240)
+            {
+                if (Time.time - t0 >= nextDiag) { nextDiag += 8; Debug.Log($"QA flow diag {Time.time - t0:0}s phase={G.phase} S={(G.S == null ? "null" : G.S.stage + "/" + G.S.turn)} hub={G.hub.gameObject.activeInHierarchy} modal={G.hud.Modal} tutDone={Tutorial.Done}"); Qa.Shot($"FLOW_diag_{Time.time - t0:000}"); }
+                bool hubLive = G.hub && G.hub.gameObject.activeInHierarchy;
+                if (hubLive && !inHub) { inHub = true; Mile("hub"); yield return Wait(2.5f); yield return Qa.ShotWait("FLOW_hub_" + battles); }
+                if (!hubLive && inHub) { inHub = false; }
+                if (hubLive)
+                {
+                    if (Tutorial.HubPending) sawHubIntro = true;
+                    if (!G.hub.Busy)
+                    {
+                        Qa.ClickFrame = Time.frameCount + 1; yield return Wait(.5f);
+                        // 첫 방문 안내가 막는 순서: 주사위 → 4의 눈 → 새기기 → 출정
+                        G.hub.ClickDie(0); yield return Wait(.4f); G.hub.ClickFace(4); yield return Wait(.4f);
+                        yield return G.hub.ActAndWait(); yield return Wait(.6f); G.hub.PressDepart(); yield return Wait(1f);
+                    }
+                    yield return null; continue;
+                }
+                if (G.phase == Phase.Input && G.S != null)
+                {
+                    if (G.S.turn == 1 && G.S.stage == 0 && last != "battle" + battles + "_t1") { if (!Tutorial.Done) Mile("tutorial turn1"); else { battles++; Mile("battle" + battles + "_t1"); yield return Qa.ShotWait("FLOW_battle" + battles); if (sawHubIntro) break; } }
+                    // 튜토리얼이 끝난 런은 1층을 넘기면 바로 지게 해서 정산 → 대장간으로 (QA 시간 단축)
+                    if (Tutorial.Done && G.S.stage >= 1 && G.S.hp > 0) { Mile("force defeat at stage " + G.S.stage); G.S.hp = 0; }
+                    string sig = $"{G.S.stage}/{G.S.turn}/{string.Join(",", G.S.dice.Select(d => d.v + "@" + d.at + (d.locked ? "L" : "")))}";
+                    stuck = sig == stuckSig ? stuck + Time.deltaTime : 0; stuckSig = sig;
+                    yield return Wait(.35f);
+                    // 1) 3인 주사위 고정 (튜토리얼 3턴용; 잘못된 고정은 튜토리얼이 되돌린다)
+                    if (G.tut.AllowReroll() && G.S.rerolls > 0 && G.S.dice.Any(d => d.at == Rules.Tray && d.v != 3 && !d.curse) && !Tutorial.Done)
+                    {
+                        foreach (var i in Enumerable.Range(0, G.S.dice.Count)) if (G.S.dice[i].at == Rules.Tray && G.S.dice[i].v == 3 && !G.S.dice[i].locked) G.ToggleLock(i);
+                        yield return Wait(.3f); G.Reroll(); yield return Wait(1.6f); continue;
+                    }
+                    // 2) 놓을 수 있는 곳에 놓기 (튜토리얼이 허락하는 칸만 받아들여진다)
+                    var targets = Enumerable.Range(0, G.S.cols.Count).Where(c => G.S.cols[c].Count > 0).OrderBy(c => G.S.cols[c][0].cd).ToList(); targets.Add(Rules.Def);
+                    for (int i = 0; i < G.S.dice.Count; i++)
+                        if (G.S.dice[i].at == Rules.Tray && !G.S.dice[i].curse)
+                            foreach (var at in targets) { G.Place(i, at); if (G.S.dice[i].at == at) break; }
+                    yield return Wait(.3f);
+                    G.RequestEnd();
+                    if (stuck > 12) { Mile("STUCK " + sig); yield return Qa.ShotWait("FLOW_STUCK"); break; }
+                    yield return Wait(.3f);
+                }
+                else yield return null;
+            }
+            Mile($"end: battles={battles} hubIntro={sawHubIntro} tutDone={Tutorial.Done} scrap={Meta.D.scrap} faces={string.Join("", Meta.D.faces)}");
+            G.StopCoroutine(flow);
+        }
+
+        static IEnumerator HubTour()
+        {
+            var hub = G.hub; G.ShowBattle(false); hub.gameObject.SetActive(true);
+            Qa.Burst("B21", 14, 6); yield return hub.Settle(36); yield return Wait(.4f);
+            hub.ClickDie(0); yield return Qa.BurstWait("B22", 8, 4);
+            hub.ClickFace(4); Qa.Burst("B23", 20, 5); yield return hub.ActAndWait(); yield return Wait(.4f);
+            hub.ClickFace(5); yield return Wait(.5f); yield return Qa.ShotWait("B23_order_bubble");
+            Meta.AddScrap(300);
+            hub.ClickRow(0); yield return hub.ActAndWait();          // 벼림 도면
+            hub.ClickFace(1); hub.ClickRow(0); Qa.Burst("B24", 16, 5); yield return hub.ActAndWait(); yield return Wait(.3f);
+            hub.ClickChar(3); yield return hub.ActAndWait(); yield return Qa.BurstWait("B25", 10, 5);
+            hub.PressDepart(); yield return Qa.BurstWait("B26", 16, 5);
+            hub.Show(false); hub.gameObject.SetActive(false); G.ShowBattle(true);
+        }
+    }
+}

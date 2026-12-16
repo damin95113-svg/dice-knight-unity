@@ -1,0 +1,409 @@
+// W-ui 오버레이 화면: 타이틀(B01) · 보상(B18) · 게임오버/승리+정산(B19~B21) · 규칙 · 도감 · 타일 와이프. Hud가 호출한다.
+// 모든 오버레이는 열 때 만들고 닫을 때 지운다(할당은 열 때만). 입력은 Hud.Modal로 HUD/게임에 알린다.
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace DiceKnight
+{
+    public class Overlays : MonoBehaviour
+    {
+        Hud hud; int active; public bool Open => active > 0;
+        public int LastScrap;
+        public void Init(Hud h) { hud = h; }
+
+        Transform NewRoot(string n) { var g = Gfx.Go(n, transform).transform; g.position = new Vector3(0, 0, Layout.ZOverlay); return g; }
+        static Color A(Color c, float a) { c.a = a; return c; }
+        static Color Mix(uint a, uint b, float t) => Color.Lerp(Gfx.Hex(a), Gfx.Hex(b), t);
+
+        // 글자 하나씩 찍는 큰 제목
+        List<TextMesh> Letters(Transform p, string s, float size, Color col, float y, int order)
+        {
+            var L = new List<TextMesh>(); float tot = 0; foreach (char c in s) tot += c == ' ' ? size * .45f : Ui.CharW(c, size) * 1.04f;
+            float x = -tot / 2;
+            foreach (char c in s)
+            {
+                float w = c == ' ' ? size * .45f : Ui.CharW(c, size) * 1.04f;
+                if (c != ' ') { var t = Gfx.TextS(p, c.ToString(), size, col, order, new Vector3(x + w / 2, y, 0)); t.gameObject.SetActive(false); L.Add(t); }
+                x += w;
+            }
+            return L;
+        }
+        IEnumerator Stamp(List<TextMesh> L, float gap, float from, bool shake)
+        {
+            foreach (var t in L)
+            {
+                t.gameObject.SetActive(true); var tr = t.transform; Ui.Snd("title_stamp"); if (shake && Game.I) Game.I.Shake(.03f, .1f);
+                StartCoroutine(Tw.Run(.18f, Ease.OutBack, k => { if (tr) tr.localScale = Vector3.one * Mathf.LerpUnclamped(from, 1, k); }));
+                yield return Tw.Wait(gap);
+            }
+        }
+
+        // ───────────────────────── 타일 와이프 (B01-6) ─────────────────────────
+        const int WC = 15, WR = 9; Transform wroot; SpriteRenderer[] wt;
+        public IEnumerator Wipe(bool cover, bool ember = false)
+        {
+            if (!wroot)
+            {
+                wroot = Gfx.Go("wipe", transform).transform; wroot.position = new Vector3(0, 0, Layout.ZOverlay - 3); wt = new SpriteRenderer[WC * WR];
+                for (int c = 0; c < WC; c++) for (int r = 0; r < WR; r++) wt[c * WR + r] = Gfx.Spr(wroot, Gfx.Pixel(), Color.white, 190, new Vector3((c - (WC - 1) / 2f) * 1.3f, (r - (WR - 1) / 2f) * 1.3f, 0), "t");
+            }
+            for (int c = 0; c < WC; c++) for (int r = 0; r < WR; r++) { var col = Mix(0x231b35, 0x1f182f, (c + r) % 2); wt[c * WR + r].color = ember ? Color.Lerp(col, Pal.Ember, .15f) : col; }
+            wroot.gameObject.SetActive(true); Ui.Snd("wipe"); float total = .2f + .03f * (WC - 1);
+            for (float t = 0; t <= total + .02f; t += Time.deltaTime)
+            {
+                for (int c = 0; c < WC; c++) { float k = Mathf.Clamp01((t - c * .03f) / .2f); float sx = (cover ? k : 1 - k) * 1.31f; for (int r = 0; r < WR; r++) wt[c * WR + r].transform.localScale = new Vector3(sx, 1.31f, 1); }
+                yield return null;
+            }
+            for (int i = 0; i < wt.Length; i++) wt[i].transform.localScale = new Vector3(cover ? 1.31f : 0, 1.31f, 1);
+            if (!cover) wroot.gameObject.SetActive(false);
+        }
+
+        // ───────────────────────── 타이틀 (B01) ─────────────────────────
+        public IEnumerator Title()
+        {
+            active++; var root = NewRoot("title"); var btns = new List<Btn>(); const int B = 100;
+            Ui.Rect(root, new Vector2(20, 12), Pal.Abyss, B);
+            var spot = Gfx.Spr(root, Gfx.Glow(), A(Gfx.Hex(0x33244f), 0), B + 1, new Vector3(0, 4.2f, 0), "spot"); spot.transform.localScale = Vector3.one * 20;
+            // 바닥 타일 (무대): 가운데가 밝고 가장자리로 사라짐
+            for (int r = 0; r < 2; r++) for (int c = -7; c <= 7; c++)
+                {
+                    float fade = Mathf.Lerp(.85f, .12f, Mathf.Abs(c) / 7f) * (r == 0 ? 1f : .65f);
+                    Gfx.Panel(root, Vector2.one * 1.3f, A(Mix(0x231b35, 0x1f182f, (c + r) & 1), fade), B + 2, new Vector3(c * 1.4f, -1.9f - r * 1.4f, 0), 12);
+                }
+            // 떠다니는 불티
+            int NM = 34; var motes = new Transform[NM]; var mv = new Vector3[NM];
+            for (int i = 0; i < NM; i++)
+            {
+                motes[i] = Ui.Rect(root, Vector2.one * UnityEngine.Random.Range(.04f, .09f), A(i % 3 == 0 ? Pal.Gold : Pal.Ember, UnityEngine.Random.Range(.25f, .6f)), B + 3, new Vector3(UnityEngine.Random.Range(-9.5f, 9.5f), UnityEngine.Random.Range(-5.4f, 5.4f), 0), "mote").transform;
+                mv[i] = new Vector3(UnityEngine.Random.Range(.15f, .5f), UnityEngine.Random.Range(0f, 6.28f), UnityEngine.Random.Range(.1f, .5f));
+            }
+            // 투구 (그림이 있을 때)
+            Transform helm = null; var hs = Gfx.Art("char_knight");
+            if (hs != null) { var sr = Gfx.Spr(root, hs, Color.white, B + 6, new Vector3(0, -7, 0), "helm"); helm = sr.transform; helm.localScale = Vector3.one * (2.3f / Mathf.Max(hs.bounds.size.x, hs.bounds.size.y)); }
+            // 주사위 3개 (장난감)
+            var dice = new Ui.Die2D[3]; float[] dx = { -1.8f, 0, 1.8f }; bool[] hop = new bool[3]; const float DY = -.4f;
+            for (int i = 0; i < 3; i++) { dice[i] = new Ui.Die2D(root, 1.15f, B + 8, new Vector3(dx[i], 6.5f, 0)); dice[i].Set(UnityEngine.Random.Range(1, 7)); }
+            var letters = Letters(root, "주사위 기사", 1.35f, Pal.Gold, 2.3f, B + 12);
+            var sub = Gfx.Text(root, "굴리고 · 놓고 · 쓰러뜨려라", .34f, A(Pal.Mute, 0), B + 12, new Vector3(0, 1.25f, 0));
+            // 버튼
+            var start = new Btn(root, new Vector2(0, -4.4f), new Vector2(3.2f, .9f), Pal.Gold, Pal.Dark(Pal.Gold), B + 14, "start"); start.Label("모험 시작", .42f, Pal.Pip, default); start.pulseAmp = .02f; btns.Add(start);
+            var bRule = new Btn(root, new Vector2(-3.6f, -4.4f), new Vector2(1.5f, .62f), Pal.Btn, Pal.Line, B + 14, "rules"); bRule.Label("규칙", .3f, Pal.Ink, default); btns.Add(bRule);
+            var bCodex = new Btn(root, new Vector2(3.6f, -4.4f), new Vector2(1.5f, .62f), Pal.Btn, Pal.Line, B + 14, "codex"); bCodex.Label("도감", .3f, Pal.Ink, default); btns.Add(bCodex);
+            bool go = false, wantHelp = false, wantCodex = false, ready = false;
+            start.click = () => go = true; bRule.click = () => wantHelp = true; bCodex.click = () => wantCodex = true;
+            foreach (var b in btns) { b.root.gameObject.SetActive(false); b.enabled = () => ready; }
+
+            // 연출
+            yield return Tw.Run(.4f, Ease.OutCubic, k => spot.color = A(Gfx.Hex(0x33244f), k));
+            for (int i = 0; i < 3; i++)
+            {
+                int ii = i; var d = dice[i]; float delay = .3f + i * .12f;
+                StartCoroutine(DieFall(d, new Vector3(dx[i], DY, 0), delay, UnityEngine.Random.Range(-1, 2) * 360 + UnityEngine.Random.Range(-40, 40)));
+            }
+            yield return Tw.Wait(1.2f);
+            yield return Stamp(letters, .06f, 1.6f, true);
+            StartCoroutine(Tw.Run(.5f, null, k => sub.color = A(Pal.Mute, k)));
+            if (helm) StartCoroutine(Tw.Move(helm, new Vector3(0, -3.15f, 0), .35f, Ease.OutBack));
+            foreach (var b in btns) { b.root.gameObject.SetActive(true); b.offPos = new Vector3(0, -1.5f, 0); }
+            StartCoroutine(Tw.Run(.35f, Ease.OutBack, k => { foreach (var b in btns) b.offPos = new Vector3(0, -1.5f * (1 - k), 0); }));
+            yield return Tw.Wait(.3f); ready = true; float tStart = Time.unscaledTime;
+
+            // 대기
+            while (!go)
+            {
+                float dt = Time.unscaledDeltaTime; var m = Ui.Mouse(); bool live = !Open || active == 1;
+                foreach (var b in btns) b.Tick(m, true, dt);
+                for (int i = 0; i < NM; i++)
+                {
+                    var p = motes[i].localPosition; p.y += mv[i].x * dt; p.x += Mathf.Sin(Time.unscaledTime * .7f + mv[i].y) * mv[i].z * dt; if (p.y > 5.6f) { p.y = -5.6f; p.x = UnityEngine.Random.Range(-9.5f, 9.5f); }
+                    motes[i].localPosition = p;
+                }
+                if (Input.GetMouseButtonDown(0) && !start.Hover && !bRule.Hover && !bCodex.Hover)
+                    for (int i = 0; i < 3; i++) if (!hop[i] && Mathf.Abs(m.x - dice[i].t.localPosition.x) < .62f && Mathf.Abs(m.y - dice[i].t.localPosition.y) < .62f) { hop[i] = true; int ii = i; StartCoroutine(Hop(dice, ii, hop)); }
+                if (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter) || Input.GetKeyDown(KeyCode.Space)) go = true;
+                if (Input.GetKeyDown(KeyCode.F1)) wantHelp = true;
+                if (Hud.AutoClick >= 0 && Time.unscaledTime - tStart >= Hud.AutoClick) go = true;
+                if (wantHelp) { wantHelp = false; yield return Help(); }
+                if (wantCodex) { wantCodex = false; yield return Codex(); }
+                yield return null;
+            }
+            // 퇴장: 글자·주사위가 위로 흩어짐 → 와이프
+            Ui.Snd("ui_click");
+            var outs = new List<IEnumerator>();
+            foreach (var t in letters) { var tr = t.transform; var p0 = tr.localPosition; float rz = UnityEngine.Random.Range(-40f, 40f); outs.Add(Tw.Run(.25f, Ease.InCubic, k => { if (tr) { tr.localPosition = p0 + new Vector3(0, 8 * k, 0); tr.localEulerAngles = new Vector3(0, 0, rz * k); } })); }
+            foreach (var d in dice) { var tr = d.t; var p0 = tr.localPosition; outs.Add(Tw.Run(.25f, Ease.InCubic, k => { if (tr) tr.localPosition = p0 + new Vector3(0, 9 * k, 0); })); }
+            foreach (var b in btns) b.root.gameObject.SetActive(false);
+            yield return Tw.All(this, outs.ToArray());
+            yield return Wipe(true);
+            Destroy(root.gameObject); active--;
+            yield return Wipe(false);
+        }
+        IEnumerator DieFall(Ui.Die2D d, Vector3 to, float delay, float spin)
+        {
+            yield return Tw.Wait(delay); Ui.Snd("dice_rattle");
+            StartCoroutine(Tw.Move(d.t, to, .75f, Ease.OutBounce)); StartCoroutine(Tw.Rotate(d.body, spin, .75f, Ease.OutCubic));
+            yield return Tw.Wait(.4f); Ui.Snd("dice_land", 1 - .08f * d.v / 6f);
+        }
+        IEnumerator Hop(Ui.Die2D[] dice, int i, bool[] hop)
+        {
+            var d = dice[i]; var tr = d.t; var p0 = tr.localPosition; float rz = d.body.localEulerAngles.z; Ui.Snd("dice_clack");
+            yield return Tw.Run(.55f, null, k =>
+            {
+                if (!tr) return; tr.localPosition = p0 + new Vector3(0, 6.4f * k * (1 - k), 0);
+                d.body.localEulerAngles = new Vector3(0, 0, rz + 360 * Ease.OutCubic(k));
+            });
+            d.Set(UnityEngine.Random.Range(1, 7)); tr.localPosition = p0; Ui.Snd("dice_land");
+            hop[i] = false;
+            if (dice[0].v == dice[1].v && dice[1].v == dice[2].v)
+            {
+                Ui.Snd("combo_triple"); foreach (var o in dice) Gfx.Burst(o.t.position, Pal.Gold, 14, 5, .18f, .8f, .6f, 140);
+            }
+        }
+
+        // ───────────────────────── 보상 선택 (B18) ─────────────────────────
+        public IEnumerator PickRelic(List<RelicDef> offer, bool canRest, Action<string> done)
+        {
+            var S = Game.I ? Game.I.S : null; int n = offer.Count + (canRest ? 1 : 0);
+            if (n == 0) { done(null); yield break; }
+            active++; var root = NewRoot("relic"); const int B = 100;
+            var dim = Ui.Rect(root, new Vector2(20, 12), A(Layout.Dim, 0), B);
+            Gfx.TextS(root, canRest ? "유물 선택" : "시작 유물", .9f, Pal.Gold, B + 10, new Vector3(0, Layout.RewardTitleY + .45f, 0));
+            Gfx.Text(root, canRest ? "하나를 고르거나, 쉬어서 체력을 회복한다   (1~" + n + " 키)" : "첫 유물을 고른다   (1~" + n + " 키)", .24f, Pal.Mute, B + 10, new Vector3(0, Layout.RewardTitleY - .15f, 0));
+            var cards = new List<Btn>(); var ids = new string[n]; int pick = -1; bool live = false;
+            for (int i = 0; i < n; i++)
+            {
+                bool rest = i == offer.Count; var rd = rest ? null : offer[i]; Color col = rest ? Pal.Green : Gfx.Hex(rd.color); int ii = i;
+                var b = new Btn(root, new Vector2((i - (n - 1) / 2f) * Layout.RewardPitch, 0), Layout.RewardCardSize, Pal.Panel, col, B + 20, "card");
+                b.hoverLift = .12f; b.hoverScale = 1.05f; b.enabled = () => live; b.click = () => { if (pick < 0) pick = ii; };
+                var ig = Gfx.Go("icon", b.root, new Vector3(0, .85f, 0)).transform; b.wiggle = ig;
+                if (rest)
+                {
+                    Ui.LetterTile(ig, .9f, col, "", B + 24); Ui.Rect(ig, new Vector2(.5f, .14f), Pal.Pip, B + 26); Ui.Rect(ig, new Vector2(.14f, .5f), Pal.Pip, B + 26);
+                    b.Label("휴식", .34f, Pal.Ink, new Vector3(0, .12f, 0));
+                    int amt = S != null ? Rules.RestAmt(S) : 0; string d = "체력 " + amt + " 회복" + (S != null ? "\n" + S.hp + " → " + Mathf.Min(S.max, S.hp + amt) : "");
+                    Gfx.Text(b.root, d, .24f, Pal.Green, B + 24, new Vector3(0, -.25f, 0), TextAnchor.UpperCenter);
+                }
+                else
+                {
+                    Ui.LetterTile(ig, .9f, col, Ui.First(rd.name), B + 24);
+                    b.Label(Ui.Fit(rd.name, .34f, 2.4f), .34f, Pal.Ink, new Vector3(0, .12f, 0));
+                    Gfx.Text(b.root, Ui.Wrap(rd.desc, .24f, 2.2f), .24f, Pal.Mute, B + 24, new Vector3(0, -.25f, 0), TextAnchor.UpperCenter);
+                }
+                Gfx.Text(b.root, "[" + (i + 1) + "]", .2f, Pal.Mute, B + 24, new Vector3(-1.15f, 1.55f, 0), TextAnchor.MiddleLeft);
+                cards.Add(b); b.offPos = new Vector3(0, -8, 0); b.scaleX = 0; StartCoroutine(CardIn(b, i));
+            }
+            StartCoroutine(Tw.Run(.25f, null, k => dim.color = A(Layout.Dim, Layout.Dim.a * k)));
+            float t0 = Time.unscaledTime;
+            while (pick < 0)
+            {
+                live = Time.unscaledTime - t0 > .5f + .08f * n; if (Hud.AutoClick >= 0 && Time.unscaledTime - t0 >= Mathf.Max(.6f + .08f * n, Hud.AutoClick)) pick = 0; float dt = Time.unscaledDeltaTime; var m = Ui.Mouse();
+                foreach (var b in cards) b.Tick(m, true, dt);
+                if (live) for (int i = 0; i < n; i++) if (Input.GetKeyDown(KeyCode.Alpha1 + i) || Input.GetKeyDown(KeyCode.Keypad1 + i)) pick = i;
+                yield return null;
+            }
+            live = false; bool restPick = pick == offer.Count; Ui.Snd(restPick ? "rest" : "relic_get");
+            for (int i = 0; i < n; i++)
+                if (i != pick) { var b = cards[i]; StartCoroutine(Tw.Run(.2f, Ease.InCubic, k => b.offPos = new Vector3(0, -9 * k, 0))); }
+            var cb = cards[pick]; cb.hoverScale = 1.15f; cb.face = Color.Lerp(Pal.Panel, Pal.Ink, .35f); StartCoroutine(Tw.Run(.12f, null, k => cb.face = Color.Lerp(Color.Lerp(Pal.Panel, Pal.Ink, .35f), Pal.Panel, k)));
+            float tt = Time.unscaledTime; while (Time.unscaledTime - tt < .5f) { foreach (var b in cards) b.Tick(new Vector2(99, 99), true, Time.unscaledDeltaTime); cb.offPos = new Vector3(0, .12f, 0); yield return null; }
+            yield return Tw.Run(.2f, null, k => dim.color = A(Layout.Dim, Layout.Dim.a * (1 - k)));
+            Destroy(root.gameObject); active--; done(restPick ? null : offer[pick].id);
+        }
+        IEnumerator CardIn(Btn b, int i)
+        {
+            yield return Tw.Wait(.08f * i); Ui.Snd("card_deal", 1 + .08f * i);
+            yield return Tw.Run(.35f, Ease.OutBack, k => { b.offPos = new Vector3(0, -8 * (1 - k), 0); b.offRot = -8 * (1 - k); b.scaleX = Mathf.Min(1, k * 1.5f); });
+            b.offPos = Vector3.zero; b.offRot = 0; b.scaleX = 1;
+        }
+
+        // ───────────────────────── 게임 오버 / 승리 + 정산 (B19~B21) ─────────────────────────
+        public static int ScrapFor(State s, bool win)
+        {
+            return Rules.ScrapSettle(s);
+        }
+        public IEnumerator GameOver(State s, bool win, int turns)
+        {
+            active++; var root = NewRoot("over"); const int B = 100; bool fast = false;
+            var dim = Ui.Rect(root, new Vector2(20, 12), A(win ? Layout.Dim : Pal.Abyss, 0), B);
+            StartCoroutine(Tw.Run(.8f, Ease.OutCubic, k => dim.color = A(win ? Layout.Dim : Pal.Abyss, (win ? .85f : .78f) * k)));
+            Ui.Snd(win ? "victory" : "defeat");
+            // 색종이 (승리)
+            Transform[] conf = new Transform[win ? 60 : 0]; var cv = new Vector3[conf.Length];
+            for (int i = 0; i < conf.Length; i++) { conf[i] = Ui.Rect(root, Vector2.one * .09f, i % 3 == 0 ? Pal.Ivory : Pal.Gold, B + 30, new Vector3(UnityEngine.Random.Range(-9.6f, 9.6f), UnityEngine.Random.Range(5.5f, 12f), 0), "c").transform; cv[i] = new Vector3(UnityEngine.Random.Range(1.2f, 2.6f), UnityEngine.Random.Range(-1f, 1f), UnityEngine.Random.Range(-200f, 200f)); }
+            yield return Tw.Wait(.5f);
+            var ttl = Letters(root, win ? "리치 왕 격파!" : "쓰러졌다…", win ? 1.26f : .9f, win ? Pal.Gold : Pal.Ink, 2.5f, B + 12);
+            yield return Stamp(ttl, win ? .06f : .05f, win ? 1.6f : 1f, win);
+            string line = win ? "체력 " + s.hp + "/" + s.max + " · 유물 " + s.relics.Count + "개 · 총 " + turns + "턴" : (s.stage + 1) + "층 " + turns + "턴 · 유물 " + s.relics.Count + "개 · 처치 " + s.kills;
+            Gfx.TextS(root, line, .34f, Pal.Ink, B + 12, new Vector3(0, 1.45f, 0));
+            // 정산
+            int f = s.stage, flo = 5 * f * (f + 1) / 2, bos = win ? Rules.ScrapBoss : 0, sum = s.scrap, total = Rules.ScrapSettle(s), kl = Mathf.Max(0, sum - flo - bos);
+            var rows = new List<string[]>();   // label, count(-1 = 없음), value
+            rows.Add(new[] { "처치", kl.ToString(), kl.ToString() });
+            if (f > 0) rows.Add(new[] { "층 돌파", f.ToString(), flo.ToString() });
+            if (win) rows.Add(new[] { "리치 왕", "-1", bos.ToString() });
+            if (sum < Rules.ScrapMin) rows.Add(new[] { "대장장이의 외상", "-1", Rules.ScrapMin + "로 올림" });
+            var tms = new TextMesh[rows.Count];
+            for (int i = 0; i < rows.Count; i++) { tms[i] = Gfx.TextS(root, "", .34f, Pal.Ember, B + 12, new Vector3(-3.5f, .55f - i * .55f, 0)); tms[i].gameObject.SetActive(false); }
+            var totalT = Gfx.TextS(root, "쇠조각 +" + total, .9f, Pal.Ember, B + 12, new Vector3(0, -2.35f, 0)); totalT.gameObject.SetActive(false);
+            var btn = new Btn(root, new Vector2(0, -3.95f), new Vector2(3.4f, .9f), Pal.Gold, Pal.Dark(Pal.Gold), B + 14, "next"); btn.Label("대장간으로", .42f, Pal.Pip, default); btn.root.gameObject.SetActive(false);
+            bool revealed = false, clicked = false; btn.click = () => clicked = true; LastScrap = total;
+            StartCoroutine(Reveal());
+            IEnumerator Reveal()
+            {
+                for (int i = 0; i < rows.Count; i++)
+                {
+                    var tm = tms[i]; var r = rows[i]; tm.gameObject.SetActive(true); int cnt = int.Parse(r[1]); int val; bool num = int.TryParse(r[2], out val); Ui.Snd("scrap_tally");
+                    float x0 = -4.5f, x1 = -2.2f;
+                    for (float t = 0; t < .35f; t += Time.deltaTime * (fast ? 30 : 1))
+                    {
+                        float k = Mathf.Clamp01(t / .35f); tm.transform.localPosition = new Vector3(Mathf.Lerp(x0, x1, Ease.OutCubic(Mathf.Min(1, k * 2))), tm.transform.localPosition.y, 0);
+                        tm.text = cnt >= 0 ? r[0] + " " + Mathf.RoundToInt(cnt * k) + " → " + (num ? Mathf.RoundToInt(val * k).ToString() : r[2]) : r[0] + " → " + (num ? Mathf.RoundToInt(val * k).ToString() : r[2]);
+                        yield return null;
+                    }
+                    tm.text = cnt >= 0 ? r[0] + " " + cnt + " → " + r[2] : r[0] + " → " + r[2];
+                    for (float t = 0; t < .15f; t += Time.deltaTime * (fast ? 30 : 1)) yield return null;
+                }
+                totalT.gameObject.SetActive(true); Ui.Snd("scrap_get"); Gfx.Burst(new Vector3(0, -2.35f, Layout.ZOverlay), Pal.Ember, 12, 4, .16f, .7f, .8f, 140);
+                var tt = totalT.transform; yield return Tw.Run(.3f, Ease.OutBack, k => tt.localScale = Vector3.one * Mathf.LerpUnclamped(1.4f, 1, k));
+                btn.root.gameObject.SetActive(true); revealed = true;
+            }
+            float rt = 0;
+            float revT = -1;
+            while (!clicked)
+            {
+                if (revealed && revT < 0) revT = Time.unscaledTime; if (Hud.AutoClick >= 0) { if (!revealed) fast = true; else if (Time.unscaledTime - revT >= Hud.AutoClick) clicked = true; }
+                float dt = Time.unscaledDeltaTime; var m = Ui.Mouse(); rt += dt;
+                if (!revealed) { if (Input.GetMouseButtonDown(0) || Input.GetKeyDown(KeyCode.Space)) fast = true; }
+                else
+                {
+                    btn.Tick(m, true, dt);
+                    if (Input.GetKeyDown(KeyCode.Space) || Input.GetKeyDown(KeyCode.Return) || Input.GetMouseButtonDown(0)) clicked = true;
+                }
+                for (int i = 0; i < conf.Length; i++)
+                {
+                    var p = conf[i].localPosition; p.y -= cv[i].x * dt; p.x += cv[i].y * dt; conf[i].localPosition = p; conf[i].Rotate(0, 0, cv[i].z * dt);
+                    if (p.y < -5.6f) { p.y = 5.6f; p.x = UnityEngine.Random.Range(-9.6f, 9.6f); conf[i].localPosition = p; }
+                }
+                yield return null;
+            }
+            Ui.Snd("ui_click");
+            float a0 = dim.color.a; yield return Tw.Run(.25f, null, k => dim.color = A(dim.color, a0 * (1 - k)));
+            Destroy(root.gameObject); active--;
+        }
+
+        // ───────────────────────── 스크롤 목록 (규칙/도감 공용) ─────────────────────────
+        class Scroll
+        {
+            public class Item { public Transform t; public float x, y, h; public bool vis = true; }
+            public float top, bottom, off, total; public List<Item> items = new List<Item>(); Transform thumb; float trackH, trackY;
+            public Item Add(Transform t, float x, float y, float h) { var i = new Item { t = t, x = x, y = y, h = h }; items.Add(i); total = Mathf.Max(total, y + h); return i; }
+            public void Bar(Transform p, float x, int order) { Ui.Rect(p, new Vector2(.05f, top - bottom), Pal.Line, order, new Vector3(x, (top + bottom) / 2, 0)); thumb = Ui.Rect(p, new Vector2(.09f, 1), Pal.Mute, order + 1, new Vector3(x, 0, 0)).transform; trackH = top - bottom; trackY = (top + bottom) / 2; }
+            public void Tick(bool hover)
+            {
+                float view = top - bottom, max = Mathf.Max(0, total - view);
+                if (hover) off -= Input.mouseScrollDelta.y * .9f;
+                if (Input.GetKey(KeyCode.DownArrow)) off += Time.unscaledDeltaTime * 6; if (Input.GetKey(KeyCode.UpArrow)) off -= Time.unscaledDeltaTime * 6;
+                off = Mathf.Clamp(off, 0, max);
+                foreach (var i in items)
+                {
+                    float wy = top - i.y + off; bool v = wy <= top + .001f && wy - i.h >= bottom - .001f;
+                    if (v != i.vis) { i.vis = v; i.t.gameObject.SetActive(v); }
+                    if (v) i.t.localPosition = new Vector3(i.x, wy, 0);
+                }
+                if (thumb) { bool on = max > 0; thumb.gameObject.SetActive(on); if (on) { float h = Mathf.Max(.4f, trackH * view / total); thumb.localScale = new Vector3(.09f, h, 1); thumb.localPosition = new Vector3(thumb.localPosition.x, trackY + trackH / 2 - h / 2 - (trackH - h) * (off / max), 0); } }
+            }
+        }
+        class Doc
+        {
+            public Scroll sc; public Transform parent; public float y; public int order;
+            public void P(string text, float size, Color col, float width, float x, float gap)
+            {
+                y += gap; string w = Ui.Wrap(text, size, width); var tm = Gfx.Text(parent, w, size, col, order, default, TextAnchor.UpperLeft); float h = Ui.Lines(w) * size * 1.32f; sc.Add(tm.transform, x, y, h); y += h;
+            }
+        }
+
+        bool closing;
+
+        // ───────────────────────── 규칙 ─────────────────────────
+        public IEnumerator Help()
+        {
+            active++; var root = NewRoot("help"); const int B = 130; var btns = new List<Btn>(); closing = false;
+            Ui.Rect(root, new Vector2(20, 12), Layout.Dim, B);
+            Ui.MakeBox(root, Layout.BigPanelSize, Pal.Panel, Pal.Line, B + 1);
+            Gfx.TextS(root, "규칙", .6f, Pal.Gold, B + 5, new Vector3(-5.6f, 3.95f, 0), TextAnchor.MiddleLeft);
+            var close = new Btn(root, new Vector2(4.6f, 3.95f), new Vector2(1.9f, .62f), Pal.Btn, Pal.Line, B + 5, "close"); close.Label("닫기 [Esc]", .26f, Pal.Ink, default); close.click = () => closing = true; btns.Add(close);
+            Gfx.Text(root, "마우스 휠로 스크롤 · F1 / Esc 닫기", .2f, Pal.Mute, B + 5, new Vector3(-5.6f, -4.15f, 0), TextAnchor.MiddleLeft);
+            var sc = new Scroll { top = 3.45f, bottom = -3.85f }; sc.Bar(root, 5.65f, B + 4);
+            var doc = new Doc { sc = sc, parent = root, order = B + 5 }; float W = 10.6f, X = -5.3f;
+            var S = Game.I ? Game.I.S : null; var ch = Rules.CHARS[S != null ? S.ch : "knight"]; double pair = ch.pair + (S != null && Rules.Has(S, "mirror") ? .5 : 0), tri = ch.triple + (S != null && Rules.Has(S, "crown") ? 1 : 0);
+            doc.P("기본", .34f, Pal.Gold, W, X, 0);
+            doc.P("주사위를 굴려 눈을 확인하고, 아래 트레이의 주사위를 위쪽 공격칸(열마다 하나)이나 왼쪽 방어칸으로 끌어다 놓는다.", .24f, Pal.Ink, W, X, .12f);
+            doc.P("턴을 끝내면 놓은 주사위가 한꺼번에 해결된다. 공격칸의 눈 합이 그 열 맨 앞 몬스터의 체력을 깎고, 방어칸의 합은 방어가 되어 이번 적 턴의 피해를 먼저 막는다.", .24f, Pal.Ink, W, X, .1f);
+            doc.P("몬스터의 숫자(행동 대기)가 1이면 이번 적 턴에 공격한다. 왼쪽 아래 붉은 칩이 받을 공격의 합이고, 방어가 그 이상이면 파란 '안전'이 뜬다.", .24f, Pal.Ink, W, X, .1f);
+            doc.P("트레이의 주사위를 짧게 클릭하면 고정되어 다시 굴려도 눈이 바뀌지 않는다. 적을 3번 처치할 때마다 빙결 결정이 1개 모이고, 빙결을 켜고 턴을 끝내면 이번 적 턴이 통째로 멈춘다.", .24f, Pal.Ink, W, X, .1f);
+            doc.P("콤보 (같은 칸 안의 주사위끼리, 방어칸도 같다)", .34f, Pal.Gold, W, X, .35f);
+            doc.P("눈이 같은 2개 — 페어  ×" + Ui.Num(pair) + "\n눈이 같은 3개 — 트리플  ×" + Ui.Num(tri) + (ch.pierce ? "   (남는 피해가 뒤의 적에게 관통)" : "") + (Rules.StraightOn ? "\n서로 다른 연속 눈 3개 이상 — 스트레이트  ×" + Ui.Num(Rules.StraightMult) : ""), .24f, Pal.Ink, W, X, .12f);
+            doc.P("조작", .34f, Pal.Gold, W, X, .35f);
+            doc.P("끌어서 놓기: 주사위 이동   클릭: 고정 / 트레이로 되돌리기\nR 다시 굴리기   F 빙결   E 또는 Space 턴 종료\n1~4 보상 선택   F1 규칙   Esc 닫기\n연출 중 화면을 누르고 있으면 빨리 감기", .24f, Pal.Ink, W, X, .12f);
+            doc.P("맵 규칙", .34f, Pal.Gold, W, X, .35f);
+            foreach (var r in Rules.MAP_RULES) doc.P("· " + r, .24f, Pal.Ink, W - .3f, X, .08f);
+            yield return null;
+            float hT = Time.unscaledTime;
+            while (!closing && !Input.GetKeyDown(KeyCode.Escape) && !Input.GetKeyDown(KeyCode.F1) && !(Hud.AutoClick >= 0 && Time.unscaledTime - hT >= Hud.AutoClick))
+            {
+                float dt = Time.unscaledDeltaTime; var m = Ui.Mouse(); foreach (var b in btns) b.Tick(m, true, dt); sc.Tick(true); yield return null;
+            }
+            Ui.Snd("ui_click"); Destroy(root.gameObject); active--;
+        }
+
+        // ───────────────────────── 도감 ─────────────────────────
+        public IEnumerator Codex()
+        {
+            active++; var root = NewRoot("codex"); const int B = 130; var btns = new List<Btn>(); closing = false;
+            Ui.Rect(root, new Vector2(20, 12), Layout.Dim, B);
+            Ui.MakeBox(root, Layout.BigPanelSize, Pal.Panel, Pal.Line, B + 1);
+            Gfx.TextS(root, "도감", .6f, Pal.Gold, B + 5, new Vector3(-5.6f, 3.95f, 0), TextAnchor.MiddleLeft);
+            var close = new Btn(root, new Vector2(4.6f, 3.95f), new Vector2(1.9f, .62f), Pal.Btn, Pal.Line, B + 5, "close"); close.Label("닫기 [Esc]", .26f, Pal.Ink, default); close.click = () => closing = true; btns.Add(close);
+            var card = new CardView(root, new Vector2(2.95f, .9f), 4.6f, B + 5);
+            var sc = new Scroll { top = 3.45f, bottom = -3.95f }; sc.Bar(root, -1.05f, B + 4);
+            const float LX = -5.6f, LW = 4.4f, RH = .62f;
+            var rows = new List<(Scroll.Item it, SpriteRenderer sel, int kind, string id)>(); float y = 0;
+            void Head(string s) { var t = Gfx.Text(root, s, .26f, Pal.Gold, B + 5, default, TextAnchor.UpperLeft); sc.Add(t.transform, LX, y + .05f, .45f); y += .5f; }
+            void Row(int kind, string id)
+            {
+                var g = Gfx.Go("row", root).transform; var sel = Ui.Rect(g, new Vector2(LW, RH - .04f), A(Pal.Gold, .16f), B + 3, new Vector3(LW / 2, -RH / 2, 0)); sel.enabled = false;
+                string name, let; Color tint; Sprite sp = null;
+                if (kind == 1) { var d = Rules.MON[id]; name = d.name; let = Ui.First(name); tint = Ui.MonColor(id); sp = Gfx.Art("mon_" + id); }
+                else { var d = Rules.Relic(id); name = d.name; let = Ui.First(name); tint = Gfx.Hex(d.color); }
+                var ic = new Vector3(.35f, -RH / 2, 0);
+                if (sp != null) { var sr = Gfx.Spr(g, sp, Color.white, B + 5, ic, "ico"); var b = sp.bounds.size; sr.transform.localScale = Vector3.one * (.5f / Mathf.Max(b.x, b.y)); }
+                else Ui.LetterTile(g, .46f, tint, let, B + 5, ic, kind == 1);
+                Gfx.Text(g, Ui.Fit(name, .28f, LW - 1f), .28f, Pal.Ink, B + 5, new Vector3(.8f, -RH / 2, 0), TextAnchor.MiddleLeft);
+                rows.Add((sc.Add(g, LX, y, RH), sel, kind, id)); y += RH;
+            }
+            Head("몬스터"); foreach (var id in Rules.MON.Keys) Row(1, id);
+            y += .15f; Head("유물"); foreach (var r in Rules.RELICS) Row(2, r.id);
+            int selI = -1;
+            void Select(int i)
+            {
+                if (selI >= 0) rows[selI].sel.enabled = false; selI = i; rows[i].sel.enabled = true; var r = rows[i];
+                if (r.kind == 1) { var d = Rules.MON[r.id]; var m = Rules.Mk(r.id, 0, null); card.Show(d.name, Ui.StatLine(m), d.desc, r.id, Ui.MonColor(r.id), Ui.First(d.name)); }
+                else { var d = Rules.Relic(r.id); card.Show(d.name, "유물", d.desc, null, Gfx.Hex(d.color), Ui.First(d.name)); }
+            }
+            Select(0);
+            yield return null;
+            float cT = Time.unscaledTime;
+            while (!closing && !Input.GetKeyDown(KeyCode.Escape) && !(Hud.AutoClick >= 0 && Time.unscaledTime - cT >= Hud.AutoClick))
+            {
+                float dt = Time.unscaledDeltaTime; var m = Ui.Mouse(); foreach (var b in btns) b.Tick(m, true, dt);
+                bool inList = m.x > LX - .1f && m.x < LX + LW && m.y < sc.top && m.y > sc.bottom; sc.Tick(true);
+                if (inList && Input.GetMouseButtonDown(0))
+                    for (int i = 0; i < rows.Count; i++) { var it = rows[i].it; if (!it.vis || rows[i].kind == 0) continue; float wy = sc.top - it.y + sc.off; if (m.y <= wy && m.y >= wy - it.h) { if (i != selI) { Ui.Snd("ui_click"); Select(i); } break; } }
+                yield return null;
+            }
+            Ui.Snd("ui_click"); Destroy(root.gameObject); active--;
+        }
+    }
+}

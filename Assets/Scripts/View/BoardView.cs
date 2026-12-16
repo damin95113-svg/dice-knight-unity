@@ -1,0 +1,759 @@
+// 보드: 레인·타일·공격칸, 몬스터 배치(Sync), 예상 피해 칩, 층 도입/클리어, 플레이어 공격·적 턴 연출 (B02, B08, B10~B17).
+// 규칙은 이미 State에 적용된 상태로 부른다: 뷰는 자기가 가진 "이전 모습"(MonsterView.m 참조)에서 Ev를 재생하며 새 상태로 가고, 마지막에 Sync(S)로 정확히 맞춘다.
+using System.Collections;
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace DiceKnight
+{
+    public class BoardView : MonoBehaviour
+    {
+        // 이 파일의 스케일 계산은 0.04u 짜리 픽셀 기준 (Gfx.Pixel은 1u라서 그대로 쓰면 25배로 커진다)
+        static Sprite px; static Sprite Px() => px ? px : px = Sprite.Create(Gfx.Pixel().texture, new Rect(0, 0, 4, 4), new Vector2(.5f, .5f), 100);
+        public static BoardView I;
+        public bool drawDefSlot = true;        // 방어칸 점선 테두리도 여기서 그린다 (Hud가 따로 그리면 끄기)
+
+        State st; int cols, rows, hoverAt = -99, thawIn;
+        Transform monRoot, laneHold, fxRoot;
+        Transform[] lane; SpriteRenderer[][] tiles; List<MonsterView>[] L;
+        Slot[] slots; Slot defSlot; float[] danger; Material dangerMat; Mesh[] dangerMesh; MeshRenderer[] dangerMr; Vector2[][] dangerUv; Color[][] dangerCol; float[] dangerBoost; float dangerScroll;
+        Transform frost; bool freezeArmed; int[] monCount;
+        static Sprite tileSpr; static Texture2D stripeTex;
+
+        // ── 불꽃/티끌 풀 ──
+        struct P { public bool on; public Vector3 pos; public Vector2 vel; public float life, max, size, grav; public bool shrink; public Color col; }
+        P[] ps = new P[200]; SpriteRenderer[] psr; int psNext; Material defMat;
+
+        class Slot
+        {
+            public Transform root; public Transform[] dash; public SpriteRenderer[] dsr; public Vector2 size; public float flow, hover, perim;
+            public SpriteRenderer chip; public TextMesh num, tag, label, sub; public Vector3 center;
+        }
+
+        void Awake() { I = this; }
+
+        static string Sfx(string cue, float pitch = 1, float vol = 1) { if (Game.I && Game.I.sfx) Game.I.sfx.Play(cue, pitch, vol); return cue; }
+        static uint MonColor(string t)
+        {
+            switch (t) { case "slime": return 0x59d17d; case "bat": return 0x9a6ae0; case "goblin": return 0x8fbf55; case "imp": return 0xe2483d; case "skel": return 0xeee6d2; case "rune": return 0x77728c; case "split": return 0x4fb7e0; case "slimelet": return 0x82d6f2; case "orc": return 0xb5654a; case "priest": return 0x4b5fc1; case "hexer": return 0x7fbf6a; case "bomb": return 0x575468; default: return 0xb06bff; }
+        }
+
+        // ═══ 층 시작: 레인·타일·슬롯 ═══
+        public void Build(State S)
+        {
+            I = this; st = S;
+            for (int i = transform.childCount - 1; i >= 0; i--) Destroy(transform.GetChild(i).gameObject);
+            cols = S.cols.Count; rows = S.rows; hoverAt = -99; freezeArmed = false; thawIn = 0;
+            laneHold = Gfx.Go("lanes", transform).transform; monRoot = Gfx.Go("mons", transform).transform; fxRoot = Gfx.Go("fx", transform).transform;
+            lane = new Transform[cols]; tiles = new SpriteRenderer[cols][]; L = new List<MonsterView>[cols]; slots = new Slot[cols]; danger = new float[cols]; dangerBoost = new float[cols]; monCount = new int[cols];
+            float top = Layout.FrontY + (rows - 1) * Layout.RowStep + .72f, bot = -2.72f;
+            if (tileSpr == null) { tileSpr = MakeTile(); stripeTex = MakeStripe(); }
+            if (dangerMat == null) { dangerMat = new Material(Shader.Find("Sprites/Default")); dangerMat.mainTexture = stripeTex; }
+            dangerMesh = new Mesh[cols]; dangerMr = new MeshRenderer[cols]; dangerUv = new Vector2[cols][]; dangerCol = new Color[cols][];
+            for (int c = 0; c < cols; c++)
+            {
+                float x = Layout.LaneX(c, cols); L[c] = new List<MonsterView>();
+                var lt = lane[c] = Gfx.Go("lane" + c, laneHold, new Vector3(x, 0, 0)).transform;
+                if (c == S.bossCol) Gfx.Panel(lt, new Vector2(Layout.LaneW + .08f, top - bot + .08f), Pal.Violet, 0, new Vector3(0, (top + bot) / 2, 0), 18, "bossBorder");
+                Gfx.Panel(lt, new Vector2(Layout.LaneW, top - bot), Pal.Lane, 1, new Vector3(0, (top + bot) / 2, 0), 18, "laneBody");
+                for (int g = 0; g < 6; g++) { float gh = (top - bot - .3f) / 6f; var gb = Gfx.Spr(lt, Px(), Gfx.Hex(0x0e0a17, .1f), 2, new Vector3(0, top - .15f - gh * (g + .5f), 0), "g"); gb.transform.localScale = new Vector3(Layout.LaneW * .96f / .04f, gh * (g + 1) / .04f * 0 + gh / .04f, 1); }
+                tiles[c] = new SpriteRenderer[rows];
+                for (int r = 0; r < rows; r++)
+                {
+                    var tr = Gfx.Spr(lt, tileSpr, Color.white, 3, new Vector3(0, Layout.FrontY + r * Layout.RowStep, 0), "tile"); tiles[c][r] = tr;
+                    if (r == 0) Gfx.Panel(lt, new Vector2(Layout.Tile, .06f), Pal.Line, 3, new Vector3(0, Layout.FrontY - Layout.Tile / 2 - .03f, 0), 4, "stage");
+                }
+                slots[c] = MakeSlot(lt, new Vector2(0, Layout.SlotY), Layout.SlotSize, true);
+                // 위험 띠
+                var dg = Gfx.Go("danger", transform, new Vector3(x, Layout.DangerY, 0)); var mf = dg.AddComponent<MeshFilter>(); var mr = dangerMr[c] = dg.AddComponent<MeshRenderer>(); mr.sharedMaterial = dangerMat; mr.sortingOrder = 4;
+                var mesh = dangerMesh[c] = new Mesh(); float hw = Layout.DangerSize.x / 2, hh = Layout.DangerSize.y / 2;
+                mesh.vertices = new[] { new Vector3(-hw, -hh), new Vector3(hw, -hh), new Vector3(hw, hh), new Vector3(-hw, hh) }; mesh.triangles = new[] { 0, 2, 1, 0, 3, 2 };
+                dangerUv[c] = new Vector2[4]; dangerCol[c] = new Color[4]; mesh.uv = dangerUv[c]; mesh.colors = dangerCol[c]; mf.sharedMesh = mesh; mr.enabled = false;
+            }
+            defSlot = drawDefSlot ? MakeSlot(laneHold, Layout.DefSlot, Layout.DefSlotSize, false) : null;
+            // 서리 테두리 (빙결 예약 중)
+            frost = Gfx.Go("frost", transform, new Vector3(0, .95f, 0)).transform; var fc = new Color(Pal.Blue.r, Pal.Blue.g, Pal.Blue.b, .15f);
+            Gfx.Panel(frost, new Vector2(8.4f, .12f), fc, 5, new Vector3(0, 3.6f), 4); Gfx.Panel(frost, new Vector2(8.4f, .12f), fc, 5, new Vector3(0, -3.6f), 4);
+            Gfx.Panel(frost, new Vector2(.12f, 7.3f), fc, 5, new Vector3(-4.2f, 0), 4); Gfx.Panel(frost, new Vector2(.12f, 7.3f), fc, 5, new Vector3(4.2f, 0), 4); frost.gameObject.SetActive(false);
+            // 불꽃 풀
+            psr = new SpriteRenderer[ps.Length]; for (int i = 0; i < ps.Length; i++) { psr[i] = Gfx.Spr(fxRoot, Gfx.Glow(), Color.white, 61, Vector3.zero, "p"); psr[i].enabled = false; }
+            defMat = psr[0].sharedMaterial;
+            Sync(S);
+        }
+
+        Slot MakeSlot(Transform parent, Vector2 center, Vector2 size, bool lane)
+        {
+            var s = new Slot { size = size, center = lane ? new Vector3(center.x, center.y) : new Vector3(center.x, center.y) };
+            s.root = Gfx.Go("slot", parent, new Vector3(center.x, center.y, 0)).transform;
+            s.perim = 2 * (size.x + size.y); int n = Mathf.FloorToInt(s.perim / .2f); s.dash = new Transform[n]; s.dsr = new SpriteRenderer[n];
+            for (int i = 0; i < n; i++) { s.dsr[i] = Gfx.Spr(s.root, Px(), Pal.Line, 3, Vector3.zero, "d"); s.dash[i] = s.dsr[i].transform; }
+            PlaceDashes(s);
+            if (lane)
+            {
+                s.chip = Gfx.Panel(s.root, new Vector2(.8f, .34f), Pal.Gold, 6, new Vector3(-.2f, Layout.ProjChipY - Layout.SlotY), 8, "chip");
+                s.num = Gfx.Text(s.root, "", .3f, Pal.Pip, 7, new Vector3(-.2f, Layout.ProjChipY - Layout.SlotY));
+                s.tag = Gfx.Text(s.root, "", .2f, Pal.Gold, 7, new Vector3(.36f, Layout.ProjChipY - Layout.SlotY), TextAnchor.MiddleLeft);
+                s.label = Gfx.Text(s.root, "공격", .26f, Pal.Line, 7, new Vector3(0, Layout.ProjChipY - Layout.SlotY));
+                s.sub = Gfx.Text(s.root, "", .2f, Pal.Blue, 7, new Vector3(0, Layout.ProjChipY - Layout.SlotY - .3f));
+            }
+            return s;
+        }
+        void PlaceDashes(Slot s)
+        {
+            int n = s.dash.Length; float w = s.size.x, h = s.size.y, sp = s.perim / n, len = sp * .6f;
+            for (int i = 0; i < n; i++)
+            {
+                float d = ((i * sp + s.flow) % s.perim + s.perim) % s.perim; Vector3 p; bool horiz;
+                float a = -w / 2, b = h / 2;
+                if (d < w) { p = new Vector3(a + d, b); horiz = true; }
+                else if (d < w + h) { p = new Vector3(w / 2, b - (d - w)); horiz = false; }
+                else if (d < 2 * w + h) { p = new Vector3(w / 2 - (d - w - h), -b); horiz = true; }
+                else { p = new Vector3(-w / 2, -b + (d - 2 * w - h)); horiz = false; }
+                s.dash[i].localPosition = p; s.dash[i].localScale = horiz ? new Vector3(len / .04f, .03f / .04f, 1) : new Vector3(.03f / .04f, len / .04f, 1);
+            }
+        }
+
+        static Sprite MakeTile()
+        {
+            const int n = 128; var tex = new Texture2D(n, n, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear }; var px = new Color32[n * n];
+            Color a = Gfx.Hex(0x231b35), b = Gfx.Hex(0x1f182f), e = Gfx.Hex(0x352b4d); float rad = .12f / 1.3f * n, bw = .02f / 1.3f * n;
+            for (int y = 0; y < n; y++) for (int x = 0; x < n; x++)
+                {
+                    float cx = Mathf.Clamp(x + .5f, rad, n - rad), cy = Mathf.Clamp(y + .5f, rad, n - rad); float d = Vector2.Distance(new Vector2(x + .5f, y + .5f), new Vector2(cx, cy));
+                    float al = Mathf.Clamp01(rad - d + .5f); Color c = ((x + y) / 9) % 2 == 0 ? a : b; if (rad - d < bw) c = Color.Lerp(c, e, Mathf.Clamp01(bw - (rad - d)));
+                    // 가장자리 직선 구간 테두리
+                    float edge = Mathf.Min(Mathf.Min(x, n - 1 - x), Mathf.Min(y, n - 1 - y)); if (edge < bw) c = e;
+                    c.a = al; px[y * n + x] = c;
+                }
+            tex.SetPixels32(px); tex.Apply(); return Sprite.Create(tex, new Rect(0, 0, n, n), new Vector2(.5f, .5f), n / Layout.Tile);
+        }
+        static Texture2D MakeStripe()
+        {
+            const int n = 32; var tex = new Texture2D(n, n, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Repeat, filterMode = FilterMode.Bilinear }; var px = new Color32[n * n];
+            for (int y = 0; y < n; y++) for (int x = 0; x < n; x++) px[y * n + x] = new Color32(255, 255, 255, (byte)(((x + y) % 16) < 8 ? 255 : 0));
+            tex.SetPixels32(px); tex.Apply(); return tex;
+        }
+
+        // ═══ 위치 ═══
+        float RowCenterY(int r) => Layout.FrontY + r * Layout.RowStep + .05f;
+        Vector3 FeetPos(int c, int r, MonsterView v)
+        {
+            float sz = r == 0 ? (v.boss ? Layout.BossSize : Layout.MonSize) : .8f; return new Vector3(Layout.LaneX(c, cols), RowCenterY(r) - sz / 2, Layout.ZMon);
+        }
+        MonsterView Front(int c) => c >= 0 && c < cols && L[c].Count > 0 ? L[c][0] : null;
+
+        public Vector3 MonsterPos(int c)
+        {
+            var v = Front(c); float x = Layout.LaneX(c, cols);
+            return v ? new Vector3(x, RowCenterY(0), Layout.ZMon) : new Vector3(x, RowCenterY(0), Layout.ZMon);
+        }
+        public Vector3 SlotPos(int at, int k)
+        {
+            if (at == Rules.Def) { var g = Layout.GridPos(Layout.DefSlot, Layout.DefGridY, k); return new Vector3(g.x, g.y, Layout.ZDice); }
+            if (at == Rules.Tray) return new Vector3(Layout.Tray.x, Layout.Tray.y, Layout.ZDice);
+            var p = Layout.GridPos(new Vector2(Layout.LaneX(at, Mathf.Max(cols, 1)), Layout.SlotY), Layout.SlotGridY, k); return new Vector3(p.x, p.y, Layout.ZDice);
+        }
+        public int SlotAt(Vector3 w)
+        {
+            if (Mathf.Abs(w.x - Layout.Tray.x) <= Layout.TraySize.x / 2 && Mathf.Abs(w.y - Layout.Tray.y) <= Layout.TraySize.y / 2) return Rules.Tray;
+            if (Mathf.Abs(w.x - Layout.DefSlot.x) <= Layout.DefSlotSize.x / 2 + .1f && Mathf.Abs(w.y - Layout.DefSlot.y) <= Layout.DefSlotSize.y / 2 + .1f) return Rules.Def;
+            float top = Layout.FrontY + (rows - 1) * Layout.RowStep + .72f;
+            if (w.y >= -2.8f && w.y <= top) for (int c = 0; c < cols; c++) if (Mathf.Abs(w.x - Layout.LaneX(c, cols)) <= Layout.LanePitch / 2) return c;
+            return -99;
+        }
+        public void SetHover(int at) { hoverAt = at; }
+        public void SetFreezeArmed(bool on) { freezeArmed = on; if (frost) frost.gameObject.SetActive(on); }
+
+        public bool HoverInfo(Vector3 w, out string title, out string stats, out string desc, out string art)
+        {
+            title = stats = desc = art = null; if (L == null) return false;
+            for (int c = 0; c < cols; c++) for (int r = 0; r < L[c].Count; r++)
+                {
+                    var v = L[c][r]; if (!v || v.dying) continue; var tp = new Vector2(Layout.LaneX(c, cols), Layout.FrontY + r * Layout.RowStep);
+                    if (Mathf.Abs(w.x - tp.x) > Layout.Tile / 2 || Mathf.Abs(w.y - tp.y) > Layout.Tile / 2) continue;
+                    var d = v.m.Def; title = d.name; art = "mon_" + d.id;
+                    stats = "체력 " + v.m.hp + "/" + v.m.max + (v.m.atk > 0 ? " · 공격 " + v.m.atk : "") + (v.m.heal > 0 ? " · 회복 " + v.m.heal : "") + " · " + v.m.every + "턴마다" + (v.m.armor > 0 ? " · 방어도 " + v.m.armor : "") + (v.m.rune > 0 ? " · 룬 " + v.m.rune : "") + (d.boss ? " · 보스" : "");
+                    desc = d.desc; return true;
+                }
+            return false;
+        }
+
+        // ═══ 상시 갱신 (애니메이션 없이 즉시) ═══
+        public void Sync(State S)
+        {
+            st = S; if (L == null || S.cols.Count != cols) return;
+            if (thawIn > 0 && --thawIn == 0) Thaw();
+            for (int c = 0; c < cols; c++)
+            {
+                var want = S.cols[c]; var old = L[c]; var nl = new List<MonsterView>(want.Count);
+                for (int i = 0; i < want.Count; i++)
+                {
+                    MonsterView v = null; for (int k = 0; k < old.Count; k++) if (old[k] && old[k].m == want[i] && !old[k].dying) { v = old[k]; old[k] = null; break; }
+                    if (!v) v = MonsterView.Create(monRoot, want[i], S.bossCol == c && want[i].Def.boss);
+                    nl.Add(v);
+                }
+                foreach (var o in old) if (o) o.Poof();
+                L[c] = nl; var col = want;
+                for (int r = 0; r < nl.Count; r++)
+                {
+                    var v = nl[r]; v.SyncFromMon(); v.SetBlend(r == 0 ? 1 : 0); v.transform.localPosition = FeetPos(c, r, v); v.fx.localScale = Vector3.one; v.fx.localPosition = Vector3.zero; v.liftY = 0; v.extraRot = 0; v.bloat = 1; v.hurtJit = 0;
+                    v.proj = 0; v.kill = false; v.armed = false; v.teleKind = 0; v.gameObject.SetActive(true);
+                    if (r == 0)
+                    {
+                        int pj = Rules.ProjDmg(S, c); v.proj = pj; v.kill = pj > 0 && pj >= v.m.hp;
+                        bool acts = v.m.cd == 1 && (v.m.atk > 0 || v.m.heal > 0 || v.m.Def.hex);
+                        v.teleKind = v.m.heal > 0 && v.m.atk == 0 ? 2 : v.m.Def.hex ? 3 : 1;
+                        v.armed = acts && !v.kill && !S.freeze && !v.frozen;
+                    }
+                    v.Refresh();
+                }
+                if (tiles != null) for (int r = 0; r < rows; r++) { var tc = tiles[c][r].color; tc.a = r < nl.Count ? 1f : .45f; tiles[c][r].color = tc; }
+                SyncSlot(S, c);
+                bool dg = nl.Count > 0 && nl[0].ShowDanger; danger[c] = dg ? .18f : 0;
+            }
+        }
+
+        void SyncSlot(State S, int c)
+        {
+            var sl = slots[c]; int n = 0; foreach (var d in S.dice) if (d.at == c) n++;
+            var p = Rules.PowerAt(S, c); var v = Front(c);
+            bool has = n > 0; sl.label.gameObject.SetActive(!has); sl.chip.gameObject.SetActive(has); sl.num.gameObject.SetActive(has); sl.tag.gameObject.SetActive(has); sl.sub.text = "";
+            if (!has) return;
+            int pj = Rules.ProjDmg(S, c); bool rb = Rules.RuneBlocked(S, c);
+            sl.num.text = pj.ToString(); sl.chip.color = rb ? Pal.Violet : v ? Pal.Gold : Pal.Mute; sl.num.color = rb ? Pal.Ink : Pal.Pip;
+            sl.tag.text = p.tag != "" ? "×" + (p.mult % 1 == 0 ? ((int)p.mult).ToString() : p.mult.ToString("0.0")) : "";
+            if (rb) sl.sub.text = "룬 " + S.cols[c][0].rune + " 필요"; sl.sub.color = rb ? Pal.Violet : Pal.Blue;
+            if (!rb && v != null && v.shownArmor > 0 && p.val > 0) sl.sub.text = p.val + " − " + Mathf.Min(p.val, v.shownArmor);
+            if (v != null) v.runeShake = rb;
+        }
+
+        void Thaw()
+        {
+            for (int c = 0; c < cols; c++) foreach (var v in L[c]) if (v && v.frozen)
+                    {
+                        v.frozen = false; v.SetTint(Color.white, 0);
+                        for (int i = 0; i < 4; i++) Spark(v.Center + new Vector3((i % 2 - .5f) * .8f, (i / 2 - .5f) * .8f, -.2f), new Vector2(0, -.5f), Gfx.Hex(0xcfeeff), .12f, .3f, 1.5f, true);
+                        if (v.shards != null) { Destroy(v.shards.gameObject); v.shards = null; }
+                    }
+            Sfx("freeze_thaw");
+        }
+
+        // ═══ 매 프레임: 슬롯 점선·위험 띠 ═══
+        void Update()
+        {
+            if (L == null) return; float dt = Time.deltaTime;
+            for (int c = 0; c < cols; c++) UpdateSlot(slots[c], hoverAt == c, dt);
+            if (defSlot != null) UpdateSlot(defSlot, hoverAt == Rules.Def, dt);
+            dangerScroll = (dangerScroll + dt * .3f / .6f) % 1;
+            for (int c = 0; c < cols; c++)
+            {
+                float a = danger[c] + dangerBoost[c]; if (dangerBoost[c] > 0) dangerBoost[c] = Mathf.Max(0, dangerBoost[c] - dt * 2.5f);
+                var mr = dangerMr[c]; if (mr.enabled != a > .005f) mr.enabled = a > .005f; if (a <= .005f) continue;
+                float ux = Layout.DangerSize.x / .6f, uy = Layout.DangerSize.y / .6f; var uv = dangerUv[c]; // 아래로 흐름: 내용이 -y로 가려면 uv 오프셋 +
+                uv[0] = new Vector2(0, dangerScroll); uv[1] = new Vector2(ux, dangerScroll); uv[2] = new Vector2(ux, uy + dangerScroll); uv[3] = new Vector2(0, uy + dangerScroll);
+                var col = dangerCol[c]; var rc = new Color(Pal.Red.r, Pal.Red.g, Pal.Red.b, a); col[0] = col[1] = col[2] = col[3] = rc; dangerMesh[c].uv = uv; dangerMesh[c].colors = col;
+            }
+            for (int i = 0; i < ps.Length; i++)
+            {
+                if (!ps[i].on) continue; ref var p = ref ps[i]; p.life -= dt; if (p.life <= 0) { p.on = false; psr[i].enabled = false; continue; }
+                p.vel.y -= p.grav * dt; p.pos += new Vector3(p.vel.x, p.vel.y, 0) * dt; float k = p.life / p.max; var sr = psr[i];
+                sr.transform.position = p.pos; sr.transform.localScale = Vector3.one * p.size * (p.shrink ? k : 1f); var c2 = p.col; c2.a *= p.shrink ? Mathf.Clamp01(k * 2f) : k; sr.color = c2;
+            }
+        }
+        void UpdateSlot(Slot s, bool hov, float dt)
+        {
+            if (s == null) return; float tgt = hov ? 1 : 0; float old = s.hover; s.hover = Mathf.MoveTowards(s.hover, tgt, dt * 8f);
+            if (s.hover > 0) { s.flow += dt * .5f; PlaceDashes(s); }
+            if (s.hover != old || hov) { var c = Color.Lerp(Pal.Line, Pal.Gold, s.hover); foreach (var d in s.dsr) d.color = c; }
+        }
+
+        // ── 불꽃 / 팝업 / 링 ──
+        public void Spark(Vector3 pos, Vector2 vel, Color c, float size, float life, float grav = 0, bool shrink = true, bool add = false)
+        {
+            if (psr == null) return; int i = psNext; psNext = (psNext + 1) % ps.Length;
+            ps[i] = new P { on = true, pos = new Vector3(pos.x, pos.y, Layout.ZPop + .5f), vel = vel, life = life, max = life, size = size, grav = grav, shrink = shrink, col = c };
+            var sr = psr[i]; sr.enabled = true; sr.sprite = add ? Gfx.Glow() : Gfx.Disc(); sr.sharedMaterial = add ? Gfx.Additive() : defMat; sr.transform.position = ps[i].pos;
+        }
+        void Burst(Vector3 pos, Color c, int n, float speed, float size, float life, float grav = 0, bool add = false)
+        {
+            for (int i = 0; i < n; i++) { float a = Random.value * 6.283f, s = speed * Random.Range(.4f, 1f); Spark(pos, new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * s, c, size * Random.Range(.5f, 1f), life * Random.Range(.6f, 1f), grav, true, add); }
+        }
+        public void Popup(Vector3 pos, string s, Color c, float size = .34f) { StartCoroutine(PopupCo(pos, s, c, size)); }
+        IEnumerator PopupCo(Vector3 pos, string s, Color c, float size)
+        {
+            var tm = Gfx.TextS(fxRoot, s, size, c, 50); var tr = tm.transform; float x0 = pos.x + Random.Range(-.15f, .15f); tr.position = new Vector3(x0, pos.y, Layout.ZPop);
+            yield return Tw.Run(.7f, null, k =>
+            {
+                float t = k * .7f; float sc = t < .1f ? 1.3f * Ease.OutQuad(t / .1f) : t < .15f ? Mathf.Lerp(1.3f, 1, (t - .1f) / .05f) : 1; tr.localScale = Vector3.one * sc;
+                tr.position = new Vector3(x0, pos.y + .6f * Ease.OutCubic(k), Layout.ZPop); var cc = tm.color; cc.a = t > .45f ? 1 - (t - .45f) / .25f : 1; tm.color = cc;
+            }, tm);
+            if (tm) Destroy(tm.gameObject);
+        }
+        void Ring(Vector3 pos, Color c, float d0, float d1, float dur, float a0 = .8f, float delay = 0) { StartCoroutine(RingCo(pos, c, d0, d1, dur, a0, delay)); }
+        IEnumerator RingCo(Vector3 pos, Color c, float d0, float d1, float dur, float a0, float delay)
+        {
+            if (delay > 0) yield return Tw.Wait(delay);
+            var r = Gfx.Spr(fxRoot, Gfx.Ring(), c, 62, new Vector3(pos.x, pos.y, Layout.ZPop + .4f), "ring"); r.sharedMaterial = Gfx.Additive();
+            yield return Tw.Run(dur, Ease.OutCubic, k => { r.transform.localScale = Vector3.one * Mathf.Lerp(d0, d1, k); var cc = c; cc.a = a0 * (1 - k); r.color = cc; }, r);
+            if (r) Destroy(r.gameObject);
+        }
+        void Flare(Vector3 pos, Color c, float size, float dur)
+        {
+            var g = Gfx.GlowSpr(fxRoot, c, 0, 62, new Vector3(pos.x, pos.y, Layout.ZPop + .4f)); StartCoroutine(Tw.Run(dur, null, k => { g.transform.localScale = Vector3.one * size * Mathf.Sin(Mathf.Min(1, k * 1.2f) * 3.14f * .5f + .0f) * (1 - k * .6f); var cc = c; cc.a = 1 - k; g.color = cc; }, g)); Destroy(g.gameObject, dur + .05f);
+        }
+        IEnumerator Fly(Vector3 a, Vector3 b, Color c, float dur, float arc, float size = .3f)
+        {
+            var g = Gfx.GlowSpr(fxRoot, c, size, 62, a); float nextS = 0;
+            yield return Tw.Run(dur, Ease.InOutQuad, k => { var p = Vector3.Lerp(a, b, k); p.y += arc * Mathf.Sin(k * 3.14f); p.z = Layout.ZPop + .4f; g.transform.position = p; if (Time.time > nextS) { nextS = Time.time + .03f; Spark(p, Vector2.zero, c, size * .5f, .25f, 0, true, true); } }, g);
+            if (g) Destroy(g.gameObject);
+        }
+
+        // ═══ 층 도입 B02 ═══
+        public IEnumerator FloorIntro(State S)
+        {
+            st = S; Sync(S); bool boss = S.bossCol >= 0; int total = S.reinf.Count; foreach (var c in S.cols) total += c.Count;
+            for (int c = 0; c < cols; c++) { lane[c].localPosition = new Vector3(Layout.LaneX(c, cols), -8, 0); for (int r = 0; r < rows; r++) tiles[c][r].transform.localScale = Vector3.zero; }
+            if (defSlot != null) defSlot.root.gameObject.SetActive(true);
+            var all = new List<MonsterView>(); var order = new List<MonsterView>();
+            for (int c = 0; c < cols; c++) foreach (var v in L[c]) { v.gameObject.SetActive(false); order.Add(v); }
+            order.Sort((a, b) => { int ra = L[IndexLane(a)].IndexOf(a), rb = L[IndexLane(b)].IndexOf(b); if (boss && a.boss != b.boss) return a.boss ? 1 : -1; return ra != rb ? ra.CompareTo(rb) : IndexLane(a).CompareTo(IndexLane(b)); });
+            string name = Hud.FloorName(S.stage);
+            StartCoroutine(Banner((S.stage + 1) + "층 · " + name, cols + "열 · 몬스터 " + total, Pal.Gold, .25f, .6f, .2f)); Sfx("floor_banner");
+            for (int c = 0; c < cols; c++) StartCoroutine(RiseLane(c, c * .06f));
+            for (int r = 0; r < rows; r++) for (int c = 0; c < cols; c++) StartCoroutine(PopTile(c, r, .1f + r * .12f + c * .03f, r));
+            yield return Tw.Wait(.3f);
+            int pend = 0;
+            foreach (var v in order)
+            {
+                if (!v) continue; if (v.boss) { yield return Tw.Wait(.1f); yield return SummonBoss(v); continue; }
+                int c = IndexLane(v); StartCoroutine(Counted(IntroDrop(v, c, L[c].IndexOf(v)), () => pend--)); pend++; yield return Tw.Wait(.07f);
+            }
+            while (pend > 0) yield return null;
+            yield return Tw.Wait(.3f);
+            Sync(S);
+        }
+        int IndexLane(MonsterView v) { for (int c = 0; c < cols; c++) if (L[c].Contains(v)) return c; return 0; }
+        IEnumerator Counted(IEnumerator it, System.Action done) { yield return it; done(); }
+        IEnumerator RiseLane(int c, float delay) { yield return Tw.Wait(delay); var tr = lane[c]; var a = tr.localPosition; var b = new Vector3(a.x, 0, 0); yield return Tw.Run(.25f, Ease.OutCubic, k => tr.localPosition = Vector3.Lerp(a, b, k), tr); tr.localPosition = b; }
+        IEnumerator PopTile(int c, int r, float delay, int rowForPitch)
+        {
+            yield return Tw.Wait(delay); var tr = tiles[c][r].transform; if (c == 0) Sfx("tile_pop", 1 + .08f * rowForPitch, .5f);
+            yield return Tw.Run(.15f, Ease.OutBack, k => tr.localScale = Vector3.one * k, tr); tr.localScale = Vector3.one;
+        }
+        IEnumerator IntroDrop(MonsterView v, int c, int r)
+        {
+            if (!v) yield break; v.gameObject.SetActive(true); var home = FeetPos(c, r, v); v.SetUiAlpha(0); v.ui.gameObject.SetActive(false);
+            var from = new Vector3(home.x, Layout.DropStartY, home.z);
+            yield return Tw.Run(.28f, Ease.InQuad, k => v.transform.localPosition = Vector3.LerpUnclamped(from, home, k), v);
+            if (!v) yield break; v.transform.localPosition = home; v.ui.gameObject.SetActive(true); Sfx("drop_thud", 1, .4f); StartCoroutine(v.Land()); Dust(v.transform.position);
+        }
+        IEnumerator SummonBoss(MonsterView v)
+        {
+            if (!v) yield break; int c = IndexLane(v); var home = FeetPos(c, 0, v); v.gameObject.SetActive(true); v.ui.gameObject.SetActive(false); v.transform.localPosition = home; v.fx.localScale = new Vector3(1, 0, 1);
+            var ctr = new Vector3(home.x, RowCenterY(0), 0); Sfx("summon_rise"); StartCoroutine(Circle(ctr, Pal.Violet, 1.6f, .35f));
+            yield return Tw.Run(.35f, Ease.OutBack, k => v.fx.localScale = new Vector3(1, Mathf.Max(.001f, k), 1), v);
+            v.ui.gameObject.SetActive(true); v.fx.localScale = Vector3.one; Game.I.Shake(.06f, .16f);
+            StartCoroutine(Banner("리치 왕", null, Pal.Violet, .15f, .6f, .15f, .6f, 0)); yield return Tw.Wait(.8f);
+        }
+        void Dust(Vector3 pos) { for (int i = 0; i < 6; i++) Spark(pos + new Vector3(Random.Range(-.3f, .3f), .05f, 0), new Vector2(Random.Range(-.5f, .5f), Random.Range(.1f, .4f)), new Color(.65f, .6f, .75f, .6f), .14f, .4f, 0, true); }
+        IEnumerator Circle(Vector3 pos, Color c, float d, float dur)
+        {
+            var r = Gfx.Spr(fxRoot, Gfx.Ring(), c, 40, new Vector3(pos.x, pos.y - .4f, Layout.ZMon + .05f), "circle"); r.sharedMaterial = Gfx.Additive(); var rr = r.transform;
+            var r2 = Gfx.Spr(rr, Gfx.Ring(), c, 40, Vector3.zero, "c2"); r2.sharedMaterial = Gfx.Additive(); r2.transform.localScale = Vector3.one * .6f;
+            yield return Tw.Run(dur, Ease.OutCubic, k => { rr.localScale = new Vector3(d * k, d * k * .45f, 1); rr.localEulerAngles = new Vector3(0, 0, 0); var cc = c; cc.a = .9f * (1 - k * .5f); r.color = cc; r2.color = cc; }, r);
+            yield return Tw.Wait(.15f); if (r) Destroy(r.gameObject);
+        }
+        IEnumerator Banner(string a, string b, Color col, float inT, float hold, float outT, float size = .9f, float y = 1.0f)
+        {
+            var tm = Gfx.TextS(fxRoot, a, size, col, 90); var tr = tm.transform; TextMesh sub = null;
+            if (b != null) sub = Gfx.TextS(tr, b, .34f, Pal.Mute, 90, new Vector3(0, -.75f * size / .9f * 0 - .75f, 0));
+            tr.position = new Vector3(-12, y, Layout.ZOverlay + 1);
+            yield return Tw.Run(inT, Ease.OutBack, k => tr.position = new Vector3(Mathf.LerpUnclamped(-12, 0, k), y, Layout.ZOverlay + 1), tm);
+            yield return Tw.Wait(hold);
+            yield return Tw.Run(outT, Ease.InCubic, k => tr.position = new Vector3(Mathf.Lerp(0, 12, k), y, Layout.ZOverlay + 1), tm);
+            if (tm) Destroy(tm.gameObject);
+        }
+
+        // ═══ 층 클리어 B17 ═══
+        public IEnumerator FloorClear(State S)
+        {
+            Sync(S);
+            for (int c = 0; c < cols; c++) StartCoroutine(TileWave(c, c * .04f));
+            yield return Tw.Wait(.2f); Sfx("floor_clear");
+            Color[] cc = { Pal.Gold, Pal.Gold, Pal.Ivory, Pal.Blue, Pal.Green, Pal.Red };
+            for (int i = 0; i < 40; i++) { float x = Random.Range(-8f, 8f); var cl = cc[i % cc.Length]; Spark(new Vector3(x, 5.6f + Random.Range(0, 1.5f), 0), new Vector2(Random.Range(-.4f, .4f), -Random.Range(1.5f, 2.6f)), cl, .09f, 2.2f, 0, false); }
+            yield return Tw.Wait(.1f);
+            string sub = "체력 " + Mathf.Max(0, S.hp) + "/" + S.max;
+            var tm = Gfx.TextS(fxRoot, (S.stage + 1) + "층 돌파!", .9f, Pal.Gold, 90); var tr = tm.transform; tr.position = new Vector3(0, 1, Layout.ZOverlay + 1); tr.localScale = Vector3.zero;
+            var st2 = Gfx.TextS(tr, sub, .34f, Pal.Mute, 90, new Vector3(0, -.75f, 0));
+            yield return Tw.Run(.3f, Ease.OutBack, k => tr.localScale = Vector3.one * k, tm);
+            yield return Tw.Wait(.9f);
+            yield return Tw.Run(.2f, null, k => { var c1 = tm.color; c1.a = 1 - k; tm.color = c1; var c2 = st2.color; c2.a = 1 - k; st2.color = c2; }, tm);
+            if (tm) Destroy(tm.gameObject);
+        }
+        IEnumerator TileWave(int c, float delay)
+        {
+            yield return Tw.Wait(delay);
+            for (int r = 0; r < rows; r++) { var tr = tiles[c][r].transform; StartCoroutine(Tw.Run(.15f, null, k => tr.localPosition = new Vector3(0, Layout.FrontY + 0 + 0, 0) + new Vector3(0, tr.localPosition.y * 0, 0), tr)); }
+            foreach (var v in L[c]) if (v) StartCoroutine(Hop(v.transform, .08f, .15f));
+            for (int r = 0; r < rows; r++) StartCoroutine(Hop(tiles[c][r].transform, .08f, .15f));
+        }
+        IEnumerator Hop(Transform tr, float h, float dur) { var b = tr.localPosition; yield return Tw.Run(dur, null, k => tr.localPosition = b + new Vector3(0, h * Mathf.Sin(k * 3.14f), 0), tr); if (tr) tr.localPosition = b; }
+
+        // ═══ 플레이어 공격 B11 ═══
+        public IEnumerator PlayPlayer(State S, List<Ev> ev)
+        {
+            st = S; if (L == null) yield break;
+            // 레인별 이벤트 묶기. wave/echo 이후는 꼬리(전체 연출)
+            var groups = new Dictionary<int, List<Ev>>(); var tail = new List<Ev>(); int cur = -1; bool inTail = false;
+            foreach (var e in ev)
+            {
+                if (e.k == "wave" || e.k == "echo") inTail = true;
+                if (inTail) { tail.Add(e); continue; }
+                if (e.k == "charge") { if (cur >= 0) groups[cur].Add(e); continue; }
+                if (e.c != cur || !groups.ContainsKey(e.c)) { cur = e.c; if (!groups.ContainsKey(cur)) groups[cur] = new List<Ev>(); }
+                groups[cur].Add(e);
+            }
+            // 방어칸
+            int nDef = 0; foreach (var d in S.dice) if (d.at == Rules.Def) nDef++;
+            float defT = 0; if (nDef > 0) { defT = .25f; Sfx("block_clang", 1, .5f); Ring(new Vector3(Layout.DefSlot.x, Layout.DefSlot.y, 0), Pal.Blue, .5f, 1.6f, .35f); }
+            yield return Tw.Wait(defT);
+            // 주사위 비행 + 레인 연출
+            pend = 0; int laneIdx = 0;
+            for (int c = 0; c < cols; c++)
+            {
+                var idx = new List<int>(); for (int i = 0; i < S.dice.Count; i++) if (S.dice[i].at == c) idx.Add(i);
+                if (idx.Count == 0 && !groups.ContainsKey(c)) continue;
+                float delay = laneIdx++ * .22f; bool empty = Front(c) == null;
+                Vector3 tgt = empty ? new Vector3(Layout.LaneX(c, cols), 6.8f, Layout.ZDice) : MonsterPos(c);
+                if (Game.I && Game.I.dice) for (int k = 0; k < idx.Count; k++) StartCoroutine(Game.I.dice.FlyToTarget(idx[k], tgt, delay + .10f + k * .05f));
+                if (!groups.ContainsKey(c)) continue;
+                var p = Rules.PowerAt(S, c); float hitT = delay + .1f + .16f + Mathf.Max(0, idx.Count - 1) * .05f;
+                pend++; StartCoroutine(Counted(LaneBeat(c, groups[c], hitT, p.tag != "", false, delay), () => pend--));
+                if (idx.Count > 0) StartCoroutine(Tw.Run(.1f, null, k => { }, this));
+            }
+            while (pend > 0) yield return null;
+            // 유물·파동 (모든 레인이 끝난 뒤)
+            yield return TailBeat(tail);
+            yield return Settle();
+            Sync(S);
+        }
+        int pend;
+
+        IEnumerator LaneBeat(int c, List<Ev> evs, float hitT, bool combo, bool enemyPhase, float startDelay = 0)
+        {
+            yield return Tw.Wait(hitT);
+            bool lastKill = false;
+            foreach (var e in evs)
+            {
+                float w = React(e, c, combo, enemyPhase, lastKill, false); lastKill = e.k == "kill" || e.k == "split" || (lastKill && e.k == "charge");
+                if (w > 0) yield return Tw.Wait(w);
+            }
+        }
+
+        // 한 Ev의 화면 반응. 반환: 다음 이벤트까지 기다릴 시간
+        float React(Ev e, int lane, bool combo, bool enemy, bool pierce, bool weak, Color? tint = null)
+        {
+            int c = lane; var v = Front(c); var S = st;
+            switch (e.k)
+            {
+                case "dmg":
+                    {
+                        if (!v) return 0; float w = 0;
+                        if (pierce) { w = .1f; StartCoroutine(Lance(v)); }
+                        int dmg = e.v; v.shownHp = Mathf.Max(0, v.shownHp - dmg); v.Refresh(); v.HpDropped();
+                        Color col = tint ?? (enemy ? Pal.Green : combo ? Pal.Gold : Pal.Ivory); var ctr = v.Center; float sz = dmg >= 20 ? .9f : dmg >= 10 ? .6f : .34f;
+                        Popup(ctr + new Vector3(0, .45f, 0), dmg.ToString(), col, sz);
+                        if (!enemy && v.shownArmor > 0 && !weak) Popup(ctr + new Vector3(.5f, .45f, 0), "-" + v.shownArmor, Pal.Blue, .2f);
+                        StartCoroutine(v.Hit(weak ? .5f : 1, dmg >= 10)); v.Flash(1, .08f);
+                        Flare(ctr, Pal.Ivory, weak ? .8f : 1.4f, .12f); Burst(ctr, enemy ? Pal.Green : combo ? Pal.Gold : Pal.Ivory, weak ? 5 : 10, 1.2f, .13f, .35f, 1.5f, true);
+                        Sfx("hit", dmg >= 10 ? .8f : 1f); if (enemy) Sfx("thorns");
+                        if (dmg >= 20) Game.I.Shake(.06f, .16f); else if (dmg >= 10) Game.I.Shake(.03f, .1f);
+                        return w + (weak ? .04f : 0);
+                    }
+                case "armor":
+                    if (!v) return 0; Burst(v.Center, Pal.Blue, 8, 1.2f, .13f, .35f, 1, true); Flare(v.Center, Pal.Blue, 1f, .12f); Popup(v.Center + new Vector3(0, .45f, 0), "막힘", Pal.Blue, .34f); StartCoroutine(v.Wobble(2)); Sfx("armor_clank"); return 0;
+                case "rune":
+                    if (!v) return 0; StartCoroutine(RuneBarrier(v)); Popup(v.Center + new Vector3(0, .45f, 0), "룬 " + v.shownRune + " 필요", Pal.Violet, .34f); v.StartCoroutine(RunePunch(v)); Sfx("rune_deny"); return 0;
+                case "runebreak":
+                    if (!v) return 0; { var rp = v.Center + new Vector3(.47f, -.35f, 0); v.shownRune = 0; v.Refresh(); Burst(rp, Pal.Violet, 6, 1.5f, .16f, .4f, 2f, true); Ring(rp, Pal.Ivory, 0, 1.6f, .2f); Game.I.Shake(.03f, .1f); Sfx("rune_shatter"); } return .12f;
+                case "kill":
+                    {
+                        if (!v) return 0; L[c].RemoveAt(0); var ctr = v.Center; var mc = Gfx.Hex(MonColor(v.t));
+                        Burst(ctr, mc, 12, 1.5f, .16f, .45f, 2f); Burst(ctr, Pal.Ivory, 4, .8f, .1f, .5f, 0, true); Sfx("kill_pop"); v.StartCoroutine(v.Die());
+                        if (!enemy) { StartCoroutine(Fly(ctr, new Vector3(Layout.FreezeBtn.x - .9f, Layout.FreezeBtn.y, 0), Pal.Ivory, .45f, .8f, .25f)); Sfx("soul_collect", 1, .5f); StartCoroutine(Fly(ctr, new Vector3(Layout.ScrapChip.x, Layout.ScrapChip.y, 0), Pal.Ember, .35f, .3f, .2f)); }
+                        if (Rules.Has(S, "fang") && !enemy) { StartCoroutine(Fly(ctr, new Vector3(Layout.HpBar.x, Layout.HpBar.y, 0), Pal.Red, .3f, .3f, .2f)); Popup(new Vector3(Layout.HpBar.x, Layout.HpBar.y + .4f, 0), "+3", Pal.Green, .34f); }
+                        return .1f;
+                    }
+                case "split":
+                    {
+                        // 분열: 앞 레인 상태의 새 조각 2개 (S.cols에서 아직 연결 안 된 Mon을 찾아 연결)
+                        var origin = new Vector3(Layout.LaneX(c, cols), RowCenterY(0), 0); Popup(origin + new Vector3(0, .6f, 0), "분열!", Pal.Green, .34f); Sfx("split_squelch");
+                        for (int k = 0; k < 2; k++)
+                        {
+                            var mon = Claim(c, "slimelet"); var nv = MonsterView.Create(monRoot, mon, false); nv.twin = k == 1; nv.SyncFromMon();
+                            L[c].Insert(k, nv); nv.SetBlend(k == 0 ? 1 : 0); nv.Refresh(); StartCoroutine(HalfHop(nv, c, k, k == 0 ? -1 : 1));
+                        }
+                        return .15f;
+                    }
+                case "charge":
+                    Popup(new Vector3(Layout.FreezeBtn.x, Layout.FreezeBtn.y + .8f, 0), "빙결 충전!", Pal.Blue, .34f); Ring(new Vector3(Layout.FreezeBtn.x, Layout.FreezeBtn.y, 0), Pal.Blue, .3f, 1.6f, .3f); Sfx("charge_chime"); return 0;
+            }
+            return 0;
+        }
+        IEnumerator RunePunch(MonsterView v) { yield return Tw.Run(.3f, Ease.OutBack, k => { if (v) v.PunchRune(Mathf.LerpUnclamped(1.4f, 1, k)); }, v); }
+        IEnumerator RuneBarrier(MonsterView v)
+        {
+            var b = Gfx.Spr(fxRoot, Gfx.Ring(), Pal.Violet, 45, v.Center + new Vector3(0, -.4f, -.3f), "rune"); b.sharedMaterial = Gfx.Additive();
+            yield return Tw.Run(.3f, null, k => { b.transform.localScale = new Vector3(1.4f, .5f, 1) * (.8f + .3f * k); var c = Pal.Violet; c.a = k < .4f ? k / .4f * .8f : .8f * (1 - (k - .4f) / .6f); b.color = c; }, b);
+            if (b) Destroy(b.gameObject);
+        }
+        IEnumerator Lance(MonsterView v)
+        {
+            var o = Gfx.Spr(fxRoot, Px(), Pal.Gold, 46, Vector3.zero, "lance"); o.sharedMaterial = Gfx.Additive(); float x = v.transform.position.x; float y0 = RowCenterY(0), y1 = v.Center.y;
+            Sfx("pierce_lance"); Game.I.Shake(.06f, .16f);
+            yield return Tw.Run(.1f, null, k => { float yy = Mathf.Lerp(y0, y1, k); o.transform.position = new Vector3(x, (y0 + yy) / 2, Layout.ZPop + .5f); o.transform.localScale = new Vector3(.25f / .04f, Mathf.Max(.02f, yy - y0) / .04f, 1); }, o);
+            yield return Tw.Run(.1f, null, k => { var c = Pal.Gold; c.a = 1 - k; if (o) o.color = c; }, o); if (o) Destroy(o.gameObject);
+        }
+        IEnumerator HalfHop(MonsterView nv, int c, int k, int side)
+        {
+            var home = FeetPos(c, k, nv); var a = new Vector3(Layout.LaneX(c, cols), FeetPos(c, 0, nv).y, home.z); nv.transform.localPosition = a;
+            yield return Tw.Run(.25f, null, t => { var p = Vector3.Lerp(a, home + new Vector3(side * .3f, 0, 0), t); p.y += .3f * Mathf.Sin(t * 3.14f) + (home.y - a.y) * t * 0; nv.transform.localPosition = p; }, nv);
+            if (!nv) yield break; yield return Tw.Run(.12f, Ease.OutQuad, t => nv.transform.localPosition = Vector3.Lerp(home + new Vector3(side * .3f, 0, 0), home, t), nv);
+            if (nv) { nv.transform.localPosition = home; StartCoroutine(nv.Land()); Dust(nv.transform.position); Sfx("land_thud", 1.2f, .5f); }
+        }
+        // c열에서 아직 뷰가 연결되지 않은 type t Mon을 찾는다 (이미 죽어 없으면 새로 만든다)
+        Mon Claim(int c, string t)
+        {
+            if (st != null && c < st.cols.Count) foreach (var m in st.cols[c]) { if (m.t != t) continue; bool used = false; foreach (var v in L[c]) if (v && v.m == m) used = true; if (!used) return m; }
+            return Rules.Mk(t, st != null ? st.stage : 0, null);
+        }
+
+        // 트리플 파동 / 메아리 종 (B11-9)
+        IEnumerator TailBeat(List<Ev> tail)
+        {
+            Color waveCol = Gfx.Hex(0x3fd0c0); Color col = Pal.Blue; int i = 0;
+            while (i < tail.Count)
+            {
+                var e = tail[i];
+                if (e.k == "wave" || e.k == "echo")
+                {
+                    bool wave = e.k == "wave"; col = wave ? waveCol : Pal.Blue; Vector3 org = wave ? new Vector3(0, -2.4f, 0) : new Vector3(Layout.RelicIconX, 3.9f, 0);
+                    Sfx(wave ? "storm_zap" : "relic_proc"); Ring(org, col, .3f, 9f, .45f, .9f); if (wave) Game.I.Shake(.06f, .16f);
+                    yield return Tw.Wait(.3f); i++;
+                    // 이 파동의 dmg/kill 은 전 레인 동시 약한 반응
+                    while (i < tail.Count && tail[i].k != "wave" && tail[i].k != "echo") { float w = React(tail[i], tail[i].c, false, false, false, true, col); i++; if (w > 0) yield return Tw.Wait(w); }
+                    yield return Tw.Wait(.1f);
+                }
+                else { React(e, e.c, false, false, false, false); i++; }
+            }
+        }
+
+        // 남은 몬스터를 새 상태에 맞게 내려앉힌다 (B12 낙하)
+        IEnumerator Settle()
+        {
+            pend = 0; var S = st; bool any = false;
+            for (int c = 0; c < cols; c++)
+            {
+                // 아직 뷰가 없는 새 Mon(분열 뒤 죽은 조각 제외)은 Sync가 만든다. 여기선 기존 뷰만 정렬.
+                for (int r = 0; r < L[c].Count; r++)
+                {
+                    var v = L[c][r]; if (!v) continue; var home = FeetPos(c, r, v); float dy = home.y - v.transform.localPosition.y; float dx = home.x - v.transform.localPosition.x;
+                    if (Mathf.Abs(dy) < .01f && Mathf.Abs(dx) < .01f && Mathf.Abs(v.blend - (r == 0 ? 1 : 0)) < .01f) continue;
+                    any = true; pend++; StartCoroutine(Counted(MoveTo(v, c, r, r * .05f), () => pend--));
+                }
+            }
+            if (any) while (pend > 0) yield return null;
+        }
+        IEnumerator MoveTo(MonsterView v, int c, int r, float delay)
+        {
+            yield return Tw.Wait(delay); if (!v) yield break;
+            var a = v.transform.localPosition; var home = FeetPos(c, r, v); float b0 = v.blend, b1 = r == 0 ? 1 : 0;
+            if (home.y > a.y + .01f)
+            { // 위로 폴짝 (분열 자리 비켜 주기)
+                yield return Tw.Run(.18f, Ease.OutCubic, k => { v.transform.localPosition = Vector3.Lerp(a, home, k); v.SetBlend(Mathf.Lerp(b0, b1, k)); }, v);
+            }
+            else
+            {
+                float dist = Mathf.Max(.2f, (a.y - home.y) / Layout.RowStep) * .22f;
+                yield return Tw.Run(dist, Ease.InQuad, k => { v.transform.localPosition = Vector3.Lerp(a, home, k); v.SetBlend(Mathf.Lerp(b0, b1, k)); }, v);
+                if (!v) yield break; v.transform.localPosition = home; StartCoroutine(v.Land()); Sfx("land_thud", 1.1f - v.Size * .15f, .6f); Dust(v.transform.position); if (r == 0) StartCoroutine(TileBounce(c, 0));
+            }
+            if (v) { v.transform.localPosition = home; v.SetBlend(b1); }
+        }
+        IEnumerator TileBounce(int c, int r) { var tr = tiles[c][r].transform; var b = tr.localPosition; yield return Tw.Run(.2f, null, k => tr.localPosition = b + new Vector3(0, -.04f * Mathf.Sin(k * 3.14f), 0), tr); if (tr) tr.localPosition = b; }
+
+        // ═══ 적 턴 B14~B16 ═══
+        class EGroup { public int c; public List<Ev> evs = new List<Ev>(); public bool hasHit, hasBoom, hasHeal, hasHex, hasSummon; public Ev hit; }
+
+        public IEnumerator PlayEnemies(State S, List<Ev> ev)
+        {
+            st = S; if (L == null) yield break;
+            var groups = new List<EGroup>(); var tail = new List<Ev>(); EGroup cur = null; bool freeze = false;
+            foreach (var e in ev)
+            {
+                switch (e.k)
+                {
+                    case "freeze": freeze = true; break;
+                    case "drop": tail.Add(e); break;
+                    case "heal": case "hit": cur = new EGroup { c = e.c }; groups.Add(cur); Add(cur, e); break;
+                    default: if (cur == null) { cur = new EGroup { c = e.c }; groups.Add(cur); } Add(cur, e); break;
+                }
+            }
+            if (freeze) { yield return FreezeBeat(); }
+            else if (groups.Count == 0) yield return Tw.Wait(.15f);
+            else
+            {
+                pend = 0; float step = Mathf.Min(.35f, groups.Count > 1 ? 1.4f / (groups.Count - 1) : .35f); int gi = 0;
+                foreach (var g in groups) { pend++; StartCoroutine(Counted(EnemyBeat(g, gi++ * step), () => pend--)); }
+                while (pend > 0) yield return null;
+                yield return Settle();
+            }
+            // 증원 낙하 B13
+            if (tail.Count > 0)
+            {
+                yield return Tw.Wait(.05f); pend = 0; int di = 0;
+                foreach (var e in tail) { pend++; StartCoroutine(Counted(DropBeat(e, di++ * .08f), () => pend--)); }
+                while (pend > 0) yield return null;
+            }
+            // 카운트다운 숫자 일괄 갱신 B10
+            bool warn = false; int changed = 0;
+            for (int c = 0; c < cols; c++) foreach (var v in L[c]) if (v && v.shownCd != v.m.cd) { v.shownCd = v.m.cd; v.Refresh(); v.Punch(); changed++; if (v.m.cd == 1) warn = true; }
+            if (warn) Sfx("warn_tick");
+            if (changed > 0) yield return Tw.Wait(.15f);
+            Sync(S); if (freeze) thawIn = 2;
+            if (freeze) for (int c = 0; c < cols; c++) foreach (var v in L[c]) if (v) { v.frozen = true; v.SetTint(Gfx.Hex(0x6cc4ff), .6f); }
+        }
+        static void Add(EGroup g, Ev e) { g.evs.Add(e); switch (e.k) { case "hit": g.hasHit = true; g.hit = e; break; case "boom": g.hasBoom = true; break; case "heal": g.hasHeal = true; break; case "hex": g.hasHex = true; break; case "summon": g.hasSummon = true; break; } }
+
+        IEnumerator EnemyBeat(EGroup g, float delay)
+        {
+            yield return Tw.Wait(delay); int c = g.c; var v = Front(c); if (!v) yield break;
+            var home = v.transform.localPosition; bool light = g.hasHex && !g.hasBoom; float reach = light ? .5f : 1f;
+            v.armed = true; v.hurtJit = 1; Sfx("enemy_windup");
+            if (g.hasBoom)
+            { // 폭탄: 부풀기 + 깜빡임 → 폭발
+                yield return Tw.Run(.18f, null, k => v.bloat = Mathf.Lerp(1, 1.5f, k), v);
+                for (int i = 0; i < 3; i++) { v.Flash(1, .06f); yield return Tw.Wait(.06f); }
+            }
+            else
+            {
+                StartCoroutine(Tw.Run(.18f, Ease.InOutQuad, k => { v.fx.localScale = new Vector3(Mathf.Lerp(1, .92f, k), Mathf.Lerp(1, 1.1f, k), 1); }, v));
+                yield return Tw.Run(.18f, Ease.InOutQuad, k => v.transform.localPosition = home + new Vector3(0, .18f * k, 0), v);
+                if (!v) yield break;
+            }
+            dangerBoost[c] = .32f;
+            if (g.hasHeal) { yield return HealBeat(v, g); yield break; }
+            if (!g.hasBoom)
+            {
+                Sfx("enemy_lunge"); StartCoroutine(Tw.Run(.1f, null, k => v.fx.localScale = new Vector3(Mathf.Lerp(.92f, 1.1f, k), Mathf.Lerp(1.1f, .92f, k), 1), v));
+                yield return Tw.Run(.1f, Ease.InCubic, k => v.transform.localPosition = home + new Vector3(0, .18f - (.18f + .55f * reach) * k, 0), v);
+                if (!v) yield break;
+            }
+            Vector3 tgt = new Vector3(Layout.PlayerPanel.x, Layout.PlayerPanel.y + .3f, 0); bool bombImpactLater = g.hasBoom;
+            if (g.hasBoom) { yield return BoomBeat(v, c, tgt, g); }
+            else if (g.hasHex)
+            {
+                if (g.hasHit) { yield return Beam(v.Center, tgt); ImpactPlayer(g.hit, tgt); }
+                v.StartCoroutine(Tw.Run(.2f, null, k => v.bloat = Mathf.Lerp(1, 1.8f * 0 + 1.4f, k), v)); yield return Tw.Wait(.15f);
+                yield return Fly(v.Center, new Vector3(Layout.Tray.x, Layout.Tray.y, 0), Pal.Violet, .4f, 1.5f, .5f); Sfx("hex_cast"); Sfx("hex_land");
+                Burst(new Vector3(Layout.Tray.x, Layout.Tray.y, 0), Pal.Violet, 12, 1f, .35f, .8f, -.2f, false); if (v) v.bloat = 1;
+            }
+            else if (g.hasHit) { yield return Beam(v.Center, tgt); ImpactPlayer(g.hit, tgt); }
+            if (bombImpactLater && g.hasHit) { }
+            // 가시·소환 등 나머지 이벤트
+            bool lastKill = false;
+            foreach (var e in g.evs)
+            {
+                if (e.k == "hit" || e.k == "hex" || e.k == "boom" || e.k == "heal") continue;
+                if (e.k == "summon") { yield return SummonBeat(v, e); continue; }
+                float w = React(e, c, false, true, lastKill, false); lastKill = e.k == "kill"; if (w > 0) yield return Tw.Wait(w);
+            }
+            if (v && !g.hasBoom)
+            {
+                v.hurtJit = 0; var from = v.transform.localPosition; yield return Tw.Run(.22f, Ease.OutBack, k => { v.transform.localPosition = Vector3.LerpUnclamped(from, home, k); v.fx.localScale = Vector3.Lerp(new Vector3(1.1f, .92f, 1), Vector3.one, Mathf.Clamp01(k)); }, v);
+                if (v) { v.transform.localPosition = home; v.fx.localScale = Vector3.one; }
+            }
+        }
+        IEnumerator Beam(Vector3 a, Vector3 b)
+        {
+            var o = Gfx.Spr(fxRoot, Px(), Pal.Red, 46, a, "beam"); o.sharedMaterial = Gfx.Additive(); var d = b - a; float len = d.magnitude; float ang = Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg;
+            o.transform.localEulerAngles = new Vector3(0, 0, ang);
+            yield return Tw.Run(.14f, null, k => { float tail = Mathf.Clamp01(k * 2 - 1) * 0 + 0; float l = len * k; o.transform.position = new Vector3(a.x + d.x / len * l / 2, a.y + d.y / len * l / 2, Layout.ZPop + .6f); o.transform.localScale = new Vector3(Mathf.Max(.05f, Mathf.Min(l, .8f + l * .3f)) / .04f, .14f / .04f, 1); }, o);
+            if (o) Destroy(o.gameObject);
+        }
+        void ImpactPlayer(Ev hit, Vector3 pos)
+        {
+            int v = hit.v, b = hit.b;
+            if (b > 0) { Ring(pos, Pal.Blue, .3f, 1.8f, .3f); Burst(pos, Pal.Blue, 10, 1.6f, .15f, .4f, 1, true); Popup(pos + new Vector3(0, .3f, 0), "막음 " + b, Pal.Blue, .34f); Sfx("block_clang"); Game.I.Shake(.03f, .1f); }
+            if (v > 0)
+            {
+                Burst(pos, Pal.Red, 14, 1.8f, .16f, .5f, 2f, false); Popup(pos + new Vector3(0, b > 0 ? -.3f : .3f, 0), "-" + v, Pal.Red, v >= 10 ? .6f : .34f); Sfx("hurt");
+                if (v >= 10) Game.I.Shake(.12f, .28f); else Game.I.Shake(.06f, .16f);
+            }
+        }
+        IEnumerator BoomBeat(MonsterView v, int c, Vector3 tgt, EGroup g)
+        {
+            var ctr = v.Center; L[c].Remove(v); Sfx("bomb_boom"); Game.I.Shake(.12f, .28f);
+            var disc = Gfx.Spr(fxRoot, Gfx.Disc(), Pal.Ember, 47, new Vector3(ctr.x, ctr.y, Layout.ZPop + .5f), "boom"); disc.sharedMaterial = Gfx.Additive();
+            v.Poof(); Burst(ctr, Pal.Ember, 24, 3f, .2f, .6f, 1.5f, true); Burst(ctr, Pal.Pip, 8, 2f, .15f, .6f, 2f, false);
+            StartCoroutine(Tw.Run(.2f, Ease.OutCubic, k => disc.transform.localScale = Vector3.one * 3f * k, disc));
+            StartCoroutine(Beam(ctr, tgt));
+            yield return Tw.Wait(.15f); if (g.hasHit) ImpactPlayer(g.hit, tgt);
+            yield return Tw.Run(.25f, null, k => { var cc = Pal.Ember; cc.a = 1 - k; disc.color = cc; }, disc); if (disc) Destroy(disc.gameObject);
+        }
+        IEnumerator HealBeat(MonsterView v, EGroup g)
+        {
+            var origin = v.Center; Sfx("heal_chime"); v.StartCoroutine(Tw.Run(.2f, Ease.OutCubic, k => v.liftY = .1f * k, v));
+            Ring(origin, Pal.Green, 0, 5f, .4f, .7f);
+            for (int c = 0; c < cols; c++)
+            {
+                var f = Front(c); if (!f) continue; if (f.shownHp != f.m.hp)
+                {
+                    int gain = f.m.hp - f.shownHp; f.shownHp = f.m.hp; f.Refresh(); f.Flash(.7f, .3f); if (gain > 0) Popup(f.Center + new Vector3(0, .45f, 0), "+" + gain, Pal.Green, .34f);
+                    for (int i = 0; i < 6; i++) Spark(f.Center + new Vector3(Random.Range(-.3f, .3f), -.2f, -.2f), new Vector2(0, Random.Range(.5f, 1f)), Pal.Green, .11f, .7f, 0, true, true);
+                }
+            }
+            yield return Tw.Wait(.4f); if (v) { v.StartCoroutine(Tw.Run(.2f, null, k => v.liftY = .1f * (1 - k), v)); v.hurtJit = 0; var h = v.transform.localPosition; yield return Tw.Run(.2f, Ease.OutBack, k => v.transform.localPosition = Vector3.LerpUnclamped(h, new Vector3(h.x, FeetPos(g.c, 0, v).y, h.z), k), v); }
+        }
+        IEnumerator SummonBeat(MonsterView lich, Ev e)
+        {
+            if (lich) { lich.StartCoroutine(Tw.Run(.2f, null, k => lich.extraRot = -12f * k, lich)); Flare(lich.Center + new Vector3(.45f, .1f, 0), Pal.Violet, .8f, .2f); }
+            int c = e.c; int row = L[c].Count; var mon = Claim(c, e.t); var nv = MonsterView.Create(monRoot, mon, false); nv.SyncFromMon(); nv.SetBlend(row == 0 ? 1 : 0); L[c].Add(nv);
+            var home = FeetPos(c, row, nv); nv.transform.localPosition = home; nv.fx.localScale = new Vector3(1, 0, 1); nv.ui.gameObject.SetActive(false);
+            var ctr = new Vector3(home.x, RowCenterY(row), 0); Sfx("summon_rise"); StartCoroutine(Circle(ctr, Pal.Violet, 1.2f, .3f)); Popup(ctr + new Vector3(0, .6f, 0), "소환", Pal.Violet, .34f);
+            yield return Tw.Wait(.2f);
+            yield return Tw.Run(.25f, Ease.OutBack, k => { if (nv) nv.fx.localScale = new Vector3(1, Mathf.Max(.001f, k), 1); }, nv);
+            if (nv) { nv.fx.localScale = Vector3.one; nv.ui.gameObject.SetActive(true); }
+            if (lich) { lich.extraRot = 0; }
+        }
+        IEnumerator DropBeat(Ev e, float delay)
+        {
+            yield return Tw.Wait(delay); int c = e.c; int row = L[c].Count; var mon = Claim(c, e.t);
+            var nv = MonsterView.Create(monRoot, mon, false); nv.SyncFromMon(); nv.SetBlend(row == 0 ? 1 : 0); nv.gameObject.SetActive(false); L[c].Add(nv);
+            var home = FeetPos(c, row, nv); var shadow = Gfx.Spr(fxRoot, Gfx.Disc(), Gfx.Hex(0x0b0814, 0), 6, new Vector3(home.x, home.y + .1f, 0), "shadow");
+            StartCoroutine(Tw.Run(.4f, null, k => { shadow.transform.localScale = new Vector3(Mathf.Lerp(.3f, .8f, k), Mathf.Lerp(.3f, .8f, k) * .5f, 1); var cc = shadow.color; cc.a = .4f * k; shadow.color = cc; }, shadow));
+            yield return Tw.Wait(.4f); if (shadow) Destroy(shadow.gameObject);
+            if (!nv) yield break; nv.gameObject.SetActive(true); nv.ui.gameObject.SetActive(false); var from = new Vector3(home.x, Layout.DropStartY, home.z); nv.fx.localScale = new Vector3(.9f, 1.15f, 1);
+            yield return Tw.Run(.28f, Ease.InQuad, k => { if (nv) nv.transform.localPosition = Vector3.LerpUnclamped(from, home, k); }, nv);
+            if (!nv) yield break; nv.transform.localPosition = home; nv.fx.localScale = Vector3.one; nv.ui.gameObject.SetActive(true); StartCoroutine(nv.Land()); Dust(nv.transform.position);
+            Sfx("drop_thud"); Game.I.Shake(.03f, .1f); if (row == 0) StartCoroutine(TileBounce(c, 0)); Popup(nv.Center + new Vector3(0, .6f, 0), "증원", Pal.Red, .34f);
+            if (nv.m.cd == 1 || e.t == "imp") { Sfx("warn_tick"); }
+        }
+        IEnumerator FreezeBeat()
+        {
+            Sfx("freeze_crack"); var band = Gfx.Spr(fxRoot, Px(), Gfx.Hex(0xbfe6ff, .6f), 47, new Vector3(0, -3, Layout.ZPop + .5f), "frost"); band.sharedMaterial = Gfx.Additive(); band.transform.localScale = new Vector3(9f / .04f, 1.2f / .04f, 1);
+            StartCoroutine(Popup2("빙결!", Pal.Blue));
+            yield return Tw.Run(.35f, null, k => band.transform.position = new Vector3(0, Mathf.Lerp(-3.2f, 4.8f, k), Layout.ZPop + .5f), band); if (band) Destroy(band.gameObject);
+            for (int c = 0; c < cols; c++) foreach (var v in L[c]) if (v)
+                    {
+                        v.frozen = true; v.SetTint(Gfx.Hex(0x6cc4ff), .6f); v.Flash(.4f, .2f);
+                        var sh = Gfx.Go("shards", v.transform).transform; v.shards = sh; float hs = v.Size * .5f;
+                        for (int i = 0; i < 4; i++) { var s = Gfx.Spr(sh, Px(), Gfx.Hex(0xcfeeff, .85f), 27, new Vector3((i % 2 - .5f) * hs * 2, v.Size / 2 + (i / 2 - .5f) * hs * 2, 0), "ice"); s.transform.localScale = new Vector3(.1f / .04f, .18f / .04f, 1); s.transform.localEulerAngles = new Vector3(0, 0, 45 + i * 20); }
+                    }
+            for (int i = 0; i < 20; i++) Spark(new Vector3(Random.Range(-4f, 4f), Random.Range(2f, 4.5f), 0), new Vector2(Random.Range(-.1f, .1f), -.4f), Pal.Ivory, .08f, 1.6f, 0, false);
+            yield return Tw.Wait(.5f);
+        }
+        IEnumerator Popup2(string s, Color c) { Popup(new Vector3(0, 1f, 0), s, c, .9f); yield break; }
+    }
+}

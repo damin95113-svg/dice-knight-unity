@@ -1,0 +1,40 @@
+// Build: Unity.exe -batchmode -quit -projectPath . -executeMethod BuildTools.BuildWin -logFile build.log  → Build/DiceKnight.exe
+using System.IO;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+
+public static class BuildTools
+{
+    const string ScenePath = "Assets/Scenes/Main.unity";
+
+    [MenuItem("DiceKnight/Make scene")]
+    public static void MakeScene()
+    {
+        Directory.CreateDirectory("Assets/Scenes");
+        if (!File.Exists(ScenePath)) { var sc = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single); EditorSceneManager.SaveScene(sc, ScenePath); }
+        EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
+        // 코드로만 만드는 머티리얼이 빌드에서 빠지지 않게
+        var gs = AssetDatabase.LoadAssetAtPath<Object>("ProjectSettings/GraphicsSettings.asset");
+        var so = new SerializedObject(gs); var arr = so.FindProperty("m_AlwaysIncludedShaders"); arr.ClearArray();
+        foreach (var name in new[] { "Sprites/Default", "Standard", "Particles/Standard Unlit", "Legacy Shaders/Particles/Additive", "Unlit/Texture" /* GUI/Text Shader를 넣으면 unity_builtin_extra 쓰기 실패 (hell-platformer 동일) */ })
+        {
+            var sh = Shader.Find(name); if (!sh) { Debug.LogWarning("missing shader " + name); continue; }
+            arr.InsertArrayElementAtIndex(arr.arraySize); arr.GetArrayElementAtIndex(arr.arraySize - 1).objectReferenceValue = sh;
+        }
+        so.ApplyModifiedProperties(); AssetDatabase.SaveAssets();
+    }
+
+    [MenuItem("DiceKnight/Build Windows")]
+    public static void BuildWin()
+    {
+        MakeScene();
+        PlayerSettings.productName = "Dice Knight"; PlayerSettings.companyName = "DiceKnight";
+        PlayerSettings.fullScreenMode = FullScreenMode.Windowed; PlayerSettings.defaultScreenWidth = 1600; PlayerSettings.defaultScreenHeight = 900;
+        PlayerSettings.resizableWindow = true; PlayerSettings.runInBackground = true;
+        QualitySettings.antiAliasing = 4;
+        var r = BuildPipeline.BuildPlayer(new BuildPlayerOptions { scenes = new[] { ScenePath }, locationPathName = "Build/DiceKnight.exe", target = BuildTarget.StandaloneWindows64 });
+        Debug.Log("BUILD RESULT " + r.summary.result + " errors=" + r.summary.totalErrors);
+        if (r.summary.result != UnityEditor.Build.Reporting.BuildResult.Succeeded) EditorApplication.Exit(1);
+    }
+}

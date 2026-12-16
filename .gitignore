@@ -1,0 +1,12 @@
+Library/
+Temp/
+Logs/
+obj/
+Build/
+UserSettings/
+*.log
+.claude/settings.local.json
+.vs/
+*.csproj
+*.sln
+.vscode/

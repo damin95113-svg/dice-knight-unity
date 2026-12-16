@@ -1,0 +1,145 @@
+// 코드로 만드는 그래픽 공용 도구: 둥근 사각형·원·글로우 스프라이트, 한글 텍스트, 그림 로드, 파티클 버스트.
+// 모든 월드 좌표는 1유닛 = 100px (카메라 orthographicSize 5.4 → 19.2 x 10.8 화면).
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace DiceKnight
+{
+    public static class Gfx
+    {
+        public const float PPU = 100f;
+        static readonly Dictionary<string, Sprite> cache = new Dictionary<string, Sprite>();
+        static Font font; static Material addMat;
+
+        public static Color Hex(uint rgb, float a = 1) => new Color(((rgb >> 16) & 255) / 255f, ((rgb >> 8) & 255) / 255f, (rgb & 255) / 255f, a);
+
+        // 9-slice 둥근 사각형 (radius px). SpriteRenderer.drawMode = Sliced 로 아무 크기나.
+        public static Sprite Rounded(int radius = 24)
+        {
+            string key = "rr" + radius; if (cache.TryGetValue(key, out var s)) return s;
+            int n = radius * 2 + 4; var tex = new Texture2D(n, n, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
+            var px = new Color32[n * n];
+            for (int y = 0; y < n; y++) for (int x = 0; x < n; x++)
+                {
+                    float cx = Mathf.Clamp(x + .5f, radius, n - radius), cy = Mathf.Clamp(y + .5f, radius, n - radius);
+                    float d = Vector2.Distance(new Vector2(x + .5f, y + .5f), new Vector2(cx, cy));
+                    px[y * n + x] = new Color32(255, 255, 255, (byte)(255 * Mathf.Clamp01(radius - d + .5f)));
+                }
+            tex.SetPixels32(px); tex.Apply();
+            s = Sprite.Create(tex, new Rect(0, 0, n, n), new Vector2(.5f, .5f), PPU, 0, SpriteMeshType.FullRect, new Vector4(radius + 1, radius + 1, radius + 1, radius + 1));
+            return cache[key] = s;
+        }
+
+        // 부드러운 원형 글로우 (가산 합성과 함께 쓰면 빛). 지름 1유닛.
+        public static Sprite Glow() => Radial("glow", 128, t => Mathf.Pow(1 - t, 2.2f));
+        // 꽉 찬 원 (안티에일리어스). 지름 1유닛.
+        public static Sprite Disc() => Radial("disc", 128, t => Mathf.Clamp01((1 - t) * 64));
+        // 가장자리만 있는 링
+        public static Sprite Ring() => Radial("ring", 128, t => Mathf.Clamp01(1 - Mathf.Abs(t - .9f) * 18));
+        static Sprite Radial(string key, int n, System.Func<float, float> f)
+        {
+            if (cache.TryGetValue(key, out var s)) return s;
+            var tex = new Texture2D(n, n, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
+            var px = new Color32[n * n];
+            for (int y = 0; y < n; y++) for (int x = 0; x < n; x++)
+                {
+                    float t = Vector2.Distance(new Vector2(x + .5f, y + .5f), new Vector2(n / 2f, n / 2f)) / (n / 2f);
+                    px[y * n + x] = new Color32(255, 255, 255, (byte)(255 * Mathf.Clamp01(t >= 1 ? 0 : f(t))));
+                }
+            tex.SetPixels32(px); tex.Apply();
+            return cache[key] = Sprite.Create(tex, new Rect(0, 0, n, n), new Vector2(.5f, .5f), n);
+        }
+
+        public static Sprite Pixel()
+        {
+            if (cache.TryGetValue("px", out var s)) return s;
+            var tex = new Texture2D(4, 4); var c = new Color32[16]; for (int i = 0; i < 16; i++) c[i] = new Color32(255, 255, 255, 255); tex.SetPixels32(c); tex.Apply();
+            return cache["px"] = Sprite.Create(tex, new Rect(0, 0, 4, 4), new Vector2(.5f, .5f), 4);
+        }
+
+        // Resources/Art/<name>.png 를 스프라이트로 (중심 피벗). 없으면 null.
+        public static Sprite Art(string name, float ppu = 256)
+        {
+            string key = "art/" + name + ppu; if (cache.TryGetValue(key, out var s)) return s;
+            var tex = Resources.Load<Texture2D>("Art/" + name);
+            s = tex ? Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(.5f, .5f), ppu) : null;
+            return cache[key] = s;
+        }
+
+        public static GameObject Go(string name, Transform parent, Vector3 pos = default)
+        {
+            var g = new GameObject(name); g.transform.SetParent(parent, false); g.transform.localPosition = pos; return g;
+        }
+
+        public static SpriteRenderer Spr(Transform parent, Sprite sp, Color col, int order, Vector3 pos = default, string name = "spr")
+        {
+            var sr = Go(name, parent, pos).AddComponent<SpriteRenderer>(); sr.sprite = sp; sr.color = col; sr.sortingOrder = order; return sr;
+        }
+
+        // 둥근 패널: size는 유닛 단위
+        public static SpriteRenderer Panel(Transform parent, Vector2 size, Color col, int order, Vector3 pos = default, int radius = 24, string name = "panel")
+        {
+            var sr = Spr(parent, Rounded(radius), col, order, pos, name); sr.drawMode = SpriteDrawMode.Sliced; sr.size = size; return sr;
+        }
+
+        public static Material Additive()
+        {
+            if (addMat) return addMat;
+            var sh = Shader.Find("Legacy Shaders/Particles/Additive") ?? Shader.Find("Sprites/Default");
+            return addMat = new Material(sh);
+        }
+        public static SpriteRenderer GlowSpr(Transform parent, Color col, float size, int order, Vector3 pos = default)
+        {
+            var sr = Spr(parent, Glow(), col, order, pos, "glow"); sr.sharedMaterial = Additive(); sr.transform.localScale = Vector3.one * size; return sr;
+        }
+
+        public static Font KFont()
+        {
+            if (font) return font;
+            font = Resources.Load<Font>("Fonts/NotoSansKR-Regular");
+            if (!font) font = Font.CreateDynamicFontFromOSFont(new[] { "Malgun Gothic", "Arial" }, 64);
+            return font;
+        }
+
+        // 월드 텍스트. size = 글자 높이(유닛, TextMesh 높이 ≈ fontSize·characterSize·0.1). anchor 기본 가운데.
+        public static TextMesh Text(Transform parent, string s, float size, Color col, int order, Vector3 pos = default, TextAnchor anchor = TextAnchor.MiddleCenter, string name = "txt")
+        {
+            var g = Go(name, parent, pos); var tm = g.AddComponent<TextMesh>();
+            tm.font = KFont(); tm.fontSize = 96; tm.characterSize = size / (tm.fontSize * .1f); tm.anchor = anchor; tm.alignment = anchor == TextAnchor.MiddleLeft || anchor == TextAnchor.UpperLeft || anchor == TextAnchor.LowerLeft ? TextAlignment.Left : anchor == TextAnchor.MiddleRight || anchor == TextAnchor.UpperRight || anchor == TextAnchor.LowerRight ? TextAlignment.Right : TextAlignment.Center;
+            tm.text = s; tm.color = col; tm.richText = true;
+            var mr = g.GetComponent<MeshRenderer>(); mr.sharedMaterial = tm.font.material; mr.sortingOrder = order;
+            return tm;
+        }
+        // 그림자 있는 텍스트 (가독성): 반환값은 앞 글자, 그림자는 자식
+        public static TextMesh TextS(Transform parent, string s, float size, Color col, int order, Vector3 pos = default, TextAnchor anchor = TextAnchor.MiddleCenter, string name = "txt")
+        {
+            var tm = Text(parent, s, size, col, order + 1, pos, anchor, name);
+            var sh = Text(tm.transform, s, size, new Color(0, 0, 0, .55f * col.a), order, new Vector3(size * .05f, -size * .07f, 0), anchor, "shadow");
+            sh.transform.localScale = Vector3.one; tm.gameObject.AddComponent<ShadowSync>().Bind(tm, sh);
+            return tm;
+        }
+
+        // 파티클 버스트 (한 번 뿌리고 자동 삭제). 색·개수·속도·크기·수명·중력.
+        public static ParticleSystem Burst(Vector3 pos, Color col, int count, float speed, float size, float life, float gravity = 0, int order = 60, bool additive = true, Sprite sprite = null)
+        {
+            var g = new GameObject("burst"); g.transform.position = pos;
+            var ps = g.AddComponent<ParticleSystem>(); ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+            var m = ps.main; m.duration = .1f; m.loop = false; m.startLifetime = new ParticleSystem.MinMaxCurve(life * .6f, life); m.startSpeed = new ParticleSystem.MinMaxCurve(speed * .4f, speed);
+            m.startSize = new ParticleSystem.MinMaxCurve(size * .5f, size); m.startColor = col; m.gravityModifier = gravity; m.simulationSpace = ParticleSystemSimulationSpace.World; m.stopAction = ParticleSystemStopAction.Destroy; m.playOnAwake = false;
+            var em = ps.emission; em.rateOverTime = 0; em.SetBursts(new[] { new ParticleSystem.Burst(0, (short)count) });
+            var sh = ps.shape; sh.shapeType = ParticleSystemShapeType.Circle; sh.radius = .05f; sh.rotation = new Vector3(0, 0, 0);
+            var sz = ps.sizeOverLifetime; sz.enabled = true; sz.size = new ParticleSystem.MinMaxCurve(1, AnimationCurve.EaseInOut(0, 1, 1, 0));
+            var r = g.GetComponent<ParticleSystemRenderer>(); r.sortingOrder = order;
+            var mat = new Material(additive ? Additive() : new Material(Shader.Find("Sprites/Default"))); mat.mainTexture = (sprite ?? Glow()).texture; r.sharedMaterial = mat;
+            ps.Play(); return ps;
+        }
+    }
+
+    // TextS 그림자가 본문 텍스트·알파를 따라가게
+    public class ShadowSync : MonoBehaviour
+    {
+        TextMesh a, b; float baseA = .55f;
+        public void Bind(TextMesh main, TextMesh shadow) { a = main; b = shadow; }
+        void LateUpdate() { if (!a || !b) return; if (b.text != a.text) b.text = a.text; var c = b.color; c.a = baseA * a.color.a; b.color = c; }
+    }
+}

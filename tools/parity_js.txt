@@ -1,0 +1,281 @@
+r1 41466245363313213135221345224452535625123215412146
+s1/0 bat:6:2:2:0|slime:9:3:3:0,bat:6:2:2:0|slime:9:3:3:0,goblin:13:5:3:0 R imp,slime,slime,imp,bat D 633
+s1/1 rune:19:7:3:3,bat:7:2:2:0|bat:7:2:2:0,rune:19:7:3:4,skel:17:5:3:0|skel:17:5:3:0,slime:11:3:3:0 R imp,imp,bat,bat D 321
+s1/2 bat:8:3:2:0,orc:34:14:5:0|rune:22:8:3:4,priest:14:0:3:0|orc:34:14:5:0,rune:22:8:3:6|orc:34:14:5:0,goblin:18:7:3:0 R split D 123
+s1/3 bomb:13:20:4:0,rune:26:9:3:2,priest:16:0:3:0|bomb:13:20:4:0,priest:16:0:3:0|skel:22:6:3:0,goblin:21:7:3:0|skel:22:6:3:0,bomb:13:20:4:0 R imp,goblin,orc,imp D 333
+s1/4 rune:29:10:3:6,split:25:5:3:0|skel:25:6:3:0,orc:43:18:5:0,bomb:14:22:4:0|goblin:23:8:3:0,split:25:5:3:0|rune:29:10:3:2,orc:43:18:5:0|orc:43:18:5:0,priest:18:0:3:0 R skel,rune,split D 122
+s1/5 bomb:16:25:4:0,hexer:22:4:3:0|split:28:5:3:0,split:28:5:3:0,orc:48:19:5:0|lich:300:18:3:0|rune:32:11:3:5,priest:20:0:3:0|rune:32:11:3:1,rune:32:11:3:5 R imp,imp D 546
+r2 52246433515236415361611216346233141165161642515653
+s2/0 slime:9:3:3:0,slime:9:3:3:0|bat:6:2:2:0|bat:6:2:2:0,goblin:13:5:3:0 R imp,bat,goblin,bat,slime D 552
+s2/1 skel:17:5:3:0,skel:17:5:3:0|bat:7:2:2:0,rune:19:7:3:1|slime:11:3:3:0,slime:11:3:3:0,rune:19:7:3:4 R imp,slime,bat D 461
+s2/2 bat:8:3:2:0,orc:34:14:5:0|rune:22:8:3:3,skel:20:5:3:0|goblin:18:7:3:0,skel:20:5:3:0|skel:20:5:3:0,priest:14:0:3:0 R imp,orc,bat D 653
+s2/3 rune:26:9:3:3,skel:22:6:3:0|rune:26:9:3:3,split:22:4:3:0,rune:26:9:3:4|goblin:21:7:3:0,goblin:21:7:3:0|skel:22:6:3:0,hexer:18:3:3:0 R orc,orc D 421
+s2/4 orc:43:18:5:0,bomb:14:22:4:0|split:25:5:3:0,split:25:5:3:0|orc:43:18:5:0,bomb:14:22:4:0|goblin:23:8:3:0,orc:43:18:5:0,split:25:5:3:0|goblin:23:8:3:0,bomb:14:22:4:0 R imp,imp,rune,imp,priest D 226
+s2/5 orc:48:19:5:0,split:28:5:3:0|orc:48:19:5:0,hexer:22:4:3:0|lich:300:18:3:0|skel:28:7:3:0,skel:28:7:3:0|skel:28:7:3:0,orc:48:19:5:0,hexer:22:4:3:0 R imp,imp D 621
+r3 51315331242153562525454162653513511364554413463334
+s3/0 bat:6:2:2:0,goblin:13:5:3:0|bat:6:2:2:0|goblin:13:5:3:0,goblin:13:5:3:0 R imp,imp,imp,bat D 621
+s3/1 bat:7:2:2:0,slime:11:3:3:0|skel:17:5:3:0,rune:19:7:3:5,rune:19:7:3:2|rune:19:7:3:6,bat:7:2:2:0 R goblin,slime D 462
+s3/2 skel:20:5:3:0,skel:20:5:3:0|split:20:4:3:0,rune:22:8:3:4|rune:22:8:3:5,split:20:4:3:0|skel:20:5:3:0,priest:14:0:3:0 R imp,imp,bat,bat D 643
+s3/3 split:22:4:3:0,hexer:18:3:3:0|goblin:21:7:3:0,orc:38:16:5:0|goblin:21:7:3:0,hexer:18:3:3:0|goblin:21:7:3:0,goblin:21:7:3:0,skel:22:6:3:0 R rune,bomb,rune,imp D 314
+s3/4 orc:43:18:5:0,goblin:23:8:3:0|split:25:5:3:0,hexer:20:3:3:0|bomb:14:22:4:0,hexer:20:3:3:0|split:25:5:3:0,bomb:14:22:4:0,priest:18:0:3:0|rune:29:10:3:4,split:25:5:3:0 R goblin,imp,priest,imp,rune,imp D 524
+s3/5 bomb:16:25:4:0,rune:32:11:3:4|bomb:16:25:4:0,rune:32:11:3:2,priest:20:0:3:0|lich:300:18:3:0|skel:28:7:3:0,split:28:5:3:0|split:28:5:3:0,skel:28:7:3:0 R imp,split,imp D 542
+r4 62212416455356453356633525433134515324142416663243
+s4/0 slime:9:3:3:0,bat:6:2:2:0|goblin:13:5:3:0,bat:6:2:2:0|bat:6:2:2:0 R imp,goblin,imp,goblin D 521
+s4/1 slime:11:3:3:0,goblin:16:6:3:0,slime:11:3:3:0|bat:7:2:2:0,bat:7:2:2:0|bat:7:2:2:0,skel:17:5:3:0 R slime,slime,goblin,goblin,bat,slime,bat D 624
+s4/2 orc:34:14:5:0,bat:8:3:2:0|skel:20:5:3:0,rune:22:8:3:1|rune:22:8:3:2,split:20:4:3:0|rune:22:8:3:6,skel:20:5:3:0 R orc D 626
+s4/3 bomb:13:20:4:0,orc:38:16:5:0|goblin:21:7:3:0,rune:26:9:3:1|skel:22:6:3:0,split:22:4:3:0,rune:26:9:3:2|split:22:4:3:0,skel:22:6:3:0 R split,goblin,bomb D 544
+s4/4 rune:29:10:3:3,priest:18:0:3:0,goblin:23:8:3:0|bomb:14:22:4:0,priest:18:0:3:0|skel:25:6:3:0,bomb:14:22:4:0|rune:29:10:3:4,bomb:14:22:4:0|rune:29:10:3:1,bomb:14:22:4:0 R priest,bomb,goblin,goblin,bomb D 413
+s4/5 bomb:16:25:4:0,priest:20:0:3:0|rune:32:11:3:1,priest:20:0:3:0|lich:300:18:3:0|bomb:16:25:4:0,skel:28:7:3:0|skel:28:7:3:0,hexer:22:4:3:0,priest:20:0:3:0 R hexer,hexer D 154
+r5 55241453625541326255215221362162362326564541442541
+s5/0 slime:9:3:3:0,goblin:13:5:3:0|slime:9:3:3:0|bat:6:2:2:0,slime:9:3:3:0 R goblin,bat,bat,bat,slime D 614
+s5/1 slime:11:3:3:0,bat:7:2:2:0|rune:19:7:3:3,rune:19:7:3:6,slime:11:3:3:0|goblin:16:6:3:0,slime:11:3:3:0 R skel,bat,imp,bat D 566
+s5/2 bat:8:3:2:0,priest:14:0:3:0|orc:34:14:5:0,bat:8:3:2:0|orc:34:14:5:0,goblin:18:7:3:0|bat:8:3:2:0,priest:14:0:3:0 R imp,orc,bat,rune D 235
+s5/3 goblin:21:7:3:0,hexer:18:3:3:0|bomb:13:20:4:0,orc:38:16:5:0|orc:38:16:5:0,hexer:18:3:3:0,bomb:13:20:4:0|split:22:4:3:0,bomb:13:20:4:0 R imp,imp,imp,goblin,imp D 612
+s5/4 skel:25:6:3:0,rune:29:10:3:4|bomb:14:22:4:0,hexer:20:3:3:0,bomb:14:22:4:0|orc:43:18:5:0,rune:29:10:3:3|rune:29:10:3:2,priest:18:0:3:0|orc:43:18:5:0,split:25:5:3:0 R split,priest,priest D 666
+s5/5 skel:28:7:3:0,bomb:16:25:4:0|skel:28:7:3:0,hexer:22:4:3:0|lich:300:18:3:0|rune:32:11:3:4,orc:48:19:5:0,priest:20:0:3:0|bomb:16:25:4:0,orc:48:19:5:0 R skel D 631
+r6 41424116626311354332662666566624222534464654265233
+s6/0 slime:9:3:3:0,bat:6:2:2:0|bat:6:2:2:0|bat:6:2:2:0,slime:9:3:3:0 R imp,imp,slime,imp,imp,bat D 231
+s6/1 goblin:16:6:3:0,skel:17:5:3:0|goblin:16:6:3:0,goblin:16:6:3:0,bat:7:2:2:0|bat:7:2:2:0,rune:19:7:3:4 R imp,imp,slime,slime D 162
+s6/2 bat:8:3:2:0,skel:20:5:3:0|goblin:18:7:3:0,orc:34:14:5:0|orc:34:14:5:0,priest:14:0:3:0|skel:20:5:3:0,split:20:4:3:0 R imp,skel,bat,bat D 443
+s6/3 skel:22:6:3:0,rune:26:9:3:6,split:22:4:3:0|skel:22:6:3:0,bomb:13:20:4:0|skel:22:6:3:0,hexer:18:3:3:0|rune:26:9:3:1,rune:26:9:3:4 R imp,bomb,bomb D 413
+s6/4 skel:25:6:3:0,bomb:14:22:4:0|orc:43:18:5:0,bomb:14:22:4:0|orc:43:18:5:0,skel:25:6:3:0,hexer:20:3:3:0|rune:29:10:3:3,hexer:20:3:3:0|goblin:23:8:3:0,orc:43:18:5:0 R imp,imp,imp,orc,imp D 262
+s6/5 bomb:16:25:4:0,priest:20:0:3:0,hexer:22:4:3:0|split:28:5:3:0,skel:28:7:3:0|lich:300:18:3:0|skel:28:7:3:0,bomb:16:25:4:0|rune:32:11:3:1,hexer:22:4:3:0 R split,bomb D 345
+r7 11654332452154232426262112451644564651233115333655
+s7/0 bat:6:2:2:0,goblin:13:5:3:0|slime:9:3:3:0|slime:9:3:3:0,slime:9:3:3:0 R bat,imp,slime,bat,imp D 213
+s7/1 slime:11:3:3:0,rune:19:7:3:4|bat:7:2:2:0,goblin:16:6:3:0,bat:7:2:2:0|rune:19:7:3:5,bat:7:2:2:0 R imp,imp,bat,skel,bat D 622
+s7/2 orc:34:14:5:0,split:20:4:3:0|orc:34:14:5:0,priest:14:0:3:0|bat:8:3:2:0,orc:34:14:5:0|skel:20:5:3:0,goblin:18:7:3:0 R imp,imp,bat,bat D 165
+s7/3 orc:38:16:5:0,bomb:13:20:4:0|orc:38:16:5:0,split:22:4:3:0|rune:26:9:3:5,skel:22:6:3:0|bomb:13:20:4:0,priest:16:0:3:0,split:22:4:3:0 R imp,split,imp D 224
+s7/4 rune:29:10:3:4,bomb:14:22:4:0|bomb:14:22:4:0,skel:25:6:3:0|split:25:5:3:0,split:25:5:3:0,hexer:20:3:3:0|split:25:5:3:0,rune:29:10:3:3|orc:43:18:5:0,rune:29:10:3:4 R imp,imp,skel,imp,split D 114
+s7/5 orc:48:19:5:0,hexer:22:4:3:0|split:28:5:3:0,rune:32:11:3:4|lich:300:18:3:0|skel:28:7:3:0,hexer:22:4:3:0|bomb:16:25:4:0,hexer:22:4:3:0,priest:20:0:3:0 R priest,imp D 562
+r8 14254352414142165111435513342416256455422126431356
+s8/0 bat:6:2:2:0|bat:6:2:2:0,goblin:13:5:3:0|bat:6:2:2:0,slime:9:3:3:0 R imp,imp,bat,bat,bat,bat,slime D 621
+s8/1 bat:7:2:2:0,skel:17:5:3:0|slime:11:3:3:0,slime:11:3:3:0,rune:19:7:3:4|skel:17:5:3:0,skel:17:5:3:0 R imp,bat,imp,bat D 222
+s8/2 skel:20:5:3:0,priest:14:0:3:0|split:20:4:3:0,split:20:4:3:0|split:20:4:3:0,rune:22:8:3:3|split:20:4:3:0,priest:14:0:3:0 R imp,split,bat D 226
+s8/3 orc:38:16:5:0,skel:22:6:3:0|bomb:13:20:4:0,hexer:18:3:3:0|rune:26:9:3:6,skel:22:6:3:0,bomb:13:20:4:0|split:22:4:3:0,priest:16:0:3:0 R hexer,goblin,hexer D 425
+s8/4 bomb:14:22:4:0,hexer:20:3:3:0,bomb:14:22:4:0|goblin:23:8:3:0,orc:43:18:5:0|rune:29:10:3:2,orc:43:18:5:0|skel:25:6:3:0,goblin:23:8:3:0|orc:43:18:5:0,goblin:23:8:3:0 R imp,rune,orc,goblin D 464
+s8/5 split:28:5:3:0,bomb:16:25:4:0,priest:20:0:3:0|bomb:16:25:4:0,hexer:22:4:3:0|lich:300:18:3:0|skel:28:7:3:0,orc:48:19:5:0|orc:48:19:5:0,hexer:22:4:3:0 R hexer,imp D 433
+r9 26155526145426254346636253162431652132424641424544
+s9/0 bat:6:2:2:0|goblin:13:5:3:0,bat:6:2:2:0|goblin:13:5:3:0,goblin:13:5:3:0 R imp,bat,imp,slime D 641
+s9/1 rune:19:7:3:6,rune:19:7:3:1|slime:11:3:3:0,goblin:16:6:3:0|slime:11:3:3:0,slime:11:3:3:0,slime:11:3:3:0 R goblin,bat,bat,bat,bat D 614
+s9/2 bat:8:3:2:0,bat:8:3:2:0|skel:20:5:3:0,split:20:4:3:0|goblin:18:7:3:0,split:20:4:3:0|rune:22:8:3:6,bat:8:3:2:0 R orc,priest,split,bat,imp D 411
+s9/3 goblin:21:7:3:0,bomb:13:20:4:0|rune:26:9:3:2,rune:26:9:3:1,skel:22:6:3:0|rune:26:9:3:5,goblin:21:7:3:0|skel:22:6:3:0,skel:22:6:3:0 R orc,goblin,split D 432
+s9/4 rune:29:10:3:2,bomb:14:22:4:0|orc:43:18:5:0,goblin:23:8:3:0,skel:25:6:3:0|orc:43:18:5:0,hexer:20:3:3:0|rune:29:10:3:6,split:25:5:3:0|goblin:23:8:3:0,split:25:5:3:0 R goblin,imp,priest,split,imp D 423
+s9/5 rune:32:11:3:6,priest:20:0:3:0|bomb:16:25:4:0,split:28:5:3:0|lich:300:18:3:0|orc:48:19:5:0,priest:20:0:3:0|skel:28:7:3:0,bomb:16:25:4:0,split:28:5:3:0 R imp,skel D 162
+r10 46553321166133362561354323341411211153345136255146
+s10/0 bat:6:2:2:0|slime:9:3:3:0,slime:9:3:3:0|bat:6:2:2:0,slime:9:3:3:0 R goblin,goblin,slime,imp D 316
+s10/1 bat:7:2:2:0,rune:19:7:3:1|slime:11:3:3:0,bat:7:2:2:0,skel:17:5:3:0|slime:11:3:3:0,slime:11:3:3:0 R imp,imp,skel,slime,bat D 236
+s10/2 bat:8:3:2:0,goblin:18:7:3:0|orc:34:14:5:0,priest:14:0:3:0|orc:34:14:5:0,goblin:18:7:3:0|bat:8:3:2:0,orc:34:14:5:0 R imp,orc,imp D 536
+s10/3 goblin:21:7:3:0,split:22:4:3:0,goblin:21:7:3:0|skel:22:6:3:0,rune:26:9:3:4|split:22:4:3:0,goblin:21:7:3:0|bomb:13:20:4:0,hexer:18:3:3:0 R imp,orc,skel,bomb D 145
+s10/4 skel:25:6:3:0,bomb:14:22:4:0|split:25:5:3:0,rune:29:10:3:2|skel:25:6:3:0,hexer:20:3:3:0,skel:25:6:3:0|rune:29:10:3:6,hexer:20:3:3:0|goblin:23:8:3:0,skel:25:6:3:0 R skel,skel,bomb,skel,goblin D 454
+s10/5 orc:48:19:5:0,bomb:16:25:4:0|skel:28:7:3:0,orc:48:19:5:0|lich:300:18:3:0|bomb:16:25:4:0,orc:48:19:5:0|bomb:16:25:4:0,split:28:5:3:0,split:28:5:3:0 R imp,imp D 445
+r11 44446414433635512233414436552421562153446165311634
+s11/0 goblin:13:5:3:0|goblin:13:5:3:0,slime:9:3:3:0|bat:6:2:2:0,slime:9:3:3:0 R imp,goblin,slime D 323
+s11/1 bat:7:2:2:0,rune:19:7:3:2|goblin:16:6:3:0,bat:7:2:2:0,slime:11:3:3:0|slime:11:3:3:0,slime:11:3:3:0 R imp,bat,skel,bat,imp,slime D 634
+s11/2 split:20:4:3:0,skel:20:5:3:0|split:20:4:3:0,goblin:18:7:3:0|goblin:18:7:3:0,rune:22:8:3:3|rune:22:8:3:6,goblin:18:7:3:0 R skel,split,bat D 236
+s11/3 goblin:21:7:3:0,skel:22:6:3:0|orc:38:16:5:0,priest:16:0:3:0|orc:38:16:5:0,hexer:18:3:3:0|split:22:4:3:0,rune:26:9:3:5,orc:38:16:5:0 R rune,imp D 233
+s11/4 split:25:5:3:0,bomb:14:22:4:0|bomb:14:22:4:0,split:25:5:3:0|orc:43:18:5:0,goblin:23:8:3:0|skel:25:6:3:0,orc:43:18:5:0,rune:29:10:3:5|bomb:14:22:4:0,skel:25:6:3:0 R bomb,split,goblin,rune D 253
+s11/5 rune:32:11:3:6,skel:28:7:3:0,orc:48:19:5:0|orc:48:19:5:0,split:28:5:3:0|lich:300:18:3:0|split:28:5:3:0,rune:32:11:3:6|bomb:16:25:4:0,orc:48:19:5:0 R imp D 613
+r12 21461154451624544562263321312222442432352144115313
+s12/0 slime:9:3:3:0|goblin:13:5:3:0,slime:9:3:3:0|slime:9:3:3:0,slime:9:3:3:0 R bat,imp,bat,bat,bat,bat D 121
+s12/1 bat:7:2:2:0,rune:19:7:3:6|rune:19:7:3:5,bat:7:2:2:0,rune:19:7:3:5|rune:19:7:3:4,rune:19:7:3:6 R bat D 611
+s12/2 rune:22:8:3:3,bat:8:3:2:0|bat:8:3:2:0,bat:8:3:2:0|split:20:4:3:0,orc:34:14:5:0|bat:8:3:2:0,skel:20:5:3:0 R imp,priest,priest,skel,bat,imp D 351
+s12/3 skel:22:6:3:0,split:22:4:3:0|goblin:21:7:3:0,goblin:21:7:3:0,goblin:21:7:3:0|rune:26:9:3:5,priest:16:0:3:0|orc:38:16:5:0,goblin:21:7:3:0 R imp,hexer,bomb,priest D 433
+s12/4 split:25:5:3:0,orc:43:18:5:0|bomb:14:22:4:0,hexer:20:3:3:0|orc:43:18:5:0,rune:29:10:3:2|skel:25:6:3:0,orc:43:18:5:0,priest:18:0:3:0|split:25:5:3:0,split:25:5:3:0 R imp,imp,orc,goblin D 425
+s12/5 orc:48:19:5:0,rune:32:11:3:1|split:28:5:3:0,skel:28:7:3:0|lich:300:18:3:0|split:28:5:3:0,split:28:5:3:0,bomb:16:25:4:0|split:28:5:3:0,priest:20:0:3:0 R imp,imp,imp D 633
+r13 43111113464521434414343153121126352325141231226125
+s13/0 bat:6:2:2:0,goblin:13:5:3:0|bat:6:2:2:0,bat:6:2:2:0|goblin:13:5:3:0 R imp,bat,bat,imp,imp,bat D 151
+s13/1 rune:19:7:3:1,rune:19:7:3:4|bat:7:2:2:0,rune:19:7:3:6|skel:17:5:3:0 R imp,imp,imp,imp D 536
+s13/2 rune:22:8:3:3,rune:22:8:3:1|bat:8:3:2:0,skel:20:5:3:0|rune:22:8:3:6,priest:14:0:3:0|orc:34:14:5:0,goblin:18:7:3:0 R orc,bat D 153
+s13/3 orc:38:16:5:0,priest:16:0:3:0|orc:38:16:5:0,priest:16:0:3:0|goblin:21:7:3:0,goblin:21:7:3:0,bomb:13:20:4:0|split:22:4:3:0,priest:16:0:3:0 R imp,imp,rune,goblin D 342
+s13/4 orc:43:18:5:0,hexer:20:3:3:0|rune:29:10:3:4,hexer:20:3:3:0|orc:43:18:5:0,goblin:23:8:3:0|skel:25:6:3:0,orc:43:18:5:0|rune:29:10:3:6,rune:29:10:3:6,priest:18:0:3:0 R imp,skel,goblin,imp D 552
+s13/5 orc:48:19:5:0,skel:28:7:3:0|orc:48:19:5:0,split:28:5:3:0|lich:300:18:3:0|bomb:16:25:4:0,hexer:22:4:3:0,orc:48:19:5:0|rune:32:11:3:6,orc:48:19:5:0 R  D 525
+r14 33432351663151133614253646221421421645542341355231
+s14/0 bat:6:2:2:0,goblin:13:5:3:0|goblin:13:5:3:0|slime:9:3:3:0,bat:6:2:2:0 R slime,goblin,slime,bat D 561
+s14/1 goblin:16:6:3:0,goblin:16:6:3:0|bat:7:2:2:0,goblin:16:6:3:0|skel:17:5:3:0,skel:17:5:3:0,rune:19:7:3:5 R imp,imp,bat D 622
+s14/2 orc:34:14:5:0,rune:22:8:3:5|rune:22:8:3:3,goblin:18:7:3:0|goblin:18:7:3:0,rune:22:8:3:3|split:20:4:3:0,skel:20:5:3:0 R imp,goblin D 154
+s14/3 orc:38:16:5:0,split:22:4:3:0|skel:22:6:3:0,priest:16:0:3:0,split:22:4:3:0|rune:26:9:3:6,orc:38:16:5:0|orc:38:16:5:0,hexer:18:3:3:0 R imp,priest D 625
+s14/4 rune:29:10:3:1,goblin:23:8:3:0|goblin:23:8:3:0,orc:43:18:5:0|split:25:5:3:0,split:25:5:3:0|split:25:5:3:0,hexer:20:3:3:0,skel:25:6:3:0|rune:29:10:3:2,bomb:14:22:4:0 R rune,split,imp,rune,imp D 252
+s14/5 skel:28:7:3:0,priest:20:0:3:0|rune:32:11:3:6,split:28:5:3:0,hexer:22:4:3:0|lich:300:18:3:0|rune:32:11:3:4,rune:32:11:3:1|rune:32:11:3:2,priest:20:0:3:0 R bomb,imp D 264
+r15 23332462133215221666313131514344155111654461521552
+s15/0 bat:6:2:2:0,bat:6:2:2:0|slime:9:3:3:0,slime:9:3:3:0|bat:6:2:2:0 R bat,imp,slime,bat,goblin,slime D 215
+s15/1 rune:19:7:3:4,goblin:16:6:3:0|skel:17:5:3:0,slime:11:3:3:0|skel:17:5:3:0,rune:19:7:3:4,bat:7:2:2:0 R goblin,bat D 453
+s15/2 skel:20:5:3:0,split:20:4:3:0|skel:20:5:3:0,goblin:18:7:3:0|skel:20:5:3:0,bat:8:3:2:0|orc:34:14:5:0,split:20:4:3:0 R imp,split,bat,goblin D 321
+s15/3 goblin:21:7:3:0,rune:26:9:3:1|split:22:4:3:0,priest:16:0:3:0|rune:26:9:3:1,rune:26:9:3:1,split:22:4:3:0|orc:38:16:5:0,priest:16:0:3:0 R goblin,skel,goblin D 132
+s15/4 rune:29:10:3:2,split:25:5:3:0,orc:43:18:5:0|skel:25:6:3:0,priest:18:0:3:0|rune:29:10:3:4,rune:29:10:3:2|goblin:23:8:3:0,rune:29:10:3:6|skel:25:6:3:0,orc:43:18:5:0 R imp,rune,skel,imp D 335
+s15/5 split:28:5:3:0,skel:28:7:3:0|skel:28:7:3:0,priest:20:0:3:0|lich:300:18:3:0|split:28:5:3:0,hexer:22:4:3:0,rune:32:11:3:1|split:28:5:3:0,bomb:16:25:4:0 R bomb,bomb D 431
+r16 41533164263123463361524534551161645344536554225612
+s16/0 slime:9:3:3:0,slime:9:3:3:0|slime:9:3:3:0,slime:9:3:3:0|bat:6:2:2:0 R bat,goblin,imp,slime,bat D 326
+s16/1 bat:7:2:2:0,rune:19:7:3:4|rune:19:7:3:3,rune:19:7:3:5|slime:11:3:3:0,bat:7:2:2:0,slime:11:3:3:0 R slime,skel,bat D 124
+s16/2 split:20:4:3:0,skel:20:5:3:0|rune:22:8:3:1,rune:22:8:3:4|bat:8:3:2:0,skel:20:5:3:0|bat:8:3:2:0,rune:22:8:3:3 R imp,skel,imp,bat,bat,bat D 221
+s16/3 rune:26:9:3:3,skel:22:6:3:0|bomb:13:20:4:0,split:22:4:3:0|rune:26:9:3:5,orc:38:16:5:0|skel:22:6:3:0,rune:26:9:3:2,skel:22:6:3:0 R goblin,imp,hexer D 153
+s16/4 goblin:23:8:3:0,priest:18:0:3:0,orc:43:18:5:0|orc:43:18:5:0,rune:29:10:3:4|rune:29:10:3:1,bomb:14:22:4:0|split:25:5:3:0,split:25:5:3:0|goblin:23:8:3:0,orc:43:18:5:0 R imp,imp,imp,imp,rune D 633
+s16/5 rune:32:11:3:4,bomb:16:25:4:0|split:28:5:3:0,split:28:5:3:0|lich:300:18:3:0|rune:32:11:3:6,orc:48:19:5:0,priest:20:0:3:0|rune:32:11:3:4,split:28:5:3:0 R imp,imp D 316
+r17 52411524255222452355444311623441251621523515256322
+s17/0 bat:6:2:2:0|bat:6:2:2:0,goblin:13:5:3:0|slime:9:3:3:0,slime:9:3:3:0 R slime,bat,bat,bat,slime,slime D 232
+s17/1 goblin:16:6:3:0,goblin:16:6:3:0,bat:7:2:2:0|goblin:16:6:3:0,slime:11:3:3:0|slime:11:3:3:0,bat:7:2:2:0 R imp,skel,slime,rune D 626
+s17/2 split:20:4:3:0,rune:22:8:3:3|rune:22:8:3:4,goblin:18:7:3:0|skel:20:5:3:0,bat:8:3:2:0|skel:20:5:3:0,skel:20:5:3:0 R imp,imp,skel,imp D 532
+s17/3 orc:38:16:5:0,rune:26:9:3:5|split:22:4:3:0,rune:26:9:3:1,split:22:4:3:0|rune:26:9:3:2,goblin:21:7:3:0|skel:22:6:3:0,bomb:13:20:4:0 R skel,rune D 162
+s17/4 goblin:23:8:3:0,hexer:20:3:3:0|bomb:14:22:4:0,split:25:5:3:0,split:25:5:3:0|skel:25:6:3:0,hexer:20:3:3:0|bomb:14:22:4:0,split:25:5:3:0|bomb:14:22:4:0,split:25:5:3:0 R rune,priest,goblin,rune,priest D 546
+s17/5 orc:48:19:5:0,rune:32:11:3:1|skel:28:7:3:0,skel:28:7:3:0,priest:20:0:3:0|lich:300:18:3:0|split:28:5:3:0,skel:28:7:3:0|bomb:16:25:4:0,priest:20:0:3:0 R imp,imp,imp D 263
+r18 34425452143423416563152624225223625646364135432661
+s18/0 bat:6:2:2:0|goblin:13:5:3:0,bat:6:2:2:0|goblin:13:5:3:0,bat:6:2:2:0 R imp,imp,imp,slime,bat D 613
+s18/1 goblin:16:6:3:0,slime:11:3:3:0|slime:11:3:3:0,rune:19:7:3:4,goblin:16:6:3:0|goblin:16:6:3:0,rune:19:7:3:2 R rune D 266
+s18/2 goblin:18:7:3:0,skel:20:5:3:0|bat:8:3:2:0,split:20:4:3:0|rune:22:8:3:1,split:20:4:3:0|rune:22:8:3:3,priest:14:0:3:0 R imp,imp,bat,imp,bat,imp D 153
+s18/3 bomb:13:20:4:0,split:22:4:3:0|skel:22:6:3:0,bomb:13:20:4:0,rune:26:9:3:6|split:22:4:3:0,priest:16:0:3:0|rune:26:9:3:6,rune:26:9:3:4 R imp,priest,split D 535
+s18/4 rune:29:10:3:5,orc:43:18:5:0,bomb:14:22:4:0|split:25:5:3:0,skel:25:6:3:0|rune:29:10:3:3,goblin:23:8:3:0|orc:43:18:5:0,hexer:20:3:3:0|split:25:5:3:0,split:25:5:3:0 R imp,imp,imp,split,hexer D 542
+s18/5 orc:48:19:5:0,bomb:16:25:4:0|rune:32:11:3:4,orc:48:19:5:0,bomb:16:25:4:0|lich:300:18:3:0|split:28:5:3:0,orc:48:19:5:0|bomb:16:25:4:0,skel:28:7:3:0 R imp D 424
+r19 12356244451343411456321142162663126612663322613446
+s19/0 goblin:13:5:3:0|bat:6:2:2:0,slime:9:3:3:0|slime:9:3:3:0,slime:9:3:3:0 R slime,imp,slime,bat,bat D 455
+s19/1 slime:11:3:3:0,bat:7:2:2:0|rune:19:7:3:1,rune:19:7:3:3|skel:17:5:3:0,skel:17:5:3:0,bat:7:2:2:0 R imp,imp,imp D 416
+s19/2 split:20:4:3:0,orc:34:14:5:0|rune:22:8:3:5,split:20:4:3:0|orc:34:14:5:0,skel:20:5:3:0|rune:22:8:3:1,rune:22:8:3:1 R bat D 641
+s19/3 rune:26:9:3:5,rune:26:9:3:5|rune:26:9:3:2,goblin:21:7:3:0|bomb:13:20:4:0,split:22:4:3:0|rune:26:9:3:6,split:22:4:3:0,priest:16:0:3:0 R imp,rune,bomb D 664
+s19/4 orc:43:18:5:0,hexer:20:3:3:0|orc:43:18:5:0,bomb:14:22:4:0,split:25:5:3:0|split:25:5:3:0,goblin:23:8:3:0|skel:25:6:3:0,hexer:20:3:3:0|split:25:5:3:0,hexer:20:3:3:0 R orc,imp,hexer,skel D 311
+s19/5 bomb:16:25:4:0,split:28:5:3:0,bomb:16:25:4:0|rune:32:11:3:5,rune:32:11:3:6|lich:300:18:3:0|bomb:16:25:4:0,skel:28:7:3:0|orc:48:19:5:0,priest:20:0:3:0 R bomb,imp D 364
+r20 53423256362124226212123666622322412153556445213342
+s20/0 slime:9:3:3:0,slime:9:3:3:0|bat:6:2:2:0,slime:9:3:3:0|slime:9:3:3:0 R imp,goblin,imp,bat,bat D 466
+s20/1 rune:19:7:3:5,goblin:16:6:3:0|goblin:16:6:3:0,goblin:16:6:3:0|slime:11:3:3:0,skel:17:5:3:0,skel:17:5:3:0 R bat,imp,bat D 655
+s20/2 orc:34:14:5:0,split:20:4:3:0|bat:8:3:2:0,bat:8:3:2:0|skel:20:5:3:0,skel:20:5:3:0|bat:8:3:2:0,orc:34:14:5:0 R imp,priest,priest,goblin D 523
+s20/3 rune:26:9:3:3,priest:16:0:3:0,orc:38:16:5:0|rune:26:9:3:4,split:22:4:3:0|rune:26:9:3:4,hexer:18:3:3:0|bomb:13:20:4:0,priest:16:0:3:0 R imp,rune,imp D 463
+s20/4 bomb:14:22:4:0,hexer:20:3:3:0|rune:29:10:3:5,rune:29:10:3:3|split:25:5:3:0,skel:25:6:3:0|rune:29:10:3:6,split:25:5:3:0|skel:25:6:3:0,split:25:5:3:0,goblin:23:8:3:0 R imp,orc,split,goblin,imp D 534
+s20/5 orc:48:19:5:0,hexer:22:4:3:0|skel:28:7:3:0,rune:32:11:3:4|lich:300:18:3:0|bomb:16:25:4:0,hexer:22:4:3:0,rune:32:11:3:4|rune:32:11:3:1,skel:28:7:3:0 R imp,imp D 216
+r21 33233663352343162451324315564422324336452665413115
+s21/0 goblin:13:5:3:0,slime:9:3:3:0|bat:6:2:2:0|goblin:13:5:3:0,slime:9:3:3:0 R goblin,bat,slime,bat D 264
+s21/1 skel:17:5:3:0,slime:11:3:3:0,skel:17:5:3:0|skel:17:5:3:0,bat:7:2:2:0|goblin:16:6:3:0,slime:11:3:3:0 R imp,imp,slime,bat,bat D 151
+s21/2 goblin:18:7:3:0,skel:20:5:3:0|skel:20:5:3:0,skel:20:5:3:0|orc:34:14:5:0,rune:22:8:3:6|goblin:18:7:3:0,skel:20:5:3:0 R skel,goblin D 326
+s21/3 skel:22:6:3:0,skel:22:6:3:0,priest:16:0:3:0|orc:38:16:5:0,skel:22:6:3:0|orc:38:16:5:0,rune:26:9:3:4|orc:38:16:5:0,skel:22:6:3:0 R skel,goblin D 262
+s21/4 split:25:5:3:0,rune:29:10:3:1|rune:29:10:3:6,orc:43:18:5:0|skel:25:6:3:0,bomb:14:22:4:0|skel:25:6:3:0,bomb:14:22:4:0,rune:29:10:3:1|rune:29:10:3:4,bomb:14:22:4:0 R imp,imp,imp,skel,hexer D 116
+s21/5 skel:28:7:3:0,orc:48:19:5:0|rune:32:11:3:2,rune:32:11:3:5,rune:32:11:3:3|lich:300:18:3:0|orc:48:19:5:0,priest:20:0:3:0|orc:48:19:5:0,bomb:16:25:4:0 R  D 621
+r22 42223635511123142454514311432251212212311315411425
+s22/0 goblin:13:5:3:0,bat:6:2:2:0|slime:9:3:3:0,goblin:13:5:3:0|slime:9:3:3:0 R bat,slime,slime,bat,bat D 551
+s22/1 slime:11:3:3:0,skel:17:5:3:0,slime:11:3:3:0|slime:11:3:3:0,bat:7:2:2:0|slime:11:3:3:0,goblin:16:6:3:0 R imp,bat,skel,imp,bat,slime D 625
+s22/2 orc:34:14:5:0,bat:8:3:2:0|bat:8:3:2:0,orc:34:14:5:0|skel:20:5:3:0,bat:8:3:2:0|skel:20:5:3:0,bat:8:3:2:0 R bat,skel,goblin,skel,bat,bat,bat,bat D 635
+s22/3 orc:38:16:5:0,rune:26:9:3:6|rune:26:9:3:4,skel:22:6:3:0,split:22:4:3:0|split:22:4:3:0,split:22:4:3:0|rune:26:9:3:2,skel:22:6:3:0 R hexer,goblin,imp D 144
+s22/4 orc:43:18:5:0,skel:25:6:3:0|bomb:14:22:4:0,split:25:5:3:0|orc:43:18:5:0,hexer:20:3:3:0|rune:29:10:3:4,bomb:14:22:4:0,orc:43:18:5:0|goblin:23:8:3:0,bomb:14:22:4:0 R imp,imp,imp,goblin,goblin,imp D 341
+s22/5 skel:28:7:3:0,split:28:5:3:0|skel:28:7:3:0,orc:48:19:5:0,priest:20:0:3:0|lich:300:18:3:0|bomb:16:25:4:0,orc:48:19:5:0|skel:28:7:3:0,orc:48:19:5:0 R imp,imp D 522
+r23 11422246515216635134626225153465664552246654262351
+s23/0 slime:9:3:3:0|goblin:13:5:3:0,slime:9:3:3:0|bat:6:2:2:0,bat:6:2:2:0 R imp,imp,slime,bat,slime D 644
+s23/1 bat:7:2:2:0,goblin:16:6:3:0,goblin:16:6:3:0|skel:17:5:3:0,slime:11:3:3:0|bat:7:2:2:0,bat:7:2:2:0 R skel,goblin,rune,bat D 611
+s23/2 split:20:4:3:0,priest:14:0:3:0|split:20:4:3:0,goblin:18:7:3:0|orc:34:14:5:0,split:20:4:3:0|bat:8:3:2:0,priest:14:0:3:0 R imp,imp,split,bat,bat D 616
+s23/3 skel:22:6:3:0,split:22:4:3:0|split:22:4:3:0,goblin:21:7:3:0,goblin:21:7:3:0|bomb:13:20:4:0,skel:22:6:3:0|bomb:13:20:4:0,goblin:21:7:3:0 R imp,imp,hexer,rune,priest D 355
+s23/4 goblin:23:8:3:0,skel:25:6:3:0|goblin:23:8:3:0,split:25:5:3:0|skel:25:6:3:0,skel:25:6:3:0,skel:25:6:3:0|orc:43:18:5:0,hexer:20:3:3:0|skel:25:6:3:0,priest:18:0:3:0 R bomb,imp,priest,goblin,priest,goblin D 435
+s23/5 split:28:5:3:0,skel:28:7:3:0|split:28:5:3:0,split:28:5:3:0|lich:300:18:3:0|orc:48:19:5:0,split:28:5:3:0,rune:32:11:3:5|rune:32:11:3:6,hexer:22:4:3:0 R rune D 531
+r24 26214123654213536642536441256522553315633365432416
+s24/0 goblin:13:5:3:0|slime:9:3:3:0,slime:9:3:3:0|bat:6:2:2:0,slime:9:3:3:0 R bat,slime,slime,imp,bat D 662
+s24/1 skel:17:5:3:0,slime:11:3:3:0|slime:11:3:3:0,slime:11:3:3:0|rune:19:7:3:2,skel:17:5:3:0,goblin:16:6:3:0 R rune,bat D 216
+s24/2 bat:8:3:2:0,goblin:18:7:3:0|goblin:18:7:3:0,orc:34:14:5:0|orc:34:14:5:0,split:20:4:3:0|skel:20:5:3:0,orc:34:14:5:0 R split,goblin D 644
+s24/3 rune:26:9:3:5,orc:38:16:5:0|bomb:13:20:4:0,rune:26:9:3:5|orc:38:16:5:0,priest:16:0:3:0,split:22:4:3:0|rune:26:9:3:3,orc:38:16:5:0 R priest D 253
+s24/4 skel:25:6:3:0,rune:29:10:3:4|bomb:14:22:4:0,orc:43:18:5:0|split:25:5:3:0,split:25:5:3:0|orc:43:18:5:0,skel:25:6:3:0,bomb:14:22:4:0|bomb:14:22:4:0,rune:29:10:3:6 R imp,imp,imp,goblin,rune D 544
+s24/5 orc:48:19:5:0,skel:28:7:3:0|orc:48:19:5:0,split:28:5:3:0|lich:300:18:3:0|rune:32:11:3:4,rune:32:11:3:2|split:28:5:3:0,rune:32:11:3:1,priest:20:0:3:0 R imp D 555
+r25 45452133322142522336665611241241635323623456264455
+s25/0 goblin:13:5:3:0|bat:6:2:2:0,goblin:13:5:3:0|slime:9:3:3:0,goblin:13:5:3:0 R imp,goblin,bat D 323
+s25/1 bat:7:2:2:0,skel:17:5:3:0|goblin:16:6:3:0,rune:19:7:3:6,rune:19:7:3:3|slime:11:3:3:0,slime:11:3:3:0 R imp,skel D 633
+s25/2 split:20:4:3:0,split:20:4:3:0|goblin:18:7:3:0,bat:8:3:2:0|goblin:18:7:3:0,goblin:18:7:3:0|bat:8:3:2:0,priest:14:0:3:0 R imp,bat,priest,goblin,split,imp,bat D 462
+s25/3 skel:22:6:3:0,rune:26:9:3:1|rune:26:9:3:6,orc:38:16:5:0|orc:38:16:5:0,skel:22:6:3:0,priest:16:0:3:0|goblin:21:7:3:0,hexer:18:3:3:0 R imp,imp,goblin,imp D 441
+s25/4 split:25:5:3:0,skel:25:6:3:0|skel:25:6:3:0,split:25:5:3:0|rune:29:10:3:5,goblin:23:8:3:0|bomb:14:22:4:0,rune:29:10:3:2,skel:25:6:3:0|skel:25:6:3:0,priest:18:0:3:0 R split,rune,hexer,hexer,imp D 524
+s25/5 split:28:5:3:0,orc:48:19:5:0|skel:28:7:3:0,hexer:22:4:3:0|lich:300:18:3:0|orc:48:19:5:0,priest:20:0:3:0|rune:32:11:3:5,hexer:22:4:3:0 R imp,imp,imp,imp D 525
+r26 45415465562166614451424642554513113246233462365542
+s26/0 slime:9:3:3:0,bat:6:2:2:0|goblin:13:5:3:0,goblin:13:5:3:0|bat:6:2:2:0 R imp,imp,slime,slime D 426
+s26/1 goblin:16:6:3:0,goblin:16:6:3:0,slime:11:3:3:0|skel:17:5:3:0,bat:7:2:2:0|goblin:16:6:3:0,slime:11:3:3:0 R imp,rune,goblin D 622
+s26/2 goblin:18:7:3:0,split:20:4:3:0|orc:34:14:5:0,rune:22:8:3:5|orc:34:14:5:0,bat:8:3:2:0|rune:22:8:3:5,split:20:4:3:0 R rune,bat D 336
+s26/3 orc:38:16:5:0,split:22:4:3:0|skel:22:6:3:0,skel:22:6:3:0|goblin:21:7:3:0,priest:16:0:3:0|split:22:4:3:0,hexer:18:3:3:0,goblin:21:7:3:0 R imp,bomb,goblin,hexer D 425
+s26/4 goblin:23:8:3:0,skel:25:6:3:0|goblin:23:8:3:0,hexer:20:3:3:0|goblin:23:8:3:0,rune:29:10:3:5|skel:25:6:3:0,rune:29:10:3:5,hexer:20:3:3:0|rune:29:10:3:5,hexer:20:3:3:0 R rune,skel,skel,split,imp D 236
+s26/5 skel:28:7:3:0,bomb:16:25:4:0|orc:48:19:5:0,bomb:16:25:4:0|lich:300:18:3:0|bomb:16:25:4:0,priest:20:0:3:0,bomb:16:25:4:0|bomb:16:25:4:0,rune:32:11:3:3 R bomb,imp D 311
+r27 31125221343433214356435262222144261642343215523524
+s27/0 goblin:13:5:3:0,goblin:13:5:3:0|bat:6:2:2:0|slime:9:3:3:0,bat:6:2:2:0 R imp,goblin,slime,bat D 666
+s27/1 bat:7:2:2:0,slime:11:3:3:0,slime:11:3:3:0|bat:7:2:2:0,bat:7:2:2:0|rune:19:7:3:4,goblin:16:6:3:0 R bat,goblin,goblin,skel,bat,bat D 662
+s27/2 bat:8:3:2:0,orc:34:14:5:0|rune:22:8:3:1,orc:34:14:5:0|split:20:4:3:0,orc:34:14:5:0|split:20:4:3:0,orc:34:14:5:0 R bat,bat D 555
+s27/3 orc:38:16:5:0,split:22:4:3:0,split:22:4:3:0|split:22:4:3:0,hexer:18:3:3:0|bomb:13:20:4:0,split:22:4:3:0|skel:22:6:3:0,split:22:4:3:0 R bomb,hexer,imp,imp D 655
+s27/4 goblin:23:8:3:0,rune:29:10:3:5|rune:29:10:3:6,rune:29:10:3:3|split:25:5:3:0,goblin:23:8:3:0,skel:25:6:3:0|orc:43:18:5:0,split:25:5:3:0|bomb:14:22:4:0,skel:25:6:3:0 R hexer,goblin,split,skel,imp D 624
+s27/5 bomb:16:25:4:0,orc:48:19:5:0,rune:32:11:3:4|rune:32:11:3:5,priest:20:0:3:0|lich:300:18:3:0|skel:28:7:3:0,rune:32:11:3:1|rune:32:11:3:2,skel:28:7:3:0 R hexer D 163
+r28 35552231636661266126232352625413551656513554542312
+s28/0 goblin:13:5:3:0,slime:9:3:3:0|bat:6:2:2:0,goblin:13:5:3:0|bat:6:2:2:0 R slime,goblin,goblin D 311
+s28/1 slime:11:3:3:0,goblin:16:6:3:0,bat:7:2:2:0|skel:17:5:3:0,slime:11:3:3:0|rune:19:7:3:3,skel:17:5:3:0 R imp,imp,slime,bat D 134
+s28/2 rune:22:8:3:3,priest:14:0:3:0|bat:8:3:2:0,bat:8:3:2:0|bat:8:3:2:0,orc:34:14:5:0|skel:20:5:3:0,split:20:4:3:0 R imp,skel,priest,imp,bat,bat D 433
+s28/3 orc:38:16:5:0,skel:22:6:3:0|rune:26:9:3:1,split:22:4:3:0|skel:22:6:3:0,goblin:21:7:3:0|orc:38:16:5:0,skel:22:6:3:0,goblin:21:7:3:0 R imp,rune,imp,imp D 646
+s28/4 goblin:23:8:3:0,skel:25:6:3:0|orc:43:18:5:0,split:25:5:3:0,bomb:14:22:4:0|bomb:14:22:4:0,split:25:5:3:0|split:25:5:3:0,goblin:23:8:3:0|goblin:23:8:3:0,bomb:14:22:4:0 R imp,priest,priest,orc,goblin,imp D 263
+s28/5 rune:32:11:3:4,rune:32:11:3:2,orc:48:19:5:0|skel:28:7:3:0,skel:28:7:3:0|lich:300:18:3:0|skel:28:7:3:0,orc:48:19:5:0|bomb:16:25:4:0,rune:32:11:3:3 R imp D 423
+r29 21223332214145635166524121142312426542545115215321
+s29/0 bat:6:2:2:0,slime:9:3:3:0|goblin:13:5:3:0|goblin:13:5:3:0,bat:6:2:2:0 R slime,slime,bat,bat,slime D 333
+s29/1 slime:11:3:3:0,slime:11:3:3:0|skel:17:5:3:0,rune:19:7:3:5|skel:17:5:3:0,slime:11:3:3:0,rune:19:7:3:1 R imp,bat,bat D 426
+s29/2 orc:34:14:5:0,priest:14:0:3:0|rune:22:8:3:5,priest:14:0:3:0|skel:20:5:3:0,orc:34:14:5:0|rune:22:8:3:6,orc:34:14:5:0 R  D 152
+s29/3 orc:38:16:5:0,skel:22:6:3:0|bomb:13:20:4:0,hexer:18:3:3:0|orc:38:16:5:0,priest:16:0:3:0,priest:16:0:3:0|rune:26:9:3:4,goblin:21:7:3:0 R bomb,goblin,goblin D 545
+s29/4 skel:25:6:3:0,hexer:20:3:3:0|skel:25:6:3:0,goblin:23:8:3:0,bomb:14:22:4:0|goblin:23:8:3:0,split:25:5:3:0|bomb:14:22:4:0,priest:18:0:3:0|rune:29:10:3:2,orc:43:18:5:0 R orc,bomb,skel,imp,goblin D 552
+s29/5 orc:48:19:5:0,hexer:22:4:3:0|bomb:16:25:4:0,split:28:5:3:0,hexer:22:4:3:0|lich:300:18:3:0|skel:28:7:3:0,rune:32:11:3:2|skel:28:7:3:0,orc:48:19:5:0 R split D 634
+r30 66321363635365554342261632463264664236416112425131
+s30/0 bat:6:2:2:0,bat:6:2:2:0|bat:6:2:2:0|bat:6:2:2:0,slime:9:3:3:0 R imp,imp,imp,imp,goblin,bat D 352
+s30/1 bat:7:2:2:0,skel:17:5:3:0|slime:11:3:3:0,goblin:16:6:3:0,goblin:16:6:3:0|rune:19:7:3:1,goblin:16:6:3:0 R imp,skel,bat D 413
+s30/2 rune:22:8:3:5,split:20:4:3:0|goblin:18:7:3:0,rune:22:8:3:3|rune:22:8:3:5,bat:8:3:2:0|skel:20:5:3:0,priest:14:0:3:0 R imp,rune,bat,bat D 534
+s30/3 goblin:21:7:3:0,goblin:21:7:3:0,skel:22:6:3:0|orc:38:16:5:0,priest:16:0:3:0|skel:22:6:3:0,goblin:21:7:3:0|orc:38:16:5:0,goblin:21:7:3:0 R imp,orc,split,imp D 164
+s30/4 orc:43:18:5:0,bomb:14:22:4:0|skel:25:6:3:0,hexer:20:3:3:0|orc:43:18:5:0,bomb:14:22:4:0,priest:18:0:3:0|orc:43:18:5:0,priest:18:0:3:0|split:25:5:3:0,rune:29:10:3:4 R imp,orc,goblin,imp D 261
+s30/5 orc:48:19:5:0,bomb:16:25:4:0|bomb:16:25:4:0,orc:48:19:5:0|lich:300:18:3:0|orc:48:19:5:0,rune:32:11:3:3|orc:48:19:5:0,hexer:22:4:3:0,rune:32:11:3:1 R  D 322
+r31 56513316542543515562655564412252254656623316131366
+s31/0 bat:6:2:2:0,goblin:13:5:3:0|slime:9:3:3:0,goblin:13:5:3:0|bat:6:2:2:0 R imp,goblin,imp,bat D 255
+s31/1 skel:17:5:3:0,goblin:16:6:3:0|goblin:16:6:3:0,goblin:16:6:3:0,rune:19:7:3:5|slime:11:3:3:0,slime:11:3:3:0 R rune,bat D 615
+s31/2 goblin:18:7:3:0,rune:22:8:3:4|goblin:18:7:3:0,orc:34:14:5:0|orc:34:14:5:0,bat:8:3:2:0|split:20:4:3:0,priest:14:0:3:0 R skel,skel D 124
+s31/3 skel:22:6:3:0,priest:16:0:3:0|split:22:4:3:0,goblin:21:7:3:0|orc:38:16:5:0,rune:26:9:3:3,goblin:21:7:3:0|rune:26:9:3:6,bomb:13:20:4:0 R split,orc,imp D 341
+s31/4 goblin:23:8:3:0,priest:18:0:3:0|orc:43:18:5:0,split:25:5:3:0|orc:43:18:5:0,rune:29:10:3:6|goblin:23:8:3:0,hexer:20:3:3:0,goblin:23:8:3:0|orc:43:18:5:0,skel:25:6:3:0 R imp,bomb,priest,priest,imp D 643
+s31/5 skel:28:7:3:0,bomb:16:25:4:0|rune:32:11:3:5,hexer:22:4:3:0|lich:300:18:3:0|split:28:5:3:0,orc:48:19:5:0|rune:32:11:3:2,skel:28:7:3:0,rune:32:11:3:6 R bomb D 455
+r32 35264314562125422244342662236551366455112355155645
+s32/0 bat:6:2:2:0,slime:9:3:3:0|slime:9:3:3:0|bat:6:2:2:0,goblin:13:5:3:0 R imp,imp,goblin,imp D 113
+s32/1 skel:17:5:3:0,slime:11:3:3:0|goblin:16:6:3:0,bat:7:2:2:0|rune:19:7:3:6,slime:11:3:3:0,skel:17:5:3:0 R imp,skel,bat D 315
+s32/2 split:20:4:3:0,orc:34:14:5:0|orc:34:14:5:0,rune:22:8:3:6|split:20:4:3:0,goblin:18:7:3:0|rune:22:8:3:1,split:20:4:3:0 R bat,imp D 553
+s32/3 skel:22:6:3:0,split:22:4:3:0|orc:38:16:5:0,goblin:21:7:3:0|rune:26:9:3:3,hexer:18:3:3:0|orc:38:16:5:0,hexer:18:3:3:0,hexer:18:3:3:0 R imp,priest,bomb D 556
+s32/4 bomb:14:22:4:0,hexer:20:3:3:0|bomb:14:22:4:0,hexer:20:3:3:0|skel:25:6:3:0,goblin:23:8:3:0|orc:43:18:5:0,rune:29:10:3:6,bomb:14:22:4:0|skel:25:6:3:0,rune:29:10:3:1 R imp,rune,orc,hexer D 555
+s32/5 bomb:16:25:4:0,rune:32:11:3:2|split:28:5:3:0,rune:32:11:3:1,orc:48:19:5:0|lich:300:18:3:0|orc:48:19:5:0,skel:28:7:3:0|skel:28:7:3:0,hexer:22:4:3:0 R split D 354
+r33 45413524562525644112625444553565366441324616664632
+s33/0 slime:9:3:3:0,bat:6:2:2:0|bat:6:2:2:0,bat:6:2:2:0|goblin:13:5:3:0 R imp,imp,imp,slime,imp D 411
+s33/1 slime:11:3:3:0,skel:17:5:3:0|bat:7:2:2:0,goblin:16:6:3:0|slime:11:3:3:0,rune:19:7:3:4,bat:7:2:2:0 R bat,bat,imp,rune,bat D 363
+s33/2 rune:22:8:3:5,bat:8:3:2:0|goblin:18:7:3:0,priest:14:0:3:0|orc:34:14:5:0,skel:20:5:3:0|orc:34:14:5:0,skel:20:5:3:0 R imp,imp,bat,bat,bat D 631
+s33/3 goblin:21:7:3:0,hexer:18:3:3:0|goblin:21:7:3:0,goblin:21:7:3:0|split:22:4:3:0,hexer:18:3:3:0|orc:38:16:5:0,split:22:4:3:0,rune:26:9:3:4 R split,goblin,skel,imp D 125
+s33/4 rune:29:10:3:2,goblin:23:8:3:0|split:25:5:3:0,priest:18:0:3:0|goblin:23:8:3:0,skel:25:6:3:0|bomb:14:22:4:0,hexer:20:3:3:0,orc:43:18:5:0|split:25:5:3:0,priest:18:0:3:0 R bomb,skel,hexer,rune,imp D 353
+s33/5 rune:32:11:3:1,hexer:22:4:3:0|split:28:5:3:0,rune:32:11:3:5,orc:48:19:5:0|lich:300:18:3:0|rune:32:11:3:4,priest:20:0:3:0|split:28:5:3:0,bomb:16:25:4:0 R bomb D 125
+r34 45131535226211146322216134233566364355366362525622
+s34/0 goblin:13:5:3:0,goblin:13:5:3:0|bat:6:2:2:0|goblin:13:5:3:0,goblin:13:5:3:0 R imp,slime,bat D 514
+s34/1 rune:19:7:3:1,rune:19:7:3:5,rune:19:7:3:3|slime:11:3:3:0,slime:11:3:3:0|bat:7:2:2:0,bat:7:2:2:0 R bat,skel,bat,bat D 544
+s34/2 goblin:18:7:3:0,bat:8:3:2:0|split:20:4:3:0,goblin:18:7:3:0|rune:22:8:3:4,bat:8:3:2:0|orc:34:14:5:0,rune:22:8:3:2 R goblin,imp,bat,bat,rune D 361
+s34/3 goblin:21:7:3:0,split:22:4:3:0|rune:26:9:3:4,orc:38:16:5:0|goblin:21:7:3:0,goblin:21:7:3:0|orc:38:16:5:0,rune:26:9:3:6,bomb:13:20:4:0 R skel,split,goblin D 356
+s34/4 rune:29:10:3:3,priest:18:0:3:0|bomb:14:22:4:0,skel:25:6:3:0|bomb:14:22:4:0,priest:18:0:3:0|orc:43:18:5:0,hexer:20:3:3:0,bomb:14:22:4:0|orc:43:18:5:0,bomb:14:22:4:0 R bomb,split,imp,skel D 626
+s34/5 split:28:5:3:0,orc:48:19:5:0|bomb:16:25:4:0,hexer:22:4:3:0,orc:48:19:5:0|lich:300:18:3:0|orc:48:19:5:0,priest:20:0:3:0|orc:48:19:5:0,bomb:16:25:4:0 R imp D 214
+r35 14563235624641425254126362526212611444522614144261
+s35/0 slime:9:3:3:0,slime:9:3:3:0|bat:6:2:2:0,goblin:13:5:3:0|bat:6:2:2:0 R imp,slime,goblin,slime D 525
+s35/1 skel:17:5:3:0,bat:7:2:2:0,skel:17:5:3:0|skel:17:5:3:0,bat:7:2:2:0|rune:19:7:3:1,rune:19:7:3:3 R imp,slime D 533
+s35/2 goblin:18:7:3:0,bat:8:3:2:0|goblin:18:7:3:0,orc:34:14:5:0|rune:22:8:3:3,orc:34:14:5:0|rune:22:8:3:6,split:20:4:3:0 R orc,bat D 535
+s35/3 skel:22:6:3:0,goblin:21:7:3:0,skel:22:6:3:0|bomb:13:20:4:0,rune:26:9:3:6|goblin:21:7:3:0,rune:26:9:3:2|rune:26:9:3:2,split:22:4:3:0 R rune,imp,skel,imp D 612
+s35/4 bomb:14:22:4:0,rune:29:10:3:4|orc:43:18:5:0,skel:25:6:3:0|split:25:5:3:0,goblin:23:8:3:0,orc:43:18:5:0|rune:29:10:3:4,hexer:20:3:3:0|skel:25:6:3:0,orc:43:18:5:0 R imp,imp,rune,imp,imp D 163
+s35/5 rune:32:11:3:3,rune:32:11:3:3|orc:48:19:5:0,skel:28:7:3:0,bomb:16:25:4:0|lich:300:18:3:0|orc:48:19:5:0,priest:20:0:3:0|bomb:16:25:4:0,orc:48:19:5:0 R imp D 431
+r36 66215646524316166626612126214115223262162551554524
+s36/0 goblin:13:5:3:0|slime:9:3:3:0,bat:6:2:2:0|slime:9:3:3:0,slime:9:3:3:0 R imp,goblin,slime,bat D 451
+s36/1 goblin:16:6:3:0,slime:11:3:3:0|slime:11:3:3:0,skel:17:5:3:0|goblin:16:6:3:0,goblin:16:6:3:0,goblin:16:6:3:0 R imp,imp,imp,bat,bat D 264
+s36/2 rune:22:8:3:2,bat:8:3:2:0|skel:20:5:3:0,goblin:18:7:3:0|orc:34:14:5:0,split:20:4:3:0|rune:22:8:3:4,split:20:4:3:0 R imp,bat,bat,bat,bat,imp D 524
+s36/3 rune:26:9:3:6,orc:38:16:5:0|skel:22:6:3:0,hexer:18:3:3:0|split:22:4:3:0,priest:16:0:3:0,skel:22:6:3:0|split:22:4:3:0,hexer:18:3:3:0 R bomb,split,imp D 315
+s36/4 rune:29:10:3:6,priest:18:0:3:0|split:25:5:3:0,skel:25:6:3:0|rune:29:10:3:2,goblin:23:8:3:0|split:25:5:3:0,goblin:23:8:3:0|goblin:23:8:3:0,orc:43:18:5:0,skel:25:6:3:0 R imp,rune,imp,orc,goblin D 513
+s36/5 bomb:16:25:4:0,split:28:5:3:0,orc:48:19:5:0|orc:48:19:5:0,hexer:22:4:3:0|lich:300:18:3:0|split:28:5:3:0,skel:28:7:3:0|orc:48:19:5:0,priest:20:0:3:0 R imp,imp D 516
+r37 46152426434525666245131425243463341661245262251466
+s37/0 bat:6:2:2:0,bat:6:2:2:0|slime:9:3:3:0|goblin:13:5:3:0,slime:9:3:3:0 R slime,goblin,slime,imp D 314
+s37/1 skel:17:5:3:0,slime:11:3:3:0|goblin:16:6:3:0,goblin:16:6:3:0|rune:19:7:3:3,slime:11:3:3:0,slime:11:3:3:0 R imp,skel,bat D 361
+s37/2 rune:22:8:3:3,skel:20:5:3:0|goblin:18:7:3:0,priest:14:0:3:0|goblin:18:7:3:0,split:20:4:3:0|split:20:4:3:0,skel:20:5:3:0 R goblin,imp,imp,imp D 446
+s37/3 split:22:4:3:0,priest:16:0:3:0|orc:38:16:5:0,split:22:4:3:0,hexer:18:3:3:0|skel:22:6:3:0,bomb:13:20:4:0|skel:22:6:3:0,priest:16:0:3:0 R orc,hexer,imp D 465
+s37/4 split:25:5:3:0,split:25:5:3:0|goblin:23:8:3:0,goblin:23:8:3:0,split:25:5:3:0|orc:43:18:5:0,split:25:5:3:0|skel:25:6:3:0,split:25:5:3:0|goblin:23:8:3:0,orc:43:18:5:0 R imp,imp,goblin,hexer,bomb,hexer D 251
+s37/5 orc:48:19:5:0,priest:20:0:3:0|split:28:5:3:0,priest:20:0:3:0|lich:300:18:3:0|orc:48:19:5:0,rune:32:11:3:1,skel:28:7:3:0|skel:28:7:3:0,skel:28:7:3:0 R imp,imp D 115
+r38 56155332624153361564632443256654665344114523543355
+s38/0 bat:6:2:2:0|bat:6:2:2:0,bat:6:2:2:0|slime:9:3:3:0,bat:6:2:2:0 R goblin,bat,slime,bat,bat,bat,imp,bat D 641
+s38/1 skel:17:5:3:0,goblin:16:6:3:0|skel:17:5:3:0,rune:19:7:3:2,slime:11:3:3:0|rune:19:7:3:4,slime:11:3:3:0 R imp,bat D 666
+s38/2 orc:34:14:5:0,skel:20:5:3:0|skel:20:5:3:0,bat:8:3:2:0|split:20:4:3:0,skel:20:5:3:0|skel:20:5:3:0,split:20:4:3:0 R skel,goblin,imp D 623
+s38/3 goblin:21:7:3:0,rune:26:9:3:5|bomb:13:20:4:0,goblin:21:7:3:0|rune:26:9:3:1,hexer:18:3:3:0,rune:26:9:3:4|bomb:13:20:4:0,orc:38:16:5:0 R imp,imp,priest,imp D 524
+s38/4 split:25:5:3:0,priest:18:0:3:0|split:25:5:3:0,bomb:14:22:4:0|bomb:14:22:4:0,orc:43:18:5:0|skel:25:6:3:0,orc:43:18:5:0|bomb:14:22:4:0,priest:18:0:3:0,bomb:14:22:4:0 R bomb,split,hexer,bomb D 546
+s38/5 orc:48:19:5:0,bomb:16:25:4:0|orc:48:19:5:0,bomb:16:25:4:0|lich:300:18:3:0|orc:48:19:5:0,priest:20:0:3:0|bomb:16:25:4:0,orc:48:19:5:0 R orc D 611
+r39 15416412656564234411666356415313154362111354113336
+s39/0 goblin:13:5:3:0,goblin:13:5:3:0|bat:6:2:2:0,goblin:13:5:3:0|slime:9:3:3:0 R bat,imp,goblin D 222
+s39/1 bat:7:2:2:0,skel:17:5:3:0|rune:19:7:3:2,slime:11:3:3:0|goblin:16:6:3:0,slime:11:3:3:0,rune:19:7:3:6 R imp,bat,imp,bat D 264
+s39/2 rune:22:8:3:1,rune:22:8:3:4|orc:34:14:5:0,priest:14:0:3:0|bat:8:3:2:0,orc:34:14:5:0|goblin:18:7:3:0,rune:22:8:3:4 R imp,imp,bat D 651
+s39/3 skel:22:6:3:0,split:22:4:3:0,priest:16:0:3:0|orc:38:16:5:0,priest:16:0:3:0|rune:26:9:3:6,goblin:21:7:3:0|split:22:4:3:0,orc:38:16:5:0 R hexer,imp,imp,imp D 153
+s39/4 skel:25:6:3:0,skel:25:6:3:0|skel:25:6:3:0,goblin:23:8:3:0|bomb:14:22:4:0,rune:29:10:3:2|goblin:23:8:3:0,rune:29:10:3:5,orc:43:18:5:0|goblin:23:8:3:0,hexer:20:3:3:0 R imp,imp,split,imp,imp,rune,imp D 645
+s39/5 skel:28:7:3:0,rune:32:11:3:3|rune:32:11:3:2,orc:48:19:5:0|lich:300:18:3:0|rune:32:11:3:2,rune:32:11:3:4,skel:28:7:3:0|bomb:16:25:4:0,priest:20:0:3:0 R bomb D 513
+r40 45153542151322153365454341516354615466264524221334
+s40/0 bat:6:2:2:0|goblin:13:5:3:0,bat:6:2:2:0|slime:9:3:3:0,slime:9:3:3:0 R bat,slime,bat,slime,goblin D 333
+s40/1 goblin:16:6:3:0,bat:7:2:2:0|bat:7:2:2:0,rune:19:7:3:2|skel:17:5:3:0,rune:19:7:3:3,rune:19:7:3:2 R imp,slime D 345
+s40/2 bat:8:3:2:0,rune:22:8:3:5|split:20:4:3:0,split:20:4:3:0|bat:8:3:2:0,skel:20:5:3:0|split:20:4:3:0,rune:22:8:3:2 R split,bat,bat,orc D 226
+s40/3 bomb:13:20:4:0,priest:16:0:3:0|goblin:21:7:3:0,priest:16:0:3:0|skel:22:6:3:0,goblin:21:7:3:0,bomb:13:20:4:0|bomb:13:20:4:0,goblin:21:7:3:0 R hexer,imp,imp,imp,orc D 451
+s40/4 bomb:14:22:4:0,priest:18:0:3:0|goblin:23:8:3:0,priest:18:0:3:0,orc:43:18:5:0|orc:43:18:5:0,priest:18:0:3:0|orc:43:18:5:0,bomb:14:22:4:0|orc:43:18:5:0,split:25:5:3:0 R imp,imp,skel,rune D 551
+s40/5 split:28:5:3:0,skel:28:7:3:0|rune:32:11:3:3,split:28:5:3:0|lich:300:18:3:0|split:28:5:3:0,priest:20:0:3:0,bomb:16:25:4:0|bomb:16:25:4:0,split:28:5:3:0 R priest,imp,imp D 613
+round 11

@@ -1,0 +1,251 @@
+// 몬스터 한 마리의 화면: 스프라이트(idle/blink/wind), 성격별 아이들(B09), 공격 예고(B10), 배지·HP 바, 피격/처치 반응.
+// 계층: root(발밑 위치, BoardView가 낙하·돌진에 사용) → fx(스쿼시·기울기 연출) → pivot(아이들) → spr.  배지(ui)는 root 아래라 스쿼시를 안 받는다.
+using System.Collections;
+using UnityEngine;
+
+namespace DiceKnight
+{
+    public class MonsterView : MonoBehaviour
+    {
+        public Mon m; public string t; public bool boss;
+        public int shownHp, shownCd, shownRune, shownArmor, shownAtk, proj;
+        public bool armed, kill, frozen, dying, twin;
+        public int teleKind;                 // 0 없음 1 빨강 ! 2 초록 + 3 보라 !
+        public float blend = 1;              // 0 뒷줄(미니) .. 1 앞줄
+        public Transform fx, pivot, ui;
+        public bool ShowDanger => armed && (teleKind == 1 || teleKind == 3);
+
+        SpriteRenderer spr, glow, flash, tintSpr, barBg, barTrail, barFill, barProj, curseGlow;
+        Sprite sIdle, sBlink, sWind;
+        TextMesh hpTx, atkTx, cdTx, armTx, runeTx, bang; SpriteRenderer atkB, cdB, armB, runeB, cdFill, skull;
+        Transform atkT, cdT, armT, runeT, barT, skullT;
+        SpriteRenderer[] uiSr; Color[] uiBase; float lastUiA = -1;
+        float T, ph, nextBlink, blinkLeft, evT, evLeft, jx, jy, jt, trail = 1, fillShown = 1, trailHold, flashA, badgePunch, cdPunch;
+        float tintA; Color tintC = Color.white; float size = 1, sparkT; int orbN;
+        SpriteRenderer[] orbs; Vector3 baseScale = Vector3.one;
+        public bool runeShake; public Transform shards;
+        public void PunchRune(float k) { runeT.localScale = Vector3.one * k; }
+        public float hurtJit;               // 처치 확정 떨림 보조
+        public float bloat = 1;             // 폭탄 부풀기 연출용 배율
+        public float liftY, extraRot;       // 연출용 추가 오프셋
+
+        public static MonsterView Create(Transform parent, Mon mon, bool boss)
+        {
+            var g = Gfx.Go("mon_" + mon.t, parent); var v = g.AddComponent<MonsterView>(); v.boss = boss; v.Init(mon); return v;
+        }
+
+        void Init(Mon mon)
+        {
+            m = mon; t = mon.t; ph = Random.value * 50; nextBlink = Random.Range(2.5f, 5f); evT = Random.Range(2f, 5f);
+            fx = Gfx.Go("fx", transform).transform; pivot = Gfx.Go("pivot", fx).transform;
+            sIdle = Gfx.Art("mon_" + t); sBlink = Gfx.Art("mon_" + t + "_blink") ?? sIdle; sWind = Gfx.Art("mon_" + t + "_wind") ?? sIdle;
+            glow = Gfx.GlowSpr(pivot, Pal.Red, 1.6f, 20); glow.color = new Color(1, 1, 1, 0);
+            spr = Gfx.Spr(pivot, sIdle, Color.white, 22, Vector3.zero, "body");
+            tintSpr = Gfx.Spr(pivot, sIdle, new Color(1, 1, 1, 0), 23, Vector3.zero, "tint");
+            flash = Gfx.Spr(pivot, sIdle, new Color(1, 1, 1, 0), 24, Vector3.zero, "flash"); flash.sharedMaterial = Gfx.Additive();
+            ui = Gfx.Go("ui", transform).transform;
+            var l = new System.Collections.Generic.List<SpriteRenderer>();
+            atkB = Badge(out atkT, out atkTx, l, new Vector3(-Layout.BadgeDX, .5f), Pal.Dark(Pal.Red)); cdB = Badge(out cdT, out cdTx, l, new Vector3(Layout.BadgeDX, .5f), Pal.Mute); cdFill = cdT.GetChild(1).GetComponent<SpriteRenderer>();
+            armB = Badge(out armT, out armTx, l, new Vector3(-Layout.BadgeDX, -.35f), Pal.Blue); runeB = Badge(out runeT, out runeTx, l, new Vector3(Layout.BadgeDX, -.35f), Pal.Violet);
+            curseGlow = Gfx.GlowSpr(runeT, Pal.Violet, 1.0f, 29); curseGlow.color = new Color(1, 1, 1, 0);
+            barT = Gfx.Go("bar", ui, new Vector3(0, -.6f)).transform;
+            barBg = Gfx.Panel(barT, new Vector2(1.1f, .12f), Gfx.Hex(0x0b0814, .85f), 31, Vector3.zero, 4); barTrail = Gfx.Panel(barT, new Vector2(1.1f, .12f), new Color(1, 1, 1, .7f), 32, Vector3.zero, 4);
+            barFill = Gfx.Panel(barT, new Vector2(1.1f, .12f), Pal.Green, 33, Vector3.zero, 4); barProj = Gfx.Panel(barT, new Vector2(.2f, .12f), Pal.Gold, 34, Vector3.zero, 4);
+            l.AddRange(new[] { barBg, barTrail, barFill, barProj });
+            hpTx = Gfx.TextS(ui, "", .22f, Pal.Ivory, 35, new Vector3(0, -.4f)); hpTx.GetComponent<MeshRenderer>().sortingOrder = 35;
+            skullT = Gfx.Go("skull", barT, new Vector3(.62f, 0)).transform; skull = Gfx.Spr(skullT, Gfx.Disc(), Pal.Ivory, 35); skull.transform.localScale = Vector3.one * .2f;
+            var e1 = Gfx.Spr(skullT, Gfx.Disc(), Pal.Pip, 36, new Vector3(-.04f, 0)); e1.transform.localScale = Vector3.one * .06f; var e2 = Gfx.Spr(skullT, Gfx.Disc(), Pal.Pip, 36, new Vector3(.04f, 0)); e2.transform.localScale = Vector3.one * .06f;
+            skullT.gameObject.SetActive(false);
+            bang = Gfx.TextS(ui, "!", .42f, Pal.Red, 36, new Vector3(0, 1.25f)); bang.gameObject.SetActive(false);
+            uiSr = l.ToArray(); uiBase = new Color[uiSr.Length]; for (int i = 0; i < uiSr.Length; i++) uiBase[i] = uiSr[i].color;
+            if (t == "lich") { orbs = new SpriteRenderer[3]; for (int i = 0; i < 3; i++) orbs[i] = Gfx.GlowSpr(fx, Pal.Violet, .3f, 21); }
+            Refresh(); ApplySize();
+        }
+
+        SpriteRenderer Badge(out Transform tr, out TextMesh tx, System.Collections.Generic.List<SpriteRenderer> l, Vector3 pos, Color ring)
+        {
+            tr = Gfx.Go("badge", ui, pos).transform;
+            var r = Gfx.Spr(tr, Gfx.Disc(), ring, 30); r.transform.localScale = Vector3.one * Layout.BadgeD;
+            var f = Gfx.Spr(tr, Gfx.Disc(), Pal.Panel, 31); f.transform.localScale = Vector3.one * (Layout.BadgeD - .07f);
+            tx = Gfx.Text(tr, "", .26f, ring, 32); l.Add(r); l.Add(f); return r;
+        }
+
+        // ── 상태 반영 ──
+        public void SyncFromMon() { shownHp = m.hp; shownCd = m.cd; shownRune = m.rune; shownArmor = Rules.Has(Game.I.S, "arrow") ? 0 : m.armor; shownAtk = m.atk; }
+        public void Refresh()
+        {
+            if (m == null) return;
+            hpTx.text = shownHp + "/" + m.max; atkTx.text = shownAtk.ToString(); cdTx.text = frozen || (Game.I && Game.I.S != null && Game.I.S.freeze && !dying && blend > .5f) ? "*" : shownCd.ToString();
+            armT.gameObject.SetActive(shownArmor > 0 && blend > .5f); armTx.text = shownArmor.ToString();
+            runeT.gameObject.SetActive(shownRune > 0 && blend > .5f); runeTx.text = shownRune.ToString();
+            atkT.gameObject.SetActive(shownAtk > 0 && blend > .5f);
+            fillTarget = m.max > 0 ? Mathf.Clamp01(shownHp / (float)m.max) : 0;
+        }
+        float fillTarget = 1;
+
+        public void SetBlend(float k) { blend = k; ApplySize(); }
+        void ApplySize()
+        {
+            float full = boss ? Layout.BossSize : Layout.MonSize; size = Mathf.Lerp(.8f, full, blend);
+            spr.transform.localScale = tintSpr.transform.localScale = flash.transform.localScale = Vector3.one * (size / 2f);
+            spr.transform.localPosition = tintSpr.transform.localPosition = flash.transform.localPosition = new Vector3(0, size / 2, 0);
+            glow.transform.localPosition = new Vector3(0, size * .5f, 0); glow.transform.localScale = Vector3.one * size * (t == "bomb" ? 3.2f : 1.7f);
+            ui.localPosition = new Vector3(0, size / 2, 0);
+            spr.color = Color.Lerp(Color.Lerp(Color.white, Pal.Abyss, .25f), Color.white, blend);
+            bool f = blend > .5f;
+            barT.gameObject.SetActive(f); cdT.gameObject.SetActive(f); hpTx.transform.localPosition = f ? new Vector3(0, -.4f) : new Vector3(.3f, -.3f);
+            hpTx.text = f ? shownHp + "/" + m.max : shownHp.ToString(); hpTx.characterSize = (f ? .22f : .2f) / (hpTx.fontSize * .1f);
+            Refresh();
+            if (orbs != null) foreach (var o in orbs) o.enabled = f;
+        }
+
+        public Vector3 Center => transform.position + new Vector3(0, size / 2, 0);
+        public float Size => size;
+
+        // ── 연출 코루틴 (BoardView가 시작) ──
+        public IEnumerator Hit(float amt, bool big)
+        {
+            StartCoroutine(FlashTo(1, .08f));
+            var b = new Vector3(1, 1, 1);
+            yield return Tw.Run(.08f, null, k => { fx.localScale = new Vector3(1 + .15f * k, 1 - .15f * k, 1); fx.localPosition = new Vector3(0, .1f * k, 0); }, this);
+            yield return Tw.Run(.3f, Ease.OutElastic, k => { fx.localScale = new Vector3(Mathf.LerpUnclamped(1.15f, 1, k), Mathf.LerpUnclamped(.85f, 1, k), 1); fx.localPosition = new Vector3(0, Mathf.LerpUnclamped(.1f, 0, k), 0); }, this);
+            if (!fx) yield break; // 맞는 도중 처치되어 삭제된 경우
+            fx.localScale = b; fx.localPosition = Vector3.zero;
+        }
+        IEnumerator FlashTo(float a, float dur) { yield return Tw.Run(dur, null, k => flashA = Mathf.Lerp(a, 0, k), this); flashA = 0; }
+        public void Flash(float a, float dur = .12f) { StartCoroutine(FlashTo(a, dur)); }
+        public IEnumerator Wobble(float deg) { yield return Tw.Run(.3f, null, k => fx.localEulerAngles = new Vector3(0, 0, deg * Mathf.Sin(k * 18) * (1 - k)), this); fx.localEulerAngles = Vector3.zero; }
+        public IEnumerator Squash(float sx, float sy, float dur = .06f, float back = .25f)
+        {
+            yield return Tw.Run(dur, null, k => fx.localScale = new Vector3(Mathf.Lerp(1, sx, k), Mathf.Lerp(1, sy, k), 1), this);
+            yield return Tw.Run(back, Ease.OutElastic, k => fx.localScale = new Vector3(Mathf.LerpUnclamped(sx, 1, k), Mathf.LerpUnclamped(sy, 1, k), 1), this);
+            fx.localScale = Vector3.one;
+        }
+        public IEnumerator Land()
+        {
+            yield return Tw.Run(.06f, null, k => fx.localScale = new Vector3(Mathf.Lerp(1, 1.2f, k), Mathf.Lerp(1, .8f, k), 1), this);
+            yield return Tw.Run(.1f, null, k => fx.localScale = new Vector3(Mathf.Lerp(1.2f, .95f, k), Mathf.Lerp(.8f, 1.05f, k), 1), this);
+            yield return Tw.Run(.25f, Ease.OutElastic, k => fx.localScale = new Vector3(Mathf.LerpUnclamped(.95f, 1, k), Mathf.LerpUnclamped(1.05f, 1, k), 1), this);
+            fx.localScale = Vector3.one;
+        }
+        // 처치: 흰 번쩍 → 스쿼시 → 0으로 축소 후 삭제
+        public IEnumerator Die()
+        {
+            dying = true; SetUiAlpha(0, true);
+            flashA = 1;
+            yield return Tw.Run(.05f, null, k => { }, this);
+            yield return Tw.Run(.06f, null, k => fx.localScale = new Vector3(Mathf.Lerp(1, 1.3f, k), Mathf.Lerp(1, .7f, k), 1), this);
+            yield return Tw.Run(.12f, Ease.InCubic, k => fx.localScale = new Vector3(Mathf.Lerp(1.3f, 0, k), Mathf.Lerp(.7f, 0, k), 1), this);
+            Destroy(gameObject);
+        }
+        public void SetUiAlpha(float a, bool instant = false) { ui.gameObject.SetActive(a > .01f); }
+        public void SetTint(Color c, float a) { tintC = c; tintA = a; }
+        public void Poof() { dying = true; Destroy(gameObject); }
+
+        // ── 매 프레임: 아이들 · 예고 · 배지 · HP 바 ──
+        void Update()
+        {
+            float dt = Time.deltaTime; if (m == null) return;
+            bool f = blend > .5f;
+            // HP 바
+            fillShown = fillTarget < fillShown ? fillTarget : Mathf.MoveTowards(fillShown, fillTarget, dt * 3f);
+            if (trail < fillShown) trail = fillShown;
+            if (trailHold > 0) trailHold -= dt; else trail = Mathf.MoveTowards(trail, fillShown, dt * .9f);
+            SetBar(barFill, fillShown); SetBar(barTrail, trail);
+            float pj = m.max > 0 ? Mathf.Clamp(proj, 0, shownHp) / (float)m.max : 0;
+            bool showProj = pj > 0 && f; barProj.enabled = showProj;
+            if (showProj) { float w = Mathf.Max(.02f, pj * 1.1f); barProj.size = new Vector2(w, .12f); barProj.transform.localPosition = new Vector3(-.55f + fillShown * 1.1f - w / 2, 0, 0); var c = Pal.Gold; c.a = Mathf.Lerp(.35f, 1, .5f + .5f * Mathf.Sin(Time.time * 9f)); barProj.color = c; }
+            skullT.gameObject.SetActive(kill && f);
+
+            // 아이들
+            float sp = (f ? 1f : .7f) * (frozen ? 0 : 1) * (shownCd == 2 ? 1.25f : 1f), amp = f ? 1f : .5f;
+            T += dt * sp; float tt = T + ph;
+            Vector2 off = Vector2.zero, sc = Vector2.one; float rot = 0;
+            Idle(dt, tt, amp, ref off, ref sc, ref rot);
+
+            // 예고 (B10)
+            bool wind = armed && f && !frozen; float pulse = 0;
+            if (wind)
+            {
+                rot += -6f; off.y += .05f; off.x += (Mathf.PerlinNoise(Time.time * 40, ph) - .5f) * .02f; off.y += (Mathf.PerlinNoise(ph, Time.time * 40) - .5f) * .02f;
+                pulse = .5f + .5f * Mathf.Sin(Time.time * 12.5f);
+            }
+            if (kill && f && !frozen) { jt += dt; if (jt > .05f) { jt = 0; jx = Random.Range(-.015f, .015f); } off.x += jx; }
+            Color gc = teleKind == 2 ? Pal.Green : teleKind == 3 ? Pal.Violet : Pal.Red;
+            float ga = wind ? Mathf.Lerp(.25f, .6f, .5f + .5f * Mathf.Sin(Time.time * 10.5f)) * (t == "bomb" ? 1.2f : 1) : 0;
+            if (t == "priest" && !wind && f) { gc = Pal.Green; ga = Mathf.Lerp(.2f, .5f, .5f + .5f * S(tt, 2.6f)); }
+            if (hurtJit > 0) ga = Mathf.Max(ga, hurtJit);
+            glow.color = new Color(gc.r, gc.g, gc.b, ga);
+            bang.gameObject.SetActive(wind && teleKind != 0); if (wind) { bang.text = teleKind == 2 ? "+" : "!"; bang.color = gc; bang.transform.localPosition = new Vector3(0, size * .5f + .75f + .05f * Mathf.Sin(Time.time * 14), 0); }
+            // 배지 색
+            if (f) BadgeColors(pulse);
+
+            pivot.localPosition = new Vector3(off.x, off.y + liftY, 0); pivot.localScale = new Vector3(sc.x * bloat, sc.y * bloat, 1); pivot.localEulerAngles = new Vector3(0, 0, rot + extraRot);
+            // 프레임 선택
+            if (blinkLeft > 0) blinkLeft -= dt; else { nextBlink -= dt * (frozen ? 0 : 1); if (nextBlink <= 0) { nextBlink = Random.Range(2.5f, 5f); blinkLeft = .1f; } }
+            var want = wind ? sWind : blinkLeft > 0 ? sBlink : sIdle;
+            if (spr.sprite != want) spr.sprite = tintSpr.sprite = flash.sprite = want;
+            float fa = Mathf.Max(flashA, shine);
+            flash.color = new Color(1, 1, 1, fa); tintSpr.color = new Color(tintC.r, tintC.g, tintC.b, tintA + bombTint);
+            if (badgePunch > 0) badgePunch -= dt;
+        }
+        float shine, bombTint;
+
+        void SetBar(SpriteRenderer sr, float k) { float w = Mathf.Max(.04f, k * 1.1f); sr.size = new Vector2(w, .12f); sr.transform.localPosition = new Vector3(-.55f + w / 2, 0, 0); }
+
+        public void Punch() { badgePunch = .2f; StartCoroutine(Tw.Run(.2f, Ease.OutBack, k => cdT.localScale = Vector3.one * Mathf.LerpUnclamped(1.25f, 1, k), this)); }
+        public void HpDropped() { trailHold = .4f; }
+
+        void BadgeColors(float pulse)
+        {
+            bool fr = Game.I && Game.I.S != null && Game.I.S.freeze && blend > .5f;
+            Color ring = fr ? Pal.Blue : shownCd >= 3 ? Pal.Mute : shownCd == 2 ? Pal.Gold : Pal.Red; Color txt = ring;
+            bool red = shownCd <= 1 && !fr && teleKind != 0 && armed;
+            cdB.color = ring; cdFill.color = red ? Pal.Red : Pal.Panel; cdTx.color = red ? Pal.Abyss : txt;
+            cdT.localScale = Vector3.one * (red ? 1f + .15f * pulse : cdT.localScale.x > 1.01f && badgePunch > 0 ? cdT.localScale.x : 1f);
+            atkT.localScale = Vector3.one * (armed ? 1.2f : 1f);
+            runeT.localPosition = new Vector3(Layout.BadgeDX + (runeShake ? Mathf.Sin(Time.time * 50) * .04f : 0), -.35f, 0);
+            if (shownRune > 0) { curseGlow.color = new Color(1, 1, 1, Mathf.Lerp(.35f, .9f, .5f + .5f * Mathf.Sin(Time.time * 3.9f)) * .6f); }
+            else curseGlow.color = new Color(1, 1, 1, 0);
+        }
+
+        // ── 성격별 아이들 (B09) ──
+        float S(float tt, float period) => Mathf.Sin(tt * 6.2832f / period);
+        void Idle(float dt, float tt, float amp, ref Vector2 off, ref Vector2 sc, ref float rot)
+        {
+            evT -= dt; if (evLeft > 0) evLeft -= dt;
+            switch (t)
+            {
+                case "slime": { float s = .5f + .5f * S(tt, 1.6f); sc = new Vector2(1 + .06f * s * amp, 1 - .08f * s * amp); if (evT < 0) { evT = Random.Range(4f, 6f); evLeft = .25f; } if (evLeft > 0) off.y += .08f * amp * Mathf.Sin((1 - evLeft / .25f) * 3.14f); break; }
+                case "bat": { off.y = .12f + .07f * amp * S(tt, .9f); sc.x = 1 - .18f * amp * (.5f + .5f * S(tt, .22f)); rot = 3 * amp * S(tt, 1.7f); break; }
+                case "goblin": { off.x = .03f * amp * S(tt, 1.1f); rot = 4 * amp * S(tt, 1.1f); if (evT < 0) { evT = Random.Range(3f, 5f); evLeft = .12f; } if (evLeft > 0) sc.y = 1.06f; break; }
+                case "imp": { jt -= 0; if (Time.frameCount % 5 == 0) { jx = Random.Range(-.02f, .02f); jy = Random.Range(-.01f, .02f); } off = new Vector2(jx, jy * amp + .06f * amp * Mathf.Max(0, S(tt, .35f))); break; }
+                case "skel": { rot = 1.5f * amp * S(tt, 2.4f); if (evT < 0) { evT = 3f; evLeft = .18f; } if (evLeft > 0) off.x = .025f * Mathf.Sin(evLeft / .18f * 18.8f); shine = Mathf.Max(0, 1 - Mathf.Abs(((tt % 5f) - 2.5f) / .2f)) * .18f; break; }
+                case "rune": { float s = .5f + .5f * S(tt, 3.2f); float k = 1 + .03f * s * amp; sc = new Vector2(k, k); break; }
+                case "split": { float s = .5f + .5f * S(tt, .7f); sc.x = 1 + .05f * s * amp; if (evT < 0) { evT = 3f; evLeft = .6f; } if (evLeft > 0) { float u = 1 - evLeft / .6f; Vector2 a = new Vector2(1.12f, .9f); float k = u < .33f ? 1 : Ease.OutElastic((u - .33f) / .67f); sc = Vector2.LerpUnclamped(a, sc, k); } break; }
+                case "slimelet": off.y = .05f * amp * Mathf.Max(0, S(tt + (twin ? .25f : 0), .5f)); break;
+                case "orc": { float per = shownCd >= 3 ? 2.8f : shownCd == 2 ? 2f : 1.4f; sc.y = 1 + .04f * amp * (.5f + .5f * S(tt, per)); if (evT < 0 && blend > .5f && !frozen) { evT = 5f; for (int i = 0; i < 2; i++) BoardView.I.Spark(Center + new Vector3(i == 0 ? -.15f : .15f, .1f, -.2f), new Vector2(i == 0 ? -.3f : .3f, .35f), new Color(1, 1, 1, .5f), .22f, .8f, 0, false); } break; }
+                case "priest":
+                    { off.y = .04f + .04f * amp * S(tt, 2.6f); sparkT -= dt; if (sparkT < 0 && !frozen) { sparkT = 1f; BoardView.I.Spark(Center + new Vector3(Random.Range(-.3f, .3f), -.1f, -.2f), new Vector2(0, .4f), Pal.Green, .1f, 1.1f, 0, true, true); } break; }
+                case "hexer": { off.x = .05f * amp * S(tt, 2f); rot = 5 * amp * S(tt, 2f); sparkT -= dt; if (sparkT < 0 && !frozen) { sparkT = .5f; BoardView.I.Spark(Center + new Vector3(Random.Range(-.3f, .3f), .1f, -.2f), new Vector2(0, .25f), Pal.Violet, .09f, 1f, 0, true, true); } break; }
+                case "bomb":
+                    {
+                        float iv = shownCd >= 4 ? 1.2f : shownCd == 3 ? .9f : shownCd == 2 ? .6f : .3f; float u = (T % iv) / iv; sc = Vector2.one * (1 + .06f * (1 - u) * (1 - u) * (shownCd <= 4 ? 1 : 0) * amp);
+                        if (u < dt / iv + .0001f && shownCd <= 2 && blend > .5f && !frozen && Time.time - lastTick > .15f) { lastTick = Time.time; Game.I.sfx.Play("bomb_tick"); }
+                        bombTint = shownCd <= 3 ? (4 - shownCd) * .133f : 0; if (blend < .5f) bombTint = 0;
+                        sparkT -= dt; if (sparkT < 0 && !frozen) { sparkT = .083f; BoardView.I.Spark(transform.position + new Vector3(size * .34f, size * .84f, -.2f), new Vector2(Random.Range(-.3f, .3f), Random.Range(.3f, .9f)), Pal.Ember, .1f, .35f, 0, true, true); }
+                        break;
+                    }
+                case "lich":
+                    {
+                        off.y = .12f + .09f * amp * S(tt, 3f);
+                        for (int i = 0; i < 3 && orbs != null; i++) { float a = tt * 6.2832f / 2.4f + i * 2.094f; float cs = Mathf.Cos(a), sn = Mathf.Sin(a); var o = orbs[i]; o.transform.localPosition = new Vector3(cs * .75f * size / 1.25f, size * .5f + sn * .3f + off.y, 0); o.sortingOrder = sn > 0 ? 21 : 25; float sa = sn > 0 ? .65f : 1; o.color = new Color(1, 1, 1, sa); o.transform.localScale = Vector3.one * (sn > 0 ? .26f : .36f); }
+                        if (evT < 0) { evT = 6f; BoardView.I.Spark(transform.position + new Vector3(size * .39f, size * .52f, -.2f), Vector2.zero, Pal.Ivory, .4f, .25f, 0, true, true); }
+                        break;
+                    }
+                default: sc.y = 1 + .02f * S(tt, 2.4f); break;
+            }
+        }
+        float lastTick;
+    }
+}
