@@ -161,7 +161,7 @@ namespace DiceKnight
         public static Mon Mk(string t, int s, State S)
         {
             var m = MON[t]; double k = 1 + .2 * s; int hp = JsRound(m.hp * k);
-            return new Mon { t = t, hp = hp, max = hp, atk = JsRound(m.atk * (1 + .15 * s)), every = m.every, cd = m.every, armor = m.armor, heal = m.heal > 0 ? JsRound(m.heal * k) : 0, rune = m.rune ? (S != null ? 1 + (int)Math.Floor(Rnd(S) * MinFaces(S)) : 3) : 0 };
+            return new Mon { t = t, hp = hp, max = hp, atk = JsRound(m.atk * (1 + .15 * s)), every = m.every, cd = m.every, armor = m.armor, heal = m.heal > 0 ? JsRound(m.heal * k) : 0, rune = m.rune ? (S != null ? RuneRoll(S) : 3) : 0 };
         }
 
         // faces: 주사위별 해금 면 (null = 모두 1~6, 웹판과 같은 수열). 고유 유물은 시작 시 장착
@@ -176,6 +176,8 @@ namespace DiceKnight
             StartStage(S); return S;
         }
         public static int MinFaces(State S) => S.faces.Min();
+        // 룬 숫자: 모든 주사위가 낼 수 있는 눈 안에서 (6/6/6이면 D6와 같은 난수 → 웹판과 동일)
+        public static int RuneRoll(State S) => 1 + (int)Math.Floor(Rnd(S) * MinFaces(S));
         public static int FacesOf(State S, int i) => i < S.faces.Length ? S.faces[i] : S.faces.Max(); // 네 번째 주사위 = 가장 많이 해금된 것과 같은 면 수
         public static Mark MarkOf(State S, int i, int face) => i < S.marks.Length && S.marks[i] != null ? S.marks[i][face] : null;
         // 해금된 면 중 균등. 6면이면 D6과 같은 난수 소비 → 웹판 패리티 유지
@@ -344,7 +346,7 @@ namespace DiceKnight
                     if (--m.cd > 0) continue; m.cd = m.every; var T = MON[m.t];
                     if (m.heal > 0) { foreach (var o in S.cols) if (o.Count > 0) o[0].hp = Math.Min(o[0].max, o[0].hp + m.heal); ev.Add(new Ev { k = "heal", c = c, v = m.heal }); }
                     if (m.atk > 0) { int b = Math.Min(S.block, m.atk); S.block -= b; S.hp -= m.atk - b; ev.Add(new Ev { k = "hit", c = c, v = m.atk - b, b = b, t = m.t }); if (Has(S, "thorns")) Hit(S, c, 4, false, ev); }
-                    if (T.rune) m.rune = D6(S);
+                    if (T.rune) m.rune = RuneRoll(S); // 다시 생길 때도 지금 나올 수 있는 눈 안에서
                     if (T.hex) { S.curse = Math.Min(S.curse + 1, 2); ev.Add(new Ev { k = "hex", c = c }); }
                     if (T.boom && col.Count > 0 && col[0] == m) { col.RemoveAt(0); ev.Add(new Ev { k = "boom", c = c }); }
                     if (T.summon != null) { int o2 = SlotFor(S, T.summon, false); if (o2 >= 0) { var sm = Mk(T.summon, S.stage, S); sm.noScrap = true; S.cols[o2].Add(sm); ev.Add(new Ev { k = "summon", c = o2, t = T.summon }); } }

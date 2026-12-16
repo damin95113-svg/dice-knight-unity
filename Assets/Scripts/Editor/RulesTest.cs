@@ -21,7 +21,7 @@ public static class RulesTest
         int n = int.TryParse(Environment.GetEnvironmentVariable("DK_BOT") ?? "", out var nn) ? nn : 60;
         try
         {
-            Parity(); Asserts(); TutorialReplay();
+            Parity(); Asserts(); TutorialReplay(); RuneWithinFaces();
             var sw = Environment.GetEnvironmentVariable("DK_SWEEP");
             if (string.IsNullOrEmpty(sw)) Bot(n); else Sweep(sw, n);
         }
@@ -229,6 +229,18 @@ public static class RulesTest
     }
 
     // 튜토리얼 1~3턴 검산 (design/tutorial.md §2~§5의 결과 줄)
+    // 룬 골렘: 생길 때도, 행동 후 다시 생길 때도 룬 ≤ 해금된 눈
+    static void RuneWithinFaces()
+    {
+        for (int seed = 1; seed <= 40; seed++)
+        {
+            var S = R.NewGame(seed, new Loadout { faces = new[] { 3, 3, 4 } });
+            for (int k = 0; k < 30; k++) { var m = R.Mk("rune", 2, S); A(m.rune >= 1 && m.rune <= 3, "rune spawn " + m.rune); }
+            S.cols = new List<List<Mon>> { new List<Mon> { R.Mk("rune", 0, S) } }; S.hp = 999;
+            for (int t = 0; t < 12; t++) { S.cols[0][0].cd = 1; R.ResolveEnemies(S); A(S.cols[0][0].rune <= 3, "rune reform " + S.cols[0][0].rune); }
+        }
+    }
+
     static void TutorialReplay()
     {
         var S = R.NewGame(1, new Loadout { faces = new[] { 3, 3, 3 } }); S.relics.Clear();
