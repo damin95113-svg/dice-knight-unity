@@ -72,7 +72,7 @@ namespace DiceKnight
         void Awake()
         {
             root = Gfx.Go("TutVis", transform, new Vector3(0, 0, Layout.ZTut)).transform;
-            var hs = Gfx.Art("hand", 256 / .7f);
+            var hf = Gfx.Strip("hand_idle", false, 2 / 3f); var hs = hf != null ? hf[0] : Gfx.Art("hand", 256 / .7f);   // 픽셀 손
             handSr = Gfx.Spr(root, hs != null ? hs : Gfx.Disc(), Color.white, OrdHand, default, "hand"); handSr.enabled = false;
             if (hs == null) handSr.transform.localScale = Vector3.one * .3f;
             var gp = Gfx.Panel(root, new Vector2(.6f, .6f), new Color(Pal.Ivory.r, Pal.Ivory.g, Pal.Ivory.b, .4f), OrdGhost, default, 12, "ghost");

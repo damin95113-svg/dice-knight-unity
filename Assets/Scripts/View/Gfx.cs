@@ -14,50 +14,52 @@ namespace DiceKnight
         static readonly Dictionary<string, Sprite> cache = new Dictionary<string, Sprite>();
         static readonly Dictionary<string, Sprite[]> strips = new Dictionary<string, Sprite[]>();
 
-        // Resources/Art/px/<name>.png 가로 스트립 → 정사각 프레임 배열 (피벗 아래 가운데 = 발밑). 없으면 null.
-        public static Sprite[] Strip(string name)
+        // Resources/Art/px/<name>.png 가로 스트립 → 정사각 프레임 배열 (feet: 피벗 아래 가운데 = 발밑, 아니면 가운데). k = 배율(PPU에 구워 넣음). 없으면 null.
+        public static Sprite[] Strip(string name, bool feet = true, float k = 1)
         {
-            if (strips.TryGetValue(name, out var a)) return a;
+            string key = name + (feet ? "|f" : "|c") + k; if (strips.TryGetValue(key, out var a)) return a;
             var tex = Resources.Load<Texture2D>("Art/px/" + name);
             if (tex)
             {
                 tex.filterMode = FilterMode.Point; int h = tex.height, n = Mathf.Max(1, tex.width / h); a = new Sprite[n];
-                for (int i = 0; i < n; i++) a[i] = Sprite.Create(tex, new Rect(i * h, 0, h, h), new Vector2(.5f, 0), PxPPU, 0, SpriteMeshType.FullRect);
+                for (int i = 0; i < n; i++) a[i] = Sprite.Create(tex, new Rect(i * h, 0, h, h), new Vector2(.5f, feet ? 0 : .5f), PxPPU / k, 0, SpriteMeshType.FullRect);
             }
-            return strips[name] = a;
+            return strips[key] = a;
         }
+        // 1080p에서 텍셀이 정수 px가 되는 배율로 반올림 (1/3 단위)
+        public static float PxStep(float k) => Mathf.Max(1, Mathf.Round(k * 3)) / 3;
         static Font font; static Material addMat;
-        public static float FontK = 1;   // 갈무리는 대문자 높이가 em의 0.92 (Noto 0.73) → 0.8배로 맞춘다
+        public static float FontK = 1;   // 물마루는 대문자 높이가 em의 0.83 (Noto 0.73) → 0.88배로 맞춘다
 
         public static Color Hex(uint rgb, float a = 1) => new Color(((rgb >> 16) & 255) / 255f, ((rgb >> 8) & 255) / 255f, (rgb & 255) / 255f, a);
 
-        // 9-slice 둥근 사각형 (radius px). SpriteRenderer.drawMode = Sliced 로 아무 크기나.
+        // 9-slice 픽셀 둥근 사각형 (radius = 예전 px 단위, 텍셀 반지름 = radius/3). SpriteRenderer.drawMode = Sliced 로 아무 크기나.
         public static Sprite Rounded(int radius = 24)
         {
             string key = "rr" + radius; if (cache.TryGetValue(key, out var s)) return s;
-            int n = radius * 2 + 4; var tex = new Texture2D(n, n, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
+            int r = Mathf.Max(1, Mathf.RoundToInt(radius / 3f)), n = r * 2 + 2; var tex = new Texture2D(n, n, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Point };
             var px = new Color32[n * n];
             for (int y = 0; y < n; y++) for (int x = 0; x < n; x++)
                 {
-                    float cx = Mathf.Clamp(x + .5f, radius, n - radius), cy = Mathf.Clamp(y + .5f, radius, n - radius);
-                    float d = Vector2.Distance(new Vector2(x + .5f, y + .5f), new Vector2(cx, cy));
-                    px[y * n + x] = new Color32(255, 255, 255, (byte)(255 * Mathf.Clamp01(radius - d + .5f)));
+                    float cx = Mathf.Clamp(x + .5f, r, n - r), cy = Mathf.Clamp(y + .5f, r, n - r);
+                    bool on = Vector2.Distance(new Vector2(x + .5f, y + .5f), new Vector2(cx, cy)) <= r - .2f || r == 1 && !((x == 0 || x == n - 1) && (y == 0 || y == n - 1));
+                    px[y * n + x] = new Color32(255, 255, 255, (byte)(on ? 255 : 0));
                 }
             tex.SetPixels32(px); tex.Apply();
-            s = Sprite.Create(tex, new Rect(0, 0, n, n), new Vector2(.5f, .5f), PPU, 0, SpriteMeshType.FullRect, new Vector4(radius + 1, radius + 1, radius + 1, radius + 1));
+            s = Sprite.Create(tex, new Rect(0, 0, n, n), new Vector2(.5f, .5f), PxPPU, 0, SpriteMeshType.FullRect, new Vector4(r, r, r, r));
             return cache[key] = s;
         }
 
         // 부드러운 원형 글로우 (가산 합성과 함께 쓰면 빛). 지름 1유닛.
         public static Sprite Glow() => Radial("glow", 128, t => Mathf.Pow(1 - t, 2.2f));
         // 꽉 찬 원 (안티에일리어스). 지름 1유닛.
-        public static Sprite Disc() => Radial("disc", 128, t => Mathf.Clamp01((1 - t) * 64));
+        public static Sprite Disc() => Radial("disc", 14, t => t <= 1 ? 1 : 0, true);   // 픽셀 원 14텍셀
         // 가장자리만 있는 링
-        public static Sprite Ring() => Radial("ring", 128, t => Mathf.Clamp01(1 - Mathf.Abs(t - .9f) * 18));
-        static Sprite Radial(string key, int n, System.Func<float, float> f)
+        public static Sprite Ring() => Radial("ring", 14, t => t <= 1 && t > .72f ? 1 : 0, true);   // 픽셀 링
+        static Sprite Radial(string key, int n, System.Func<float, float> f, bool point = false)
         {
             if (cache.TryGetValue(key, out var s)) return s;
-            var tex = new Texture2D(n, n, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
+            var tex = new Texture2D(n, n, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, filterMode = point ? FilterMode.Point : FilterMode.Bilinear };
             var px = new Color32[n * n];
             for (int y = 0; y < n; y++) for (int x = 0; x < n; x++)
                 {
@@ -114,8 +116,8 @@ namespace DiceKnight
         public static Font KFont()
         {
             if (font) return font;
-            font = Resources.Load<Font>("Fonts/Galmuri11");   // 갈무리11 픽셀 폰트 (OFL 1.1, Fonts/Galmuri-OFL.txt)
-            if (font) FontK = .8f; else font = Resources.Load<Font>("Fonts/NotoSansKR-Regular");
+            font = Resources.Load<Font>("Fonts/Mulmaru");   // 물마루 픽셀 폰트 (OFL 1.1, Fonts/Mulmaru-OFL.txt)
+            if (font) FontK = .88f; else font = Resources.Load<Font>("Fonts/NotoSansKR-Regular");
             if (!font) font = Font.CreateDynamicFontFromOSFont(new[] { "Malgun Gothic", "Arial" }, 64);
             return font;
         }

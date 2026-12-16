@@ -72,9 +72,12 @@ namespace DiceKnight
             recTx = Gfx.TextS(transform, "", .3f, Pal.Mute, 24, P(new Vector2(5.4f, 5.0f)));
             // 대장장이·모루
             string[] fr = { "smith", "smith_blink", "smith_up", "smith_down" }; for (int i = 0; i < 4; i++) smithSp[i] = Gfx.Art(fr[i], 160);
+            var sIdle = Gfx.Strip("smith_idle", false, SmithK); var sHit = Gfx.Strip("smith_strike", false, SmithK);   // 픽셀 대장장이: idle 반복 + 내려치기 2프레임
+            if (sIdle != null && sHit != null && sHit.Length >= 2) { smithPx = sIdle; smithSp = new[] { sIdle[0], sIdle[0], sHit[0], sHit[1] }; }
             smithBase = P(Layout.HubBlacksmith, 1);
             smithSr = Gfx.Spr(transform, smithSp[0], Color.white, 8, smithBase, "smith"); smith = smithSr.transform;
-            anvil = Gfx.Spr(transform, Gfx.Art("smith_anvil", 200), Color.white, 9, P(Layout.HubAnvil, 1), "anvil").transform;
+            var anPx = Gfx.Strip("smith_anvil_idle", false, 5 / 3f);
+            anvil = Gfx.Spr(transform, anPx != null ? anPx[0] : Gfx.Art("smith_anvil", 200), Color.white, 9, P(Layout.HubAnvil, 1), "anvil").transform;
             bubble = Gfx.Go("bubble", transform, P(Layout.HubBubble)).transform;
             Ui.MakeBox(bubble, new Vector2(5.0f, 1.4f), Pal.Panel, Pal.Ember, 30, default, true, "box");
             Ui.Diamond(bubble, .3f, Pal.Panel, 32, new Vector3(-.4f, -.7f, 0), "tail");
@@ -185,7 +188,7 @@ namespace DiceKnight
             for (int c = 0; c < NC; c++)
             {
                 string id = Rules.CharOrder[c]; var def = Rules.CHARS[id]; bool own = Meta.Owns(id);
-                charSr[c].sprite = Gfx.Art("char_" + id + (own ? "" : "_sil"), 512f / .8f);
+                SetCharArt(c, id, own);
                 Ui.Set(charName[c], own ? def.name : "???"); charName[c].color = own ? Pal.Ink : Pal.Mute;
                 Ui.Set(charCost[c], own ? "" : def.cost.ToString());
                 charBox[c].edge.color = own && Cur == id ? AccentOf(id) : Pal.Line;
@@ -314,9 +317,9 @@ namespace DiceKnight
             glowSr.color = new Color(Pal.Ember.r, Pal.Ember.g, Pal.Ember.b, Mathf.Lerp(.30f, .38f, Mathf.PerlinNoise(tt * 2.2f, 3.1f)) * glowK);
             if (!busy)
             {
-                smith.localScale = new Vector3(1, 1 + .015f * (1 + Mathf.Sin(tt * 6.2832f / 2.6f)), 1);
+                if (smithPx == null) smith.localScale = new Vector3(1, 1 + .015f * (1 + Mathf.Sin(tt * 6.2832f / 2.6f)), 1);
                 if (tt > nextBlink) { nextBlink = tt + UnityEngine.Random.Range(2.5f, 5f); blinkT = tt + .12f; }
-                smithSr.sprite = tt < blinkT ? smithSp[1] : smithSp[0];
+                smithSr.sprite = smithPx != null ? smithPx[(int)(tt * 6) % smithPx.Length] : tt < blinkT ? smithSp[1] : smithSp[0];
                 if (entered && tt > nextTap) { nextTap = tt + UnityEngine.Random.Range(6f, 9f); StartCoroutine(IdleTap()); }
             }
             if (bubbleT < 1) { bubbleT = Mathf.Min(1, bubbleT + dt * 5); float s = Ease.OutBack(bubbleT); bubble.localScale = new Vector3(s, s, 1); }
@@ -457,6 +460,16 @@ namespace DiceKnight
             busy = false; Time.timeScale = 1; RefreshAll();
         }
 
+        // 캐릭터 카드 그림: 픽셀 스트립(2/3배 = 1080p 2px 텍셀)이 있으면 idle 반복, 잠긴 캐릭터는 실루엣 한 장
+        void SetCharArt(int c, string id, bool own)
+        {
+            var f = Gfx.Strip("char_" + id + (own ? "_idle" : "_sil"), false, 2 / 3f);
+            PxAnim.On(charSr[c], own ? f : null);
+            charSr[c].sprite = f != null ? f[0] : Gfx.Art("char_" + id + (own ? "" : "_sil"), 512f / .8f);
+        }
+        const float SmithK = 2;   // 대장장이 픽셀 배율 (1080p 6px 텍셀, 허브 전경 인물이라 크게). 모루는 5/3
+        Sprite[] smithPx;
+
         void SmithPose(int frame, Vector2 off, bool squash)
         {
             smithSr.sprite = smithSp[frame]; smith.localPosition = smithBase + (Vector3)off; smith.localScale = squash ? new Vector3(.96f, 1.05f, 1) : Vector3.one;
@@ -531,7 +544,7 @@ namespace DiceKnight
             yield return Tw.Wait(.3f); var tr = charSr[c].transform; charLock = true; Vector3 b = tr.localPosition;
             yield return Tw.Run(.4f, null, k => tr.localPosition = b + new Vector3(Mathf.Sin(k * Mathf.PI * 6) * .04f, 0, 0)); tr.localPosition = b;
             var flash = Ui.Rect(transform, Vector2.one * 1.3f, Color.white, 95, b, "flash"); Ui.Snd("char_unlock");
-            charSr[c].sprite = Gfx.Art("char_" + id, 512f / .8f); Ui.Set(charName[c], Rules.CHARS[id].name); Ui.Set(charCost[c], "");
+            SetCharArt(c, id, true); Ui.Set(charName[c], Rules.CHARS[id].name); Ui.Set(charCost[c], "");
             Color ac = AccentOf(id); var rg = Ui.Ring(transform, 1f, ac, 94, b, "burst");
             StartCoroutine(Tw.Run(.4f, Ease.OutCubic, k => { if (rg) { rg.transform.localScale = Vector3.one * 2f * k; rg.color = new Color(ac.r, ac.g, ac.b, 1 - k); } }));
             yield return Tw.Wait(.1f); Destroy(flash.gameObject); charLock = false; pRecruit = null;

@@ -17,7 +17,7 @@ namespace DiceKnight
 
         SpriteRenderer spr, glow, flash, tintSpr, barBg, barTrail, barFill, barProj, curseGlow;
         Sprite sIdle, sBlink, sWind;
-        Sprite[] fIdle, fWind, fHit; float hitLeft, animT;   // 픽셀 프레임 (design/pixel-art.md), 없으면 스틸
+        Sprite[] fIdle, fWind, fHit; Color baseTint = Color.white; float hitLeft, animT;   // 픽셀 프레임 (design/pixel-art.md), 없으면 스틸
         TextMesh hpTx, atkTx, cdTx, armTx, runeTx, bang; SpriteRenderer atkB, cdB, armB, runeB, cdFill, skull;
         Transform atkT, cdT, armT, runeT, barT, skullT;
         SpriteRenderer[] uiSr; Color[] uiBase; float lastUiA = -1;
@@ -53,7 +53,8 @@ namespace DiceKnight
             string a = ArtOf(t); sIdle = Gfx.Art("mon_" + a); sBlink = Gfx.Art("mon_" + a + "_blink") ?? sIdle; sWind = Gfx.Art("mon_" + a + "_wind") ?? sIdle;
             fIdle = Gfx.Strip("mon_" + t + "_idle"); if (fIdle != null) { fWind = Gfx.Strip("mon_" + t + "_wind") ?? fIdle; fHit = Gfx.Strip("mon_" + t + "_hit"); sIdle = fIdle[0]; }
             glow = Gfx.GlowSpr(pivot, Pal.Red, 1.6f, 20); glow.color = new Color(1, 1, 1, 0);
-            spr = Gfx.Spr(pivot, sIdle, a == t ? Color.white : Stand[t].tint, 22, Vector3.zero, "body");
+            baseTint = a == t || fIdle != null ? Color.white : Stand[t].tint;   // 자기 그림(스틸이나 픽셀 스트립)이 있으면 대체 틴트 없음
+            spr = Gfx.Spr(pivot, sIdle, baseTint, 22, Vector3.zero, "body");
             tintSpr = Gfx.Spr(pivot, sIdle, new Color(1, 1, 1, 0), 23, Vector3.zero, "tint");
             flash = Gfx.Spr(pivot, sIdle, new Color(1, 1, 1, 0), 24, Vector3.zero, "flash"); flash.sharedMaterial = Gfx.Additive();
             ui = Gfx.Go("ui", transform).transform;
@@ -104,7 +105,7 @@ namespace DiceKnight
             spr.transform.localPosition = tintSpr.transform.localPosition = flash.transform.localPosition = fIdle != null ? Vector3.zero : new Vector3(0, size / 2, 0);
             glow.transform.localPosition = new Vector3(0, size * .5f, 0); glow.transform.localScale = Vector3.one * size * (t == "bomb" ? 3.2f : 1.7f);
             ui.localPosition = new Vector3(0, size / 2, 0);
-            spr.color = Color.Lerp(Color.Lerp(Color.white, Pal.Abyss, .25f), Color.white, blend);
+            spr.color = baseTint * Color.Lerp(Color.Lerp(Color.white, Pal.Abyss, .25f), Color.white, blend);
             bool f = blend > .5f;
             barT.gameObject.SetActive(f); cdT.gameObject.SetActive(f); hpTx.transform.localPosition = f ? new Vector3(0, -.4f) : new Vector3(.3f, -.3f);
             hpTx.text = f ? shownHp + "/" + m.max : shownHp.ToString(); hpTx.characterSize = (f ? .22f : .2f) * Gfx.FontK / (hpTx.fontSize * .1f);

@@ -81,7 +81,8 @@ namespace DiceKnight
             }
             // 투구 (그림이 있을 때)
             Transform helm = null; var hs = Gfx.Art("char_knight");
-            if (hs != null) { var sr = Gfx.Spr(root, hs, Color.white, B + 6, new Vector3(0, -7, 0), "helm"); helm = sr.transform; helm.localScale = Vector3.one * (2.3f / Mathf.Max(hs.bounds.size.x, hs.bounds.size.y)); }
+            if (PxArt.Frames("char_knight") != null) { var sr = Gfx.Spr(root, null, Color.white, B + 6, new Vector3(0, -7, 0), "helm"); PxArt.Show(sr, "char_knight", 2.3f); helm = sr.transform; }
+            else if (hs != null) { var sr = Gfx.Spr(root, hs, Color.white, B + 6, new Vector3(0, -7, 0), "helm"); helm = sr.transform; helm.localScale = Vector3.one * (2.3f / Mathf.Max(hs.bounds.size.x, hs.bounds.size.y)); }
             // 주사위 3개 (장난감)
             var dice = new Ui.Die2D[3]; float[] dx = { -1.8f, 0, 1.8f }; bool[] hop = new bool[3]; const float DY = -.4f;
             for (int i = 0; i < 3; i++) { dice[i] = new Ui.Die2D(root, 1.15f, B + 8, new Vector3(dx[i], 6.5f, 0)); dice[i].Set(UnityEngine.Random.Range(1, 7)); }
@@ -187,7 +188,7 @@ namespace DiceKnight
                 }
                 else
                 {
-                    Ui.LetterTile(ig, .9f, col, Ui.First(rd.name), B + 24);
+                    if (PxArt.Icon(ig, "relic_" + rd.id, .9f, B + 24) == null) Ui.LetterTile(ig, .9f, col, Ui.First(rd.name), B + 24);
                     b.Label(Ui.Fit(rd.name, .34f, 2.4f), .34f, Pal.Ink, new Vector3(0, .12f, 0));
                     Gfx.Text(b.root, Ui.Wrap(rd.desc, .24f, 2.2f), .24f, Pal.Mute, B + 24, new Vector3(0, -.25f, 0), TextAnchor.UpperCenter);
                 }
@@ -379,7 +380,8 @@ namespace DiceKnight
                 if (kind == 1) { var d = Rules.MON[id]; name = d.name; let = Ui.First(name); tint = Ui.MonColor(id); sp = Gfx.Art("mon_" + MonsterView.ArtOf(id)); }
                 else { var d = Rules.Relic(id); name = d.name; let = Ui.First(name); tint = Gfx.Hex(d.color); }
                 var ic = new Vector3(.35f, -RH / 2, 0);
-                if (sp != null) { var sr = Gfx.Spr(g, sp, Color.white, B + 5, ic, "ico"); var b = sp.bounds.size; sr.transform.localScale = Vector3.one * (.5f / Mathf.Max(b.x, b.y)); }
+                if (PxArt.Icon(g, (kind == 1 ? "mon_" : "relic_") + id, .5f, B + 5, ic) != null) { }
+                else if (sp != null) { var sr = Gfx.Spr(g, sp, Color.white, B + 5, ic, "ico"); var b = sp.bounds.size; sr.transform.localScale = Vector3.one * (.5f / Mathf.Max(b.x, b.y)); }
                 else Ui.LetterTile(g, .46f, tint, let, B + 5, ic, kind == 1);
                 Gfx.Text(g, Ui.Fit(name, .28f, LW - 1f), .28f, Pal.Ink, B + 5, new Vector3(.8f, -RH / 2, 0), TextAnchor.MiddleLeft);
                 rows.Add((sc.Add(g, LX, y, RH), sel, kind, id)); y += RH;

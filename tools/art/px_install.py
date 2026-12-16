@@ -20,3 +20,7 @@ for state, cells in lay["rows"].items():
         strip.paste(sheet.crop((c["x"], c["y"], c["x"] + w, c["y"] + h)), (i * w, 0))
     strip.save(out / f"{prefix}_{state}.png")
     print("ok", f"{prefix}_{state}.png", len(cells), "frames")
+    if prefix.startswith("char_") and state == "idle":   # 잠긴 캐릭터 실루엣: idle 0번 프레임을 한 색으로
+        sil = strip.crop((0, 0, w, h)); a = sil.getchannel("A")
+        Image.merge("RGBA", (*Image.new("RGB", sil.size, (0x93, 0x88, 0xaa)).split(), a)).save(out / f"{prefix}_sil.png")
+        print("ok", f"{prefix}_sil.png")

@@ -189,8 +189,11 @@ namespace DiceKnight
                         col.a = 1; px[(oy + y) * C * 3 + ox + x] = col;
                     }
             }
-            var tex = new Texture2D(C * 3, C * 2, TextureFormat.RGBA32, true) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Trilinear, anisoLevel = 4, name = "DieAtlas" };
-            tex.SetPixels32(px); tex.Apply(true, true); return tex;
+            // 픽셀 면: 8px 블록마다 가운데 색 하나 → 면당 24텍셀, 점 필터 (design/pixel-art.md)
+            const int B = 8; int W = C * 3; var bp = new Color32[px.Length];
+            for (int y = 0; y < C * 2; y++) for (int x = 0; x < W; x++) bp[y * W + x] = px[(y / B * B + B / 2) * W + x / B * B + B / 2];
+            var tex = new Texture2D(W, C * 2, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Point, name = "DieAtlas" };
+            tex.SetPixels32(bp); tex.Apply(false, true); return tex;
         }
 
         static Sprite RingRR(int radius, int thick)

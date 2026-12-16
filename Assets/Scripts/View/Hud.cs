@@ -23,9 +23,10 @@ namespace DiceKnight
         }
         public void Show(string title, string st, string ds, string artKey, Color tint, string let)
         {
-            var sp = string.IsNullOrEmpty(artKey) ? null : (Gfx.Art(artKey) ?? Gfx.Art("mon_" + MonsterView.ArtOf(artKey)));
+            bool px = PxArt.Show(art, artKey, 1.6f) || !string.IsNullOrEmpty(artKey) && PxArt.Show(art, "mon_" + artKey, 1.6f);   // 픽셀 그림 먼저
+            var sp = px ? art.sprite : string.IsNullOrEmpty(artKey) ? null : (Gfx.Art(artKey) ?? Gfx.Art("mon_" + MonsterView.ArtOf(artKey)));
             art.sprite = sp; art.enabled = sp != null; disc.enabled = sp == null; letter.gameObject.SetActive(sp == null);
-            if (sp != null) { var b = sp.bounds.size; art.transform.localScale = Vector3.one * (1.6f / Mathf.Max(b.x, b.y)); }
+            if (sp != null && !px) { var b = sp.bounds.size; art.transform.localScale = Vector3.one * (1.6f / Mathf.Max(b.x, b.y)); }
             else { disc.color = tint; letter.text = let ?? "?"; }
             Ui.Set(name, Ui.Fit(title ?? "", .34f, width)); Ui.Set(stats, Ui.Fit(st ?? "", .24f, width + .4f)); Ui.Set(desc, Ui.Wrap(ds ?? "", .24f, width));
         }
@@ -316,8 +317,10 @@ namespace DiceKnight
                     bool added = id != null && rkId[i] == null; rkId[i] = id; rkEmpty[i].gameObject.SetActive(!has); rkTile[i].gameObject.SetActive(has);
                     if (has)
                     {
-                        var d = Rules.Relic(id); rkTile[i].GetComponentInChildren<SpriteRenderer>().color = Gfx.Hex(d.color); rkTile[i].GetComponentInChildren<TextMesh>().text = Ui.First(d.name);
-                        Ui.Set(rkName[i], Ui.Fit(d.name, .26f, 3.7f)); rkHot[i].t = d.name; rkHot[i].s = "유물"; rkHot[i].d = d.desc; rkHot[i].letter = Ui.First(d.name); rkHot[i].tint = Gfx.Hex(d.color); rkHot[i].art = null;
+                        var d = Rules.Relic(id); var face = rkTile[i].Find("face").GetComponent<SpriteRenderer>(); var let = rkTile[i].GetComponentInChildren<TextMesh>(true); face.color = Gfx.Hex(d.color); let.text = Ui.First(d.name);
+                        var old = rkTile[i].Find("ico"); if (old) Destroy(old.gameObject);
+                        bool ico = PxArt.Icon(rkTile[i], "relic_" + id, .5f, face.sortingOrder + 1) != null; face.enabled = !ico; let.gameObject.SetActive(!ico);   // 픽셀 유물 아이콘
+                        Ui.Set(rkName[i], Ui.Fit(d.name, .26f, 3.7f)); rkHot[i].t = d.name; rkHot[i].s = "유물"; rkHot[i].d = d.desc; rkHot[i].letter = Ui.First(d.name); rkHot[i].tint = Gfx.Hex(d.color); rkHot[i].art = ico ? "relic_" + id : null;
                         if (added) rkPulse[i] = 1;
                     }
                     else Ui.Set(rkName[i], "");
@@ -339,8 +342,8 @@ namespace DiceKnight
             // 플레이어
             if (portraitFor != s.ch)
             {
-                portraitFor = s.ch; var sp = Gfx.Art("char_" + s.ch); pArt.sprite = sp; pArt.enabled = sp != null; pFb.enabled = sp == null; pLet.gameObject.SetActive(sp == null);
-                if (sp != null) { var b = sp.bounds.size; pArt.transform.localScale = Vector3.one * (1.2f / Mathf.Max(b.x, b.y)); } else pLet.text = Ui.First(ch.name);
+                portraitFor = s.ch; bool px = PxArt.Show(pArt, "char_" + s.ch, 1.3f); var sp = px ? pArt.sprite : Gfx.Art("char_" + s.ch); pArt.sprite = sp; pArt.enabled = sp != null; pFb.enabled = sp == null; pLet.gameObject.SetActive(sp == null);
+                if (sp != null && !px) { var b = sp.bounds.size; pArt.transform.localScale = Vector3.one * (1.2f / Mathf.Max(b.x, b.y)); } else if (sp == null) pLet.text = Ui.First(ch.name);
             }
             hotPlayer.t = ch.name; hotPlayer.s = "체력 " + s.hp + "/" + s.max + " · 주사위 " + s.dice.Count + "개 · 굴리기 " + (ch.rerolls + (Rules.Has(s, "weight") ? 1 : 0)) + "회"; hotPlayer.d = ch.desc; hotPlayer.art = "char_" + s.ch; hotPlayer.letter = Ui.First(ch.name);
             Ui.Set(pName, ch.name); Ui.Set(pHp, s.hp + "/" + s.max);
