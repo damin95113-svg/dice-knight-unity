@@ -21,7 +21,7 @@ public static class RulesTest
         int n = int.TryParse(Environment.GetEnvironmentVariable("DK_BOT") ?? "", out var nn) ? nn : 60;
         try
         {
-            Parity(); Asserts(); TutorialReplay(); RuneWithinFaces(); DarkMages(); Acts(); NewRelics(); Batch1217b();
+            Parity(); Asserts(); TutorialReplay(); RuneWithinFaces(); DarkMages(); Acts(); NewRelics(); Rarity(); Batch1217b();
             var sw = Environment.GetEnvironmentVariable("DK_SWEEP");
             var rl = Environment.GetEnvironmentVariable("DK_RELICS");   // 예: DK_RELICS="none,allin,ricochet" — 시작 유물을 고정해 하나씩 잰다
             if (Environment.GetEnvironmentVariable("DK_ALL") == "1") Bot18(200);
@@ -374,6 +374,16 @@ public static class RulesTest
         R.ResolveEnemies(S);
         Debug.Log($"TUT after t3: hp={S.hp} cd0={S.cols[0][0].cd} cd1={S.cols[1][0].cd} lane2={string.Join(",", S.cols[2].Select(m => m.t))} (tutorial.md says hp 50, both slimes cd 1)");
         A(S.hp == 50 && S.cols[0][0].cd == 1 && S.cols[1][0].cd == 1 && S.cols[2].Count == 1 && S.cols[2][0].t == "imp", "tut t3 enemy: hp " + S.hp);
+    }
+
+    // 등급: 1막 제안에서 전설은 드물고(목표 5%), 3막에선 늘어난다
+    static void Rarity()
+    {
+        int[] Share(int stage) { var c = new int[3]; for (int s = 1; s <= 400; s++) { var S = R.NewGame(s); S.stage = stage; foreach (var r in R.Offer(S)) c[R.Rarity(r.id)]++; } return c; }
+        var a1 = Share(0); var a3 = Share(12); int n1 = a1.Sum(), n3 = a3.Sum();
+        A(a1[2] * 100 < n1 * 10 && a1[2] > 0 && a1[0] > a1[1], "rarity act1 " + string.Join(",", a1));
+        A(a3[2] * n1 > a1[2] * n3, "rarity grows by act " + string.Join(",", a3));
+        A(R.RELICS.Count(r => R.Rarity(r.id) == 2) >= 3, "enough legendaries");
     }
 
     // 2026-12-17 증강 7종

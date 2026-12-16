@@ -580,9 +580,21 @@ namespace DiceKnight
         {
             // 6의 눈이 없으면 육면 인장 제외
             var pool = RELICS.Where(r => !Has(S, r.id) && !S.tossed.Contains(r.id) && !(r.id == "six" && S.faces.Max() < 6) && !(r.id == "fork" && Ch(S).dice + (Has(S, "fourth") ? 1 : 0) + (Has(S, "shadow") ? 1 : 0) < 4)).ToList(); var o = new List<RelicDef>();
-            while (o.Count < 3 && pool.Count > 0) { int i = (int)Math.Floor(Rnd(S) * pool.Count); o.Add(pool[i]); pool.RemoveAt(i); }
+            // 카드마다 등급을 먼저 뽑고(막별 가중치) 그 등급에서 하나. 그 등급이 바닥나면 남은 전체에서
+            var w = RareW[Math.Min(Act(S.stage), 2)];
+            while (o.Count < 3 && pool.Count > 0)
+            {
+                double r = Rnd(S) * 100; int t = r < w[0] ? 0 : r < w[0] + w[1] ? 1 : 2;
+                var tier = pool.Where(x => Rarity(x.id) == t).ToList(); if (tier.Count == 0) tier = pool;
+                var p = tier[(int)Math.Floor(Rnd(S) * tier.Count)]; o.Add(p); pool.Remove(p);
+            }
             return o;
         }
+        // 등급 0 일반 / 1 희귀 / 2 전설 (봇 실측 위력 기준, decisions.md 2026-12-17)
+        static readonly string[] Rare1 = { "iron", "mirror", "weight", "arrow", "hammer", "ricochet", "allin", "sandbag", "loot", "pouch", "fork", "ladder" }, Rare2 = { "echo", "fourth", "crown", "shadow", "joker" };
+        public static int Rarity(string id) => Array.IndexOf(Rare2, id) >= 0 ? 2 : Array.IndexOf(Rare1, id) >= 0 ? 1 : 0;
+        public static readonly string[] RarityName = { "일반", "희귀", "전설" };
+        static readonly int[][] RareW = { new[] { 65, 30, 5 }, new[] { 50, 38, 12 }, new[] { 40, 40, 20 } };   // 1·2·3막 일반/희귀/전설 %
         public static void PickRelic(State S, string id) { S.relics.Add(id); if (id == "grail") { S.max += 15; S.hp += 15; } }
         // 유물 교체: 고유 유물은 못 버린다. 버린 유물은 다시 제안되지 않는다 (성배 회복 반복 차단)
         public static bool SwapRelic(State S, string outId, string inId)

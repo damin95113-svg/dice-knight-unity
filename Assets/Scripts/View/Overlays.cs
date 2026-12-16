@@ -164,6 +164,7 @@ namespace DiceKnight
         }
 
         // ───────────────────────── 보상 선택 (B18) ─────────────────────────
+        static Color RareCol(int r) => r == 2 ? Pal.Gold : r == 1 ? Pal.Blue : Gfx.Hex(0x9a94a8);
         public IEnumerator PickRelic(List<RelicDef> offer, bool canRest, Action<string> done, string title = null, string sub = null, Action<string> onDiscard = null)
         {
             var S = Game.I ? Game.I.S : null; int n = offer.Count + (canRest ? 1 : 0);
@@ -176,8 +177,12 @@ namespace DiceKnight
             var cards = new List<Btn>(); int pick = -1; bool live = false;
             for (int i = 0; i < n; i++)
             {
-                bool rest = i == offer.Count; var rd = rest ? null : offer[i]; Color col = rest ? Pal.Green : Gfx.Hex(rd.color); int ii = i;
-                var b = new Btn(og, new Vector2((i - (n - 1) / 2f) * Layout.RewardPitch, 0), Layout.RewardCardSize, Pal.Panel, col, B + 20, "card");
+                bool rest = i == offer.Count, tmp = !rest && offer[i].id.StartsWith("die_"); var rd = rest ? null : offer[i]; Color col = rest ? Pal.Green : Gfx.Hex(rd.color); int ii = i;
+                int rare = rest || tmp || rd.id.StartsWith("boon_") ? -1 : Rules.Rarity(rd.id); Color edge = rare < 0 ? col : RareCol(rare);   // 테두리 = 등급색
+                var b = new Btn(og, new Vector2((i - (n - 1) / 2f) * Layout.RewardPitch, 0), Layout.RewardCardSize, Pal.Panel, edge, B + 20, "card");
+                if (rare >= 0) Gfx.Text(b.root, Rules.RarityName[rare], .2f, edge, B + 24, new Vector3(1.15f, 1.55f, 0), TextAnchor.MiddleRight);
+                else if (tmp) Gfx.Text(b.root, "임시", .2f, Pal.Mute, B + 24, new Vector3(1.15f, 1.55f, 0), TextAnchor.MiddleRight);
+                if (rare == 2) Gfx.GlowSpr(b.root, Pal.Gold, 3.4f, B + 19);   // 전설: 은은한 금빛
                 b.hoverLift = .12f; b.hoverScale = 1.05f; b.enabled = () => live; b.click = () => { if (pick < 0) pick = ii; };
                 var ig = Gfx.Go("icon", b.root, new Vector3(0, .85f, 0)).transform;
                 if (rest)
