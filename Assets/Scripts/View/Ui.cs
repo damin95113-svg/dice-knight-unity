@@ -170,7 +170,7 @@ namespace DiceKnight
     public class Btn
     {
         public Transform root; public Ui.Box box; public Vector2 center, size; public Func<bool> enabled; public Action click;
-        public Color face, edge; public Transform wiggle;
+        public Color face, edge;
         public float hoverScale = 1.04f, hoverLift, pulseAmp, pulsePeriod = 1.2f, scaleX = 1;
         public Vector3 offPos; public float offRot;
         public bool Hover, Pressed; public int order;
@@ -207,7 +207,6 @@ namespace DiceKnight
             root.localScale = new Vector3(s * scaleX, s, 1);
             root.localPosition = basePos + offPos + new Vector3(shake > 0 ? Mathf.Sin(shake * 90) * .07f * Mathf.Clamp01(shake / .3f) : 0, Pressed ? -.04f : lift, 0);
             root.localEulerAngles = new Vector3(0, 0, offRot);
-            if (wiggle) wiggle.localEulerAngles = new Vector3(0, 0, hot ? 6 * Mathf.Sin(Time.unscaledTime * 10.5f) : 0);
             var f = face; if (hot) f = Color.Lerp(f, Pal.Ink, .1f); if (flash > 0) f = Color.Lerp(f, Pal.Red, flash);
             box.fill.color = f; box.edge.color = hot ? Pal.Gold : (flash > 0 ? Color.Lerp(edge, Pal.Red, flash) : edge);
             box.shadow.enabled = !Pressed; mask.enabled = live && !en;

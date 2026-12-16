@@ -8,7 +8,7 @@ namespace DiceKnight
     public class MonsterView : MonoBehaviour
     {
         public Mon m; public string t; public bool boss;
-        public int shownHp, shownCd, shownRune, shownArmor, shownAtk, proj;
+        public int shownHp, shownCd, shownRune, shownArmor, shownAtk, proj; public bool shownShield; SpriteRenderer shieldG; TextMesh tauntTx;
         public bool armed, kill, frozen, dying, twin;
         public int teleKind;                 // 0 없음 1 빨강 ! 2 초록 + 3 보라 !
         public float blend = 1;              // 0 뒷줄(미니) .. 1 앞줄
@@ -61,6 +61,7 @@ namespace DiceKnight
             var l = new System.Collections.Generic.List<SpriteRenderer>();
             atkB = Badge(out atkT, out atkTx, l, new Vector3(-Layout.BadgeDX, .5f), Pal.Dark(Pal.Red)); cdB = Badge(out cdT, out cdTx, l, new Vector3(Layout.BadgeDX, .5f), Pal.Mute); cdFill = cdT.GetChild(1).GetComponent<SpriteRenderer>();
             armB = Badge(out armT, out armTx, l, new Vector3(-Layout.BadgeDX, -.35f), Pal.Blue); runeB = Badge(out runeT, out runeTx, l, new Vector3(Layout.BadgeDX, -.35f), Pal.Violet);
+            shieldG = Gfx.GlowSpr(ui, Pal.Gold, 1.5f, 28); tauntTx = Gfx.TextS(ui, "도발", .2f, Pal.Red, 62, new Vector3(0, .66f, -.1f));   // 천상의 보호막 / 도발 표시
             curseGlow = Gfx.GlowSpr(runeT, Pal.Violet, 1.0f, 29); curseGlow.color = new Color(1, 1, 1, 0);
             barT = Gfx.Go("bar", ui, new Vector3(0, -.6f)).transform;
             barBg = Gfx.Panel(barT, new Vector2(1.1f, .12f), Gfx.Hex(0x0b0814, .85f), 31, Vector3.zero, 4); barTrail = Gfx.Panel(barT, new Vector2(1.1f, .12f), new Color(1, 1, 1, .7f), 32, Vector3.zero, 4);
@@ -85,12 +86,13 @@ namespace DiceKnight
         }
 
         // ── 상태 반영 ──
-        public void SyncFromMon() { shownHp = m.hp; shownCd = m.cd; shownRune = m.rune; shownArmor = Rules.Has(Game.I.S, "arrow") ? 0 : m.armor; shownAtk = m.atk; }
+        public void SyncFromMon() { shownHp = m.hp; shownCd = m.cd; shownRune = m.rune; shownArmor = Rules.Has(Game.I.S, "arrow") ? 0 : m.armor; shownAtk = m.atk; shownShield = m.shield; }
         public void Refresh()
         {
             if (m == null) return;
             hpTx.text = shownHp + "/" + m.max; atkTx.text = shownAtk.ToString(); cdTx.text = frozen || (Game.I && Game.I.S != null && Game.I.S.freeze && Rules.Ch(Game.I.S).skill == "freeze" && !dying && blend > .5f) ? "*" : shownCd.ToString();
             armT.gameObject.SetActive(shownArmor > 0 && blend > .5f); armTx.text = shownArmor.ToString();
+            shieldG.color = new Color(1, 1, 1, shownShield && blend > .5f ? .5f : 0); tauntTx.gameObject.SetActive(Rules.MON[m.t].taunt && blend > .5f);
             runeT.gameObject.SetActive(shownRune > 0 && blend > .5f); runeTx.text = shownRune.ToString();
             atkT.gameObject.SetActive(shownAtk > 0 && blend > .5f);
             fillTarget = m.max > 0 ? Mathf.Clamp01(shownHp / (float)m.max) : 0;

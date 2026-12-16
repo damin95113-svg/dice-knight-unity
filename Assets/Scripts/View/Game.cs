@@ -108,7 +108,7 @@ namespace DiceKnight
             }
         }
 
-        // 층 사이: 막 끝이면 완전 회복 + 막 보상 3택 1, 그다음 유물 3택 1 또는 휴식 (유물 6개면 휴식만)
+        // 층 사이: 막 끝이면 완전 회복 + 막 보상 3택 1, 그다음 유물 3개 + 임시 주사위 1개 + 휴식 (유물 6개면 고른 뒤 버릴 유물 선택)
         public IEnumerator BetweenFloors()
         {
             string pick = null;
@@ -117,9 +117,12 @@ namespace DiceKnight
                 yield return hud.PickRelic(new List<RelicDef>(Rules.BOONS), false, id => pick = id, (Rules.Act(S.stage) + 1) + "막 돌파!", "체력이 모두 회복된다. 보상 하나를 고른다");
                 Rules.ActBreak(S, pick); pick = null; hud.Sync(S);
             }
-            var offer = Rules.RelicFull(S) ? new List<RelicDef>() : Rules.Offer(S);
-            yield return hud.PickRelic(offer, true, id => pick = id);
-            if (pick != null) Rules.PickRelic(S, pick); else Rules.Rest(S);
+            var offer = Rules.Offer(S); string kind = Rules.DieOffer(S), drop = null;
+            if (kind != null) offer.Add(new RelicDef { id = "die_" + kind, name = Rules.DieName(kind), desc = Rules.DieDesc(kind) + " (" + Rules.DieTurns(kind) + "턴)", color = 0x3a3446 });
+            yield return hud.PickRelic(offer, true, id => pick = id, null, null, d => drop = d);
+            if (pick == null) Rules.Rest(S);
+            else if (pick.StartsWith("die_")) Rules.TakeDie(S, pick.Substring(4));
+            else if (drop != null) Rules.SwapRelic(S, drop, pick); else Rules.PickRelic(S, pick);
             Rules.NextStage(S);
         }
 
@@ -192,6 +195,7 @@ namespace DiceKnight
         {
             if (phase != Phase.Input || i < 0 || i >= S.dice.Count) return;
             if (!tut.AllowPlace(i, at)) { dice.Sync(S); return; }
+            if (!Rules.CanUse(S.dice[i])) { sfx.Play("ui_deny"); dice.Sync(S); return; }   // 자물쇠 도둑
             int inSlot = 0; foreach (var d in S.dice) if (d != S.dice[i] && d.at == at) inSlot++;
             if (at == Rules.Def && S.noDef || at != Rules.Tray && inSlot >= Rules.MaxPerSlot) { sfx.Play("ui_deny"); if (at == Rules.Def && S.noDef) board.Popup(new Vector3(Layout.DefSlot.x, Layout.DefSlot.y + .9f, 0), "방어칸 잠김", Pal.Violet, .3f); dice.Sync(S); return; }
             S.dice[i].at = at; if (at != Rules.Tray) S.dice[i].locked = S.dice[i].curse;

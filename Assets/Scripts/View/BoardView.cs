@@ -524,6 +524,12 @@ namespace DiceKnight
                         }
                         return .15f;
                     }
+                case "shield":   // 천상의 보호막: 이 피해는 무효, 막이 깨진다
+                    if (!v) return 0; Ring(v.Center, Pal.Gold, .4f, 1.8f, .3f); Burst(v.Center, Pal.Gold, 10, 1.4f, .12f, .4f, 1, true); Popup(v.Center + new Vector3(0, .45f, 0), "보호막!", Pal.Gold, .34f); Sfx("armor_clank", 1.4f); return .1f;
+                case "crack":    // 철갑 기사 갑옷이 깨짐
+                    if (!v) return 0; Burst(v.Center, Pal.Blue, 8, 1.5f, .14f, .4f, 2f, true); Popup(v.Center + new Vector3(-.5f, .45f, 0), "갑옷 파괴", Pal.Blue, .28f); Sfx("rune_shatter", 1.2f); return 0;
+                case "bind":
+                    Popup(new Vector3(Layout.Tray.x, Layout.Tray.y + 1.4f, 0), "다음 턴 가장 큰 주사위가 잠긴다", Pal.Red, .28f); Sfx("rune_deny"); return 0;
                 case "bounce":   // 도탄: 남은 피해가 옆 열 앞 적에게 튄다
                     { var a = MonsterPos(c); StartCoroutine(Fly(a, MonsterPos(e.v), Pal.Ivory, .3f, .4f, .18f)); Popup(a + new Vector3(0, .8f, 0), "도탄!", Pal.Ivory, .3f); Sfx("armor_clank", 1.5f); return .18f; }
                 case "loot":
@@ -634,6 +640,7 @@ namespace DiceKnight
                     case "spike": after.Add(e); break;
                     case "mend": yield return MendBeat(e.v); break;
                     case "confuse": ConfuseFx(e.c); break;
+                    case "ice": { var iv = Front(e.c); if (iv) { Popup(iv.Center + new Vector3(0, .6f, 0), "얼어붙음", Pal.Blue, .3f); Ring(iv.Center, Pal.Blue, .3f, 1.4f, .3f); } } break;   // 서리 주사위
                     case "heal": case "hit": cur = new EGroup { c = e.c }; groups.Add(cur); Add(cur, e); break;
                     default: if (cur == null) { cur = new EGroup { c = e.c }; groups.Add(cur); } Add(cur, e); break;
                 }

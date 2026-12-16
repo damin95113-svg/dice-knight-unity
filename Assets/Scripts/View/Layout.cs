@@ -9,7 +9,7 @@ namespace DiceKnight
         public static readonly Vector2 TopBarPos = new Vector2(0, 5.0f), TopBarSize = new Vector2(19.2f, .8f);
         public static readonly Vector2 FloorChip = new Vector2(-7.7f, 5.0f), TurnChip = new Vector2(-5.3f, 5.0f), ScrapChip = new Vector2(-3.6f, 5.0f);
         public static readonly Vector2 ReinfQueue = new Vector2(0, 5.0f), ReinfQueueSize = new Vector2(5.0f, .64f);
-        public static readonly Vector2 PhaseRibbon = new Vector2(4.9f, 5.0f), PhaseRibbonSize = new Vector2(4.0f, .56f);
+        public static readonly Vector2 PhaseRibbon = new Vector2(4.4f, 5.0f), PhaseRibbonSize = new Vector2(3.6f, .56f), BagBtn = new Vector2(6.9f, 5.0f);
         public static readonly Vector2 SoundBtn = new Vector2(7.6f, 5.0f), HelpBtn = new Vector2(8.3f, 5.0f), CodexBtn = new Vector2(9.0f, 5.0f);
         public const float ChipH = .56f;
 
@@ -28,12 +28,10 @@ namespace DiceKnight
         // shortcut: 5번째 주사위는 2x2 가운데 위에 겹쳐 놓는다 (주사위 눈 5 모양), 칸이 더 커지면 3+2 배치로
         public static Vector2 GridPos(Vector2 center, float gridY, int k) => k >= 4 ? new Vector2(center.x, gridY) : new Vector2(center.x + (k % 2 == 0 ? -1 : 1) * SlotGridStep / 2, gridY - (k / 2 == 0 ? -1 : 1) * SlotGridStep / 2);
 
-        // §2.3 정보 카드(왼쪽)
-        public static readonly Vector2 InfoCard = new Vector2(-7.0f, 1.0f), InfoCardSize = new Vector2(4.6f, 6.6f);
-        // §2.4 유물 랙·로그(오른쪽)
-        public static readonly Vector2 RelicRack = new Vector2(7.0f, 2.4f), RelicRackSize = new Vector2(4.6f, 3.8f);
-        public const float RelicRowH = .58f, RelicRow0Y = 3.9f, RelicIconX = 5.2f;
-        public static readonly Vector2 Log = new Vector2(7.0f, -1.0f), LogSize = new Vector2(4.6f, 2.6f);
+        // 호버 카드(왼쪽, 호버 중에만) · 유물 아이콘 줄(오른쪽 세로 6칸). 보드 영역 중심(0,.95) 11.4 x 7.1. design/ui-declutter-1217.md §1
+        public static readonly Vector2 InfoCard = new Vector2(-7.65f, 1.9f), InfoCardSize = new Vector2(3.7f, 4.6f);
+        public static readonly Vector2 RelicPlate = new Vector2(9.0f, 2.45f), RelicPlateSize = new Vector2(.8f, 3.7f);
+        public const float RelicRowH = .58f, RelicRow0Y = 3.9f, RelicIconX = 9.0f;
 
         // §2.5 플레이어 패널(좌하) + 방어칸
         public static readonly Vector2 PlayerPanel = new Vector2(-6.55f, -4.05f), PlayerPanelSize = new Vector2(5.7f, 2.5f);

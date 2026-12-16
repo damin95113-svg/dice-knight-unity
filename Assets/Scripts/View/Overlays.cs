@@ -164,21 +164,22 @@ namespace DiceKnight
         }
 
         // ───────────────────────── 보상 선택 (B18) ─────────────────────────
-        public IEnumerator PickRelic(List<RelicDef> offer, bool canRest, Action<string> done, string title = null, string sub = null)
+        public IEnumerator PickRelic(List<RelicDef> offer, bool canRest, Action<string> done, string title = null, string sub = null, Action<string> onDiscard = null)
         {
             var S = Game.I ? Game.I.S : null; int n = offer.Count + (canRest ? 1 : 0);
             if (n == 0) { done(null); yield break; }
-            active++; var root = NewRoot("relic"); const int B = 100;
+            active++; var root = NewRoot("relic"); const int B = 100; string discard = null;
             var dim = Ui.Rect(root, new Vector2(20, 12), A(Layout.Dim, 0), B);
-            Gfx.TextS(root, title ?? (canRest ? (offer.Count == 0 ? "유물 칸이 가득 찼다" : "유물 선택") : "시작 유물"), .9f, Pal.Gold, B + 10, new Vector3(0, Layout.RewardTitleY + .45f, 0));
-            Gfx.Text(root, sub != null ? sub + "   (1~" + n + " 키)" : canRest ? "하나를 고르거나, 쉬어서 체력을 회복한다   (1~" + n + " 키)" : "첫 유물을 고른다   (1~" + n + " 키)", .24f, Pal.Mute, B + 10, new Vector3(0, Layout.RewardTitleY - .15f, 0));
-            var cards = new List<Btn>(); var ids = new string[n]; int pick = -1; bool live = false;
+            var og = Gfx.Go("offer", root).transform;   // 교체 단계에서 통째로 숨긴다
+            Gfx.TextS(og, title ?? (canRest ? (offer.Count == 0 ? "유물 칸이 가득 찼다" : "유물 선택") : "시작 유물"), .9f, Pal.Gold, B + 10, new Vector3(0, Layout.RewardTitleY + .45f, 0));
+            Gfx.Text(og, sub != null ? sub + "   (1~" + n + " 키)" : canRest ? "하나를 고르거나, 쉬어서 체력을 회복한다   (1~" + n + " 키)" : "첫 유물을 고른다   (1~" + n + " 키)", .24f, Pal.Mute, B + 10, new Vector3(0, Layout.RewardTitleY - .15f, 0));
+            var cards = new List<Btn>(); int pick = -1; bool live = false;
             for (int i = 0; i < n; i++)
             {
                 bool rest = i == offer.Count; var rd = rest ? null : offer[i]; Color col = rest ? Pal.Green : Gfx.Hex(rd.color); int ii = i;
-                var b = new Btn(root, new Vector2((i - (n - 1) / 2f) * Layout.RewardPitch, 0), Layout.RewardCardSize, Pal.Panel, col, B + 20, "card");
+                var b = new Btn(og, new Vector2((i - (n - 1) / 2f) * Layout.RewardPitch, 0), Layout.RewardCardSize, Pal.Panel, col, B + 20, "card");
                 b.hoverLift = .12f; b.hoverScale = 1.05f; b.enabled = () => live; b.click = () => { if (pick < 0) pick = ii; };
-                var ig = Gfx.Go("icon", b.root, new Vector3(0, .85f, 0)).transform; b.wiggle = ig;
+                var ig = Gfx.Go("icon", b.root, new Vector3(0, .85f, 0)).transform;
                 if (rest)
                 {
                     Ui.LetterTile(ig, .9f, col, "", B + 24); Ui.Rect(ig, new Vector2(.5f, .14f), Pal.Pip, B + 26); Ui.Rect(ig, new Vector2(.14f, .5f), Pal.Pip, B + 26);
@@ -197,20 +198,65 @@ namespace DiceKnight
             }
             StartCoroutine(Tw.Run(.25f, null, k => dim.color = A(Layout.Dim, Layout.Dim.a * k)));
             float t0 = Time.unscaledTime;
-            while (pick < 0)
+            while (true)
             {
-                live = Time.unscaledTime - t0 > .5f + .08f * n; if (Hud.AutoClick >= 0 && Time.unscaledTime - t0 >= Mathf.Max(.6f + .08f * n, Hud.AutoClick)) pick = 0; float dt = Time.unscaledDeltaTime; var m = Ui.Mouse();
-                foreach (var b in cards) b.Tick(m, true, dt);
-                if (live) for (int i = 0; i < n; i++) if (Input.GetKeyDown(KeyCode.Alpha1 + i) || Input.GetKeyDown(KeyCode.Keypad1 + i)) pick = i;
-                yield return null;
+                while (pick < 0)
+                {
+                    live = Time.unscaledTime - t0 > .5f + .08f * n; if (Hud.AutoClick >= 0 && Time.unscaledTime - t0 >= Mathf.Max(.6f + .08f * n, Hud.AutoClick)) pick = 0; float dt = Time.unscaledDeltaTime; var m = Ui.Mouse();
+                    foreach (var b in cards) b.Tick(m, true, dt);
+                    if (live) for (int i = 0; i < n; i++) if (Input.GetKeyDown(KeyCode.Alpha1 + i) || Input.GetKeyDown(KeyCode.Keypad1 + i)) pick = i;
+                    yield return null;
+                }
+                // 유물 6칸이 찼는데 유물을 골랐다 → 버릴 유물을 고르는 2단계. Esc = 보상으로 되돌아감
+                if (onDiscard == null || S == null || pick == offer.Count || S.relics.Count < Rules.MaxRelics || offer[pick].id.StartsWith("die_")) break;   // 임시 주사위 카드는 유물 칸을 안 쓴다
+                live = false; og.gameObject.SetActive(false);
+                yield return DiscardStep(root, S, offer[pick], r => discard = r, B);
+                if (discard != null) break;
+                og.gameObject.SetActive(true); pick = -1; t0 = Time.unscaledTime - 1f; Ui.Snd("ui_click");
             }
-            live = false; bool restPick = pick == offer.Count; Ui.Snd(restPick ? "rest" : "relic_get");
+            og.gameObject.SetActive(true); live = false; bool restPick = pick == offer.Count; Ui.Snd(restPick ? "rest" : "relic_get");
             for (int i = 0; i < n; i++)
                 if (i != pick) { var b = cards[i]; StartCoroutine(Tw.Run(.2f, Ease.InCubic, k => b.offPos = new Vector3(0, -9 * k, 0))); }
             var cb = cards[pick]; cb.hoverScale = 1.15f; cb.face = Color.Lerp(Pal.Panel, Pal.Ink, .35f); StartCoroutine(Tw.Run(.12f, null, k => cb.face = Color.Lerp(Color.Lerp(Pal.Panel, Pal.Ink, .35f), Pal.Panel, k)));
             float tt = Time.unscaledTime; while (Time.unscaledTime - tt < .5f) { foreach (var b in cards) b.Tick(new Vector2(99, 99), true, Time.unscaledDeltaTime); cb.offPos = new Vector3(0, .12f, 0); yield return null; }
             yield return Tw.Run(.2f, null, k => dim.color = A(Layout.Dim, Layout.Dim.a * (1 - k)));
-            Destroy(root.gameObject); active--; done(restPick ? null : offer[pick].id);
+            Destroy(root.gameObject); active--; if (discard != null) onDiscard(discard); done(restPick ? null : offer[pick].id);
+        }
+        // 교체 2단계: 위에 새 유물 한 장, 아래에 가진 유물 6장. 고른 유물 id를 result로, Esc면 null.
+        IEnumerator DiscardStep(Transform root, State S, RelicDef nw, Action<string> result, int B)
+        {
+            var g = Gfx.Go("swap", root).transform; int n = S.relics.Count; bool live = false; int pick = -1;
+            Gfx.TextS(g, "버릴 유물을 고른다", .9f, Pal.Gold, B + 10, new Vector3(0, 4.05f, 0));
+            Gfx.Text(g, "1~" + n + " 키 선택 · Esc 보상으로 돌아가기", .24f, Pal.Mute, B + 10, new Vector3(0, 3.5f, 0));
+            void Face(Btn b, RelicDef d, float icon)
+            {
+                var ig = Gfx.Go("icon", b.root, new Vector3(0, .55f, 0)).transform; var col = Gfx.Hex(d.color);
+                if (PxArt.Icon(ig, "relic_" + d.id, icon, B + 24) == null) Ui.LetterTile(ig, icon, col, Ui.First(d.name), B + 24);
+                b.Label(Ui.Fit(d.name, .26f, 1.4f), .26f, Pal.Ink, new Vector3(0, .1f, 0));
+                Gfx.Text(b.root, Ui.Wrap(d.desc, .17f, 1.3f), .17f, Pal.Mute, B + 24, new Vector3(0, -.08f, 0), TextAnchor.UpperCenter);
+            }
+            var nb = new Btn(g, new Vector2(0, 1.9f), new Vector2(1.5f, 1.7f), Pal.Panel, Gfx.Hex(nw.color), B + 20, "new"); Face(nb, nw, .6f);
+            Gfx.Text(g, "새 유물", .2f, Pal.Gold, B + 24, new Vector3(-1.6f, 1.9f, 0), TextAnchor.MiddleRight);
+            var cards = new List<Btn>();
+            for (int i = 0; i < n; i++)
+            {
+                var d = Rules.Relic(S.relics[i]); int ii = i;
+                var b = new Btn(g, new Vector2((i - (n - 1) / 2f) * 1.7f, -.2f), new Vector2(1.5f, 2.0f), Pal.Panel, Gfx.Hex(d.color), B + 20, "old");
+                b.hoverLift = .1f; b.enabled = () => live; b.click = () => { if (pick < 0) pick = ii; }; Face(b, d, .6f);
+                Gfx.Text(b.root, "[" + (i + 1) + "]", .2f, Pal.Mute, B + 24, new Vector3(-.65f, .85f, 0), TextAnchor.MiddleLeft); cards.Add(b);
+            }
+            yield return null; float t0 = Time.unscaledTime; live = true;
+            while (pick < 0)
+            {
+                if (Input.GetKeyDown(KeyCode.Escape)) { Destroy(g.gameObject); result(null); yield break; }
+                if (Hud.AutoClick >= 0 && Time.unscaledTime - t0 >= Mathf.Max(.6f, Hud.AutoClick)) pick = 0;
+                float dt = Time.unscaledDeltaTime; var m = Ui.Mouse(); foreach (var b in cards) b.Tick(m, true, dt);
+                for (int i = 0; i < n; i++) if (Input.GetKeyDown(KeyCode.Alpha1 + i) || Input.GetKeyDown(KeyCode.Keypad1 + i)) pick = i;
+                yield return null;
+            }
+            live = false; Ui.Snd("ui_click"); var gone = cards[pick]; result(S.relics[pick]);
+            StartCoroutine(Tw.Run(.25f, Ease.InCubic, k => gone.offPos = new Vector3(0, -9 * k, 0)));
+            yield return Tw.Wait(.3f); Destroy(g.gameObject);
         }
         IEnumerator CardIn(Btn b, int i)
         {
@@ -357,6 +403,45 @@ namespace DiceKnight
             while (!closing && !Input.GetKeyDown(KeyCode.Escape) && !Input.GetKeyDown(KeyCode.F1) && !(Hud.AutoClick >= 0 && Time.unscaledTime - hT >= Hud.AutoClick))
             {
                 float dt = Time.unscaledDeltaTime; var m = Ui.Mouse(); foreach (var b in btns) b.Tick(m, true, dt); sc.Tick(true); yield return null;
+            }
+            Ui.Snd("ui_click"); Destroy(root.gameObject); active--;
+        }
+
+        // ───────────────────────── 가방: 유물 · 콤보표 · 전투 기록 ─────────────────────────
+        public IEnumerator Bag(State S, string[] log)
+        {
+            active++; var root = NewRoot("bag"); const int B = 130; var btns = new List<Btn>(); closing = false;
+            Ui.Rect(root, new Vector2(20, 12), Layout.Dim, B);
+            Ui.MakeBox(root, Layout.BigPanelSize, Pal.Panel, Pal.Line, B + 1);
+            Gfx.TextS(root, "가방", .6f, Pal.Gold, B + 5, new Vector3(-5.6f, 3.95f, 0), TextAnchor.MiddleLeft);
+            var close = new Btn(root, new Vector2(4.6f, 3.95f), new Vector2(1.9f, .62f), Pal.Btn, Pal.Line, B + 5, "close"); close.Label("닫기 [Tab / Esc]", .24f, Pal.Ink, default); close.click = () => closing = true; btns.Add(close);
+            const float RX = -5.6f, CX = -1.15f, LX = 2.2f; const float Top = 3.2f;
+            Gfx.Text(root, "유물 " + S.relics.Count + "/" + Rules.MaxRelics, .26f, Pal.Gold, B + 5, new Vector3(RX, Top, 0), TextAnchor.MiddleLeft);
+            Gfx.Text(root, "콤보표 (같은 칸 안의 주사위끼리)", .26f, Pal.Gold, B + 5, new Vector3(CX, Top, 0), TextAnchor.MiddleLeft);
+            Gfx.Text(root, "전투 기록", .26f, Pal.Gold, B + 5, new Vector3(LX, Top, 0), TextAnchor.MiddleLeft);
+            for (int i = 0; i < Rules.MaxRelics; i++)
+            {
+                float y = 2.55f - i * 1.05f; var ic = new Vector3(RX + .3f, y - .28f, 0);
+                if (i >= S.relics.Count) { Ui.Dashed(root, Vector2.one * .56f, Pal.Line, B + 5, ic); continue; }
+                var d = Rules.Relic(S.relics[i]);
+                if (PxArt.Icon(root, "relic_" + d.id, .6f, B + 5, ic) == null) Ui.LetterTile(root, .56f, Gfx.Hex(d.color), Ui.First(d.name), B + 5, ic);
+                Gfx.TextS(root, Ui.Fit(d.name, .28f, 3.0f), .28f, Pal.Ink, B + 5, new Vector3(RX + .75f, y, 0), TextAnchor.MiddleLeft);
+                Gfx.Text(root, Ui.Wrap(d.desc, .2f, 3.0f), .2f, Pal.Mute, B + 5, new Vector3(RX + .75f, y - .2f, 0), TextAnchor.UpperLeft);
+            }
+            var rows = Hud.Combos(S);
+            for (int i = 0; i < rows.Count; i++)
+            {
+                float y = 2.6f - i * .42f;
+                Gfx.Text(root, rows[i][0], .26f, Pal.Ink, B + 5, new Vector3(CX, y, 0), TextAnchor.MiddleLeft);
+                Gfx.Text(root, rows[i][1], .26f, Pal.Gold, B + 5, new Vector3(CX + 3.1f, y, 0), TextAnchor.MiddleRight);
+            }
+            int ln = 0; for (int i = 0; i < log.Length; i++) if (log[i] != null) { Gfx.Text(root, Ui.Fit(log[i], .22f, 3.5f), .22f, i == log.Length - 1 ? Pal.Ink : Pal.Mute, B + 5, new Vector3(LX, 2.6f - ln * .46f, 0), TextAnchor.MiddleLeft); ln++; }
+            if (ln == 0) Gfx.Text(root, "아직 기록이 없다", .22f, Pal.Mute, B + 5, new Vector3(LX, 2.6f, 0), TextAnchor.MiddleLeft);
+            yield return null;
+            float bT = Time.unscaledTime;
+            while (!closing && !Input.GetKeyDown(KeyCode.Escape) && !Input.GetKeyDown(KeyCode.Tab) && !(Hud.AutoClick >= 0 && Time.unscaledTime - bT >= Hud.AutoClick))
+            {
+                float dt = Time.unscaledDeltaTime; var m = Ui.Mouse(); foreach (var b in btns) b.Tick(m, true, dt); yield return null;
             }
             Ui.Snd("ui_click"); Destroy(root.gameObject); active--;
         }

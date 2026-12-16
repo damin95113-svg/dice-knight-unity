@@ -24,9 +24,9 @@ namespace DiceKnight
         public static Sprite[] Frames(string key, float k = 1) => string.IsNullOrEmpty(key) ? null : Gfx.Strip(key + "_idle", false, k);
 
         // 픽셀 그림이 있으면 붙이고 fit 유닛 안에 정수 px 배율로 맞춘 뒤 true. 없으면 재생만 끄고 false.
-        public static bool Show(SpriteRenderer sr, string key, float fit)
+        public static bool Show(SpriteRenderer sr, string key, float fit, bool still = false)   // still = 0번 프레임 고정 (초상)
         {
-            var f = Frames(key); PxAnim.On(sr, f); if (f == null) return false;
+            var f = Frames(key); PxAnim.On(sr, still && f != null ? null : f); if (f == null) return false; if (still) sr.sprite = f[0];
             var b = f[0].bounds.size; sr.transform.localScale = Vector3.one * Gfx.PxStep(fit / Mathf.Max(b.x, b.y)); return true;
         }
 

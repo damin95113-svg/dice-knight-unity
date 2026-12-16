@@ -78,6 +78,9 @@ namespace DiceKnight
             var r = die ? die.GetComponentInChildren<MeshRenderer>() : null; if (!r) return; var b = new MaterialPropertyBlock(); r.GetPropertyBlock(b); b.SetColor("_Color", c); r.SetPropertyBlock(b);
         }
 
+        // 임시 주사위 몸통색 (서리 하늘 / 되감기 금 / 꼬마 연두 / 큰 주홍)
+        public static Color KindCol(string k) => k == "ice" ? new Color(.55f, .85f, 1f) : k == "reset" ? new Color(1f, .82f, .3f) : k == "low" ? new Color(.65f, .92f, .4f) : new Color(1f, .45f, .25f);
+
         public static void ShowFace(GameObject die, int value)
         {
             var b = die ? die.transform.Find("body") : null; if (b) b.localRotation = FaceRot(value);
@@ -228,7 +231,7 @@ namespace DiceKnight
             public SpriteRenderer shadow, ringG, ringV, outline; public GameObject lockGo; public SpriteRenderer[] lockParts;
             public Vector3 pos; public float size = DIE, h, jump, arc, spin, spinZ, punch = 1, hoverK, glow, shadowK = 1, lift;
             public Quaternion rot = Quaternion.identity, tilt = Quaternion.identity, wobQ = Quaternion.identity;
-            public bool rolled, gone, busy, dragging, visible, dirty, stateInit, lockedShown, curseShown, hint, hovered, bonus, appliedBonus, tinted;
+            public bool rolled, gone, busy, dragging, visible, dirty, stateInit, lockedShown, curseShown, hint, hovered, bonus, appliedBonus, tinted, spotSet, bound; public string kind, appliedKind; public TextMesh turnsT;
             public int homeAt = Rules.Tray, cell = -1, spot; public Vector2 jit; public float roll;
             public Vector3 tgt; public float tgtSize = DIE; public Coroutine co;
             public float hintA, ringGA, ringGS = 1, ringVA, ringFlash = 1; public float appliedGlow = -1; public Color glowCol = Pal.Gold; public int faces = 6; public bool appliedCurse;
@@ -276,7 +279,7 @@ namespace DiceKnight
         void NewSet(State S)
         {
             lastList = S.dice; Ensure(S.dice.Count);
-            foreach (var d in ds) { StopMotion(d); d.rolled = d.gone = d.busy = d.dragging = false; d.stateInit = false; d.cell = -1; d.homeAt = Rules.Tray; SetVisible(d, false); }
+            foreach (var d in ds) { StopMotion(d); d.rolled = d.gone = d.busy = d.dragging = false; d.stateInit = false; d.spotSet = false; d.cell = -1; d.homeAt = Rules.Tray; SetVisible(d, false); }
             for (int k = 0; k < prevTag.Length; k++) prevTag[k] = ""; comboReady = false;
         }
 
@@ -326,7 +329,7 @@ namespace DiceKnight
         // 잠금·저주 표시 (B05). 처음 보이는 때는 애니메이션 없이 바로.
         void UpdateState(D d, Die sd)
         {
-            bool lk = sd.locked && !sd.curse, cs = sd.curse; d.bonus = sd.bonus;
+            bool lk = sd.locked && !sd.curse || sd.bound, cs = sd.curse; d.bonus = sd.bonus; d.kind = sd.kind; d.bound = sd.bound;
             if (!d.stateInit)
             {
                 d.stateInit = true; d.lockedShown = lk; d.curseShown = cs; d.ringGA = lk ? 1 : 0; d.ringGS = 1; d.ringVA = cs ? 1 : 0; d.shadowK = lk ? 1.4f : 1;
@@ -340,7 +343,9 @@ namespace DiceKnight
                 d.curseShown = cs; d.ringVA = cs ? 1 : 0;
             }
             d.lockGo.SetActive(lk || cs);
-            var lc = cs ? Pal.Violet : Pal.Gold; d.lockParts[1].color = lc; d.lockParts[2].color = lc;
+            var lc = cs ? Pal.Violet : sd.bound ? Pal.Red : Pal.Gold;   // 빨간 자물쇠 = 자물쇠 도둑이 잠근 주사위
+            if (d.turnsT == null) d.turnsT = Gfx.TextS(d.root, "", .2f, Pal.Ivory, 62, new Vector3(-.36f, .36f, -.6f));
+            d.turnsT.gameObject.SetActive(sd.kind != null); if (sd.kind != null) { d.turnsT.text = Game.I.S.tturns.ToString(); d.turnsT.color = KindCol(sd.kind); } d.lockParts[1].color = lc; d.lockParts[2].color = lc;
         }
         IEnumerator LockAnim(D d, bool on)
         {
@@ -398,10 +403,16 @@ namespace DiceKnight
                 {
                     var d = ds[i]; StopMotion(d); d.gone = false; d.busy = false; d.dragging = false; d.stateInit = false; d.homeAt = Rules.Tray; d.cell = -1; d.glow = 0; d.spin = d.spinZ = d.jump = d.h = 0; d.punch = 1; d.tilt = d.wobQ = Quaternion.identity;
                     if (S.dice[i].curse) d.spot = cs++; else { int r = Random.Range(0, free.Count); d.spot = free[r]; free.RemoveAt(r); }
+                    d.spotSet = true;
                     d.jit = new Vector2(Random.Range(-.1f, .1f), Random.Range(-.2f, .2f)); d.roll = 90 * Random.Range(0, 4) + Random.Range(-4f, 4f);
                     d.rolled = true; SetVisible(d, false);
                 }
                 for (int k = 0; k < prevTag.Length; k++) prevTag[k] = "";
+            }
+            else   // 턴 도중 더해진 주사위(능력·증강): 빈 다음 자리
+            {
+                bool grew = false; for (int i = 0; i < n; i++) if (!ds[i].spotSet) { ds[i].spot = trayN++; ds[i].spotSet = true; grew = true; }
+                if (grew) trayStep = trayN > 1 ? Mathf.Min(1.35f, 5.4f / (trayN - 1)) : 0;
             }
             if (Time.time > nextRattle) { Snd("dice_rattle"); nextRattle = Time.time + .5f; }
             if (!first) Snd("reroll_whoosh");
@@ -719,7 +730,8 @@ namespace DiceKnight
                 var hov = Pick(cam, m); if (hov != null && (hov.busy || hov.i >= S.dice.Count)) hov = null;
                 if (hov != hoverD) { if (hoverD != null) hoverD.hovered = false; hoverD = hov; if (hov != null) hov.hovered = true; }
                 if (Input.GetMouseButtonDown(1) && hov != null && hov.i < S.dice.Count) { OnPlace?.Invoke(hov.i, S.dice[hov.i].at == Rules.Tray ? Rules.Def : Rules.Tray); return; }   // 우클릭: 방어칸 ↔ 트레이
-                if (Input.GetMouseButtonDown(0) && hov != null) { drag = hov; dragActive = false; dragT = Time.unscaledTime; dragP0 = pw; grab = (Vector2)hov.pos - pw; }
+                if (Input.GetMouseButtonDown(0) && hov != null && hov.bound) { StartCoroutine(HeldReact(hov, true)); Snd("deny"); }   // 잠긴 주사위는 못 옮긴다
+                else if (Input.GetMouseButtonDown(0) && hov != null) { drag = hov; dragActive = false; dragT = Time.unscaledTime; dragP0 = pw; grab = (Vector2)hov.pos - pw; }
                 else if (Input.GetMouseButtonDown(0))
                 {   // 빈 곳 클릭: 공격칸·방어칸이면 숫자키 배치 대상으로 고른다
                     var b = Game.I.board; int at = b.SlotAt(new Vector3(pw.x, pw.y, 0));
@@ -818,10 +830,10 @@ namespace DiceKnight
                 // 링
                 d.ringG.enabled = d.ringGA > .01f; if (d.ringG.enabled) { var c = Pal.Gold; c.a = d.ringGA * d.ringFlash; d.ringG.color = c; d.ringG.transform.localScale = Vector3.one * d.ringGS; }
                 d.ringV.enabled = d.ringVA > .01f; if (d.ringV.enabled) { var c = Pal.Violet; c.a = d.ringVA * d.ringFlash; d.ringV.color = c; }
-                if (!d.tinted || d.appliedGlow != d.glow || d.appliedCurse != d.curseShown || d.appliedBonus != d.bonus)
+                if (!d.tinted || d.appliedKind != d.kind || d.appliedGlow != d.glow || d.appliedCurse != d.curseShown || d.appliedBonus != d.bonus)
                 {
-                    d.tinted = true; d.appliedGlow = d.glow; d.appliedCurse = d.curseShown; d.appliedBonus = d.bonus; d.mr.GetPropertyBlock(mpb);
-                    mpb.SetColor("_Color", d.curseShown ? CurseTint : DieTint(d.i)); mpb.SetColor("_EmissionColor", d.glowCol * (d.glow * .55f)); d.mr.SetPropertyBlock(mpb);
+                    d.tinted = true; d.appliedKind = d.kind; d.appliedGlow = d.glow; d.appliedCurse = d.curseShown; d.appliedBonus = d.bonus; d.mr.GetPropertyBlock(mpb);
+                    mpb.SetColor("_Color", d.curseShown ? CurseTint : d.kind != null ? Color.Lerp(Color.white, KindCol(d.kind), .8f) : DieTint(d.i)); mpb.SetColor("_EmissionColor", d.glowCol * (d.glow * .55f)); d.mr.SetPropertyBlock(mpb);
                 }
             }
         }

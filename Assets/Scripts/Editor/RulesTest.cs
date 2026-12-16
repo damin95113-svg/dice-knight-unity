@@ -21,10 +21,11 @@ public static class RulesTest
         int n = int.TryParse(Environment.GetEnvironmentVariable("DK_BOT") ?? "", out var nn) ? nn : 60;
         try
         {
-            Parity(); Asserts(); TutorialReplay(); RuneWithinFaces(); DarkMages(); Acts(); NewRelics();
+            Parity(); Asserts(); TutorialReplay(); RuneWithinFaces(); DarkMages(); Acts(); NewRelics(); Batch1217b();
             var sw = Environment.GetEnvironmentVariable("DK_SWEEP");
             var rl = Environment.GetEnvironmentVariable("DK_RELICS");   // 예: DK_RELICS="none,allin,ricochet" — 시작 유물을 고정해 하나씩 잰다
-            if (!string.IsNullOrEmpty(rl)) { foreach (var r in rl.Split(',')) { StartRelic = r; Bot(n); } StartRelic = null; }
+            if (Environment.GetEnvironmentVariable("DK_ALL") == "1") Bot18(200);
+            else if (!string.IsNullOrEmpty(rl)) { foreach (var r in rl.Split(',')) { StartRelic = r; Bot(n); } StartRelic = null; }
             else if (string.IsNullOrEmpty(sw)) Bot(n); else Sweep(sw, n);
         }
         catch (Exception e) { fails++; Debug.LogError("RULE EXCEPTION " + e); }
@@ -165,7 +166,7 @@ public static class RulesTest
                 {
                     var col = Sg.cols[c]; A(col.Count <= G.rows, "rows");
                     if (c == Sg.bossCol) { A(col.Count == 1 && col[0].t == G.boss, "boss col"); continue; }
-                    A(col.Count >= 1 && !R.MON[col[0].t].back && !col.Any(m => R.MON[m.t].reinfOnly) && col.Count(m => m.t == "orc") <= 1, $"gen col {seed}/{st}/{c}");
+                    A((col.Count >= 1 || G.wide > 0) && (col.Count == 0 || !R.MON[col[0].t].back) && !col.Any(m => R.MON[m.t].reinfOnly) && col.Count(m => m.t == "orc") <= 1, $"gen col {seed}/{st}/{c}");
                     for (int i = 1; i < col.Count; i++) A(!(col[i].t == "bomb" && col[i - 1].t == "bomb"), "bomb row");
                 }
             }
@@ -176,24 +177,27 @@ public static class RulesTest
     {
         var t = (State)typeof(State).GetMethod("MemberwiseClone", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).Invoke(s, null);
         t.relics = new List<string>(s.relics); t.boons = new List<string>(s.boons); t.reinf = new List<string>(s.reinf);
-        t.dice = s.dice.Select(d => new Die { v = d.v, at = d.at, locked = d.locked, curse = d.curse, mark = d.mark, bonus = d.bonus, shadow = d.shadow }).ToList(); t.hold = s.hold?.ToArray();
-        t.cols = s.cols.Select(c => c.Select(m => new Mon { t = m.t, hp = m.hp, max = m.max, atk = m.atk, every = m.every, cd = m.cd, armor = m.armor, heal = m.heal, rune = m.rune, ban = m.ban, mode = m.mode, grown = m.grown, hurt = m.hurt, rage = m.rage, noScrap = m.noScrap }).ToList()).ToList();
+        t.dice = s.dice.Select(d => new Die { v = d.v, at = d.at, locked = d.locked, curse = d.curse, mark = d.mark, bonus = d.bonus, shadow = d.shadow, kind = d.kind, bound = d.bound }).ToList(); t.hold = s.hold?.ToArray(); t.taunt = s.taunt?.ToArray(); t.tossed = new List<string>(s.tossed);
+        t.cols = s.cols.Select(c => c.Select(m => new Mon { t = m.t, hp = m.hp, max = m.max, atk = m.atk, every = m.every, cd = m.cd, armor = m.armor, heal = m.heal, rune = m.rune, ban = m.ban, mode = m.mode, grown = m.grown, hurt = m.hurt, rage = m.rage, noScrap = m.noScrap, shield = m.shield }).ToList()).ToList();
         return t;
     }
+
+    static int Wk(State T) => T.cols.Sum(c => c.Count(m => m.shield || R.MON[m.t].brittle && m.armor > 0));   // 벗길 보호막 + 깰 갑옷
 
     // 탐욕 봇: 모든 배치를 시뮬레이션해 (피해+12·처치−3·받은 피해) 최대
     static int[] Best(State S)
     {
         // shortcut: 5개까지만 전수 탐색, 넘는 주사위는 방어칸 (증강 주사위가 많으면 7^n이 터진다)
-        var tg = new List<int> { T0, DF }; tg.AddRange(Enumerable.Range(0, S.cols.Count)); int n = S.dice.Count, nf = Math.Min(n, 5); double bs = -1e9; int[] ba = null;
+        var tg = new List<int> { T0, DF }; tg.AddRange(Enumerable.Range(0, S.cols.Count).Where(c => S.cols[c].Count > 0 && !R.Held(S, c)));   // 빈 열·쉬는 열은 대상 아님
+        int n = S.dice.Count; var free = Enumerable.Range(0, n).Where(i => R.CanUse(S.dice[i])).OrderBy(i => S.dice[i].kind == null).ToList(); int nf = Math.Min(free.Count, 5); double bs = -1e9; int[] ba = null;   // 임시 주사위 먼저, 잠긴 주사위는 트레이 고정
         int total = (int)Math.Pow(tg.Count, nf);
         for (int k = 0; k < total; k++)
         {
-            var a = new int[n]; for (int j = 0; j < n; j++) a[j] = DF; for (int j = 0, x = k; j < nf; j++, x /= tg.Count) a[j] = tg[x % tg.Count];
+            var a = new int[n]; for (int j = 0; j < n; j++) a[j] = R.CanUse(S.dice[j]) ? DF : T0; for (int j = 0, x = k; j < nf; j++, x /= tg.Count) a[free[j]] = tg[x % tg.Count];
             if (a.Where(x => x != T0).GroupBy(x => x).Any(g => g.Count() > R.MaxPerSlot)) continue;
             var T = Clone(S); for (int i = 0; i < n; i++) T.dice[i].at = a[i];
-            int h0 = T.cols.Sum(c => c.Sum(m => m.hp)), c0 = T.cols.Sum(c => c.Count); R.ResolvePlayer(T);
-            double sc; if (R.Cleared(T)) sc = 1e6; else { int dealt = h0 - T.cols.Sum(c => c.Sum(m => m.hp)), kills = c0 - T.cols.Sum(c => c.Count), hp = T.hp; R.ResolveEnemies(T); sc = dealt + 12 * kills - 3 * (hp - T.hp); }
+            int h0 = T.cols.Sum(c => c.Sum(m => m.hp)), c0 = T.cols.Sum(c => c.Count); int w0 = Wk(T); R.ResolvePlayer(T);
+            double sc; if (R.Cleared(T)) sc = 1e6; else { int dealt = h0 - T.cols.Sum(c => c.Sum(m => m.hp)), kills = c0 - T.cols.Sum(c => c.Count), hp = T.hp; R.ResolveEnemies(T); sc = dealt + 12 * kills - 3 * (hp - T.hp) + 6 * (w0 - Wk(T)); }
             if (sc > bs) { bs = sc; ba = a; }
         }
         return ba;
@@ -220,7 +224,7 @@ public static class RulesTest
                 if (!all && S.stage == 5) return 6;
                 if (S.stage == R.STAGES.Length - 1) return 18;
                 if (R.ActEnd(S.stage)) R.ActBreak(S, R.BOONS[S.stage / 6 % 3].id);
-                var o = R.Offer(S); if (R.RelicFull(S)) o.Clear(); if (S.hp < S.max * .45 || o.Count == 0) R.Rest(S); else R.PickRelic(S, o[0].id); R.NextStage(S);
+                var o = R.Offer(S); bool full = R.RelicFull(S); if (S.hp < S.max * .45 || !full && o.Count == 0) R.Rest(S); else if (full) R.TakeDie(S, R.DieOffer(S)); else R.PickRelic(S, o[0].id); R.NextStage(S);   // 교체는 안 한다 (과소평가)
             }
             else R.StartTurn(S);
         }
@@ -307,13 +311,13 @@ public static class RulesTest
         A(R.Combo(G, new List<int> { 3, 3, 3 }, true).tag == "트리플", "witch leaves triple");
     }
 
-    // 3막: 18층, 보스층 5·11·17, 2·3막 5열, 곡선 1막 불변, 새 몬스터 규칙, 봇이 18층을 예외 없이 끝까지 (승률 아님)
+    // 3막: 18층, 보스층 5·11·17, 2·3막 6열, 곡선 1막 불변, 새 몬스터 규칙, 봇이 18층을 예외 없이 끝까지 (승률 아님)
     static void Acts()
     {
         A(R.STAGES.Length == 18, "18 stages");
         for (int st = 0; st < 18; st++)
         {
-            var G = R.STAGES[st]; A((G.boss != null) == (st % 6 == 5), "boss floor " + st); if (st >= 6) A(G.cols == 5, "5 cols " + st);
+            var G = R.STAGES[st]; A((G.boss != null) == (st % 6 == 5), "boss floor " + st); if (st >= 6) A(G.cols == 6, "6 cols " + st);
             A(G.pool.All(t => R.MON[t].cost > 0), "no cost-0 in pool " + st);
         }
         for (int s = 0; s < 6; s++) { A(Math.Abs(R.HpK(s) - (1 + .2 * s)) < 1e-9 && Math.Abs(R.AtkK(s) - (1 + .15 * s)) < 1e-9, "act1 curve " + s); }
@@ -389,6 +393,83 @@ public static class RulesTest
         S = One(C(L("slime")), "breath"); S.rerolls = 2; S.dice = D((1, T0)); A(R.BlockPreview(S) == 4, "breath preview"); R.ResolvePlayer(S); A(S.block == 4, "breath block");
         S = One(C(L("bat"), L("bat")), "loot"); S.dice = D((6, 0), (6, 1)); R.ResolvePlayer(S); A(S.loot == 1, "loot armed"); int n0 = R.Ch(S).dice; R.StartTurn(S); A(S.dice.Count == n0 + 1 && S.dice.Last().bonus && S.loot == 0, "loot die");
         S = One(C(L("bat"), L("orc")), "loot"); S.dice = D((6, 0)); R.ResolvePlayer(S); A(S.loot == 0, "loot needs 2 kills");
+    }
+
+    // DK_ALL=1: 18층 측정. ① 봇 수정만 ② +성긴 판 ③ +인플레이션 ④ +새 몬스터. 목표 P(>=6) 40~50% / P(>=12|>=6) ~50% / P(18|>=12) ~40%
+    static void Bot18(int N)
+    {
+        string[] NEW = { "thief", "brute", "paladin", "ironclad" }; int[] oldStart = { 6, 7, 8, 9, 11, 9 };
+        var sv = R.STAGES.Select(g => (g.cols, g.start, g.wide, g.pool)).ToArray();
+        BotChar = Environment.GetEnvironmentVariable("DK_CHAR") ?? "knight"; BotFaces = null;
+        for (int mode = 0; mode < 4; mode++)
+        {
+            for (int i = 6; i < 18; i++) { var g = R.STAGES[i]; bool w = mode >= 1, m = mode >= 3; g.cols = w ? sv[i].cols : 5; g.start = w ? sv[i].start : oldStart[i % 6]; g.wide = w ? sv[i].wide : 0; g.pool = m ? sv[i].pool : sv[i].pool.Where(t => !NEW.Contains(t)).ToArray(); }
+            R.Inflate = mode >= 2;
+            var hist = new int[19]; for (int s = 1; s <= N; s++) hist[Play(s * 7919, true)]++;
+            int a = hist.Skip(6).Sum(), b = hist.Skip(12).Sum();
+            Debug.Log($"BOT18 mode={mode} n={N} hist: {string.Join(" ", hist)}  P(>=6)={a * 100 / N}% P(>=12|>=6)={(a == 0 ? 0 : b * 100 / a)}% P(18|>=12)={(b == 0 ? 0 : hist[18] * 100 / b)}%");
+        }
+        R.Inflate = true; for (int i = 0; i < 18; i++) { var g = R.STAGES[i]; (g.cols, g.start, g.wide, g.pool) = sv[i]; }
+    }
+
+    // 2026-12-17b: 임시 주사위, 새 몬스터 4종, 성긴 판, 유물 교체 (design/batch-1217b-rules.md §7)
+    static void Batch1217b()
+    {
+        // 서리: 그 열은 위협 0, 적 턴에 체력·대기 그대로
+        var S = One(C(L("slime"))); S.cols[0][0].cd = 1; S.dice = new List<Die> { new Die { v = 3, at = 0, kind = "ice" } };
+        A(R.IceAt(S, 0) && R.Threat(S) == 0, "ice threat 0"); int hp0 = S.hp; var ev = R.ResolveEnemies(S); A(S.hp == hp0 && S.cols[0][0].cd == 1 && ev.Any(e => e.k == "ice"), "ice freezes lane");
+        S.dice[0].at = R.Tray; A(!R.IceAt(S, 0) && R.Threat(S) == 3, "ice off lane");
+        // 되감기: 턴당 1회만 회복
+        S = One(C(L("orc"))); R.TakeDie(S, "reset"); R.StartTurn(S); A(S.dice.Last().kind == "reset" && S.dice.Count == 4, "reset die added");
+        R.Reroll(S); A(S.rerolls == 1, "reset no refill yet"); R.Reroll(S); A(S.rerolls == 2 && S.rewound, "reset refills on last reroll");
+        R.Reroll(S); R.Reroll(S); A(S.rerolls == 0, "reset once per turn"); R.StartTurn(S); A(S.rerolls == 2 && !S.rewound, "reset resets next turn");
+        S.dice.Last().locked = true; R.Reroll(S); R.Reroll(S); A(S.rerolls == 0, "reset die must roll to refill");
+        // 꼬마·큰 주사위 범위, 만료 뒤 복귀
+        foreach (var (kd, lo) in new[] { ("low", 1), ("high", 4) })
+        {
+            S = One(C(L("orc"))); R.TakeDie(S, kd); R.StartTurn(S);
+            for (int k = 0; k < 200; k++) { S.rerolls = 2; R.Reroll(S); int v = S.dice.Last().v; A(v >= lo && v <= lo + 2 && S.dice.Last().mark == null, kd + " range " + v); }
+        }
+        S = One(C(L("orc"))); R.TakeDie(S, "ice"); for (int t = 0; t < 5; t++) { R.StartTurn(S); A(S.dice.Count == 4, "temp die on turn " + t); }
+        R.StartTurn(S); A(S.dice.Count == 3 && S.tdie == null, "temp die expired");
+        // 잠금: 저주 제외 최고 눈 하나, 한 턴뿐
+        S = One(C(L("thief"))); S.cols[0][0].cd = 1; ev = R.ResolveEnemies(S); A(S.bind && ev.Any(e => e.k == "bind"), "thief binds");
+        S.curse = 1; R.StartTurn(S); var cand = S.dice.Skip(1).ToList(); var hi = cand.First(d => d.v == cand.Max(x => x.v));
+        A(!S.bind && S.dice.Count(d => d.bound) == 1 && hi.bound && !S.dice[0].bound && !R.CanUse(hi) && !R.CanReroll(hi), "bind highest non-curse");
+        R.StartTurn(S); A(!S.dice.Any(d => d.bound), "bind lasts one turn");
+        // 도발: 옆 열은 절반 (미리보기 = 실제), 도발 열은 온전
+        S = One(C(L("brute"), L("orc"))); R.StartTurn(S); S.dice = D((6, 0), (6, 1)); S.block = 0;
+        A(S.taunt[0] && !S.taunt[1] && R.ProjDmg(S, 0) == 6 && R.ProjDmg(S, 1) == 3, "taunt preview"); R.ResolvePlayer(S);
+        A(S.cols[0][0].hp == 12 && S.cols[1][0].hp == 21, "taunt actual " + S.cols[0][0].hp + "/" + S.cols[1][0].hp);
+        // 보호막: 첫 타 0, 둘째 타 피해, 미리보기 0
+        S = One(C(L("paladin"))); S.dice = D((5, 0)); A(S.cols[0][0].shield && R.ProjDmg(S, 0) == 0, "shield preview 0");
+        ev = R.ResolvePlayer(S); A(S.cols[0][0].hp == 8 && !S.cols[0][0].shield && ev.Any(e => e.k == "shield"), "shield absorbs first hit");
+        A(R.ProjDmg(S, 0) == 5, "shield gone preview"); R.ResolvePlayer(S); A(S.cols[0][0].hp == 3, "shield second hit");
+        S = One(C(L("paladin"))); S.cols[0][0].armor = 9; S.dice = D((5, 0)); R.ResolvePlayer(S); A(S.cols[0][0].shield && S.cols[0][0].hp == 8, "armor-zero hit does not strip");
+        // 갑옷: 4는 튕김, 9는 4 → 깨져서 다음 4는 4
+        S = One(C(L("ironclad"))); S.dice = D((4, 0)); ev = R.ResolvePlayer(S); A(S.cols[0][0].hp == 12 && S.cols[0][0].armor == 5 && ev.Any(e => e.k == "armor"), "ironclad bounces 4");
+        S.dice = D((6, 0), (3, 0)); A(R.ProjDmg(S, 0) == 4, "ironclad 9 preview"); ev = R.ResolvePlayer(S); A(S.cols[0][0].hp == 8 && S.cols[0][0].armor == 0 && ev.Any(e => e.k == "crack"), "ironclad cracks");
+        S.dice = D((4, 0)); A(R.ProjDmg(S, 0) == 4, "ironclad then 4"); R.ResolvePlayer(S); A(S.cols[0][0].hp == 4, "ironclad broken takes 4");
+        // 성긴 판: 시작 찬 열 ≤ wide, 증원 내내 ≤ wide (흑마법 열 제외)
+        for (int st = 6; st < 18; st++) for (int seed = 1; seed <= 30; seed++)
+            {
+                S = R.NewGame(seed); S.stage = st; R.StartStage(S); int w = R.STAGES[st].wide;
+                A(S.cols.Count(c => c.Count > 0) <= w, $"sparse start {seed}/{st}");
+                for (int t = 0; t < 40; t++)
+                {
+                    int f = Enumerable.Range(0, S.cols.Count).FirstOrDefault(c => c != S.bossCol && S.cols[c].Count > 0 && !R.Dark(S.cols[c][0].t) && !R.Held(S, c)); if (S.cols[f].Count > 0 && f != S.bossCol) S.cols[f].RemoveAt(0);
+                    R.DropReinf(S, new List<Ev>());
+                    A(S.cols.Count(c => c.Count > 0 && !c.Any(m => R.Dark(m.t))) <= w, $"sparse reinf {seed}/{st}/{t}");
+                }
+            }
+        // 유물 교체
+        S = R.NewGame(1); S.relics.Clear(); R.PickRelic(S, "grail"); R.PickRelic(S, "echo"); int mx = S.max;
+        A(R.SwapRelic(S, "grail", "mirror") && S.max == mx - 15 && S.hp == S.max && !S.relics.Contains("grail") && S.relics.Contains("mirror"), "swap grail");
+        A(!Enumerable.Range(0, 60).Any(_ => R.Offer(S).Any(o => o.id == "grail")), "tossed not offered again");
+        A(!R.SwapRelic(S, "crown", "iron"), "swap unowned refused");
+        var H = R.NewGame(3, new Loadout { ch = "hunter" }); A(!R.SwapRelic(H, "hmark", "echo") && H.relics.Contains("hmark") && !H.relics.Contains("echo"), "unique relic refused");
+        S = R.NewGame(1); S.relics.Clear(); R.PickRelic(S, "pouch"); S.keep = 4; R.SwapRelic(S, "pouch", "echo"); A(S.keep == 0, "swap pouch clears keep");
+        A(R.DieOffer(R.NewGame(1)) == R.DIE_KINDS[0], "die offer");
     }
 
     static void Bot(int N)
