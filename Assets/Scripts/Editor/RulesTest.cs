@@ -59,7 +59,7 @@ public static class RulesTest
 
     static State One(string[][] cols, params string[] relics)
     {
-        var S = R.NewGame(1); S.relics = relics.ToList(); S.cols = cols.Select(c => c.Select(t => R.Mk(t, 0, null)).ToList()).ToList(); S.rows = 5; S.reinf = new List<string>(); S.bossCol = -1; S.block = 0; return S;
+        var S = R.NewGame(1); S.relics = relics.ToList(); S.cols = cols.Select(c => c.Select(t => R.Mk(t, 0, null)).ToList()).ToList(); S.rows = 5; S.reinf = new List<string>(); S.bossCol = -1; S.block = 0; S.hp = S.max = 50; return S;   // 단위 테스트는 캐릭터 체력 조정과 무관하게 50 기준
     }
     static string[][] C(params string[][] c) => c;
     static string[] L(params string[] c) => c;
@@ -350,7 +350,7 @@ public static class RulesTest
         foreach (var col in S.cols) col.Clear(); var bk = R.Mk("blindking", 17, S); S.cols[2].Add(bk); S.dice = new List<Die> { new Die { v = bk.ban, at = 2 } };
         A(R.ProjDmg(S, 2) == 0, "banned pip misses");
         // 막간
-        var T = R.NewGame(1); T.hp = 5; R.ActBreak(T, "boon_heart"); A(T.max == 70 && T.hp == 70 && T.relics.Count == 0, "act break heals, boon outside relics " + T.max);
+        var T = R.NewGame(1); T.hp = 5; R.ActBreak(T, "boon_heart"); A(T.max == R.CHARS["knight"].hp + 20 && T.hp == T.max && T.relics.Count == 0, "act break heals, boon outside relics " + T.max);
         R.ActBreak(T, "boon_die"); R.StartTurn(T); A(T.dice.Count == 4, "bone die adds a die");
         A(R.ScrapFloor(6) == 5 && R.ScrapFloor(4) == 25, "scrap per act");
         // 18층 끝까지 예외 없이 (승률 아님)
