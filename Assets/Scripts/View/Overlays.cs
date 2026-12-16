@@ -263,6 +263,7 @@ namespace DiceKnight
                         tm.text = cnt >= 0 ? r[0] + " " + Mathf.RoundToInt(cnt * k) + " → " + (num ? Mathf.RoundToInt(val * k).ToString() : r[2]) : r[0] + " → " + (num ? Mathf.RoundToInt(val * k).ToString() : r[2]);
                         yield return null;
                     }
+                    tm.transform.localPosition = new Vector3(x1, tm.transform.localPosition.y, 0);   // 빨리 넘겨도 제자리
                     tm.text = cnt >= 0 ? r[0] + " " + cnt + " → " + r[2] : r[0] + " → " + r[2];
                     for (float t = 0; t < .15f; t += Time.deltaTime * (fast ? 30 : 1)) yield return null;
                 }
@@ -348,7 +349,7 @@ namespace DiceKnight
             doc.P("눈이 같은 2개 — 페어  ×" + Ui.Num(pair) + "\n눈이 같은 3개 — 트리플  ×" + Ui.Num(tri) + (ch.pierce ? "   (남는 피해가 뒤의 적에게 관통)" : "") + (Rules.StraightOn ? "\n서로 다른 연속 눈 3개 이상 — 스트레이트  ×" + Ui.Num(Rules.StraightMult) + "\n연속 눈 4개 이상 — 롱 스트레이트  ×" + Ui.Num(Rules.LongMult) : "") +
                 "\n페어 두 쌍 (4개) — 투페어  ×" + Ui.Num(Rules.TwoPairMult) + "\n트리플 + 페어 (5개) — 풀하우스  ×" + Ui.Num(Rules.FullMult) + "\n눈이 같은 4개 — 포카드  ×" + Ui.Num(Rules.FourMult) + "\n눈이 같은 5개 — 파이브카드  ×" + Ui.Num(Rules.FiveMult) + "\n한 칸에 주사위 5개까지. 여러 족보가 겹치면 배수가 큰 것 하나", .24f, Pal.Ink, W, X, .12f);
             doc.P("조작", .34f, Pal.Gold, W, X, .35f);
-            doc.P("끌어서 놓기: 주사위 이동   클릭: 고정 / 트레이로 되돌리기\nR 다시 굴리기   F 스킬   E 또는 Space 턴 종료\n1~4 보상 선택   F1 규칙   Esc 닫기\n연출 중 화면을 누르고 있으면 빨리 감기", .24f, Pal.Ink, W, X, .12f);
+            doc.P("끌어서 놓기: 주사위 이동   클릭: 고정 / 트레이로 되돌리기\n칸을 클릭해 고른 뒤 주사위 클릭 또는 숫자키: 그 칸에 놓기 (칸 위에 마우스만 올려도 숫자키)\n우클릭: 방어칸 ↔ 트레이   Q: 모두 되돌리기\nR 다시 굴리기   F 스킬   E 또는 Space 턴 종료\n1~4 보상 선택   F1 규칙   Esc 닫기\n연출 중 화면을 누르고 있으면 빨리 감기", .24f, Pal.Ink, W, X, .12f);
             doc.P("맵 규칙", .34f, Pal.Gold, W, X, .35f);
             foreach (var r in Rules.MAP_RULES) doc.P("· " + r, .24f, Pal.Ink, W - .3f, X, .08f);
             yield return null;

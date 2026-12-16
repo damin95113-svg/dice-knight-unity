@@ -88,7 +88,7 @@ namespace DiceKnight
                 float x = Layout.HubShelfX[i];
                 accents.Add(Ui.Rect(transform, new Vector2(1.3f, .07f), AccentOf("knight"), 10, new Vector3(x, Layout.HubShelfY - .62f, 0), "shelf"));
                 holder[i] = Gfx.Go("shelfDie" + i, transform, new Vector3(x, Layout.HubShelfY, Layout.ZDice)).transform;
-                dieGo[i] = Dice3D.MakeDieVisual(holder[i], Layout.DieSize);
+                dieGo[i] = Dice3D.MakeDieVisual(holder[i], Layout.DieSize); Dice3D.Tint(dieGo[i], Dice3D.DieTint(i));   // 전투와 같은 무지개 색
                 Gfx.TextS(transform, (i + 1).ToString(), .22f, Pal.Mute, 12, new Vector3(x + .62f, Layout.HubShelfY - .5f, 0));
             }
             ring = Gfx.Panel(transform, Vector2.one * (Layout.DieSize * 1.3f), Pal.Gold, 11, default, 16, "selRing"); ringT = ring.transform;

@@ -372,7 +372,7 @@ namespace DiceKnight
             var ctr = new Vector3(home.x, RowCenterY(0), 0); Sfx("summon_rise"); StartCoroutine(Circle(ctr, Pal.Violet, 1.6f, .35f));
             yield return Tw.Run(.35f, Ease.OutBack, k => v.fx.localScale = new Vector3(1, Mathf.Max(.001f, k), 1), v);
             v.ui.gameObject.SetActive(true); v.fx.localScale = Vector3.one; Game.I.Shake(.06f, .16f);
-            StartCoroutine(Banner(Rules.MON[v.t].name, null, Pal.Violet, .15f, .6f, .15f, .6f, 0)); yield return Tw.Wait(.8f);
+            StartCoroutine(Banner(Rules.MON[v.t].name, null, Pal.Violet, .15f, .6f, .15f, .6f, RowCenterY(1) + .5f)); yield return Tw.Wait(.8f);   // 보스 그림 위 빈 타일에
         }
         void Dust(Vector3 pos) { for (int i = 0; i < 6; i++) Spark(pos + new Vector3(Random.Range(-.3f, .3f), .05f, 0), new Vector2(Random.Range(-.5f, .5f), Random.Range(.1f, .4f)), new Color(.65f, .6f, .75f, .6f), .14f, .4f, 0, true); }
         IEnumerator Circle(Vector3 pos, Color c, float d, float dur)
@@ -482,10 +482,11 @@ namespace DiceKnight
                         if (pierce) { w = .1f; StartCoroutine(Lance(v)); }
                         int dmg = e.v; v.shownHp = Mathf.Max(0, v.shownHp - dmg); v.Refresh(); v.HpDropped();
                         Color col = tint ?? (enemy ? Pal.Green : combo ? Pal.Gold : Pal.Ivory); var ctr = v.Center; float sz = dmg >= 20 ? .9f : dmg >= 10 ? .6f : .34f;
-                        Popup(ctr + new Vector3(0, .45f, 0), dmg.ToString(), col, sz);
+                        if (pierce) sz = Mathf.Min(sz, .6f);   // 관통 연타: 숫자가 겹치지 않게 작게·옆으로
+                        Popup(ctr + new Vector3(pierce ? .55f : 0, .45f, 0), dmg.ToString(), col, sz);
                         if (!enemy && v.shownArmor > 0 && !weak) Popup(ctr + new Vector3(.5f, .45f, 0), "-" + v.shownArmor, Pal.Blue, .2f);
                         StartCoroutine(v.Hit(weak ? .5f : 1, dmg >= 10)); v.Flash(1, .08f);
-                        Flare(ctr, Pal.Ivory, weak ? .8f : 1.4f, .12f); Burst(ctr, enemy ? Pal.Green : combo ? Pal.Gold : Pal.Ivory, weak ? 5 : 10, 1.2f, .13f, .35f, 1.5f, true);
+                        Flare(ctr, Pal.Ivory, weak || pierce ? .8f : 1.4f, .12f); Burst(ctr, enemy ? Pal.Green : combo ? Pal.Gold : Pal.Ivory, weak ? 5 : 10, 1.2f, .13f, .35f, 1.5f, true);
                         Sfx("hit", dmg >= 10 ? .8f : 1f); if (enemy) Sfx("thorns");
                         if (dmg >= 20) Game.I.Shake(.06f, .16f); else if (dmg >= 10) Game.I.Shake(.03f, .1f);
                         return w + (weak ? .04f : 0);
@@ -523,6 +524,10 @@ namespace DiceKnight
                         }
                         return .15f;
                     }
+                case "bounce":   // 도탄: 남은 피해가 옆 열 앞 적에게 튄다
+                    { var a = MonsterPos(c); StartCoroutine(Fly(a, MonsterPos(e.v), Pal.Ivory, .3f, .4f, .18f)); Popup(a + new Vector3(0, .8f, 0), "도탄!", Pal.Ivory, .3f); Sfx("armor_clank", 1.5f); return .18f; }
+                case "loot":
+                    Popup(new Vector3(Layout.Tray.x, Layout.Tray.y + 1.4f, 0), "전리품! 다음 턴 주사위 +1", Pal.Gold, .3f); Sfx("charge_chime", 1.2f); return 0;
                 case "charge":
                     Popup(new Vector3(Layout.FreezeBtn.x, Layout.FreezeBtn.y + .8f, 0), Rules.SkillName(Rules.Ch(S).skill) + " 충전!", Pal.Blue, .34f); Ring(new Vector3(Layout.FreezeBtn.x, Layout.FreezeBtn.y, 0), Pal.Blue, .3f, 1.6f, .3f); Sfx("charge_chime"); return 0;
             }
@@ -565,8 +570,10 @@ namespace DiceKnight
                 var e = tail[i];
                 if (e.k == "wave" || e.k == "echo" || e.k == "fork")
                 {
-                    bool wave = e.k == "wave"; col = wave ? waveCol : e.k == "fork" ? Pal.Ember : Pal.Blue; Vector3 org = wave ? new Vector3(0, -2.4f, 0) : new Vector3(Layout.RelicIconX, 3.9f, 0);
-                    Sfx(wave ? "storm_zap" : "relic_proc"); Ring(org, col, .3f, 9f, .45f, .9f); if (wave) Game.I.Shake(.06f, .16f);
+                    bool wave = e.k == "wave"; col = wave ? waveCol : e.k == "fork" ? Pal.Ember : Pal.Blue; Vector3 org = wave ? StormOrigin() : new Vector3(Layout.RelicIconX, 3.9f, 0);
+                    Sfx(wave ? "storm_zap" : "relic_proc");
+                    if (wave) { Ring(org, col, .3f, 1.6f, .3f); for (int c = 0; c < cols; c++) if (Front(c) != null) StartCoroutine(Bolt(org, MonsterPos(c), col)); Game.I.Shake(.06f, .16f); }   // 트리플 칸에서 레인마다 번개 (B11 9-2)
+                    else Ring(org, col, .3f, 9f, .45f, .9f);
                     yield return Tw.Wait(.3f); i++;
                     // 이 파동의 dmg/kill 은 전 레인 동시 약한 반응
                     while (i < tail.Count && tail[i].k != "wave" && tail[i].k != "echo" && tail[i].k != "fork") { float w = React(tail[i], tail[i].c, false, false, false, true, col); i++; if (w > 0) yield return Tw.Wait(w); }
@@ -721,6 +728,24 @@ namespace DiceKnight
                 if (v) { v.transform.localPosition = home; v.fx.localScale = Vector3.one; }
             }
         }
+        // 폭풍 시작점: 트리플 이상이 선 공격칸, 없으면 방어칸
+        Vector3 StormOrigin()
+        {
+            for (int c = 0; c < cols; c++) if (Rules.Big(Rules.PowerAt(st, c).tag)) return new Vector3(Layout.LaneX(c, cols), Layout.SlotY, 0);
+            return new Vector3(Layout.DefSlot.x, Layout.DefSlot.y, 0);
+        }
+        static Material boltMat;
+        // 지그재그 번개 한 줄, 두 번 깜빡이고 사라짐
+        IEnumerator Bolt(Vector3 a, Vector3 b, Color col)
+        {
+            if (!boltMat) boltMat = new Material(Shader.Find("Sprites/Default"));
+            var lr = new GameObject("bolt").AddComponent<LineRenderer>(); lr.transform.SetParent(fxRoot, false); lr.sharedMaterial = boltMat; lr.useWorldSpace = true;
+            lr.widthMultiplier = .07f; lr.sortingOrder = 47; lr.positionCount = 6; var n = Vector3.Cross(b - a, Vector3.forward).normalized;
+            for (int k = 0; k < 6; k++) { var p = Vector3.Lerp(a, b, k / 5f) + n * (k == 0 || k == 5 ? 0 : (k % 2 == 0 ? .18f : -.18f)); p.z = Layout.ZPop + .5f; lr.SetPosition(k, p); }
+            for (int blink = 0; blink < 2; blink++) { lr.startColor = lr.endColor = col; yield return Tw.Wait(.06f); lr.startColor = lr.endColor = new Color(col.r, col.g, col.b, .15f); yield return Tw.Wait(.03f); }
+            Destroy(lr.gameObject);
+        }
+
         IEnumerator Beam(Vector3 a, Vector3 b)
         {
             var o = Gfx.Spr(fxRoot, Px(), Pal.Red, 46, a, "beam"); o.sharedMaterial = Gfx.Additive(); var d = b - a; float len = d.magnitude; float ang = Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg;

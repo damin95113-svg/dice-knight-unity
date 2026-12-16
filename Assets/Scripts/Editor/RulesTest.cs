@@ -21,9 +21,11 @@ public static class RulesTest
         int n = int.TryParse(Environment.GetEnvironmentVariable("DK_BOT") ?? "", out var nn) ? nn : 60;
         try
         {
-            Parity(); Asserts(); TutorialReplay(); RuneWithinFaces(); DarkMages(); Acts();
+            Parity(); Asserts(); TutorialReplay(); RuneWithinFaces(); DarkMages(); Acts(); NewRelics();
             var sw = Environment.GetEnvironmentVariable("DK_SWEEP");
-            if (string.IsNullOrEmpty(sw)) Bot(n); else Sweep(sw, n);
+            var rl = Environment.GetEnvironmentVariable("DK_RELICS");   // 예: DK_RELICS="none,allin,ricochet" — 시작 유물을 고정해 하나씩 잰다
+            if (!string.IsNullOrEmpty(rl)) { foreach (var r in rl.Split(',')) { StartRelic = r; Bot(n); } StartRelic = null; }
+            else if (string.IsNullOrEmpty(sw)) Bot(n); else Sweep(sw, n);
         }
         catch (Exception e) { fails++; Debug.LogError("RULE EXCEPTION " + e); }
         Debug.Log(fails == 0 ? "RULES OK" : "RULES FAILED " + fails);
@@ -74,7 +76,7 @@ public static class RulesTest
         S = One(C(L("skel"))); S.dice = D((5, 0)); R.ResolvePlayer(S); A(S.cols[0][0].hp == 12, "armor");
         S = One(C(L("bat", "goblin"))); S.dice = D((6, 0), (5, 0)); R.ResolvePlayer(S); A(S.cols[0].Count == 1 && S.cols[0][0].hp == 13, "no pierce");
         S = One(C(L("bat", "goblin", "orc"))); S.dice = D((6, 0), (6, 0), (6, 0)); R.ResolvePlayer(S); A(S.cols[0].Count == 0, "triple pierce");
-        S = One(C(L("orc"), L("orc"), L("orc")), "echo"); S.dice = D((4, T0), (4, T0), (4, T0)); R.ResolvePlayer(S); A(S.cols.All(c => c[0].hp == 18), "echo");
+        S = One(C(L("orc"), L("orc"), L("orc")), "echo"); S.dice = D((4, T0), (4, T0), (4, T0)); R.ResolvePlayer(S); A(S.cols.All(c => c[0].hp == 20), "echo");
         S = One(C(L("slime"), L("goblin"))); S.cols.ForEach(c => c[0].cd = 1); S.dice = D((6, 0), (5, 0), (1, T0)); A(R.Threat(S) == 5, "threat");
         S = One(C(L("bomb", "slime"))); S.cols[0][0].cd = 1; R.ResolveEnemies(S); A(S.hp == 36 && S.cols[0][0].t == "slime", "bomb");
         S = One(C(L("orc"))); R.StartTurn(S); A(S.rerolls == 2, "rerolls 2");
@@ -197,9 +199,10 @@ public static class RulesTest
         return ba;
     }
 
+    static string StartRelic;
     public static int Play(int seed, bool all = false)   // all = 18층 끝까지 (막간 포함), 아니면 1막(6층) 클리어 = 6
     {
-        var S = R.NewGame(seed, new Loadout { ch = BotChar, faces = BotFaces ?? new[] { 6, 6, 6 } }); if (R.CHARS[BotChar].relic == null) R.PickRelic(S, R.Offer(S)[0].id);
+        var S = R.NewGame(seed, new Loadout { ch = BotChar, faces = BotFaces ?? new[] { 6, 6, 6 } }); if (StartRelic != null) { if (StartRelic != "none") R.PickRelic(S, StartRelic); } else if (R.CHARS[BotChar].relic == null) R.PickRelic(S, R.Offer(S)[0].id);
         for (int guard = 0; guard < 400; guard++)
         {
             while (S.rerolls > 0)
@@ -369,12 +372,31 @@ public static class RulesTest
         A(S.hp == 50 && S.cols[0][0].cd == 1 && S.cols[1][0].cd == 1 && S.cols[2].Count == 1 && S.cols[2][0].t == "imp", "tut t3 enemy: hp " + S.hp);
     }
 
+    // 2026-12-17 증강 7종
+    static void NewRelics()
+    {
+        var S = One(C(L("bat", "bat", "bat")), "allin"); S.dice = D((6, 0), (6, 0), (5, 0)); R.ResolvePlayer(S); int a1 = S.cols[0].Count;
+        S = One(C(L("bat", "bat", "bat"))); S.dice = D((6, 0), (6, 0), (5, 0)); R.ResolvePlayer(S); A(a1 < S.cols[0].Count, "allin pierces");
+        S = One(C(L("bat", "bat", "bat"), L("bat")), "allin"); S.dice = D((6, 0), (6, 0), (5, 1)); R.ResolvePlayer(S); A(S.cols[0].Count == 2, "allin needs one slot");
+        S = One(C(L("bat"), L("orc")), "ricochet"); S.cols[0][0].hp = 2; S.dice = D((6, 0)); var ev = R.ResolvePlayer(S);
+        A(S.cols[1][0].hp == S.cols[1][0].max - 4 && ev.Any(e => e.k == "bounce" && e.v == 1), "ricochet " + S.cols[1][0].hp);
+        S = One(C(L("bat"), L("orc"))); S.cols[0][0].hp = 2; S.dice = D((6, 0)); R.ResolvePlayer(S); A(S.cols[1][0].hp == S.cols[1][0].max, "no ricochet without relic");
+        S = One(C(L("orc")), "buckler"); S.dice = D((1, 0), (2, 0), (5, T0), (2, DF)); A(R.BlockPreview(S) == 5, "buckler preview"); R.ResolvePlayer(S); A(S.block == 5, "buckler block " + S.block);
+        S = One(C(L("rune")), "nearrune"); S.cols[0][0].rune = 3; S.dice = D((4, 0), (4, 0)); A(R.RuneOk(S, 0, 3) && R.ProjDmg(S, 0) > 0, "nearrune preview"); R.ResolvePlayer(S); A(S.cols[0][0].rune == 0 && S.cols[0][0].hp < S.cols[0][0].max, "nearrune breaks");
+        S = One(C(L("rune"))); S.cols[0][0].rune = 3; S.dice = D((4, 0)); A(!R.RuneOk(S, 0, 3), "rune exact without relic");
+        S = One(C(L("slime")), "sandbag"); S.cols[0][0].cd = 9; S.block = 9; R.ResolveEnemies(S); A(S.carry == 4, "sandbag carry"); R.StartTurn(S); A(S.block == 4 && S.carry == 0, "sandbag start block " + S.block);
+        S = One(C(L("slime")), "sandbag"); S.cols[0][0].cd = 9; S.block = 40; R.ResolveEnemies(S); A(S.carry == 10, "sandbag cap");
+        S = One(C(L("slime")), "breath"); S.rerolls = 2; S.dice = D((1, T0)); A(R.BlockPreview(S) == 4, "breath preview"); R.ResolvePlayer(S); A(S.block == 4, "breath block");
+        S = One(C(L("bat"), L("bat")), "loot"); S.dice = D((6, 0), (6, 1)); R.ResolvePlayer(S); A(S.loot == 1, "loot armed"); int n0 = R.Ch(S).dice; R.StartTurn(S); A(S.dice.Count == n0 + 1 && S.dice.Last().bonus && S.loot == 0, "loot die");
+        S = One(C(L("bat"), L("orc")), "loot"); S.dice = D((6, 0)); R.ResolvePlayer(S); A(S.loot == 0, "loot needs 2 kills");
+    }
+
     static void Bot(int N)
     {
         var f = Environment.GetEnvironmentVariable("DK_FACES"); BotFaces = string.IsNullOrEmpty(f) ? null : f.Select(ch => ch - '0').ToArray(); // 예: DK_FACES=333, 644
         BotChar = Environment.GetEnvironmentVariable("DK_CHAR") ?? "knight";
         var hist = new int[7]; for (int s = 1; s <= N; s++) hist[Play(s * 7919)]++;
-        Debug.Log($"BOT char={BotChar} faces={f ?? "666"} floors(0=died on 1 … 6=clear): {string.Join(" ", hist)}  win {hist[6] * 100 / N}%  turns/floor {Turns()}");
+        Debug.Log($"BOT relic={StartRelic ?? "offer"} char={BotChar} faces={f ?? "666"} floors(0=died on 1 … 6=clear): {string.Join(" ", hist)}  win {hist[6] * 100 / N}%  turns/floor {Turns()}");
         A(hist[0] < N * .1, "floor 1 too hard");
     }
 }

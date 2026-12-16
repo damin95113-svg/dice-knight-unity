@@ -88,7 +88,7 @@ namespace DiceKnight
             S.dice[0].v = S.dice[1].v = S.dice[2].v = 3; foreach (var d in S.dice) d.at = Rules.Tray; G.AfterChange(); yield return Wait(.3f);
             S.dice[0].at = S.dice[1].at = 2; G.AfterChange(); yield return Wait(.3f);
             S.dice[2].at = 2; G.AfterChange(); yield return Qa.BurstWait("B07triple", 12, 3);
-            // 풀하우스: 증강 주사위 2개(옥빛) + 칸당 5개
+            // 풀하우스: 증강 주사위 2개 + 칸당 5개
             S.dice.Add(new Die { v = 2, bonus = true }); S.dice.Add(new Die { v = 2, bonus = true });
             yield return G.dice.RollAll(S, new List<int> { 3, 4 }, false); G.AfterChange(); yield return Qa.ShotWait("B04_bonus"); yield return Wait(.2f);
             S.dice[3].at = 2; G.AfterChange(); yield return Wait(.3f);

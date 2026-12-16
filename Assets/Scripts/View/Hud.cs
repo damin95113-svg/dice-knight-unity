@@ -348,11 +348,11 @@ namespace DiceKnight
             hotPlayer.t = ch.name; hotPlayer.s = "체력 " + s.hp + "/" + s.max + " · 주사위 " + s.dice.Count + "개 · 굴리기 " + (ch.rerolls + (Rules.Has(s, "weight") ? 1 : 0)) + "회"; hotPlayer.d = ch.desc; hotPlayer.art = "char_" + s.ch; hotPlayer.letter = Ui.First(ch.name);
             Ui.Set(pName, ch.name); Ui.Set(pHp, s.hp + "/" + s.max);
             hpMax = Mathf.Max(1, s.max); if (dispHp <= 0 || dispHp > s.max) dispHp = s.hp;
-            int th = Rules.Threat(s); lossHp = Mathf.Clamp(th - s.block, 0, Mathf.Max(0, s.hp));
-            Ui.Set(blockT, "방어 " + s.block);
-            bool safe = s.block >= th;
+            int th = Rules.Threat(s), bp = Game.I != null && Game.I.phase == Phase.Input ? Rules.BlockPreview(s) : s.block; lossHp = Mathf.Clamp(th - bp, 0, Mathf.Max(0, s.hp));   // 방어칸·양손 방패·남은 숨까지 (미리보기 = 결과)
+            Ui.Set(blockT, "방어 " + bp);
+            bool safe = bp >= th;
             Ui.Set(incT, safe ? "안전" : "받을 " + th); incT.color = safe ? Pal.Blue : Pal.Red; incB.edge.color = safe ? Pal.Blue : Pal.Red;
-            hotInc.s = safe ? "방어가 충분하다" : "방어 " + s.block + " 로 " + (th - s.block) + " 피해를 입는다";
+            hotInc.s = safe ? "방어가 충분하다" : "방어 " + bp + " 로 " + (th - bp) + " 피해를 입는다";
             var deb = new List<string>(); if (s.curse > 0) deb.Add("저주 " + s.curse + "개 · 1로 고정"); if (s.seal) deb.Add("봉인 · 굴리기 불가"); if (s.dull) deb.Add("무딤 · 페어 −0.5"); if (s.noDef) deb.Add("방어칸 잠김"); else if (s.defLock) deb.Add("다음 턴 방어칸 잠김");
             bool anyDeb = deb.Count > 0; hotCurse.on = anyDeb; hotCurse.t = anyDeb ? deb[0] : "저주"; hotCurse.d = "흑마법·저주 효과. 건 적을 쓰러뜨리면 풀린다 (방어칸 잠금은 한 턴).";
             Ui.Set(curseT, anyDeb ? Ui.Fit(string.Join(" / ", deb), .22f, 2.1f) : ""); curseB.t.gameObject.SetActive(anyDeb); curseT.gameObject.SetActive(anyDeb);

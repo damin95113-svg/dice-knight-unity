@@ -46,7 +46,10 @@ namespace DiceKnight
             if (Input.GetKeyDown(KeyCode.E) || Input.GetKeyDown(KeyCode.Space)) RequestEnd();
             if (Input.GetKeyDown(KeyCode.F)) Freeze();
             // 칸을 클릭해 고른 뒤 숫자키 1~7: 접시의 그 번호 주사위를 그 칸으로
-            if (board.selAt != -99) for (int k = 1; k <= 7; k++) if (Input.GetKeyDown(KeyCode.Alpha0 + k) || Input.GetKeyDown(KeyCode.Keypad0 + k)) { int i = dice.DieAtSpot(k); if (i >= 0) Place(i, board.selAt); else sfx.Play("ui_deny"); }
+            // 고른 칸이 없으면 마우스 아래 칸
+            int tgt = board.selAt != -99 ? board.selAt : dice.MouseSlot();
+            if (tgt != -99) for (int k = 1; k <= 7; k++) if (Input.GetKeyDown(KeyCode.Alpha0 + k) || Input.GetKeyDown(KeyCode.Keypad0 + k)) { int i = dice.DieAtSpot(k); if (i >= 0) Place(i, tgt); else sfx.Play("ui_deny"); }
+            if (Input.GetKeyDown(KeyCode.Q) || Input.GetKeyDown(KeyCode.Backspace)) RecallAll();
         }
 
         // 타이틀 → (첫 실행: 튜토리얼 런) → 정산 → 대장간 → 출정 → 런 → 정산 → 대장간 …
@@ -138,12 +141,11 @@ namespace DiceKnight
         // 한 턴: 굴림 → 입력 → 내 공격 → 적 턴
         public IEnumerator Turn()
         {
-            phase = Phase.Busy; endRequested = false;
+            phase = Phase.Busy; endRequested = false; board.selAt = -99;   // 고른 칸은 턴마다 풀린다 (클릭 = 고정으로 돌아감)
             hud.Sync(S); board.Sync(S); dice.Sync(S); tut.TurnTips(S);
             yield return hud.TurnBanner(S);
             yield return dice.RollAll(S, AllIdx(), true);
-            AfterChange();
-            phase = Phase.Input; dice.InputEnabled = true;
+            phase = Phase.Input; dice.InputEnabled = true; AfterChange();   // 입력 단계에서 동기화해야 방어 미리보기가 맞다
             while (!endRequested) yield return null;
             dice.InputEnabled = false; phase = Phase.Busy;
             yield return Resolve();
@@ -172,6 +174,7 @@ namespace DiceKnight
             int dealt = 0; foreach (var e in ev) { if (e.k == "dmg") dealt += e.v; if (e.k == "echo") hud.PulseRelic("echo"); }
             if (dealt > 0) hud.Log(kills > 0 ? $"공격 {dealt} — {kills}마리 처치" : $"공격 {dealt}");
             if (kills > 0 && Rules.Has(S, "fang")) hud.PulseRelic("fang");
+            foreach (var e in ev) { if (e.k == "bounce") hud.PulseRelic("ricochet"); if (e.k == "loot") { hud.PulseRelic("loot"); hud.Log("전리품 — 다음 턴 주사위 +1"); } }
         }
         void LogEnemies(List<Ev> ev)
         {
@@ -179,6 +182,7 @@ namespace DiceKnight
             foreach (var e in ev) { if (e.k == "hit") { any = true; took += e.v; blocked += e.b; } if (e.k == "freeze") hud.Log("빙결 — 적 턴이 멈췄다"); if (e.k == "drop") hud.Log("증원이 떨어졌다"); if (e.k == "confuse") hud.Log("혼란 — 적이 공격을 잊었다"); if (e.k == "mend") hud.Log($"회복 — 체력 +{e.v}"); }
             if (any) hud.Log(blocked > 0 ? $"적의 공격: {took} 피해 ({blocked} 막음)" : $"적의 공격: {took} 피해");
             if (any && Rules.Has(S, "thorns")) hud.PulseRelic("thorns");
+            if (S.carry > 0) hud.PulseRelic("sandbag");
         }
 
         List<int> AllIdx() { var l = new List<int>(); for (int i = 0; i < S.dice.Count; i++) if (!S.dice[i].curse) l.Add(i); return l; }
@@ -194,6 +198,13 @@ namespace DiceKnight
             AfterChange();
         }
 
+        // 놓은 주사위를 모두 트레이로 (Q / Backspace)
+        public void RecallAll()
+        {
+            bool any = false; for (int i = 0; i < S.dice.Count; i++) if (S.dice[i].at != Rules.Tray && tut.AllowPlace(i, Rules.Tray)) { S.dice[i].at = Rules.Tray; S.dice[i].locked = S.dice[i].curse; any = true; }
+            if (any) { sfx.Play("die_return"); AfterChange(); } else sfx.Play("ui_deny");
+        }
+
         public void ToggleLock(int i)
         {
             if (phase != Phase.Input || i < 0 || i >= S.dice.Count) return;
@@ -206,7 +217,7 @@ namespace DiceKnight
             if (phase != Phase.Input || !tut.AllowReroll()) return;
             var idx = Rules.Reroll(S);
             if (idx == null) { sfx.Play("ui_deny"); hud.Deny("reroll"); return; }
-            StartCoroutine(RerollCo(idx));
+            board.selAt = -99; StartCoroutine(RerollCo(idx));
         }
         IEnumerator RerollCo(List<int> idx)
         {

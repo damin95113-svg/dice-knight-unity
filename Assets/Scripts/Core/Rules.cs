@@ -46,7 +46,8 @@ namespace DiceKnight
         public Mark[][] marks = new Mark[3][]; // 주사위별 면 각인 [die][face 0..5]
         public int scrap;                      // 이번 런에서 번 쇠조각 (런이 끝날 때 정산)
         public bool stormUsed;
-        public int keep;                       // 쌈지: 다음 턴에 그대로 돌아올 눈 (0 = 없음)
+        public int keep, carry, loot;          // carry: 모래주머니 이월 방어, loot: 전리품 주머니 다음 턴 주사위
+        public int keepUnused;                       // 쌈지: 다음 턴에 그대로 돌아올 눈 (0 = 없음)
         public int seed, stage, hp, max, turn, rerolls, block, rows, bossCol = -1, kills, charge, curse, reinfEvery, reinfCd;
         public bool seal, dull, defLock, noDef;  // 턴 시작 스냅샷: 리롤 봉인, 페어 무딤 / 다음 턴 방어칸 잠금, 이번 턴 잠김
         public bool freeze;                    // 스킬 장전 (캐릭터 skill: freeze/confuse/heal). 이름은 웹판 빙결에서 왔다
@@ -161,7 +162,7 @@ namespace DiceKnight
 
         public static readonly RelicDef[] RELICS =
         {
-            new RelicDef { id = "echo", name = "메아리 종", color = 0x7fd1ff, desc = "턴마다 굴린 주사위 총합의 절반을 모든 앞줄 적에게" },
+            new RelicDef { id = "echo", name = "메아리 종", color = 0x7fd1ff, desc = "턴마다 굴린 주사위 총합의 1/3을 모든 앞줄 적에게" },
             new RelicDef { id = "mirror", name = "쌍둥이 거울", color = 0xc9a7ff, desc = "페어 배수 +0.5 (×2)" },
             new RelicDef { id = "crown", name = "삼위 왕관", color = 0xffc94a, desc = "트리플 배수 +1 (×4)" },
             new RelicDef { id = "weight", name = "납 추", color = 0xb0b8c4, desc = "다시 굴리기 턴당 +1회" },
@@ -184,6 +185,14 @@ namespace DiceKnight
             new RelicDef { id = "fork", name = "쌍갈래 창", color = 0xe07a5f, desc = "투페어·풀하우스 피해의 절반이 양옆 앞줄에도" },
             new RelicDef { id = "parry", name = "받아치기", color = 0x8fb8de, desc = "막아낸 피해만큼 그 적에게 되돌려 준다" },
             new RelicDef { id = "spike", name = "가시 바닥", color = 0xb86f50, desc = "앞 타일로 내려온 적은 6 피해 (1은 남긴다)" },
+            // 2026-12-17 묶음 (design/augment-ideas.md 3절)
+            new RelicDef { id = "allin", name = "올인", color = 0xf05a5a, desc = "공격 주사위 3개 이상을 전부 한 칸에 놓으면 관통" },
+            new RelicDef { id = "ricochet", name = "도탄", color = 0xc0c8d8, desc = "혼자 놓인 주사위로 처치하면 남은 피해가 옆 열로 튄다" },
+            new RelicDef { id = "buckler", name = "양손 방패", color = 0x9fb4c8, desc = "공격칸의 1·2 주사위는 그 눈만큼 방어도 준다" },
+            new RelicDef { id = "nearrune", name = "어림 룬", color = 0xa48bd6, desc = "룬은 눈 ±1도 맞는 것으로 친다" },
+            new RelicDef { id = "sandbag", name = "모래주머니", color = 0xc9a46a, desc = "적 턴 뒤 남은 방어의 절반을 다음 턴으로 (최대 10)" },
+            new RelicDef { id = "breath", name = "남은 숨", color = 0x8ad6e6, desc = "턴을 끝낼 때 남은 다시 굴리기마다 방어 +2" },
+            new RelicDef { id = "loot", name = "전리품 주머니", color = 0xe6b35a, desc = "한 턴에 2마리 이상 처치하면 다음 턴 주사위 +1" },
         };
         // 캐릭터 고유 유물 (제안 목록에는 안 나온다)
         public static readonly RelicDef[] UNIQUE =
@@ -286,13 +295,13 @@ namespace DiceKnight
         // 저주받은 주사위는 1로 고정되어 다시 굴릴 수 없다
         public static void StartTurn(State S)
         {
-            S.turn++; S.stormUsed = false; int n = Ch(S).dice + (Has(S, "fourth") ? 1 : 0) + (Has(S, "brim") && S.charge >= MaxCharge ? 1 : 0) + Boons(S, "boon_die");
+            S.turn++; S.stormUsed = false; int n = Ch(S).dice + (Has(S, "fourth") ? 1 : 0) + (Has(S, "brim") && S.charge >= MaxCharge ? 1 : 0) + Boons(S, "boon_die") + S.loot; S.loot = 0;
             S.dice = new List<Die>();
             for (int i = 0; i < n; i++) { if (i < S.curse) S.dice.Add(new Die { v = 1, locked = true, curse = true }); else { var d = new Die { bonus = i >= Ch(S).dice }; RollDie(S, i, d); S.dice.Add(d); } }
             if (S.keep > 0) { S.dice.Add(new Die { v = S.keep, locked = true, bonus = true }); S.keep = 0; }          // 쌈지
             if (Has(S, "shadow")) S.dice.Add(new Die { v = S.dice.Min(d => d.v), bonus = true, shadow = true });   // 그림자 눈은 항상 마지막
             S.seal = Jinx(S, "seal"); S.dull = Jinx(S, "pair"); S.noDef = S.defLock; S.defLock = false;   // 효과는 턴 시작에 정한다 (미리보기 = 결과)
-            S.curse = 0; S.rerolls = Ch(S).rerolls + (Has(S, "weight") ? 1 : 0) + Boons(S, "boon_hand"); S.block = (Has(S, "iron") ? 4 : 0) + 3 * Boons(S, "boon_hand");
+            S.curse = 0; S.rerolls = Ch(S).rerolls + (Has(S, "weight") ? 1 : 0) + Boons(S, "boon_hand"); S.block = (Has(S, "iron") ? 4 : 0) + 3 * Boons(S, "boon_hand") + S.carry; S.carry = 0;
         }
 
         public static bool CanReroll(Die d) => d.at == Tray && !d.locked && !d.curse;
@@ -387,42 +396,49 @@ namespace DiceKnight
 
         // vals: 이 공격에 쓰인 주사위 눈 (룬 판정용, 유물 피해는 빈 목록)
         // 이 칸에 룬을 맞출 주사위가 있나 (같은 눈 또는 열쇠 각인)
-        public static bool RuneOk(State S, int c, int rune) => S.dice.Any(d => d.at == c && (d.v == rune || d.mark != null && d.mark.type == "key"));
+        public static bool RuneMatch(State S, int v, int rune) => v == rune || Has(S, "nearrune") && Math.Abs(v - rune) == 1;
+        public static bool RuneOk(State S, int c, int rune) => S.dice.Any(d => d.at == c && (RuneMatch(S, d.v, rune) || d.mark != null && d.mark.type == "key"));
 
-        public static void Hit(State S, int c, int dmg, bool pierce, List<Ev> ev, List<int> vals = null, bool key = false)
+        // 반환: 관통 없이 처치하고 남은 피해 (도탄용), 그 밖에는 0
+        public static int Hit(State S, int c, int dmg, bool pierce, List<Ev> ev, List<int> vals = null, bool key = false)
         {
             vals = vals ?? new List<int>(); var col = S.cols[c];
-            if (Held(S, c)) return;   // 앞 타일이 비어 있다 (뒤 적은 위층에서 쉬는 중)
+            if (Held(S, c)) return 0;   // 앞 타일이 비어 있다 (뒤 적은 위층에서 쉬는 중)
             while (dmg > 0 && col.Count > 0)
             {
                 var m = col[0];
-                if (m.rune > 0) { if (!vals.Contains(m.rune) && !key) { ev.Add(new Ev { k = "rune", c = c }); return; } m.rune = 0; ev.Add(new Ev { k = "runebreak", c = c }); }
-                if (Miss(m, vals) != null) { ev.Add(new Ev { k = "miss", c = c, t = Miss(m, vals) }); return; }
+                if (m.rune > 0) { if (!vals.Any(v => RuneMatch(S, v, m.rune)) && !key) { ev.Add(new Ev { k = "rune", c = c }); return 0; } m.rune = 0; ev.Add(new Ev { k = "runebreak", c = c }); }
+                if (Miss(m, vals) != null) { ev.Add(new Ev { k = "miss", c = c, t = Miss(m, vals) }); return 0; }
                 int d = Math.Max(0, dmg - ArmorAt(S, c, m));
-                if (d == 0) { ev.Add(new Ev { k = "armor", c = c }); return; }
+                if (d == 0) { ev.Add(new Ev { k = "armor", c = c }); return 0; }
                 ev.Add(new Ev { k = "dmg", c = c, v = d }); m.hurt = true;
-                if (d < m.hp) { m.hp -= d; return; }
+                if (d < m.hp) { m.hp -= d; return 0; }
                 dmg = d - m.hp; m.hp = 0; col.RemoveAt(0); ev.Add(new Ev { k = "kill", c = c, t = m.t });
                 if (MON[m.t].boss) S.scrap += ScrapBoss; else if (!m.noScrap) S.scrap += ScrapKill;
                 var sp = MON[m.t].split; if (sp == null && col.Count > 0) SetHold(S, c); else if (col.Count == 0 && Held(S, c)) S.hold[c] = false;
                 if (sp != null) { for (int k = 0; k < 2 && col.Count < S.rows; k++) { var piece = Mk(sp, S.stage, S); piece.noScrap = true; col.Insert(0, piece); } ev.Add(new Ev { k = "split", c = c }); }
                 if (++S.kills % KillsPerCharge == 0 && S.charge < MaxCharge) { S.charge++; ev.Add(new Ev { k = "charge" }); }
                 if (Has(S, "fang")) S.hp = Math.Min(S.max, S.hp + 3);
-                if (!pierce) return;
+                if (!pierce) return dmg;
             }
+            return 0;
         }
 
         public static List<Ev> ResolvePlayer(State S)
         {
-            var ev = new List<Ev>(); var dp = PowerAt(S, Def); S.block += dp.val;
+            var ev = new List<Ev>(); var dp = PowerAt(S, Def); S.block += dp.val + BonusBlock(S); int k0 = S.kills;
+            var atkCols = S.dice.Where(d => d.at >= 0).Select(d => d.at).Distinct().ToList();
+            bool allin = Has(S, "allin") && atkCols.Count == 1 && S.dice.Count(d => d.at >= 0) >= 3;
             if (Has(S, "pouch")) S.keep = S.dice.Where(d => d.at == Tray && !d.curse).Select(d => d.v).DefaultIfEmpty(0).Max();
             var spill = new List<(int c, int v)>();
             bool tripled = Big(dp.tag);
             for (int c = 0; c < S.cols.Count; c++)
             {
                 var p = PowerAt(S, c); if (Big(p.tag)) tripled = true;
-                bool pierce = Ch(S).pierce && Big(p.tag) || Has(S, "ladder") && p.tag.EndsWith("스트레이트");
-                if (p.val > 0) Hit(S, c, p.val, pierce, ev, ValsAt(S, c), S.dice.Any(d => d.at == c && d.mark != null && d.mark.type == "key"));
+                bool pierce = Ch(S).pierce && Big(p.tag) || Has(S, "ladder") && p.tag.EndsWith("스트레이트") || allin && p.val > 0;
+                int left = p.val > 0 ? Hit(S, c, p.val, pierce, ev, ValsAt(S, c), S.dice.Any(d => d.at == c && d.mark != null && d.mark.type == "key")) : 0;
+                // 도탄: 혼자 놓인 주사위의 남은 피해가 오른쪽(없으면 왼쪽) 앞 적에게. 유물 피해 취급 (룬 못 뚫음). Ev bounce: c → v
+                if (left > 0 && Has(S, "ricochet") && ValsAt(S, c).Count == 1) { int n = BounceTo(S, c); if (n >= 0) { ev.Add(new Ev { k = "bounce", c = c, v = n }); Hit(S, n, left, false, ev); } }
                 if (Has(S, "fork") && (p.tag == "투페어" || p.tag == "풀하우스")) spill.Add((c, p.val / 2));
             }
             // 쌍갈래 창: 유물 피해 취급 (룬 못 뚫음). Ev fork 뒤의 피해는 꼬리 연출
@@ -430,9 +446,17 @@ namespace DiceKnight
             int half = S.dice.Sum(d => d.v) / 2;
             // 폭풍술사: 어느 칸이든(방어칸 포함) 트리플이면 턴당 1회 모든 앞줄에 전체 눈 합의 절반 (유물 피해 취급: 룬 못 뚫음). Ev k="wave"
             if (Ch(S).storm && tripled && !S.stormUsed) { S.stormUsed = true; ev.Add(new Ev { k = "wave", v = half }); for (int c = 0; c < S.cols.Count; c++) if (S.cols[c].Count > 0) Hit(S, c, half, false, ev); }
-            if (Has(S, "echo")) { ev.Add(new Ev { k = "echo", v = half }); for (int c = 0; c < S.cols.Count; c++) if (S.cols[c].Count > 0) Hit(S, c, half, false, ev); }
+            int third = S.dice.Sum(d => d.v) / 3;   // 메아리 종: 1/3 (절반일 때 봇 승률 80%로 혼자 튐, 2026-12-17)
+            if (Has(S, "echo")) { ev.Add(new Ev { k = "echo", v = third }); for (int c = 0; c < S.cols.Count; c++) if (S.cols[c].Count > 0) Hit(S, c, third, false, ev); }
+            if (Has(S, "loot") && S.kills - k0 >= 2) { S.loot = 1; ev.Add(new Ev { k = "loot" }); }
             return ev;
         }
+        static int BounceTo(State S, int c) { foreach (int n in new[] { c + 1, c - 1 }) if (n >= 0 && n < S.cols.Count && S.cols[n].Count > 0 && !Held(S, n)) return n; return -1; }
+
+        // 방어칸 밖에서 이번 턴에 얻는 방어 (양손 방패·남은 숨)
+        public static int BonusBlock(State S) => (Has(S, "buckler") ? S.dice.Where(d => d.at >= 0 && d.v <= 2).Sum(d => d.v) : 0) + (Has(S, "breath") ? 2 * S.rerolls : 0);
+        // 적 턴에 실제로 쓸 방어 (미리보기 = 결과)
+        public static int BlockPreview(State S) => S.block + PowerAt(S, Def).val + BonusBlock(S);
 
         public static bool DropReinf(State S, List<Ev> ev)
         {
@@ -482,6 +506,7 @@ namespace DiceKnight
             // 위층에서 쉬던 적이 내려온다 (Ev fall)
             for (int c = 0; c < S.cols.Count; c++) if (Held(S, c)) { S.hold[c] = false; if (S.cols[c].Count > 0) { ev.Add(new Ev { k = "fall", c = c }); Spike(S, c, ev); } }
             if (S.cols.All(c => c.Count == 0)) for (int i = 0; i < S.cols.Count; i++) DropReinf(S, ev);
+            S.carry = Has(S, "sandbag") ? Math.Min(10, S.block / 2) : 0;
             return ev;
         }
 
@@ -527,7 +552,7 @@ namespace DiceKnight
         // 막간: 완전 회복 + 보상 하나 (유물 칸을 쓰지 않는다)
         public static readonly RelicDef[] BOONS =
         {
-            new RelicDef { id = "boon_die", name = "뼈 주사위", desc = "매 턴 주사위 +1 (옥빛 증강 주사위)", color = 0x6fd3b0 },
+            new RelicDef { id = "boon_die", name = "뼈 주사위", desc = "매 턴 주사위 +1", color = 0x6fd3b0 },
             new RelicDef { id = "boon_heart", name = "왕의 심장", desc = "최대 체력 +20", color = 0xe2483d },
             new RelicDef { id = "boon_hand", name = "숙련의 손", desc = "다시 굴리기 턴당 +1, 매 턴 방어 3을 갖고 시작", color = 0xe8c26a },
         };
