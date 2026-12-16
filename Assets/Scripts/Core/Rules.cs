@@ -72,13 +72,13 @@ namespace DiceKnight
         // 캐릭터 (허브에서 해금). 수치·목록은 design/gdd/meta-progression.md 기준으로 채운다. knight = 웹판 기본 캐릭터.
         public static readonly Dictionary<string, CharDef> CHARS = new Dictionary<string, CharDef>
         {
-            ["knight"] = new CharDef { id = "knight", name = "견습 기사", line = "한 줄을 꿰뚫는 창.", hp = 20, rerolls = 2, pair = 1.5, triple = 3, pierce = true, cost = 0, color = 0xe8c26a, desc = "관통: 트리플 공격의 남는 피해가 뒤의 적에게 이어진다" },
-            ["gambler"] = new CharDef { id = "gambler", name = "도박사", line = "한 번만 더. 딱 한 번만.", hp = 40, rerolls = 3, pair = 1.5, triple = 4, cost = 80, color = 0xffc94a, desc = "리롤 3회, 트리플 ×4. 관통 없음" },
-            ["hunter"] = new CharDef { id = "hunter", name = "사냥꾼", line = "한 놈에 한 발.", hp = 45, rerolls = 2, pair = 1.5, triple = 3, relic = "hmark", cost = 80, color = 0x6fdc8c, desc = "사냥꾼의 표식: 공격칸에 혼자 놓인 주사위는 기본 합 +3" },
-            ["storm"] = new CharDef { id = "storm", name = "폭풍술사", line = "셋이 모이면 하늘이 연다.", hp = 45, rerolls = 2, pair = 1.5, triple = 2, storm = true, cost = 120, color = 0x6cc4ff, desc = "폭풍: 어느 칸이든 트리플이면 턴당 1회, 모든 앞줄에 전체 주사위 합의 절반" },
+            ["knight"] = new CharDef { id = "knight", name = "견습 기사", line = "한 줄을 꿰뚫는 창.", hp = 30, rerolls = 2, pair = 1.5, triple = 3, pierce = true, cost = 0, color = 0xe8c26a, desc = "관통: 트리플 공격의 남는 피해가 뒤의 적에게 이어진다" },
+            ["gambler"] = new CharDef { id = "gambler", name = "도박사", line = "한 번만 더. 딱 한 번만.", hp = 20, rerolls = 3, pair = 1.5, triple = 4, cost = 80, color = 0xffc94a, desc = "리롤 3회, 트리플 ×4. 관통 없음" },
+            ["hunter"] = new CharDef { id = "hunter", name = "사냥꾼", line = "한 놈에 한 발.", hp = 20, rerolls = 2, pair = 1.5, triple = 3, relic = "hmark", cost = 80, color = 0x6fdc8c, desc = "사냥꾼의 표식: 공격칸에 혼자 놓인 주사위는 기본 합 +3" },
+            ["storm"] = new CharDef { id = "storm", name = "폭풍술사", line = "셋이 모이면 하늘이 연다.", hp = 20, rerolls = 2, pair = 1.5, triple = 2, storm = true, cost = 120, color = 0x6cc4ff, desc = "폭풍: 어느 칸이든 트리플이면 턴당 1회, 모든 앞줄에 전체 주사위 합의 절반" },
             // 기본 캐릭터 (처음부터 보유): 리롤 3회, 빙결 대신 다른 스킬
-            ["mystic"] = new CharDef { id = "mystic", name = "환술사", line = "방금 뭘 하려고 했더라?", hp = 45, rerolls = 3, pair = 1.5, triple = 3, skill = "confuse", cost = 0, color = 0xc9a7ff, desc = "리롤 3회. 스킬 혼란: 이번 적 턴에 공격하려던 적이 넘어가고 대기가 처음부터" },
-            ["monk"] = new CharDef { id = "monk", name = "수도사", line = "숨을 고르면 상처도 닫힌다.", hp = 50, rerolls = 3, pair = 1.5, triple = 3, skill = "heal", cost = 0, color = 0xff8fb1, desc = "리롤 3회. 스킬 회복: 적 턴이 오기 전 최대 체력의 30% 회복" },
+            ["mystic"] = new CharDef { id = "mystic", name = "환술사", line = "방금 뭘 하려고 했더라?", hp = 20, rerolls = 3, pair = 1.5, triple = 3, skill = "confuse", cost = 0, color = 0xc9a7ff, desc = "리롤 3회. 스킬 혼란: 이번 적 턴에 공격하려던 적이 넘어가고 대기가 처음부터" },
+            ["monk"] = new CharDef { id = "monk", name = "수도사", line = "숨을 고르면 상처도 닫힌다.", hp = 20, rerolls = 3, pair = 1.5, triple = 3, skill = "heal", cost = 0, color = 0xff8fb1, desc = "리롤 3회. 스킬 회복: 적 턴이 오기 전 최대 체력의 30% 회복" },
         };
         public static readonly string[] CharOrder = { "knight", "mystic", "monk", "gambler", "hunter", "storm" };
         public static string SkillName(string skill) => skill == "confuse" ? "혼란" : skill == "heal" ? "회복" : "빙결";

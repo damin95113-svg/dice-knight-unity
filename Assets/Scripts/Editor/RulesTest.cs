@@ -150,7 +150,7 @@ public static class RulesTest
         A(S.block == 12 && S.cols[0][0].hp == 21 && S.cols[1][0].hp == 21 && S.cols[2][0].hp == 16, "storm " + string.Join(",", S.cols.Select(c => c[0].hp)));
         R.ResolvePlayer(S); A(S.cols[0][0].hp == 21, "storm once per turn"); R.StartTurn(S); A(!S.stormUsed, "storm resets");
         // 사냥꾼의 표식: 혼자 놓인 공격 주사위만 +3
-        S = R.NewGame(3, new Loadout { ch = "hunter" }); A(S.relics.Contains("hmark") && S.hp == 45, "hunter start");
+        S = R.NewGame(3, new Loadout { ch = "hunter" }); A(S.relics.Contains("hmark") && S.hp == R.CHARS["hunter"].hp, "hunter start");
         S.cols = new List<List<Mon>> { new List<Mon> { R.Mk("orc", 0, null) }, new List<Mon> { R.Mk("orc", 0, null) } };
         S.dice = D((4, 0), (5, 1), (5, 1)); A(R.PowerAt(S, 0).val == 7 && R.PowerAt(S, 1).val == 15, "hunter mark");
         A(R.NewGame(3, new Loadout { ch = "gambler" }).rerolls == 3, "gambler rerolls");

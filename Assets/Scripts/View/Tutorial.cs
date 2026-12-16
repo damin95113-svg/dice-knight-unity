@@ -13,7 +13,7 @@ namespace DiceKnight
         // ── 영속 플래그 (Qa가 QaKeyPrefix를 바꾸면 실제 저장과 분리) ──
         public static string QaKeyPrefix = "";
         public static bool Done { get => Flag("tut_done"); set => PlayerPrefs.SetInt(QaKeyPrefix + "tut_done", value ? 1 : 0); }
-        public static bool HubPending => Done && !Flag("tut_hub");   // 튜토리얼 런이 끝났고 대장간 안내를 아직 안 봤다
+        public static bool HubPending => Done && !Flag("tut_hub") && Meta.D.scrap >= 15;   // 튜토리얼 런 뒤, 쇠조각 15 이상 모였을 때 대장간 안내
         static bool Flag(string k) => PlayerPrefs.GetInt(QaKeyPrefix + k, 0) == 1;
         static void SetFlag(string k) { PlayerPrefs.SetInt(QaKeyPrefix + k, 1); }
 

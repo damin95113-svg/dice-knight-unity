@@ -57,11 +57,11 @@ namespace DiceKnight
         {
             Meta.Load(); ShowBattle(true);
             phase = Phase.Title; yield return hud.Title(); sfx.PlayMusic("battle");
-            if (!Tutorial.Done) { yield return tut.Run(this); Settle(); }
-            for (; ; )
+            for (; ; )   // 대장간에서 시작 → 출정. 첫 출정은 튜토리얼 판
             {
                 yield return HubVisit();
-                yield return Run(seed != 0 ? seed : System.Environment.TickCount, Meta.ToLoadout());
+                if (!Tutorial.Done) yield return tut.Run(this);
+                else yield return Run(seed != 0 ? seed : System.Environment.TickCount, Meta.ToLoadout());
                 Settle();
             }
         }
