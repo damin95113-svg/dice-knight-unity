@@ -173,7 +173,7 @@ namespace DiceKnight
         // 입력은 Game/Hub의 공개 입력 함수만 쓴다 (튜토리얼 가드를 그대로 통과해야 함)
         static IEnumerator Flow()
         {
-            Meta.ResetForQa(); foreach (var k in new[] { "tut_done", "tut_hub" }) PlayerPrefs.DeleteKey("qa_" + k);
+            Meta.ResetForQa();
             G.hud.ClearLog(); G.S = null;
             var flow = G.StartCoroutine(G.Flow());
             float t0 = Time.time; string last = ""; int battles = 0; bool inHub = false, sawHubIntro = false; float stuck = 0; string stuckSig = "";
@@ -230,7 +230,7 @@ namespace DiceKnight
         static IEnumerator HubTour()
         {
             var hub = G.hub; G.ShowBattle(false); hub.gameObject.SetActive(true);
-            Qa.Burst("B21", 14, 6); yield return hub.Settle(36); yield return Wait(.4f);
+            Qa.Burst("B21", 14, 6); Meta.AddScrap(36); yield return hub.Settle(36);   // 실제 흐름처럼 먼저 더하고 연출 yield return Wait(.4f);
             hub.ClickDie(0); yield return Qa.BurstWait("B22", 8, 4);
             hub.ClickFace(4); Qa.Burst("B23", 20, 5); yield return hub.ActAndWait(); yield return Wait(.4f);
             hub.ClickFace(5); yield return Wait(.5f); yield return Qa.ShotWait("B23_order_bubble");

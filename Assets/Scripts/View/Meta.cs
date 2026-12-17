@@ -1,128 +1,155 @@
-// 메타 진행 저장 (design/gdd/meta-progression.md). PlayerPrefs JSON 하나. 허브(Hub.cs)와 Game이 쓴다.
-// 면 번호는 모두 1~6(눈). 주사위 번호는 0~2.
+// 메타 진행 저장 (design/gdd/meta-progression.md). 규칙은 Core/MetaRules.cs, 여기는 PlayerPrefs 저장·백업과 얇은 호출만.
+// 저장: PlayerPrefs[Prefix+"dk_meta"] = MetaData JSON 하나 (+ "_bak" 직전 정상 저장, "_corrupt" 읽지 못한 원본).
+// 튜토리얼·팁 플래그도 MetaData.flags 하나에 있다 (v1의 개별 PlayerPrefs 키는 첫 로드 때 옮긴다).
 using System;
 using System.Collections.Generic;
 using UnityEngine;
 
 namespace DiceKnight
 {
-    [Serializable] public class MarkSave { public string type = ""; public int lv; }
-
-    [Serializable]
-    public class MetaData
-    {
-        public int scrap;
-        public int[] faces = { 3, 3, 3 };                       // 주사위별 해금 면 수 3..6
-        public MarkSave[] marks = NewMarks();                   // 평탄화 [die*6 + face-1]
-        public List<string> blueprints = new List<string> { "forge" };
-        public List<string> chars = new List<string> { "knight" };
-        public string selectedChar = "knight";
-        public int best, wins, runs, lastResult;                // lastResult 0 없음 / 1 패배 / 2 승리
-        public List<string> tips = new List<string>();
-        public bool tutDone;
-        public static MarkSave[] NewMarks() { var m = new MarkSave[18]; for (int i = 0; i < 18; i++) m[i] = new MarkSave(); return m; }
-    }
-
     public static class Meta
     {
-        public static bool QaKey;                               // Qa가 true로 두면 키 "dk_meta_qa" (실제 저장과 분리)
-        static string Key => QaKey ? "dk_meta_qa" : "dk_meta";
+        // Qa/테스트가 "qa_" 등으로 바꾸면 모든 진행 저장이 실제 저장과 분리된다 (설정 dk_mute는 진행이 아니라 그대로)
+        public static string Prefix = "";
+        static string Key => Prefix + "dk_meta";
+        static string BakKey => Key + "_bak";
+        static string BadKey => Key + "_corrupt";
         static MetaData d;
-        public static readonly string[] MarkTypes = { "forge", "shield", "key" };
+        public static readonly string[] MarkTypes = MetaRules.MarkTypes;
+        public static string LoadNote { get; private set; }     // 마지막 로드가 백업에서 복구했거나 새로 시작했으면 이유 (로그·테스트용)
 
         public static MetaData D { get { if (d == null) Load(); return d; } }
 
+        public static MetaData Parse(string s)
+        {
+            if (string.IsNullOrEmpty(s)) return null;
+            try { return JsonUtility.FromJson<MetaData>(s); } catch (Exception) { return null; }
+        }
+
         public static void Load()
         {
-            d = null;
-            try { var s = PlayerPrefs.GetString(Key, ""); if (!string.IsNullOrEmpty(s)) d = JsonUtility.FromJson<MetaData>(s); } catch (Exception) { d = null; }
-            if (d == null) d = new MetaData();
-            // 손상/구버전 방어
-            if (d.faces == null || d.faces.Length != 3) d.faces = new[] { 3, 3, 3 };
-            for (int i = 0; i < 3; i++) d.faces[i] = Mathf.Clamp(d.faces[i], 3, 6);
-            if (d.marks == null || d.marks.Length != 18) d.marks = MetaData.NewMarks();
-            for (int i = 0; i < 18; i++) if (d.marks[i] == null) d.marks[i] = new MarkSave();
-            if (d.blueprints == null) d.blueprints = new List<string>(); if (!d.blueprints.Contains("forge")) d.blueprints.Add("forge");
-            if (d.chars == null) d.chars = new List<string>(); foreach (var c in Rules.CharOrder) if (Rules.CHARS[c].cost == 0 && !d.chars.Contains(c)) d.chars.Add(c);   // 기본 캐릭터는 처음부터
-            if (d.tips == null) d.tips = new List<string>();
-            if (!d.chars.Contains(d.selectedChar)) d.selectedChar = "knight";
-            d.scrap = Mathf.Max(0, d.scrap);
+            LoadNote = null;
+            string main = PlayerPrefs.GetString(Key, ""), bak = PlayerPrefs.GetString(BakKey, "");
+            var m = Parse(main);
+            if (m == null && !string.IsNullOrEmpty(main))
+            {
+                // 읽지 못한 원본은 지우지 않고 옮겨 둔다 → 다음 Save가 덮어써도 남는다
+                PlayerPrefs.SetString(BadKey, main);
+                m = Parse(bak);
+                LoadNote = m != null ? "save unreadable, restored from backup" : "save and backup unreadable, starting new";
+                Debug.LogWarning("Meta: " + LoadNote);
+            }
+            bool legacy = m == null || m.ver < 2, old = m == null || m.ver < MetaRules.Ver;
+            d = MetaRules.Migrate(m);
+            if (legacy) ImportLegacyFlags(d);
+            if (old || LoadNote != null) Save();
         }
-        public static void Save() { PlayerPrefs.SetString(Key, JsonUtility.ToJson(D)); PlayerPrefs.Save(); }
-        // QA/테스트: 저장을 지우고 새 데이터로 (QaKey일 때만 실제 키를 지운다 → 진짜 저장은 건드리지 않음)
-        public static void ResetForQa() { if (QaKey) PlayerPrefs.DeleteKey(Key); d = new MetaData(); }
+
+        public static void Save()
+        {
+            string cur = PlayerPrefs.GetString(Key, "");
+            if (Parse(cur) != null) PlayerPrefs.SetString(BakKey, cur);   // 정상으로 읽히는 것만 백업 (깨진 것으로 백업을 덮지 않는다)
+            PlayerPrefs.SetString(Key, JsonUtility.ToJson(D));
+            PlayerPrefs.Save();
+        }
+
+        // QA/테스트: 이 Prefix의 진행 저장을 지우고 새 데이터로. Prefix가 비어 있으면(실제 저장) 지우지 않는다.
+        public static void ResetForQa()
+        {
+            if (!string.IsNullOrEmpty(Prefix)) { PlayerPrefs.DeleteKey(Key); PlayerPrefs.DeleteKey(BakKey); PlayerPrefs.DeleteKey(BadKey); foreach (var k in LegacyFlagKeys()) PlayerPrefs.DeleteKey(Prefix + k); }
+            d = MetaRules.Migrate(null);
+        }
+
+        public static void Unload() { d = null; }                // 다음 D 접근 때 다시 읽는다 (테스트가 Prefix를 되돌린 뒤)
+
+        // v1: 튜토리얼·팁은 PlayerPrefs의 개별 int 키였다. 읽기만 하고 지우지 않는다 (예전 빌드로 돌아가도 안전).
+        static void ImportLegacyFlags(MetaData m)
+        {
+            foreach (var k in LegacyFlagKeys()) if (PlayerPrefs.GetInt(Prefix + k, 0) == 1 && !m.flags.Contains(k)) m.flags.Add(k);
+        }
+        public static IEnumerable<string> LegacyFlagKeys()
+        {
+            foreach (var k in new[] { "tut_done", "tut_hub", "tip_armor", "tip_back", "tip_blank", "tip_bomb", "tip_freeze", "tip_imp", "tip_return", "tip_rune", "tip_straight" }) yield return k;
+            foreach (var h in new[] { "페어", "투페어", "스트레이트", "트리플", "롱 스트레이트", "풀하우스", "포카드", "파이브카드" }) yield return "tip_hand_" + h;
+            foreach (var t in new[] { "warlock", "witch", "archer", "shade", "warden", "ghoul", "wraith", "jailer", "runeknight", "archmage", "blindking" }) yield return "tip_m_" + t;   // Tutorial.NewMons (v1 시점 목록, View 의존을 피하려고 복사)
+        }
+
+        // ── 플래그 (튜토리얼·팁·첫 방문) ──
+        public static bool Flag(string id) => MetaRules.HasFlag(D, id);
+        public static void SetFlag(string id, bool on = true)
+        {
+            if (on == D.flags.Contains(id)) return;
+            if (on) D.flags.Add(id); else D.flags.Remove(id);
+            Save();
+        }
+        public static bool Tip(string id) => Flag(id);
+        public static void SetTip(string id) => SetFlag(id);
 
         // ── 조회 ──
         public static int Faces(int die) => D.faces[die];
-        public static MarkSave MarkAt(int die, int face) => D.marks[die * 6 + face - 1];
-        public static bool HasMark(int die, int face) { var m = MarkAt(die, face); return m.lv > 0 && !string.IsNullOrEmpty(m.type); }
+        public static MarkSave MarkAt(int die, int face) => MetaRules.MarkAt(D, die, face);
+        public static bool HasMark(int die, int face) => MetaRules.HasMark(D, die, face);
         public static bool HasBlueprint(string type) => D.blueprints.Contains(type);
         public static bool Owns(string ch) => D.chars.Contains(ch);
-        public static int MarkCount(int die) { int n = 0; for (int f = 1; f <= 6; f++) if (HasMark(die, f)) n++; return n; }
-        public static bool Tip(string id) => D.tips.Contains(id);
-        public static void SetTip(string id) { if (!D.tips.Contains(id)) { D.tips.Add(id); Save(); } }
-
-        public static Loadout ToLoadout()
-        {
-            var lo = new Loadout { faces = (int[])D.faces.Clone(), ch = D.selectedChar, marks = new global::DiceKnight.Mark[3][] };
-            for (int i = 0; i < 3; i++)
-            {
-                lo.marks[i] = new global::DiceKnight.Mark[6];
-                for (int f = 1; f <= 6; f++) if (HasMark(i, f) && f <= D.faces[i]) { var m = MarkAt(i, f); lo.marks[i][f - 1] = new global::DiceKnight.Mark { type = m.type, lv = m.lv }; }
-            }
-            return lo;
-        }
+        public static int MarkCount(int die) => MetaRules.MarkCount(D, die);
+        public static Loadout ToLoadout() => MetaRules.ToLoadout(D);
 
         // ── 쇠조각·기록 ──
-        public static void AddScrap(int n) { D.scrap = Mathf.Max(0, D.scrap + n); Save(); }
-        public static void RecordRun(int floorReached, bool win)
+        public static void AddScrap(int n) { D.scrap = Mathf.Max(0, D.scrap + n); Save(); }   // QA/디버그용. 런 정산은 CommitRun
+        // 런 정산: 기록과 쇠조각을 같은 저장에 (결과 화면을 띄우기 전에 부른다 → 결과 화면에서 꺼도 남는다)
+        public static void CommitRun(int floorReached, bool win, int earned, string ch = null, int ember = 0) { MetaRules.CommitRun(D, floorReached, win, earned, ch, ember); Save(); }
+        // 업적까지: 기록·쇠조각·평생 기록·새 업적을 한 저장에. 새 업적은 NewAch에 쌓인다 (Hud가 알림으로 꺼낸다)
+        public static void CommitRun(State S, RunStats r, bool win, int earned)
         {
-            D.best = Mathf.Max(D.best, floorReached); if (win) D.wins++; D.runs++; D.lastResult = win ? 2 : 1; Save();
+            MetaRules.CommitRun(D, S.stage + 1, win, earned, S.ch, S.ember); AchRules.EndRun(D, S, r, win, earned);
+            Queue(AchRules.Check(D, S, r, false, true, win)); Save();
         }
 
-        // ── 구매 (모두 검증 후 bool) ──
-        public static int NextFace(int die) => D.faces[die] + 1;                       // 7이면 더 없음
-        public static int CarveCost(int die) => NextFace(die) <= 6 ? Rules.FaceCost[NextFace(die)] : -1;
-        public static bool CanCarve(int die) => die >= 0 && die < 3 && NextFace(die) <= 6 && D.scrap >= CarveCost(die);
-        public static bool Carve(int die) { if (!CanCarve(die)) return false; D.scrap -= CarveCost(die); D.faces[die]++; Save(); return true; }
-
-        // 각인 비용: 새 25 / Lv2 강화 50 / 덮어쓰기 25. 불가능하면 -1 (이유는 MarkBlock)
-        public static int MarkCostFor(int die, int face, string type) => MarkBlock(die, face, type) == null ? (IsUpgrade(die, face, type) ? Rules.MarkUpCost : Rules.MarkCost) : -1;
-        public static bool IsUpgrade(int die, int face, string type) { var m = MarkAt(die, face); return m.lv == 1 && m.type == type; }
-        // null이면 가능(쇠조각 제외). 아니면 허브 말풍선용 이유.
-        public static string MarkBlock(int die, int face, string type)
+        // ── 업적 ──
+        public static readonly Queue<AchDef> NewAch = new Queue<AchDef>();
+        static void Queue(List<AchDef> got) { foreach (var a in got) NewAch.Enqueue(a); }
+        // 런 중(live) 또는 대장간에서 확인. 새로 열린 게 있으면 저장
+        public static void CheckAch(State S = null, RunStats r = null)
         {
-            if (die < 0 || die > 2 || face < 1 || face > 6) return "?";
-            if (face > D.faces[die]) return "먼저 눈을 새겨야지.";
-            if (!HasBlueprint(type)) return "도면이 있어야 해.";
-            var m = MarkAt(die, face);
-            if (m.lv >= 2 && m.type == type) return "더는 못 벼려. 이게 끝이야.";
-            if (!HasMark(die, face) && MarkCount(die) >= Rules.MaxMarksPerDie) return "한 주사위에 둘까지야.";
-            return null;
-        }
-        public static bool CanMark(int die, int face, string type) { int c = MarkCostFor(die, face, type); return c >= 0 && D.scrap >= c; }
-        public static bool Mark(int die, int face, string type)
-        {
-            if (!CanMark(die, face, type)) return false;
-            bool up = IsUpgrade(die, face, type); D.scrap -= up ? Rules.MarkUpCost : Rules.MarkCost;
-            var m = MarkAt(die, face); m.type = type; m.lv = up ? 2 : 1; Save(); return true;
+            var got = AchRules.Check(D, S, r, S != null); if (got.Count == 0) return; Queue(got); Save();
         }
 
-        public static bool CanUnlockBlueprint(string type) => Array.IndexOf(MarkTypes, type) >= 0 && !HasBlueprint(type) && D.scrap >= Rules.BlueprintCost;
-        public static bool UnlockBlueprint(string type) { if (!CanUnlockBlueprint(type)) return false; D.scrap -= Rules.BlueprintCost; D.blueprints.Add(type); Save(); return true; }
+        // ── 불씨 단계 (흑화한 대장장이·녹슨 탑) ──
+        public static bool EmberOpen => D.emberOpen;
+        public static int EmberSel => D.emberSel;
+        public static int EmberUnlocked(string ch = null) => MetaRules.EmberUnlocked(D, ch ?? D.selectedChar);
+        public static int EmberBest(string ch = null) => MetaRules.EmberBest(D, ch ?? D.selectedChar);
+        public static void SetEmber(int n) { MetaRules.SetEmber(D, n); Save(); }
+        public static bool IsRusted(int die, int f) => MetaRules.IsRusted(D, die, f);
+        public static bool IsDark(int die, int f) => MetaRules.IsDark(D, die, f);
+        public static int RustCount => MetaRules.RustCount(D);
+        public static int RustNeed => MetaRules.RustNeed(D);
+        public static int DarkCount => MetaRules.DarkCount(D);
+        public static int DarkNeed => MetaRules.DarkNeed(D);
+        public static bool EmberReady => MetaRules.EmberReady(D);
+        public static string ToggleFace(int die, int f) { var why = MetaRules.ToggleFace(D, die, f); if (why == null) Save(); return why; }
 
-        public static bool CanRecruit(string ch) => Rules.CHARS.ContainsKey(ch) && !Owns(ch) && D.scrap >= Rules.CHARS[ch].cost;
-        public static bool Recruit(string ch) { if (!CanRecruit(ch)) return false; D.scrap -= Rules.CHARS[ch].cost; D.chars.Add(ch); D.selectedChar = ch; Save(); return true; }
-        public static bool Select(string ch) { if (!Owns(ch)) return false; D.selectedChar = ch; Save(); return true; }
+        // ── 구매 (모두 검증 후 bool, 성공하면 저장) ──
+        public static int NextFace(int die) => MetaRules.NextFace(D, die);
+        public static int CarveCost(int die) => MetaRules.CarveCost(D, die);
+        public static bool CanCarve(int die) => MetaRules.CanCarve(D, die);
+        public static bool Carve(int die) => Saved(MetaRules.Carve(D, die));
 
-        // 지금 살 수 있는 가장 싼 것 (허브 맥동 판정용). 없으면 int.MaxValue
-        public static int CheapestOption()
-        {
-            int best = int.MaxValue;
-            for (int i = 0; i < 3; i++) if (NextFace(i) <= 6) best = Mathf.Min(best, CarveCost(i));
-            foreach (var t in MarkTypes) if (!HasBlueprint(t)) best = Mathf.Min(best, Rules.BlueprintCost);
-            foreach (var c in Rules.CharOrder) if (!Owns(c)) best = Mathf.Min(best, Rules.CHARS[c].cost);
-            return best;
-        }
+        public static int MarkCostFor(int die, int face, string type) => MetaRules.MarkCostFor(D, die, face, type);
+        public static bool IsUpgrade(int die, int face, string type) => MetaRules.IsUpgrade(D, die, face, type);
+        public static string MarkBlock(int die, int face, string type) => MetaRules.MarkBlock(D, die, face, type);
+        public static bool CanMark(int die, int face, string type) => MetaRules.CanMark(D, die, face, type);
+        public static bool Mark(int die, int face, string type) => Saved(MetaRules.Mark(D, die, face, type));
+
+        public static bool CanUnlockBlueprint(string type) => MetaRules.CanUnlockBlueprint(D, type);
+        public static bool UnlockBlueprint(string type) => Saved(MetaRules.UnlockBlueprint(D, type));
+
+        public static bool CanRecruit(string ch) => MetaRules.CanRecruit(D, ch);
+        public static bool Recruit(string ch) => Saved(MetaRules.Recruit(D, ch));
+        public static bool Select(string ch) => Saved(MetaRules.Select(D, ch));
+
+        public static int CheapestOption() => MetaRules.CheapestOption(D);
+
+        static bool Saved(bool ok) { if (ok) { Save(); CheckAch(); } return ok; }   // 대장간 업적 (눈·각인·도면·동료)
     }
 }

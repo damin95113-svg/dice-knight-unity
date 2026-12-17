@@ -10,12 +10,11 @@ namespace DiceKnight
 {
     public class Tutorial : MonoBehaviour
     {
-        // ── 영속 플래그 (Qa가 QaKeyPrefix를 바꾸면 실제 저장과 분리) ──
-        public static string QaKeyPrefix = "";
-        public static bool Done { get => Flag("tut_done"); set => PlayerPrefs.SetInt(QaKeyPrefix + "tut_done", value ? 1 : 0); }
-        public static bool HubPending => Done && !Flag("tut_hub") && Meta.D.scrap >= 15;   // 튜토리얼 런 뒤, 쇠조각 15 이상 모였을 때 대장간 안내
-        static bool Flag(string k) => PlayerPrefs.GetInt(QaKeyPrefix + k, 0) == 1;
-        static void SetFlag(string k) { PlayerPrefs.SetInt(QaKeyPrefix + k, 1); }
+        // ── 영속 플래그: Meta 저장(MetaData.flags) 하나에 둔다. QA 분리는 Meta.Prefix ──
+        public static bool Done { get => Flag("tut_done"); set => Meta.SetFlag("tut_done", value); }
+        public static bool HubPending => Done && !Flag("tut_hub") && Meta.D.scrap >= Rules.FaceCost[4];   // 튜토리얼 런 뒤, 4의 눈을 새길 쇠조각이 모였을 때 대장간 안내
+        static bool Flag(string k) => Meta.Flag(k);
+        static void SetFlag(string k) => Meta.SetFlag(k);
 
         public bool BlocksKeys => scripted || hubMode;
         public bool SuppressBlankTip => scripted;       // 스크립트 3턴 동안 민면 넘어짐 팁 금지 (tutorial.md §8)
@@ -27,7 +26,7 @@ namespace DiceKnight
         // §2 고정 판. 시작 유물 없음, 체력 50
         public static State BuildState(int seed)
         {
-            var S = Rules.NewGame(seed, new Loadout { faces = new[] { 3, 3, 3 } });
+            var S = Rules.NewGame(seed, new Loadout { faces = new[] { 3, 3, 3 } }); S.relics.Clear(); S.block = 0;   // 대본 판은 유물 없이 (고유 유물은 1층 뒤에 받는다)
             Mon M(string t, int hp, int cd) { var m = Rules.Mk(t, 0, S); m.hp = m.max = hp; m.cd = cd; return m; }
             S.cols = new List<List<Mon>> {
                 new List<Mon> { M("bat", 6, 3), M("slime", 9, 3) },   // 뒤 슬라임은 1턴 위층에서 쉰다 → 4턴째 대기 1
@@ -169,8 +168,8 @@ namespace DiceKnight
             // 이하 Game.Run 루프 본문과 동일 (튜토리얼 런도 진짜 런)
             for (; ; )
             {
-                if (S.hp <= 0) { g.phase = Phase.Over; yield return g.hud.GameOver(S, false); yield break; }
-                if (S.stage == Rules.STAGES.Length - 1) { g.phase = Phase.Over; yield return g.hud.GameOver(S, true); yield break; }
+                if (S.hp <= 0) { g.CommitRun(false); g.phase = Phase.Over; yield return g.hud.GameOver(S, false); yield break; }
+                if (S.stage == Rules.STAGES.Length - 1) { g.CommitRun(true); g.phase = Phase.Over; yield return g.hud.GameOver(S, true); yield break; }
                 yield return g.BetweenFloors();
                 yield return g.Floor();
             }
@@ -179,7 +178,9 @@ namespace DiceKnight
         IEnumerator RelicPick()
         {
             if (relicDone) yield break; relicDone = true; picking = true; Hide();
-            string pick = null; yield return g.hud.PickRelic(Rules.Offer(S), false, id => pick = id);
+            var uq = Rules.Ch(S).relic; var list = uq != null ? new List<RelicDef> { Rules.Relic(uq) } : Rules.Offer(S);   // 고유 유물이 있으면 그것을 받는다
+            string pick = null; yield return g.hud.PickRelic(list, false, id => pick = id, uq != null ? "고유 유물" : null, uq != null ? Rules.Ch(S).name + "의 유물. 버릴 수 없다" : null);
+            if (pick == null && uq != null) pick = uq;
             if (pick != null) Rules.PickRelic(S, pick);
             g.hud.Sync(S); picking = false; Done = true;
         }
@@ -289,7 +290,7 @@ namespace DiceKnight
             yield return Tw.Wait(.3f);
             int nc = s.cols.Count; Vector2 tile = new Vector2(1.4f, 1.4f);
             if (!Flag("tip_freeze") && s.charge >= 1 && Rules.Threat(s) > 0)
-            { SetFlag("tip_freeze"); var sk = Rules.Ch(s).skill; yield return TipShow("**" + Rules.SkillName(sk) + "** — 켜고 턴을 끝내면 " + (sk == "confuse" ? "공격하려던 적이 넘어간다" : sk == "heal" ? "체력을 30% 회복한다" : "적 턴이 통째로 멈춘다"), R(Layout.FreezeBtn, Layout.BtnSize), true); yield break; }
+            { SetFlag("tip_freeze"); var sk = Rules.Ch(s).skill; yield return TipShow("**" + Rules.SkillName(sk) + "** — " + (sk == "joker" ? "" : "켜고 턴을 끝내면 ") + (sk == "confuse" ? "공격하려던 적이 넘어간다" : sk == "heal" ? "체력을 30% 회복한다" : sk == "joker" ? "누르면 조커 주사위를 바로 가져온다 (족보에서 아무 눈)" : sk == "aim" ? "혼자 놓인 주사위가 ×2, 방어를 무시한다" : sk == "bolt" ? "트리플 없이도 폭풍이 친다" : "적 턴이 통째로 멈춘다"), R(Layout.FreezeBtn, Layout.BtnSize), true); yield break; }
             for (int pass = 0; pass < 6; pass++)
                 for (int c = 0; c < nc; c++)
                     for (int r = 0; r < s.cols[c].Count; r++)
@@ -304,11 +305,13 @@ namespace DiceKnight
                         if (key == null || Flag(key)) continue;
                         SetFlag(key); yield return TipShow(txt, R(Layout.TilePos(c, r, nc), tile), false); yield break;
                     }
+            if (!Flag("tip_perfect") && s.perfects > 0)   // 첫 퍼펙트 다음 턴 (design/achievements.md)
+            { SetFlag("tip_perfect"); yield return TipShow("**퍼펙트!** 남은 체력만큼 딱 맞게 치면 피해 절반이 **양옆 적**에게, 콤보마다 쇠조각", R(Hud.PfPanel, Hud.PfSize), false); yield break; }
             if (!Flag("tip_straight") && Rules.StraightOn && HasRun3(s))
             { SetFlag("tip_straight"); yield return TipShow("**연속 눈 셋**을 한 칸에 = 스트레이트 ×2", R(Layout.Tray, new Vector2(4f, 1.2f)), false); }
         }
         // 흑마법·2막·3막 몬스터: 처음 보면 설명 한 번
-        static readonly string[] NewMons = { "warlock", "witch", "archer", "shade", "warden", "ghoul", "wraith", "jailer", "runeknight", "archmage", "blindking" };
+        public static readonly string[] NewMons = { "warlock", "witch", "archer", "shade", "warden", "ghoul", "wraith", "jailer", "runeknight", "archmage", "blindking" };
         static bool HasRun3(State s)
         {
             var has = new bool[8]; foreach (var d in s.dice) if (d.at == Rules.Tray && d.v >= 1 && d.v <= 6) has[d.v] = true;

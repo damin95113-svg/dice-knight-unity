@@ -8,8 +8,11 @@ namespace DiceKnight
     public class MonsterView : MonoBehaviour
     {
         public Mon m; public string t; public bool boss;
-        public int shownHp, shownCd, shownRune, shownArmor, shownAtk, proj; public bool shownShield; SpriteRenderer shieldG; TextMesh tauntTx;
-        public bool armed, kill, frozen, dying, twin;
+        public int shownHp, shownCd, shownRune, shownBan, shownArmor, shownAtk, proj; public bool shownShield; SpriteRenderer shieldG; TextMesh tauntTx;
+        public bool armed, kill, frozen, dying, twin, perfect;   // perfect = 지금 배치로 딱 맞게 처치 (노란 "퍼펙트!" 표시)
+        public int splash;   // 이번 배치로 튈 퍼펙트 파편 피해 (옅은 노란빛)
+        TextMesh perfTx; SpriteRenderer aura; float punch;   // aura = 처치·퍼펙트·파편 예고 빛, punch = 켜지는 순간 번쩍
+        public void Punch(float k) { punch = Mathf.Max(punch, k); }
         public int teleKind;                 // 0 없음 1 빨강 ! 2 초록 + 3 보라 !
         public float blend = 1;              // 0 뒷줄(미니) .. 1 앞줄
         public Transform fx, pivot, ui;
@@ -53,6 +56,7 @@ namespace DiceKnight
             string a = ArtOf(t); sIdle = Gfx.Art("mon_" + a); sBlink = Gfx.Art("mon_" + a + "_blink") ?? sIdle; sWind = Gfx.Art("mon_" + a + "_wind") ?? sIdle;
             fIdle = Gfx.Strip("mon_" + t + "_idle"); if (fIdle != null) { fWind = Gfx.Strip("mon_" + t + "_wind") ?? fIdle; fHit = Gfx.Strip("mon_" + t + "_hit"); sIdle = fIdle[0]; }
             glow = Gfx.GlowSpr(pivot, Pal.Red, 1.6f, 20); glow.color = new Color(1, 1, 1, 0);
+            aura = Gfx.GlowSpr(pivot, Color.white, 1.6f, 19); aura.sharedMaterial = Gfx.Additive(); aura.color = new Color(1, 1, 1, 0);
             baseTint = a == t || fIdle != null ? Color.white : Stand[t].tint;   // 자기 그림(스틸이나 픽셀 스트립)이 있으면 대체 틴트 없음
             spr = Gfx.Spr(pivot, sIdle, baseTint, 22, Vector3.zero, "body");
             tintSpr = Gfx.Spr(pivot, sIdle, new Color(1, 1, 1, 0), 23, Vector3.zero, "tint");
@@ -60,9 +64,10 @@ namespace DiceKnight
             ui = Gfx.Go("ui", transform).transform;
             var l = new System.Collections.Generic.List<SpriteRenderer>();
             atkB = Badge(out atkT, out atkTx, l, new Vector3(-Layout.BadgeDX, .5f), Pal.Dark(Pal.Red)); cdB = Badge(out cdT, out cdTx, l, new Vector3(Layout.BadgeDX, .5f), Pal.Mute); cdFill = cdT.GetChild(1).GetComponent<SpriteRenderer>();
-            armB = Badge(out armT, out armTx, l, new Vector3(-Layout.BadgeDX, -.35f), Pal.Blue); runeB = Badge(out runeT, out runeTx, l, new Vector3(Layout.BadgeDX, -.35f), Pal.Violet);
-            shieldG = Gfx.GlowSpr(ui, Pal.Gold, 1.5f, 28); tauntTx = Gfx.TextS(ui, "도발", .2f, Pal.Red, 62, new Vector3(0, .66f, -.1f));   // 천상의 보호막 / 도발 표시
-            curseGlow = Gfx.GlowSpr(runeT, Pal.Violet, 1.0f, 29); curseGlow.color = new Color(1, 1, 1, 0);
+            armB = Badge(out armT, out armTx, l, new Vector3(-Layout.BadgeDX, -.35f), Pal.Blue); runeB = Badge(out runeT, out runeTx, l, new Vector3(Layout.BadgeDX, -.35f), m.Def.ban ? Pal.Red : Pal.Violet);   // 눈먼 왕: 같은 자리에 금지된 눈(빨강)
+            shieldG = Gfx.GlowSpr(ui, Pal.Gold, 1.5f, 28); tauntTx = Gfx.TextS(ui, "도발", .2f, Pal.Red, 62, new Vector3(0, .66f, -.1f));
+            perfTx = Gfx.TextS(ui, "퍼펙트!", .26f, Gfx.Hex(0xffd84a), 63, new Vector3(0, .92f, -.12f), TextAnchor.MiddleCenter, "perfect"); perfTx.gameObject.SetActive(false);   // 천상의 보호막 / 도발 표시
+            curseGlow = Gfx.GlowSpr(runeT, m.Def.ban ? Pal.Red : Pal.Violet, 1.0f, 29); curseGlow.color = new Color(1, 1, 1, 0);
             barT = Gfx.Go("bar", ui, new Vector3(0, -.6f)).transform;
             barBg = Gfx.Panel(barT, new Vector2(1.1f, .12f), Gfx.Hex(0x0b0814, .85f), 31, Vector3.zero, 4); barTrail = Gfx.Panel(barT, new Vector2(1.1f, .12f), new Color(1, 1, 1, .7f), 32, Vector3.zero, 4);
             barFill = Gfx.Panel(barT, new Vector2(1.1f, .12f), Pal.Green, 33, Vector3.zero, 4); barProj = Gfx.Panel(barT, new Vector2(.2f, .12f), Pal.Gold, 34, Vector3.zero, 4);
@@ -86,14 +91,14 @@ namespace DiceKnight
         }
 
         // ── 상태 반영 ──
-        public void SyncFromMon() { shownHp = m.hp; shownCd = m.cd; shownRune = m.rune; shownArmor = Rules.Has(Game.I.S, "arrow") ? 0 : m.armor; shownAtk = m.atk; shownShield = m.shield; }
+        public void SyncFromMon() { shownHp = m.hp; shownCd = m.cd; shownRune = m.rune; shownBan = m.ban; shownArmor = Rules.Has(Game.I.S, "arrow") ? 0 : m.armor; shownAtk = m.atk; shownShield = m.shield; }
         public void Refresh()
         {
             if (m == null) return;
             hpTx.text = shownHp + "/" + m.max; atkTx.text = shownAtk.ToString(); cdTx.text = frozen || (Game.I && Game.I.S != null && Game.I.S.freeze && Rules.Ch(Game.I.S).skill == "freeze" && !dying && blend > .5f) ? "*" : shownCd.ToString();
             armT.gameObject.SetActive(shownArmor > 0 && blend > .5f); armTx.text = shownArmor.ToString();
             shieldG.color = new Color(1, 1, 1, shownShield && blend > .5f ? .5f : 0); tauntTx.gameObject.SetActive(Rules.MON[m.t].taunt && blend > .5f);
-            runeT.gameObject.SetActive(shownRune > 0 && blend > .5f); runeTx.text = shownRune.ToString();
+            runeT.gameObject.SetActive((shownRune > 0 || shownBan > 0) && blend > .5f); runeTx.text = (shownRune > 0 ? shownRune : shownBan).ToString();
             atkT.gameObject.SetActive(shownAtk > 0 && blend > .5f);
             fillTarget = m.max > 0 ? Mathf.Clamp01(shownHp / (float)m.max) : 0;
         }
@@ -106,6 +111,7 @@ namespace DiceKnight
             spr.transform.localScale = tintSpr.transform.localScale = flash.transform.localScale = Vector3.one * (fIdle != null ? Mathf.Max(1, Mathf.Round(size * 3)) / 3 : size / 2f);   // 픽셀: 1080p 정수 px 배율 (2/3, 1, 4/3)
             spr.transform.localPosition = tintSpr.transform.localPosition = flash.transform.localPosition = fIdle != null ? Vector3.zero : new Vector3(0, size / 2, 0);
             glow.transform.localPosition = new Vector3(0, size * .5f, 0); glow.transform.localScale = Vector3.one * size * (t == "bomb" ? 3.2f : 1.7f);
+            aura.transform.localPosition = glow.transform.localPosition; aura.transform.localScale = Vector3.one * size * 1.9f;
             ui.localPosition = new Vector3(0, size / 2, 0);
             spr.color = baseTint * Color.Lerp(Color.Lerp(Color.white, Pal.Abyss, .25f), Color.white, blend);
             bool f = blend > .5f;
@@ -178,6 +184,18 @@ namespace DiceKnight
             bool showProj = pj > 0 && f; barProj.enabled = showProj;
             if (showProj) { float w = Mathf.Max(.02f, pj * 1.1f); barProj.size = new Vector2(w, .12f); barProj.transform.localPosition = new Vector3(-.55f + fillShown * 1.1f - w / 2, 0, 0); var c = Pal.Gold; c.a = Mathf.Lerp(.35f, 1, .5f + .5f * Mathf.Sin(Time.time * 9f)); barProj.color = c; }
             skullT.gameObject.SetActive(kill && f);
+            bool pf = perfect && kill && f && !dying, ptx = pf || (splash > 0 && f && !dying); if (perfTx.gameObject.activeSelf != ptx) perfTx.gameObject.SetActive(ptx);
+            // 예고 빛: 퍼펙트 = 진한 노랑, 파편 대상 = 옅은 노랑, 그냥 처치 = 흰빛. 켜지는 순간 punch로 번쩍
+            if (punch > 0) punch = Mathf.Max(0, punch - dt * 3.5f);
+            { bool sp2 = splash > 0 && f && !dying && !pf; float ap = .5f + .5f * Mathf.Sin(Time.time * 6f); Color ac; float aa;
+              if (pf) { ac = Gfx.Hex(0xffd84a); aa = Mathf.Lerp(.45f, .75f, ap); }
+              else if (kill && f && !dying) { ac = Color.Lerp(Pal.Ivory, Color.white, .5f); aa = Mathf.Lerp(.22f, .4f, ap); }
+              else if (sp2) { ac = Gfx.Hex(0xffe9a0); aa = Mathf.Lerp(.16f, .3f, ap); }
+              else { ac = Color.white; aa = 0; }
+              aa = Mathf.Min(1, aa + punch * .6f); aura.color = new Color(ac.r, ac.g, ac.b, aa); }
+            if (!pf && splash > 0 && f && !dying) { if (!perfTx.gameObject.activeSelf) perfTx.gameObject.SetActive(true); perfTx.text = "파편 " + splash; perfTx.transform.localScale = Vector3.one * (.8f + .3f * punch); perfTx.transform.localPosition = new Vector3(0, .9f, -.12f); var sc2 = Gfx.Hex(0xffe9a0); sc2.a = .85f; perfTx.color = sc2; }
+            else if (pf) perfTx.text = "퍼펙트!";
+            if (pf) { float pp = .5f + .5f * Mathf.Sin(Time.time * 7f); perfTx.transform.localScale = Vector3.one * (1f + .08f * pp + .35f * punch); perfTx.transform.localPosition = new Vector3(0, .92f + .03f * pp, -.12f); var pc = Gfx.Hex(0xffd84a); pc.a = Mathf.Lerp(.75f, 1f, pp); perfTx.color = pc; }
 
             // 아이들
             float sp = (f ? 1f : .7f) * (frozen ? 0 : 1) * (shownCd == 2 ? 1.25f : 1f), amp = f ? 1f : .5f;
@@ -235,7 +253,7 @@ namespace DiceKnight
             cdT.localScale = Vector3.one * (red ? 1f + .15f * pulse : cdT.localScale.x > 1.01f && badgePunch > 0 ? cdT.localScale.x : 1f);
             atkT.localScale = Vector3.one * (armed ? 1.2f : 1f);
             runeT.localPosition = new Vector3(Layout.BadgeDX + (runeShake ? Mathf.Sin(Time.time * 50) * .04f : 0), -.35f, 0);
-            if (shownRune > 0) { curseGlow.color = new Color(1, 1, 1, Mathf.Lerp(.35f, .9f, .5f + .5f * Mathf.Sin(Time.time * 3.9f)) * .6f); }
+            if (shownRune > 0 || shownBan > 0) { curseGlow.color = new Color(1, 1, 1, Mathf.Lerp(.35f, .9f, .5f + .5f * Mathf.Sin(Time.time * 3.9f)) * .6f); }
             else curseGlow.color = new Color(1, 1, 1, 0);
         }
 

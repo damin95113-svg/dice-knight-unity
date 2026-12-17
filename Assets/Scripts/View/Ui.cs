@@ -92,24 +92,106 @@ namespace DiceKnight
         // 월드 글자 너비 근사 (한글 전각 = 1em, 영문/숫자 .56em, 공백 .3em)
         public static float CharW(char c, float size) => (c == ' ' ? .3f : c < 128 ? .56f : 1f) * size;
         public static float TextW(string s, float size) { float w = 0; for (int i = 0; i < s.Length; i++) w += CharW(s[i], size); return w; }
+        // 줄바꿈: 띄어쓰기 단위로 끊는다(한글 낱말도 가운데서 자르지 않음). 낱말 하나가 한 줄보다 길 때만 글자 단위.
+        // 리치 텍스트 태그(<color=…> 등)는 너비 0으로 세고 가운데서 끊지 않는다. 닫는 문장부호는 줄 머리에 오지 않게 붙인다.
         public static string Wrap(string s, float size, float maxW)
         {
-            var sb = new StringBuilder(); float w = 0; int lastSp = -1, lineStart = 0;
+            if (string.IsNullOrEmpty(s)) return s ?? "";
+            var sb = new StringBuilder(); float w = 0; int lastSp = -1;
             for (int i = 0; i < s.Length; i++)
             {
                 char c = s[i];
-                if (c == '\n') { sb.Append(c); w = 0; lastSp = -1; lineStart = sb.Length; continue; }
+                if (c == '<') { int e = TagEnd(s, i); if (e > i) { sb.Append(s, i, e - i + 1); i = e; continue; } }
+                if (c == '\n') { TrimEnd(sb); sb.Append('\n'); w = 0; lastSp = -1; continue; }
+                if (c == ' ') { if (w == 0) continue; lastSp = sb.Length; sb.Append(c); w += CharW(c, size); continue; }
                 float cw = CharW(c, size);
-                if (w + cw > maxW && c != ' ')
+                if (w + cw > maxW && w > 0 && !NoHead(c))
                 {
-                    if (lastSp > lineStart && c < 128 && s[i - 1] != ' ')
-                    { sb[lastSp] = '\n'; w = 0; for (int k = lastSp + 1; k < sb.Length; k++) w += CharW(sb[k], size); lineStart = lastSp + 1; lastSp = -1; }
-                    else { sb.Append('\n'); w = 0; lastSp = -1; lineStart = sb.Length; }
+                    if (lastSp >= 0) { sb[lastSp] = '\n'; w = VisW(sb, lastSp + 1, size); }
+                    else { sb.Append('\n'); w = 0; }
+                    lastSp = -1;
                 }
-                if (c == ' ') { if (w == 0) continue; lastSp = sb.Length; }
                 sb.Append(c); w += cw;
             }
+            TrimEnd(sb); return sb.ToString();
+        }
+        static bool NoHead(char c) => c == '.' || c == ',' || c == ')' || c == '%' || c == ':' || c == '·';
+        static void TrimEnd(StringBuilder sb) { while (sb.Length > 0 && sb[sb.Length - 1] == ' ') sb.Length--; }
+        // s[i]=='<' 에서 시작하는 리치 텍스트 태그의 끝('>') 위치, 태그가 아니면 -1
+        static int TagEnd(string s, int i)
+        {
+            int e = s.IndexOf('>', i); if (e < 0 || e - i > 24) return -1;
+            string t = s.Substring(i + 1, e - i - 1).TrimStart('/');
+            return t.StartsWith("color") || t.StartsWith("size") || t == "b" || t == "i" ? e : -1;
+        }
+        static float VisW(StringBuilder sb, int from, float size)
+        {
+            float w = 0;
+            for (int k = from; k < sb.Length; k++)
+            {
+                if (sb[k] == '<') { int e = k; while (e < sb.Length && sb[e] != '>') e++; if (e < sb.Length && e - k <= 24) { k = e; continue; } }
+                w += CharW(sb[k], size);
+            }
+            return w;
+        }
+        public const float LineK = 1.32f;   // 줄 높이 = 글자 크기 × LineK × lineSpacing
+        // maxH 안에 들어올 때까지 글자를 줄인다 (minSize까지). size에 쓴 크기를 돌려준다.
+        public static string WrapFit(string s, ref float size, float maxW, float maxH, float minSize, float spacing = 1f)
+        {
+            while (true)
+            {
+                var w = Wrap(s, size, maxW);
+                if (Lines(w) * size * LineK * spacing <= maxH || size <= minSize + .001f) return w;
+                size = Mathf.Max(minSize, size - .01f);
+            }
+        }
+        // 설명 글 (TextMesh)에 크기·줄간격을 입힌다. 기준 글자 크기 base로 만든 TextMesh를 size로 비례 축소.
+        public static void SetDesc(TextMesh t, string wrapped, float baseSize, float size, float spacing = DescSpacing)
+        {
+            Set(t, wrapped); t.lineSpacing = spacing; t.transform.localScale = Vector3.one * (size / baseSize);
+        }
+        public const float DescSpacing = 1.12f;
+
+        // ── 아이템 설명 가독성: 문장마다 줄을 나누고, 끝의 (조건)은 따로 한 줄에 흐리게, 숫자는 금색으로 ──
+        public const string NumHex = "#ffc94a", NoteHex = "#a79cc4";
+        static readonly System.Text.RegularExpressions.Regex NumRx = new System.Text.RegularExpressions.Regex(@"[+\-−×]?\d+(?:\.\d+)?(?:[/~]\d+)?%?");
+        public static string Desc(string s, bool notes = true)
+        {
+            if (string.IsNullOrEmpty(s)) return s ?? "";
+            if (s.IndexOf('<') >= 0) return s;   // 이미 꾸민 글
+            var lines = s.Replace(". ", ".\n").Split('\n'); var sb = new StringBuilder();
+            for (int li = 0; li < lines.Length; li++)
+            {
+                string l = lines[li].Trim();
+                int p = l.LastIndexOf(" (");
+                if (p > 0 && l.EndsWith(")") && l.IndexOf(')', p) == l.Length - 1) l = l.Substring(0, p) + "\n" + l.Substring(p + 1);   // 끝의 (조건) → 다음 줄
+                if (li > 0) sb.Append('\n');
+                // 괄호 밖 숫자는 금색, 괄호 안은 통째로 흐리게
+                int depth = 0, segStart = 0;
+                for (int i = 0; i <= l.Length; i++)
+                {
+                    char c = i < l.Length ? l[i] : '\0';
+                    if (i == l.Length || (c == '(' && depth == 0))
+                    {
+                        if (i > segStart) sb.Append(NumRx.Replace(l.Substring(segStart, i - segStart), m => "<color=" + NumHex + ">" + m.Value + "</color>"));
+                        if (i == l.Length) break;
+                        int e = l.IndexOf(')', i); if (e < 0) e = l.Length - 1;
+                        string inner = l.Substring(i, e - i + 1);
+                        sb.Append(notes ? "<color=" + NoteHex + ">" + inner + "</color>" : inner);
+                        i = e; segStart = e + 1;
+                    }
+                }
+            }
             return sb.ToString();
+        }
+        // 유물 부제 줄: 등급 · 대표 빌드 (예: "희귀 · 모으기")
+        public static string RelicSub(RelicDef d)
+        {
+            if (d == null) return "유물";
+            if (d.id.StartsWith("die_")) return "임시 주사위";
+            if (d.id.StartsWith("boon_")) return "축복";
+            int r = Rules.Rarity(d.id); string rn = r >= 0 && r < Rules.RarityName.Length ? Rules.RarityName[r] : "";
+            return "유물 · " + rn + (string.IsNullOrEmpty(d.tag) ? "" : " · " + d.tag);
         }
         public static string Fit(string s, float size, float maxW)
         {

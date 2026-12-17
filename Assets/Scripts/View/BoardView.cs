@@ -183,7 +183,7 @@ namespace DiceKnight
                     var v = L[c][r]; if (!v || v.dying) continue; var tp = new Vector2(Layout.LaneX(c, cols), Layout.FrontY + (r + Up(c)) * Layout.RowStep);
                     if (Mathf.Abs(w.x - tp.x) > Layout.Tile / 2 || Mathf.Abs(w.y - tp.y) > Layout.Tile / 2) continue;
                     var d = v.m.Def; title = d.name; art = "mon_" + d.id;
-                    stats = "체력 " + v.m.hp + "/" + v.m.max + (v.m.atk > 0 ? " · 공격 " + v.m.atk : "") + (v.m.heal > 0 ? " · 회복 " + v.m.heal : "") + " · " + v.m.every + "턴마다" + (v.m.armor > 0 ? " · 방어도 " + v.m.armor : "") + (v.m.rune > 0 ? " · 룬 " + v.m.rune : "") + (d.boss ? " · 보스" : "");
+                    stats = "체력 " + v.m.hp + "/" + v.m.max + (v.m.atk > 0 ? " · 공격 " + v.m.atk : "") + (v.m.heal > 0 ? " · 회복 " + v.m.heal : "") + " · " + v.m.every + "턴마다" + (v.m.armor > 0 ? " · 방어도 " + v.m.armor : "") + (v.m.rune > 0 ? " · 룬 " + v.m.rune : "") + (v.m.ban > 0 ? " · 금지된 눈 " + v.m.ban : "") + (d.boss ? " · 보스" : "");
                     desc = d.desc; return true;
                 }
             return false;
@@ -209,13 +209,19 @@ namespace DiceKnight
                 for (int r = 0; r < nl.Count; r++)
                 {
                     var v = nl[r]; v.SyncFromMon(); v.SetBlend(r + Up(c) == 0 ? 1 : 0); v.transform.localPosition = FeetPos(c, r, v); v.fx.localScale = Vector3.one; v.fx.localPosition = Vector3.zero; v.liftY = 0; v.extraRot = 0; v.bloat = 1; v.hurtJit = 0;
-                    v.proj = 0; v.kill = false; v.armed = false; v.teleKind = 0; v.gameObject.SetActive(true);
+                    bool wasK = v.kill, wasP = v.perfect; int wasS = v.splash; v.proj = 0; v.kill = false; v.perfect = false; v.splash = 0; v.armed = false; v.teleKind = 0; v.gameObject.SetActive(true);
                     if (r == 0 && Up(c) == 0)
                     {
-                        int pj = Rules.ProjDmg(S, c); v.proj = pj; v.kill = pj > 0 && pj >= v.m.hp;
+                        int pj = Rules.ProjDmg(S, c); v.proj = pj; v.kill = pj > 0 && pj >= v.m.hp; v.perfect = v.kill && Rules.ProjPerfect(S, c); v.splash = Rules.ProjSplash(S, c);
+                        if (Game.I != null && Game.I.phase == Phase.Input)   // 배치로 처치·퍼펙트·파편이 새로 켜지는 순간 한 번 반짝
+                        {
+                            if (v.perfect && !wasP) { v.Punch(1f); Burst(v.Center, Gfx.Hex(0xffd84a), 14, 2.6f, .13f, .5f, 0, true); Sfx("charge_chime", 1.25f, .55f); }
+                            else if (v.kill && !v.perfect && !wasK) { v.Punch(.6f); Burst(v.Center, Pal.Ivory, 8, 1.8f, .1f, .35f, 0, true); Sfx("tile_pop", 1.35f, .45f); }
+                            if (v.splash > 0 && wasS == 0) { v.Punch(.4f); Burst(v.Center, Gfx.Hex(0xffe9a0), 6, 1.4f, .09f, .35f, 0, true); }
+                        }
                         bool acts = v.m.cd == 1 && (v.m.atk > 0 || v.m.heal > 0 || v.m.Def.hex);
                         v.teleKind = v.m.heal > 0 && v.m.atk == 0 ? 2 : v.m.Def.hex ? 3 : 1;
-                        v.armed = acts && !v.kill && !(S.freeze && Rules.Ch(S).skill != "heal") && !v.frozen;
+                        v.armed = acts && !v.kill && !(S.freeze && (Rules.Ch(S).skill == "freeze" || Rules.Ch(S).skill == "confuse")) && !v.frozen;
                     }
                     v.Refresh();
                 }
@@ -242,7 +248,9 @@ namespace DiceKnight
             sl.num.text = pj.ToString(); sl.chip.color = rb ? Pal.Violet : v ? Pal.Gold : Pal.Mute; sl.num.color = rb ? Pal.Ink : Pal.Pip;
             sl.tag.text = p.tag != "" ? "×" + (p.mult % 1 == 0 ? ((int)p.mult).ToString() : p.mult.ToString("0.0")) : "";
             if (rb) sl.sub.text = "룬 " + S.cols[c][0].rune + " 필요"; sl.sub.color = rb ? Pal.Violet : Pal.Blue;
-            if (!rb && v != null && v.shownArmor > 0 && p.val > 0) sl.sub.text = p.val + " − " + Mathf.Min(p.val, v.shownArmor);
+            int ban = S.cols[c].Count > 0 ? S.cols[c][0].ban : 0; bool bb = false; if (!rb && ban > 0 && !(Rules.SkillLive(S, "aim") && n == 1)) foreach (var d in S.dice) if (d.at == c && !d.rusty && d.v == ban) bb = true;   // 눈먼 왕: 금지된 눈이 섞이면 빗나감
+            if (bb) { sl.sub.text = "금지 " + ban + " 섞임"; sl.sub.color = Pal.Red; sl.chip.color = Pal.Red; }
+            if (!rb && !bb && v != null && v.shownArmor > 0 && p.val > 0) sl.sub.text = p.val + " − " + Mathf.Min(p.val, v.shownArmor);
             if (v != null) v.runeShake = rb;
         }
 
@@ -427,7 +435,9 @@ namespace DiceKnight
             var groups = new Dictionary<int, List<Ev>>(); var tail = new List<Ev>(); int cur = -1; bool inTail = false;
             foreach (var e in ev)
             {
-                if (e.k == "wave" || e.k == "echo" || e.k == "fork") inTail = true;
+                if (e.k == "relic" || e.k == "ward" || e.k == "revive" || e.k == "delay" || e.k == "blood") continue;   // 보드 연출 없음 (Game이 유물 반짝임)
+                if (e.k == "mend") { if (e.v > 0) yield return MendBeat(e.v); continue; }   // 스킬 회복·백팔 염주 (내 턴)
+                if (e.k == "wave" || e.k == "echo" || e.k == "fork" || e.k == "burst") inTail = true;
                 if (inTail) { tail.Add(e); continue; }
                 if (e.k == "charge") { if (cur >= 0) groups[cur].Add(e); continue; }
                 if (e.c != cur || !groups.ContainsKey(e.c)) { cur = e.c; if (!groups.ContainsKey(cur)) groups[cur] = new List<Ev>(); }
@@ -474,6 +484,7 @@ namespace DiceKnight
         float React(Ev e, int lane, bool combo, bool enemy, bool pierce, bool weak, Color? tint = null)
         {
             int c = lane; var v = Front(c); var S = st;
+            if (e.b > 0 && (e.k == "backhit" || e.k == "rune" || e.k == "shield")) v = c >= 0 && c < cols && e.b < L[c].Count ? L[c][e.b] : null;   // 투석기: 뒷줄 적 (b = 줄)
             switch (e.k)
             {
                 case "dmg":
@@ -490,6 +501,12 @@ namespace DiceKnight
                         Sfx("hit", dmg >= 10 ? .8f : 1f); if (enemy) Sfx("thorns");
                         if (dmg >= 20) Game.I.Shake(.06f, .16f); else if (dmg >= 10) Game.I.Shake(.03f, .1f);
                         return w + (weak ? .04f : 0);
+                    }
+                case "backhit":   // 투석기: 뒷줄 적 피해 (1은 남긴다)
+                    {
+                        if (!v) return 0; v.shownHp = Mathf.Max(1, v.shownHp - e.v); v.Refresh(); v.HpDropped();
+                        Popup(v.Center + new Vector3(0, .45f, 0), e.v.ToString(), tint ?? Pal.Ivory, .34f); StartCoroutine(v.Hit(.5f, false)); v.Flash(1, .08f);
+                        Burst(v.Center, tint ?? Pal.Ivory, 5, 1.2f, .13f, .35f, 1.5f, true); Sfx("hit", 1.1f); return .04f;
                     }
                 case "armor":
                     if (!v) return 0; Burst(v.Center, Pal.Blue, 8, 1.2f, .13f, .35f, 1, true); Flare(v.Center, Pal.Blue, 1f, .12f); Popup(v.Center + new Vector3(0, .45f, 0), "막힘", Pal.Blue, .34f); StartCoroutine(v.Wobble(2)); Sfx("armor_clank"); return 0;
@@ -509,6 +526,8 @@ namespace DiceKnight
                     {
                         if (!v) return 0; L[c].RemoveAt(0); var ctr = v.Center; var mc = Gfx.Hex(MonColor(v.t));
                         Burst(ctr, mc, 12, 1.5f, .16f, .45f, 2f); Burst(ctr, Pal.Ivory, 4, .8f, .1f, .5f, 0, true); Sfx("kill_pop"); v.StartCoroutine(v.Die());
+                        if (e.b > 0)   // 퍼펙트: 남은 체력과 똑같은 피해 (b = 콤보)
+                        { Popup(ctr + new Vector3(0, 1.05f, 0), e.b > 1 ? "퍼펙트 ×" + e.b : "퍼펙트!", Pal.Gold, e.b > 1 ? .42f : .38f); Ring(ctr, Pal.Gold, .3f, 1.9f, .3f); Burst(ctr, Pal.Gold, 10, 1.8f, .12f, .45f, 0, true); Sfx("charge_chime", 1.2f + .08f * Mathf.Min(e.b, 6)); }
                         if (!enemy) { StartCoroutine(Fly(ctr, new Vector3(Layout.FreezeBtn.x - .9f, Layout.FreezeBtn.y, 0), Pal.Ivory, .45f, .8f, .25f)); Sfx("soul_collect", 1, .5f); StartCoroutine(Fly(ctr, new Vector3(Layout.ScrapChip.x, Layout.ScrapChip.y, 0), Pal.Ember, .35f, .3f, .2f)); }
                         if (Rules.Has(S, "fang") && !enemy) { StartCoroutine(Fly(ctr, new Vector3(Layout.HpBar.x, Layout.HpBar.y, 0), Pal.Red, .3f, .3f, .2f)); Popup(new Vector3(Layout.HpBar.x, Layout.HpBar.y + .4f, 0), "+3", Pal.Green, .34f); }
                         return .1f;
@@ -574,15 +593,18 @@ namespace DiceKnight
             while (i < tail.Count)
             {
                 var e = tail[i];
-                if (e.k == "wave" || e.k == "echo" || e.k == "fork")
+                if (e.k == "wave" || e.k == "echo" || e.k == "fork" || e.k == "burst")
                 {
                     bool wave = e.k == "wave"; col = wave ? waveCol : e.k == "fork" ? Pal.Ember : Pal.Blue; Vector3 org = wave ? StormOrigin() : new Vector3(Layout.RelicIconX, 3.9f, 0);
+                    bool perf = e.k == "burst" && e.t == Rules.PerfectId;   // 퍼펙트 파편: 처치한 자리에서 양옆으로 금빛
+                    if (e.k == "burst") { if (perf) col = Pal.Gold; else { var rd = Rules.Relic(e.t); if (rd != null) col = Gfx.Hex(rd.color); } if (e.c >= 0 && e.c < cols) org = perf ? MonsterPos(e.c) : new Vector3(Layout.LaneX(e.c, cols), Layout.SlotY, 0); }
+                    if (perf) { Popup(org + new Vector3(0, .9f, 0), "파편 " + e.v, Pal.Gold, .3f); for (int n = e.c - 1; n <= e.c + 1; n += 2) if (n >= 0 && n < cols && Front(n) != null) StartCoroutine(Fly(org, MonsterPos(n), Pal.Gold, .3f, .35f, .2f)); }
                     Sfx(wave ? "storm_zap" : "relic_proc");
                     if (wave) { Ring(org, col, .3f, 1.6f, .3f); for (int c = 0; c < cols; c++) if (Front(c) != null) StartCoroutine(Bolt(org, MonsterPos(c), col)); Game.I.Shake(.06f, .16f); }   // 트리플 칸에서 레인마다 번개 (B11 9-2)
-                    else Ring(org, col, .3f, 9f, .45f, .9f);
+                    else if (perf) Ring(org, col, .3f, 3.6f, .3f, .9f); else Ring(org, col, .3f, 9f, .45f, .9f);
                     yield return Tw.Wait(.3f); i++;
                     // 이 파동의 dmg/kill 은 전 레인 동시 약한 반응
-                    while (i < tail.Count && tail[i].k != "wave" && tail[i].k != "echo" && tail[i].k != "fork") { float w = React(tail[i], tail[i].c, false, false, false, true, col); i++; if (w > 0) yield return Tw.Wait(w); }
+                    while (i < tail.Count && tail[i].k != "wave" && tail[i].k != "echo" && tail[i].k != "fork" && tail[i].k != "burst") { float w = React(tail[i], tail[i].c, false, false, false, true, col); i++; if (w > 0) yield return Tw.Wait(w); }
                     yield return Tw.Wait(.1f);
                 }
                 else { React(e, e.c, false, false, false, false); i++; }
@@ -639,6 +661,10 @@ namespace DiceKnight
                     case "fall": break;                                  // Settle이 내려앉힌다
                     case "spike": after.Add(e); break;
                     case "mend": yield return MendBeat(e.v); break;
+                    case "revive": yield return MendBeat(e.v); Popup(new Vector3(Layout.HpBar.x, Layout.HpBar.y + .9f, 0), "불사조!", Pal.Gold, .5f); break;
+                    case "ward": Popup(new Vector3(Layout.PlayerPanel.x, Layout.PlayerPanel.y + .9f, 0), "수호 -" + e.v, Pal.Blue, .34f); Sfx("armor_clank", 1.2f); break;
+                    case "delay": { var dv = Front(e.c); if (dv) { Popup(dv.Center + new Vector3(0, .6f, 0), "대기 +1", Pal.Blue, .3f); Ring(dv.Center, Pal.Blue, .3f, 1.2f, .25f); } } break;
+                    case "relic": case "blood": break;
                     case "confuse": ConfuseFx(e.c); break;
                     case "ice": { var iv = Front(e.c); if (iv) { Popup(iv.Center + new Vector3(0, .6f, 0), "얼어붙음", Pal.Blue, .3f); Ring(iv.Center, Pal.Blue, .3f, 1.4f, .3f); } } break;   // 서리 주사위
                     case "heal": case "hit": cur = new EGroup { c = e.c }; groups.Add(cur); Add(cur, e); break;

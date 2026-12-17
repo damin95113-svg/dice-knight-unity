@@ -52,7 +52,7 @@ namespace DiceKnight
 
         // §2.8 오버레이
         public static readonly Color Dim = new Color(11 / 255f, 8 / 255f, 20 / 255f, .85f);
-        public static readonly Vector2 RewardCardSize = new Vector2(2.6f, 3.6f); public const float RewardPitch = 2.9f, RewardTitleY = 3.2f;
+        public static readonly Vector2 RewardCardSize = new Vector2(2.8f, 4.3f); public const float RewardPitch = 3.1f, RewardTitleY = 3.2f;
         public static readonly Vector2 BigPanelSize = new Vector2(12f, 9f);
 
         // §2.9 허브(대장간)

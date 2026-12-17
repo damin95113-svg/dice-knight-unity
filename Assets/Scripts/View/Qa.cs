@@ -23,8 +23,7 @@ namespace DiceKnight
             var a = Environment.GetCommandLineArgs();
             for (int i = 0; i < a.Length - 1; i++) { if (a[i] == "-autoshot") Dir = a[i + 1]; if (a[i] == "-qaonly") Only = a[i + 1]; }
             Active = Dir != null;
-            if (Active) { Directory.CreateDirectory(Dir); Meta.QaKey = true; Tutorial.QaKeyPrefix = "qa_"; PlayerPrefs.DeleteKey("dk_meta_qa");
-                foreach (var k in new[] { "tut_done", "tut_hub", "tip_armor", "tip_back", "tip_blank", "tip_bomb", "tip_freeze", "tip_imp", "tip_return", "tip_rune", "tip_straight", "tip_hand_페어", "tip_hand_투페어", "tip_hand_스트레이트", "tip_hand_트리플", "tip_hand_롱 스트레이트", "tip_hand_풀하우스", "tip_hand_포카드", "tip_hand_파이브카드" }) PlayerPrefs.DeleteKey("qa_" + k); }
+            if (Active) { Directory.CreateDirectory(Dir); Meta.Prefix = "qa_"; Meta.ResetForQa(); }   // 진행 저장(플래그 포함)을 실제 저장과 분리하고 비운다
         }
 
         public static void Begin(Game g)

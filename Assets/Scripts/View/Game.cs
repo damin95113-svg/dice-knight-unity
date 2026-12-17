@@ -16,6 +16,8 @@ namespace DiceKnight
         public Transform world;          // 화면 흔들기는 이 루트를 움직인다
         public bool endRequested, resolving, lastWin;
         public int seed, pendingSettle;
+        RunStats run; State runS;                                       // 업적용 런 기록 (Core/Achievements.cs)
+        public RunStats Stats { get { if (runS != S || run == null) { runS = S; run = new RunStats(); } return run; } }
 
         void Awake()
         {
@@ -42,6 +44,11 @@ namespace DiceKnight
             if (!Qa.Active && Time.timeScale != ts) Time.timeScale = ts;
             if (dice) dice.InputEnabled = phase == Phase.Input && !hud.Modal;
             if (phase != Phase.Input || tut.BlocksKeys || hud.Modal) return;
+            // 디버그 키 (사용자 2026-12-17): F5 방 클리어 · F6 쇠조각 +100 · F7 체력 가득 · F8 스킬 충전 가득
+            if (Input.GetKeyDown(KeyCode.F5)) { DebugClear(); return; }
+            if (Input.GetKeyDown(KeyCode.F6)) { Meta.AddScrap(100); hud.SetScrap(Meta.D.scrap); hud.Log("[디버그] 쇠조각 +100 (보유 " + Meta.D.scrap + ")"); }
+            if (Input.GetKeyDown(KeyCode.F7)) { S.hp = S.max; hud.Sync(S); hud.Log("[디버그] 체력 가득"); }
+            if (Input.GetKeyDown(KeyCode.F8)) { S.charge = Rules.MaxCharge; hud.Sync(S); hud.Log("[디버그] 스킬 충전 가득"); }
             if (Input.GetKeyDown(KeyCode.R)) Reroll();
             if (Input.GetKeyDown(KeyCode.E) || Input.GetKeyDown(KeyCode.Space)) RequestEnd();
             if (Input.GetKeyDown(KeyCode.F)) Freeze();
@@ -66,16 +73,22 @@ namespace DiceKnight
             }
         }
 
-        // 런 결과를 저장 (쇠조각은 hub.Settle이 더하고 카운트업한다)
-        public void Settle()
+        // 런 결과를 저장: 기록과 쇠조각을 한 번에. 결과 화면을 띄우기 전에 부른다 (결과 화면에서 꺼도 남는다).
+        // 같은 런에 두 번 불러도 한 번만 반영. hub.Settle은 이미 더해진 양을 연출만 한다.
+        State committed;
+        public void CommitRun(bool win)
         {
-            pendingSettle = Rules.ScrapSettle(S); Meta.RecordRun(S.stage + 1, lastWin); Meta.Save();
+            if (S == null || committed == S) return; committed = S; lastWin = win;
+            pendingSettle = Rules.ScrapSettle(S); Meta.CommitRun(S, Stats, win, pendingSettle);   // 업적 평생 기록·해금도 같은 저장에
         }
+        // 안전망: 결과 화면 없이 끝난 경로가 있어도 정산은 한 번 된다
+        public void Settle() => CommitRun(lastWin);
 
         public IEnumerator HubVisit()
         {
             phase = Phase.Busy; ShowBattle(false); hub.gameObject.SetActive(true); hub.Show(true); sfx.PlayMusic("hub");
             if (pendingSettle > 0) { yield return hub.Settle(pendingSettle); pendingSettle = 0; }
+            Meta.CheckAch();   // 대장간 업적 + 예전 저장 소급 해금 (승리·불씨·눈 새기기)
             if (Tutorial.HubPending) StartCoroutine(tut.HubIntro(hub));
             bool go = false; yield return hub.Run(d => go = d);
             hub.Show(false); hub.gameObject.SetActive(false); ShowBattle(true); sfx.PlayMusic("battle");
@@ -86,7 +99,7 @@ namespace DiceKnight
         // 한 판: 시작 유물(고유 유물 캐릭터는 생략) → 층 반복 → 승리/패배
         public IEnumerator Run(int sd, Loadout lo = null)
         {
-            S = Rules.NewGame(sd, lo); lastWin = false;
+            S = Rules.NewGame(sd, lo); lastWin = false; Theme.SetRusted(S.ember > 0);   // 불씨 단계면 녹슨 탑
             phase = Phase.Busy; hud.ClearLog(); hud.Sync(S);
             if (Rules.Ch(S).relic == null)
             {
@@ -102,8 +115,8 @@ namespace DiceKnight
             for (; ; )
             {
                 yield return Floor();
-                if (S.hp <= 0) { phase = Phase.Over; yield return hud.GameOver(S, false); yield break; }
-                if (S.stage == Rules.STAGES.Length - 1) { lastWin = true; phase = Phase.Over; yield return hud.GameOver(S, true); yield break; }
+                if (S.hp <= 0) { CommitRun(false); phase = Phase.Over; yield return hud.GameOver(S, false); yield break; }
+                if (S.stage == Rules.STAGES.Length - 1) { CommitRun(true); phase = Phase.Over; yield return hud.GameOver(S, true); yield break; }
                 yield return BetweenFloors();
             }
         }
@@ -114,11 +127,11 @@ namespace DiceKnight
             string pick = null;
             if (Rules.ActEnd(S.stage))
             {
-                yield return hud.PickRelic(new List<RelicDef>(Rules.BOONS), false, id => pick = id, (Rules.Act(S.stage) + 1) + "막 돌파!", "체력이 모두 회복된다. 보상 하나를 고른다");
+                yield return hud.PickRelic(new List<RelicDef>(Rules.BOONS), false, id => pick = id, (Rules.Act(S.stage) + 1) + "막 돌파!", (S.ember >= 4 ? "녹슨 탑: 체력을 절반 회복한다. 보상 하나를 고른다" : "체력이 모두 회복된다. 보상 하나를 고른다"));
                 Rules.ActBreak(S, pick); pick = null; hud.Sync(S);
             }
             var offer = Rules.Offer(S); string kind = Rules.DieOffer(S), drop = null;
-            if (kind != null) offer.Add(new RelicDef { id = "die_" + kind, name = Rules.DieName(kind), desc = Rules.DieDesc(kind) + " (" + Rules.DieTurns(kind) + "턴)", color = 0x3a3446 });
+            if (kind != null) offer.Add(new RelicDef { id = "die_" + kind, name = Rules.DieName(kind), desc = Rules.DieDesc(kind) + " (" + Rules.DieTurns(kind) + "회 사용)", color = 0x3a3446 });
             yield return hud.PickRelic(offer, true, id => pick = id, null, null, d => drop = d);
             if (pick == null) Rules.Rest(S);
             else if (pick.StartsWith("die_")) Rules.TakeDie(S, pick.Substring(4));
@@ -130,13 +143,13 @@ namespace DiceKnight
         public IEnumerator Floor()
         {
             phase = Phase.Busy;
-            board.Build(S); hud.Sync(S); dice.Sync(S);
+            board.Build(S); hud.Sync(S); dice.Sync(S); AchRules.FloorStart(Stats);
             yield return board.FloorIntro(S);
             for (; ; )
             {
                 yield return Turn();
                 if (S.hp <= 0) yield break;
-                if (Rules.Cleared(S)) { yield return board.FloorClear(S); yield break; }
+                if (Rules.Cleared(S)) { AchRules.FloorClear(S, Stats); Meta.CheckAch(S, Stats); yield return board.FloorClear(S); yield break; }
                 Rules.StartTurn(S);
             }
         }
@@ -157,32 +170,37 @@ namespace DiceKnight
         public IEnumerator Resolve()
         {
             resolving = true;
-            int k0 = S.kills; var ev = Rules.ResolvePlayer(S);
+            int k0 = S.kills; AchRules.BeforeResolve(S, Stats); var ev = Rules.ResolvePlayer(S); AchRules.Track(S, Stats, ev, true);
             yield return board.PlayPlayer(S, ev);
             LogPlayer(ev, S.kills - k0);
             hud.Sync(S); board.Sync(S);
             if (!Rules.Cleared(S))
             {
-                var ev2 = Rules.ResolveEnemies(S);
+                var ev2 = Rules.ResolveEnemies(S); AchRules.Track(S, Stats, ev2, false);
                 yield return board.PlayEnemies(S, ev2);
                 LogEnemies(ev2);
                 hud.Sync(S); board.Sync(S);
             }
+            Meta.CheckAch(S, Stats);   // 런 중 업적 (한 방 300, 퍼펙트 누적 …) → Hud 알림
             resolving = false; if (!Qa.Active) Time.timeScale = 1;
         }
 
         // 전투 로그 한두 줄 + 유물 발동 표시
         void LogPlayer(List<Ev> ev, int kills)
         {
-            int dealt = 0; foreach (var e in ev) { if (e.k == "dmg") dealt += e.v; if (e.k == "echo") hud.PulseRelic("echo"); }
+            int dealt = 0; foreach (var e in ev) { if (e.k == "dmg") dealt += e.v; if (e.k == "echo") hud.PulseRelic("echo"); if (e.k == "relic" || e.k == "burst") hud.PulseRelic(e.t); }
             if (dealt > 0) hud.Log(kills > 0 ? $"공격 {dealt} — {kills}마리 처치" : $"공격 {dealt}");
+            int pf = 0; foreach (var e in ev) if (e.k == "kill" && e.b > 0) pf++; if (pf > 0) hud.Log($"퍼펙트 {pf}번 — 콤보 {S.pchain}");
             if (kills > 0 && Rules.Has(S, "fang")) hud.PulseRelic("fang");
             foreach (var e in ev) { if (e.k == "bounce") hud.PulseRelic("ricochet"); if (e.k == "loot") { hud.PulseRelic("loot"); hud.Log("전리품 — 다음 턴 주사위 +1"); } }
         }
         void LogEnemies(List<Ev> ev)
         {
             int took = 0, blocked = 0; bool any = false;
-            foreach (var e in ev) { if (e.k == "hit") { any = true; took += e.v; blocked += e.b; } if (e.k == "freeze") hud.Log("빙결 — 적 턴이 멈췄다"); if (e.k == "drop") hud.Log("증원이 떨어졌다"); if (e.k == "confuse") hud.Log("혼란 — 적이 공격을 잊었다"); if (e.k == "mend") hud.Log($"회복 — 체력 +{e.v}"); }
+            foreach (var e in ev) { if (e.k == "hit") { any = true; took += e.v; blocked += e.b; } if (e.k == "freeze") hud.Log("빙결 — 적 턴이 멈췄다"); if (e.k == "drop") hud.Log("증원이 떨어졌다"); if (e.k == "confuse") hud.Log("혼란 — 적이 공격을 잊었다"); if (e.k == "mend") hud.Log($"회복 — 체력 +{e.v}");
+                if (e.k == "relic" || e.k == "burst" || e.k == "delay") hud.PulseRelic(e.t);
+                if (e.k == "ward") { hud.PulseRelic("ward"); hud.Log($"수호 부적 — 피해 {e.v} 막음"); }
+                if (e.k == "revive") { hud.PulseRelic("phoenix"); hud.Log($"불사조 깃털 — 체력 +{e.v}로 부활"); } }
             if (any) hud.Log(blocked > 0 ? $"적의 공격: {took} 피해 ({blocked} 막음)" : $"적의 공격: {took} 피해");
             if (any && Rules.Has(S, "thorns")) hud.PulseRelic("thorns");
             if (S.carry > 0) hud.PulseRelic("sandbag");
@@ -219,8 +237,10 @@ namespace DiceKnight
         public void Reroll()
         {
             if (phase != Phase.Input || !tut.AllowReroll()) return;
+            bool blood = Rules.BloodNext(S);
             var idx = Rules.Reroll(S);
             if (idx == null) { sfx.Play("ui_deny"); hud.Deny("reroll"); return; }
+            if (blood) { hud.Log("피의 계약 — 체력 3"); hud.PulseRelic("blood"); }
             board.selAt = -99; StartCoroutine(RerollCo(idx));
         }
         IEnumerator RerollCo(List<int> idx)
@@ -234,11 +254,30 @@ namespace DiceKnight
         public void Freeze()
         {
             if (phase != Phase.Input) return;
+            if (Rules.Ch(S).skill == "joker")   // 도박사: 조커 주사위를 바로 트레이로 (장전 없음)
+            {
+                if (!Rules.UseJoker(S)) { sfx.Play("ui_deny"); hud.Deny("freeze"); return; }
+                sfx.Play("freeze_arm"); hud.Log("조커 주사위 — 족보에서 아무 눈이 된다"); StartCoroutine(JokerCo()); return;
+            }
             bool was = S.freeze; Rules.ToggleFreeze(S);
             if (was == S.freeze) { sfx.Play("ui_deny"); hud.Deny("freeze"); return; }
             sfx.Play(S.freeze ? "freeze_arm" : "freeze_thaw"); board.SetFreezeArmed(S.freeze && Rules.Ch(S).skill == "freeze"); AfterChange();
         }
 
+        IEnumerator JokerCo()
+        {
+            phase = Phase.Busy; dice.InputEnabled = false;
+            yield return dice.RollAll(S, new List<int> { S.dice.Count - 1 }, false);
+            phase = Phase.Input; dice.InputEnabled = true; AfterChange();
+        }
+
+        // 디버그: 지금 층의 적·증원을 모두 없애고 턴을 끝내 층 클리어 흐름으로 (처치·쇠조각은 안 준다)
+        void DebugClear()
+        {
+            foreach (var col in S.cols) col.Clear(); S.reinf.Clear(); if (S.hold != null) System.Array.Clear(S.hold, 0, S.hold.Length);
+            foreach (var d in S.dice) d.at = Rules.Tray;
+            board.Sync(S); dice.Sync(S); hud.Sync(S); hud.Log("[디버그] 방 클리어"); endRequested = true;
+        }
         public void RequestEnd() { if (phase == Phase.Input && tut.AllowEnd()) endRequested = true; }
 
         public void AfterChange() { dice.Sync(S); board.Sync(S); hud.Sync(S); tut.OnChange(S); }

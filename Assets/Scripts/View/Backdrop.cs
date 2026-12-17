@@ -6,14 +6,18 @@ namespace DiceKnight
     public class Backdrop : MonoBehaviour
     {
         SpriteRenderer[] torch, torchGlow, dust; float[] dph; Vector3[] dbase;
+        SpriteRenderer top, wall; static Backdrop I; float rustK, rustTo;
+        static readonly Color TopN = Gfx.Hex(0x33244f), TopR = Gfx.Hex(0x4a2418), WallN = new Color(1, 1, 1, .5f), WallR = new Color(1f, .62f, .45f, .55f);
+        // 녹슨 탑 (불씨 단계): 광원·벽돌은 녹빛, 횃불은 푸른 녹(파티나), 티끌은 쇳가루
+        public static void Retint(bool rusted) { if (I != null) I.rustTo = rusted ? 1 : 0; }
 
         public static void Build(Transform world)
         {
-            var root = Gfx.Go("Backdrop", world, new Vector3(0, 0, Layout.ZBack)); var bd = root.AddComponent<Backdrop>();
+            var root = Gfx.Go("Backdrop", world, new Vector3(0, 0, Layout.ZBack)); var bd = root.AddComponent<Backdrop>(); I = bd;
             // 상단 광원: 화면 위 중앙, 반경 9u (지름 18)
-            var top = Gfx.Spr(root.transform, Gfx.Glow(), Gfx.Hex(0x33244f), -100, new Vector3(0, 5.4f, 0), "topLight"); top.transform.localScale = new Vector3(18, 18, 1);
+            var top = bd.top = Gfx.Spr(root.transform, Gfx.Glow(), Gfx.Hex(0x33244f), -100, new Vector3(0, 5.4f, 0), "topLight"); top.transform.localScale = new Vector3(18, 18, 1);
             // 벽돌 (한 장짜리 절차 텍스처)
-            var wall = Gfx.Spr(root.transform, BrickSprite(), new Color(1, 1, 1, .5f), -99, Vector3.zero, "wall");
+            var wall = bd.wall = Gfx.Spr(root.transform, BrickSprite(), new Color(1, 1, 1, .5f), -99, Vector3.zero, "wall");
             // 기둥·아치 그림자
             for (int i = -1; i <= 1; i += 2) { var pil = Gfx.Panel(root.transform, new Vector2(.7f, 11f), Gfx.Hex(0x100c1a, .55f), -98, new Vector3(i * 5.0f, 0, 0), 6, "pillar"); var cap = Gfx.Panel(root.transform, new Vector2(1.0f, .3f), Gfx.Hex(0x1b1529, .6f), -97, new Vector3(i * 5.0f, 3.3f, 0), 4, "cap"); }
             // 횃불 두 개
@@ -34,16 +38,18 @@ namespace DiceKnight
         void Update()
         {
             float t = Time.time;
+            if (rustK != rustTo) { rustK = Mathf.MoveTowards(rustK, rustTo, Time.unscaledDeltaTime * 1.5f); top.color = Color.Lerp(TopN, TopR, rustK); wall.color = Color.Lerp(WallN, WallR, rustK); }
+            Color tc = Color.Lerp(new Color(1, .8f, .5f), new Color(.55f, 1f, .78f), rustK), dc = Color.Lerp(new Color(.75f, .7f, .95f), new Color(.95f, .55f, .35f), rustK);
             for (int i = 0; i < 2; i++)
             {
                 float f = .8f + .2f * Mathf.PerlinNoise(t * 6 + i * 10, 0) + .08f * Mathf.Sin(t * 13 + i * 2);
-                torchGlow[i].color = new Color(1, 1, 1, .1f * f); torch[i].color = new Color(1, .8f, .5f, .55f * f); torch[i].transform.localScale = new Vector3(.3f, .38f * f, 1);
+                torchGlow[i].color = new Color(1, 1, 1, .1f * f); torch[i].color = new Color(tc.r, tc.g, tc.b, .55f * f); torch[i].transform.localScale = new Vector3(.3f, .38f * f, 1);
             }
             for (int i = 0; i < dust.Length; i++)
             {
                 float tt = t * .15f + dph[i]; float y = Mathf.Repeat(dbase[i].y + 5f + t * .12f * (.6f + (i % 3) * .3f), 10f) - 5f;
                 dust[i].transform.localPosition = new Vector3(dbase[i].x + Mathf.Sin(tt * 3) * .4f, y, 0);
-                float edge = Mathf.Min(1, (5f - Mathf.Abs(y)) * 1.5f); dust[i].color = new Color(.75f, .7f, .95f, .22f * Mathf.Clamp01(edge));
+                float edge = Mathf.Min(1, (5f - Mathf.Abs(y)) * 1.5f); dust[i].color = new Color(dc.r, dc.g, dc.b, .22f * Mathf.Clamp01(edge));
             }
         }
 
