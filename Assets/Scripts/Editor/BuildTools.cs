@@ -37,4 +37,17 @@ public static class BuildTools
         Debug.Log("BUILD RESULT " + r.summary.result + " errors=" + r.summary.totalErrors);
         if (r.summary.result != UnityEditor.Build.Reporting.BuildResult.Succeeded) EditorApplication.Exit(1);
     }
+
+    // 웹 빌드: Build/Web/index.html. 압축 끔 = 정적 호스팅(헤더 설정 없음)에서 그대로 뜬다
+    [MenuItem("DiceKnight/Build Web")]
+    public static void BuildWeb()
+    {
+        MakeScene();
+        PlayerSettings.productName = "Dice Knight"; PlayerSettings.companyName = "DiceKnight"; PlayerSettings.runInBackground = true;
+        PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Disabled; PlayerSettings.WebGL.dataCaching = true;
+        PlayerSettings.defaultWebScreenWidth = 1280; PlayerSettings.defaultWebScreenHeight = 720;
+        var r = BuildPipeline.BuildPlayer(new BuildPlayerOptions { scenes = new[] { ScenePath }, locationPathName = "Build/Web", target = BuildTarget.WebGL });
+        Debug.Log("BUILD RESULT " + r.summary.result + " errors=" + r.summary.totalErrors);
+        if (r.summary.result != UnityEditor.Build.Reporting.BuildResult.Succeeded) EditorApplication.Exit(1);
+    }
 }
