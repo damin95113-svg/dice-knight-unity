@@ -300,7 +300,7 @@ namespace DiceKnight
         SpriteRenderer[] sDots; const int DotsPer = 7;
         void SplashLines()
         {
-            if (sDots == null || !sDots[0]) { sDots = new SpriteRenderer[DotsPer * 8]; for (int i = 0; i < sDots.Length; i++) { sDots[i] = Gfx.Spr(fxRoot, Gfx.Disc(), Pal.Gold, 61, Vector3.zero, "sdot"); sDots[i].enabled = false; } }
+            if (sDots == null || !sDots[0]) { sDots = new SpriteRenderer[DotsPer * 8]; for (int i = 0; i < sDots.Length; i++) { sDots[i] = Gfx.Spr(fxRoot, Gfx.Disc(), Pal.Gold, 66, Vector3.zero, "sdot"); sDots[i].enabled = false; } }
             int n = 0; bool live = Game.I != null && Game.I.phase == Phase.Input;
             if (live) for (int c = 0; c < cols && n + DotsPer <= sDots.Length; c++)
                 {
@@ -311,8 +311,8 @@ namespace DiceKnight
                         Vector3 p0 = a.Center, p1 = b.Center; float ph = Time.time * 1.6f % 1;
                         for (int k = 0; k < DotsPer; k++)
                         {
-                            float t = (k + ph) / DotsPer; var p = Vector3.Lerp(p0, p1, t); p.y += .55f * Mathf.Sin(t * Mathf.PI) + .2f; p.z = Layout.ZPop + .45f;
-                            var d = sDots[n++]; d.enabled = true; d.transform.position = p; d.transform.localScale = Vector3.one * .09f; var col = Pal.Gold; col.a = Mathf.Sin(t * Mathf.PI) * .9f; d.color = col;
+                            float t = (k + ph) / DotsPer; var p = Vector3.Lerp(p0, p1, t); p.y += .75f * Mathf.Sin(t * Mathf.PI) + .45f; p.z = Layout.ZPop + .45f;
+                            var d = sDots[n++]; d.enabled = true; d.transform.position = p; d.transform.localScale = Vector3.one * .12f; var col = Pal.Gold; col.a = Mathf.Sin(t * Mathf.PI) * .9f; d.color = col;
                         }
                     }
                 }
