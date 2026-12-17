@@ -274,7 +274,7 @@ namespace DiceKnight
             for (int c = 0; c < S.cols.Count; c++)
             {
                 if (!S.dice.Exists(d => d.at == c)) continue; int v0 = Rules.PowerAt(S, c).val; List<string> l = null;
-                for (int i = 0; i < S.relics.Count; i++) { var id = S.relics[i]; S.relics.RemoveAt(i); int v = Rules.PowerAt(S, c).val; S.relics.Insert(i, id); if (v != v0) (l = l ?? new List<string>()).Add(id); }
+                for (int i = 0; i < S.relics.Count; i++) { var id = S.relics[i]; S.relics[i] = "_"; int v = Rules.PowerAt(S, c).val; S.relics[i] = id; if (v != v0) (l = l ?? new List<string>()).Add(id); }   // "_" 자리 표시: 개수 유지 (수집가)
                 if (l != null) contrib[c] = l;
             }
         }
@@ -287,7 +287,7 @@ namespace DiceKnight
             {
                 var col = Gfx.Hex(rd.color); PxFx.Play(fxRoot, "fx_relic", Z(t + new Vector3((k % 3 - 1) * .35f, k / 3 * .3f, 0)), .75f, Color.Lerp(col, Color.white, .35f), 64, 14);   // 이름은 HUD 아이콘 옆에 (칸 위 글씨는 배지와 겹쳐 지저분했다)
             }
-            Sfx("relic_proc", 1 + .06f * k, .45f);
+            if (k == 0) Sfx("relic_proc", 1, .45f);   // 한 박자에 한 번만
         }
         static Vector3 Z(Vector3 p) => new Vector3(p.x, p.y, Layout.ZPop + .4f);
         // 한 턴 연속 처치: "2연속!" — 처치가 늘수록 크게

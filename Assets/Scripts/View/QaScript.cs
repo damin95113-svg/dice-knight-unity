@@ -118,7 +118,7 @@ namespace DiceKnight
             int[] v = { 3, 4, 2, 2, 6 }, at = { 0, 0, 1, 1, 2 };
             for (int i = 0; i < S.dice.Count; i++) { S.dice[i].v = v[i]; S.dice[i].at = at[i]; S.dice[i].locked = false; }
             S.cols[0][0].hp = S.cols[0][0].max = Rules.PowerAt(S, 0).val;   // 0열 퍼펙트 → 1열로 파편 점선
-            S.cols[1][0].hp = S.cols[1][0].max = 40;   // 살아남아야 파편을 받는다 S.cols[2][0].hp = S.cols[2][0].max = 4;
+            S.cols[1][0].hp = S.cols[1][0].max = 40;   // 살아남아야 파편을 받는다 S.cols[2][0].hp = S.cols[2][0].max = 5;
             G.ShowBattle(true); G.board.Build(S); G.hud.Sync(S); G.dice.Sync(S);
             G.phase = Phase.Input; G.AfterChange(); yield return Wait(.5f); yield return Qa.BurstWait("PL_preview", 6, 6);
             G.phase = Phase.Busy; Qa.Burst("PL_attack", 48, 3); yield return G.Resolve(); yield return Wait(.4f);
