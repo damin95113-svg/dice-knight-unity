@@ -82,13 +82,16 @@ namespace DiceKnight
             }
             // 투구 (그림이 있을 때)
             Transform helm = null; var hs = Gfx.Art("char_knight");
-            if (PxArt.Frames("char_knight") != null) { var sr = Gfx.Spr(root, null, Color.white, B + 6, new Vector3(0, -7, 0), "helm"); PxArt.Show(sr, "char_knight", 2.3f); helm = sr.transform; }
-            else if (hs != null) { var sr = Gfx.Spr(root, hs, Color.white, B + 6, new Vector3(0, -7, 0), "helm"); helm = sr.transform; helm.localScale = Vector3.one * (2.3f / Mathf.Max(hs.bounds.size.x, hs.bounds.size.y)); }
+            if (PxArt.Frames("char_knight") != null) { var sr = Gfx.Spr(root, null, Color.white, B + 6, new Vector3(HelmX, -7, 0), "helm"); PxArt.Show(sr, "char_knight", 2.3f); helm = sr.transform; }
+            else if (hs != null) { var sr = Gfx.Spr(root, hs, Color.white, B + 6, new Vector3(HelmX, -7, 0), "helm"); helm = sr.transform; helm.localScale = Vector3.one * (2.3f / Mathf.Max(hs.bounds.size.x, hs.bounds.size.y)); }
             // 주사위 3개 (장난감)
-            var dice = new Ui.Die2D[3]; float[] dx = { -1.8f, 0, 1.8f }; bool[] hop = new bool[3]; const float DY = -.4f;
+            // 무대: 왼쪽에 기사, 오른쪽 바닥 타일 위에 그의 주사위 3개 (예전엔 기사가 시작 버튼 뒤에 가려졌다)
+            var dice = new Ui.Die2D[3]; float[] dx = { 0, 1.4f, 2.8f }; bool[] hop = new bool[3]; const float DY = -.68f;
             for (int i = 0; i < 3; i++) { dice[i] = new Ui.Die2D(root, 1.15f, B + 8, new Vector3(dx[i], 6.5f, 0)); dice[i].Set(UnityEngine.Random.Range(1, 7)); }
-            var letters = Letters(root, "주사위 기사", 1.35f, Pal.Gold, 2.3f, B + 12);
-            var sub = Gfx.Text(root, "굴리고 · 놓고 · 쓰러뜨려라", .34f, A(Pal.Mute, 0), B + 12, new Vector3(0, 1.25f, 0));
+            var letters = Letters(root, "주사위 기사", 1.35f, Pal.Gold, 2.75f, B + 12);
+            var sub = Gfx.Text(root, "굴리고 · 놓고 · 쓰러뜨려라", .34f, A(Pal.Mute, 0), B + 12, new Vector3(0, 1.7f, 0));
+            var titleGlow = Gfx.Spr(root, Gfx.Glow(), A(Pal.Gold, 0), B + 11, new Vector3(0, 2.75f, 0), "tglow"); titleGlow.transform.localScale = new Vector3(9, 2.6f, 1); titleGlow.sharedMaterial = Gfx.Additive();
+            TextMesh rec = Meta.D != null && (Meta.D.best > 0 || Meta.D.wins > 0) ? Gfx.Text(root, "최고 " + Meta.D.best + "층 · 승리 " + Meta.D.wins, .22f, A(Pal.Mute, 0), B + 12, new Vector3(0, -5.1f, 0)) : null;
             // 버튼
             var start = new Btn(root, new Vector2(0, -4.4f), new Vector2(3.2f, .9f), Pal.Gold, Pal.Dark(Pal.Gold), B + 14, "start"); start.Label("모험 시작", .42f, Pal.Pip, default); start.pulseAmp = .02f; btns.Add(start);
             var bRule = new Btn(root, new Vector2(-3.6f, -4.4f), new Vector2(1.5f, .62f), Pal.Btn, Pal.Line, B + 14, "rules"); bRule.Label("규칙", .3f, Pal.Ink, default); btns.Add(bRule);
@@ -107,16 +110,21 @@ namespace DiceKnight
             yield return Tw.Wait(1.2f);
             yield return Stamp(letters, .06f, 1.6f, true);
             StartCoroutine(Tw.Run(.5f, null, k => sub.color = A(Pal.Mute, k)));
-            if (helm) StartCoroutine(Tw.Move(helm, new Vector3(0, -3.15f, 0), .35f, Ease.OutBack));
+            if (helm) StartCoroutine(HelmIn(helm));
+            if (rec) StartCoroutine(Tw.Run(.5f, null, k => rec.color = A(Pal.Mute, k * .8f)));
             foreach (var b in btns) { b.root.gameObject.SetActive(true); b.offPos = new Vector3(0, -1.5f, 0); }
             StartCoroutine(Tw.Run(.35f, Ease.OutBack, k => { foreach (var b in btns) b.offPos = new Vector3(0, -1.5f * (1 - k), 0); }));
-            yield return Tw.Wait(.3f); ready = true; float tStart = Time.unscaledTime;
+            yield return Tw.Wait(.3f); ready = true; float tStart = Time.unscaledTime, nextWave = tStart + 2.5f;
 
             // 대기
             while (!go)
             {
                 float dt = Time.unscaledDeltaTime; var m = Ui.Mouse(); bool live = !Open || active == 1;
                 foreach (var b in btns) b.Tick(m, true, dt);
+                float now = Time.unscaledTime;
+                for (int i = 0; i < 3; i++) if (!hop[i]) dice[i].t.localPosition = new Vector3(dx[i], DY + .05f * Mathf.Sin(now * 2.2f + i * 1.3f), 0);   // 숨 쉬듯 살짝
+                titleGlow.color = A(Pal.Gold, .08f + .05f * Mathf.Sin(now * 1.6f));
+                if (now >= nextWave) { nextWave = now + 4.5f; StartCoroutine(LetterWave(letters)); }
                 for (int i = 0; i < NM; i++)
                 {
                     var p = motes[i].localPosition; p.y += mv[i].x * dt; p.x += Mathf.Sin(Time.unscaledTime * .7f + mv[i].y) * mv[i].z * dt; if (p.y > 5.6f) { p.y = -5.6f; p.x = UnityEngine.Random.Range(-9.5f, 9.5f); }
@@ -141,6 +149,26 @@ namespace DiceKnight
             yield return Wipe(true);
             Destroy(root.gameObject); active--;
             yield return Wipe(false);
+        }
+        const float HelmX = -2.8f, HelmY = -.05f;
+        // 기사가 아래에서 뛰어올라 바닥 타일에 착지 (먼지 + 쿵)
+        IEnumerator HelmIn(Transform helm)
+        {
+            yield return Tw.Move(helm, new Vector3(HelmX, HelmY + .5f, 0), .28f, Ease.OutCubic);
+            yield return Tw.Move(helm, new Vector3(HelmX, HelmY, 0), .12f, Ease.InQuad);
+            Ui.Snd("land_thud", 1, .7f); Gfx.Burst(helm.position + new Vector3(0, -1.1f, 0), Pal.Mute, 10, 2.5f, .12f, .4f, 0, 140);
+            var b = helm.localScale; yield return Tw.Run(.18f, null, k => { if (helm) helm.localScale = new Vector3(b.x * (1 + .12f * Mathf.Sin(k * Mathf.PI)), b.y * (1 - .1f * Mathf.Sin(k * Mathf.PI)), 1); });
+            if (helm) helm.localScale = b;
+        }
+        // 제목 글자가 차례로 살짝 뛰는 물결 (대기 중 주기적으로)
+        IEnumerator LetterWave(List<TextMesh> L)
+        {
+            foreach (var t in L)
+            {
+                var tr = t.transform; if (!tr) yield break; var p0 = tr.localPosition;
+                StartCoroutine(Tw.Run(.3f, null, k => { if (tr) tr.localPosition = p0 + new Vector3(0, .14f * Mathf.Sin(k * Mathf.PI), 0); }));
+                yield return Tw.Wait(.06f);
+            }
         }
         IEnumerator DieFall(Ui.Die2D d, Vector3 to, float delay, float spin)
         {
@@ -409,7 +437,7 @@ namespace DiceKnight
             Gfx.Text(root, "마우스 휠로 스크롤 · F1 / Esc 닫기", .2f, Pal.Mute, B + 5, new Vector3(-5.6f, -4.15f, 0), TextAnchor.MiddleLeft);
             var sc = new Scroll { top = 3.45f, bottom = -3.85f }; sc.Bar(root, 5.65f, B + 4);
             var doc = new Doc { sc = sc, parent = root, order = B + 5 }; float W = 10.6f, X = -5.3f;
-            var S = Game.I ? Game.I.S : null; var ch = Rules.CHARS[S != null ? S.ch : "knight"]; double pair = ch.pair + (S != null && Rules.Has(S, "mirror") ? .5 : 0), tri = ch.triple + (S != null && Rules.Has(S, "crown") ? 1 : 0);
+            var S = Game.I ? Game.I.S : null; var ch = Rules.CHARS[S != null ? S.ch : "knight"]; double pair = ch.pair * (S != null && Rules.Has(S, "mirror") ? 1.5 : 1), tri = ch.triple * (S != null && Rules.Has(S, "crown") ? 1.5 : 1);   // Rules.Combo와 같은 곱
             doc.P("기본", .34f, Pal.Gold, W, X, 0);
             doc.P("주사위를 굴려 눈을 확인하고, 아래 트레이의 주사위를 위쪽 공격칸(열마다 하나)이나 왼쪽 방어칸으로 끌어다 놓는다.", .24f, Pal.Ink, W, X, .12f);
             doc.P("턴을 끝내면 놓은 주사위가 한꺼번에 해결된다. 공격칸의 눈 합이 그 열 맨 앞 몬스터의 체력을 깎고, 방어칸의 합은 방어가 되어 이번 적 턴의 피해를 먼저 막는다.", .24f, Pal.Ink, W, X, .1f);

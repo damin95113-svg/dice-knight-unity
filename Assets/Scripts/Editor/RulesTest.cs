@@ -586,6 +586,7 @@ public static partial class RulesTest
         S = One(C(L("bat"), L("orc")), "domino"); S.dice = D((6, 0), (4, 1)); R.ResolvePlayer(S); A(S.cols[1][0].hp == 24 - 6, "domino kill left -> right x1.5 " + S.cols[1][0].hp);
         S = One(C(L("orc"), L("bat")), "domino"); S.dice = D((4, 0), (6, 1)); R.ResolvePlayer(S); A(S.cols[0][0].hp == 20, "domino only boosts right");
         S = One(C(L("bat"), L("orc"))); S.dice = D((6, 0), (4, 1)); R.ResolvePlayer(S); A(S.cols[1][0].hp == 20, "no domino baseline");
+        S = One(C(L("bat"), L("orc"), L("orc")), "domino"); S.dice = D((6, 0), (4, 2)); R.ResolvePlayer(S); A(S.cols[2][0].hp == 20, "domino skips a gap " + S.cols[2][0].hp);
         S = One(C(L("bat"), L("orc")), "hone"); S.dice = D((6, 0)); R.ResolvePlayer(S); A(S.honeUp == 1, "hone +1 after solo kill " + S.honeUp);
         S.dice = D((5, 1)); R.ResolvePlayer(S); A(S.cols[1][0].hp == 24 - 6, "hone adds to solo sum");
         S = One(C(L("bat"), L("orc")), "hone"); S.honeUp = 3; S.dice = D((6, 0)); R.ResolvePlayer(S); A(S.honeUp == 3, "hone cap 3");

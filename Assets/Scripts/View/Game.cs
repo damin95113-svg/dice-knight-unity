@@ -170,7 +170,7 @@ namespace DiceKnight
         public IEnumerator Resolve()
         {
             resolving = true;
-            int k0 = S.kills; AchRules.BeforeResolve(S, Stats); var ev = Rules.ResolvePlayer(S); AchRules.Track(S, Stats, ev, true);
+            int k0 = S.kills; AchRules.BeforeResolve(S, Stats); board.Snapshot(S); var ev = Rules.ResolvePlayer(S); AchRules.Track(S, Stats, ev, true);
             yield return board.PlayPlayer(S, ev);
             LogPlayer(ev, S.kills - k0);
             hud.Sync(S); board.Sync(S);
@@ -188,17 +188,16 @@ namespace DiceKnight
         // 전투 로그 한두 줄 + 유물 발동 표시
         void LogPlayer(List<Ev> ev, int kills)
         {
-            int dealt = 0; foreach (var e in ev) { if (e.k == "dmg") dealt += e.v; if (e.k == "echo") hud.PulseRelic("echo"); if (e.k == "relic" || e.k == "burst") hud.PulseRelic(e.t); }
+            int dealt = 0; foreach (var e in ev) if (e.k == "dmg") dealt += e.v;   // 유물 반짝임은 BoardView가 박자에 맞춰
             if (dealt > 0) hud.Log(kills > 0 ? $"공격 {dealt} — {kills}마리 처치" : $"공격 {dealt}");
             int pf = 0; foreach (var e in ev) if (e.k == "kill" && e.b > 0) pf++; if (pf > 0) hud.Log($"퍼펙트 {pf}번 — 콤보 {S.pchain}");
-            if (kills > 0 && Rules.Has(S, "fang")) hud.PulseRelic("fang");
-            foreach (var e in ev) { if (e.k == "bounce") hud.PulseRelic("ricochet"); if (e.k == "loot") { hud.PulseRelic("loot"); hud.Log("전리품 — 다음 턴 주사위 +1"); } }
+            foreach (var e in ev) if (e.k == "loot") hud.Log("전리품 — 다음 턴 주사위 +1");
         }
         void LogEnemies(List<Ev> ev)
         {
             int took = 0, blocked = 0; bool any = false;
             foreach (var e in ev) { if (e.k == "hit") { any = true; took += e.v; blocked += e.b; } if (e.k == "freeze") hud.Log("빙결 — 적 턴이 멈췄다"); if (e.k == "drop") hud.Log("증원이 떨어졌다"); if (e.k == "confuse") hud.Log("혼란 — 적이 공격을 잊었다"); if (e.k == "mend") hud.Log($"회복 — 체력 +{e.v}");
-                if (e.k == "relic" || e.k == "burst" || e.k == "delay") hud.PulseRelic(e.t);
+                if (e.k == "burst" || e.k == "delay") hud.PulseRelic(e.t);
                 if (e.k == "ward") { hud.PulseRelic("ward"); hud.Log($"수호 부적 — 피해 {e.v} 막음"); }
                 if (e.k == "revive") { hud.PulseRelic("phoenix"); hud.Log($"불사조 깃털 — 체력 +{e.v}로 부활"); } }
             if (any) hud.Log(blocked > 0 ? $"적의 공격: {took} 피해 ({blocked} 막음)" : $"적의 공격: {took} 피해");

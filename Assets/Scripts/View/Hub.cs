@@ -200,7 +200,7 @@ namespace DiceKnight
         {
             var def = Rules.CHARS[Cur];
             Ui.Set(comboTitle, def.name + " · 체력 " + def.hp + " · 리롤 " + def.rerolls);
-            Ui.Set(comboTx, Ui.Wrap("페어 ×" + Ui.Num(def.pair) + " · 스트레이트 ×2 · 트리플 ×" + Ui.Num(def.triple) + (def.pierce ? " 관통" : "") + "\n" + def.desc + "\n스킬 " + Rules.SkillName(def.skill) + (def.relic != null ? " · 고유 유물 " + Rules.Relic(def.relic).name : ""), .22f, 4.8f));
+            Ui.Set(comboTx, Ui.Wrap("페어 ×" + Ui.Num(def.pair) + " · 스트레이트 ×2 · 트리플 ×" + Ui.Num(def.triple) + "\n" + def.desc + "\n스킬 " + Rules.SkillName(def.skill) + (def.relic != null ? " · 고유 유물 " + Rules.Relic(def.relic).name : ""), .22f, 4.8f));
         }
 
         void RefreshAct()

@@ -855,7 +855,8 @@ namespace DiceKnight
                 bool relicPierce = Has(S, "ladder") && p.tag.EndsWith("스트레이트") || allin && p.val > 0;
                 bool pierce = relicPierce || Ch(S).pierce && Big(p.tag) || S.guardNow && Hand(p.tag);   // 기사의 방패: 족보 칸 관통
                 int depth = relicPierce ? 99 : 1;   // 기사 관통은 바로 뒤 한 칸까지 (사용자 2026-12-17)
-                int kb = S.kills, val = domino ? JsRound(p.val * 1.5) : p.val; if (val > 0 && RV(S, "rage#") > 0) val += RV(S, "rage#");   // 피의 분노 if (domino && p.val > 0) ev.Add(new Ev { k = "relic", t = "domino" }); domino = false;
+                int kb = S.kills, val = domino ? JsRound(p.val * 1.5) : p.val; if (domino && p.val > 0) ev.Add(new Ev { k = "relic", t = "domino" }); domino = false;   // 도미노는 바로 다음 열만
+                if (val > 0 && RV(S, "rage#") > 0) val += RV(S, "rage#");   // 피의 분노
                 bool key = S.dice.Any(d => d.at == c && !d.rusty && d.mark != null && d.mark.type == "key") || solo && Has(S, "lonekey");   // 외톨이 열쇠
                 int left = val > 0 ? Hit(S, c, DiceDmg(S, c, val), pierce, ev, vals, key, depth) : 0;
                 bool killed = S.kills > kb;

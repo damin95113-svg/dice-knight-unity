@@ -265,10 +265,65 @@ namespace DiceKnight
             Sfx("freeze_thaw");
         }
 
+        // ═══ 유물 발동 ═══
+        int turnKills; readonly Dictionary<int, List<string>> contrib = new Dictionary<int, List<string>>();
+        // 해결 직전에 부른다: 칸 값을 바꾼 유물(빼고 다시 계산하면 값이 달라지는 유물)을 열마다 기억 → 그 열 박자에 반짝. 배수·가산 유물은 Ev가 없어서.
+        public void Snapshot(State S)
+        {
+            contrib.Clear();
+            for (int c = 0; c < S.cols.Count; c++)
+            {
+                if (!S.dice.Exists(d => d.at == c)) continue; int v0 = Rules.PowerAt(S, c).val; List<string> l = null;
+                for (int i = 0; i < S.relics.Count; i++) { var id = S.relics[i]; S.relics.RemoveAt(i); int v = Rules.PowerAt(S, c).val; S.relics.Insert(i, id); if (v != v0) (l = l ?? new List<string>()).Add(id); }
+                if (l != null) contrib[c] = l;
+            }
+        }
+        static RelicDef RelicOf(string id) { foreach (var r in Rules.RELICS) if (r.id == id) return r; foreach (var r in Rules.UNIQUE) if (r.id == id) return r; return null; }
+        // HUD 아이콘 반짝 + 이름, (대상이 있으면) 대상 칸에 유물 색 반짝임
+        public void RelicProc(string id, Vector3? tgt = null, int k = 0)
+        {
+            var rd = RelicOf(id); if (rd == null || Game.I == null || Game.I.hud == null) return; Game.I.hud.PulseRelic(id); if (Game.I.S != null && Rules.Has(Game.I.S, id)) PxFx.Play(fxRoot, "fx_relic", Z(Game.I.hud.RelicPos(id)), .7f, Color.Lerp(Gfx.Hex(rd.color), Color.white, .35f), 64, 14);
+            if (tgt is Vector3 t)
+            {
+                var col = Gfx.Hex(rd.color); PxFx.Play(fxRoot, "fx_relic", Z(t + new Vector3((k % 3 - 1) * .35f, k / 3 * .3f, 0)), .75f, Color.Lerp(col, Color.white, .35f), 64, 14);   // 이름은 HUD 아이콘 옆에 (칸 위 글씨는 배지와 겹쳐 지저분했다)
+            }
+            Sfx("relic_proc", 1 + .06f * k, .45f);
+        }
+        static Vector3 Z(Vector3 p) => new Vector3(p.x, p.y, Layout.ZPop + .4f);
+        // 한 턴 연속 처치: "2연속!" — 처치가 늘수록 크게
+        void StreakPop(int n)
+        {
+            var p = new Vector3(0, 2.6f, 0); PxFx.Play(fxRoot, "fx_streak", Z(p + new Vector3(0, -.15f, 0)), 1.2f + .15f * Mathf.Min(n, 5), Color.white, 49, 14); Popup(p, n + "연속!", n >= 4 ? Pal.Ember : Pal.Gold, Mathf.Min(.42f + .07f * (n - 2), .7f)); Sfx("combo_pair", 1 + .08f * (n - 2), .6f);
+        }
+
+        // 배치 중: 퍼펙트로 잡힐 적에서 파편이 튈 양옆 적까지 금빛 점선 (흐르는 점)
+        SpriteRenderer[] sDots; const int DotsPer = 7;
+        void SplashLines()
+        {
+            if (sDots == null || !sDots[0]) { sDots = new SpriteRenderer[DotsPer * 8]; for (int i = 0; i < sDots.Length; i++) { sDots[i] = Gfx.Spr(fxRoot, Gfx.Disc(), Pal.Gold, 61, Vector3.zero, "sdot"); sDots[i].enabled = false; } }
+            int n = 0; bool live = Game.I != null && Game.I.phase == Phase.Input;
+            if (live) for (int c = 0; c < cols && n + DotsPer <= sDots.Length; c++)
+                {
+                    var a = Front(c); if (!a || !a.perfect || !a.kill || a.dying) continue;
+                    for (int s2 = -1; s2 <= 1 && n + DotsPer <= sDots.Length; s2 += 2)
+                    {
+                        var b = Front(c + s2); if (!b || b.splash <= 0 || b.dying) continue;
+                        Vector3 p0 = a.Center, p1 = b.Center; float ph = Time.time * 1.6f % 1;
+                        for (int k = 0; k < DotsPer; k++)
+                        {
+                            float t = (k + ph) / DotsPer; var p = Vector3.Lerp(p0, p1, t); p.y += .55f * Mathf.Sin(t * Mathf.PI) + .2f; p.z = Layout.ZPop + .45f;
+                            var d = sDots[n++]; d.enabled = true; d.transform.position = p; d.transform.localScale = Vector3.one * .09f; var col = Pal.Gold; col.a = Mathf.Sin(t * Mathf.PI) * .9f; d.color = col;
+                        }
+                    }
+                }
+            for (int i = n; i < sDots.Length; i++) if (sDots[i].enabled) sDots[i].enabled = false;
+        }
+
         // ═══ 매 프레임: 슬롯 점선·위험 띠 ═══
         void Update()
         {
             if (L == null) return; float dt = Time.deltaTime;
+            SplashLines();
             for (int c = 0; c < cols; c++) UpdateSlot(slots[c], hoverAt == c || selAt == c, dt);
             if (defSlot != null) UpdateSlot(defSlot, hoverAt == Rules.Def || selAt == Rules.Def, dt);
             dangerScroll = (dangerScroll + dt * .3f / .6f) % 1;
@@ -430,12 +485,13 @@ namespace DiceKnight
         // ═══ 플레이어 공격 B11 ═══
         public IEnumerator PlayPlayer(State S, List<Ev> ev)
         {
-            st = S; if (L == null) yield break;
+            st = S; if (L == null) yield break; turnKills = 0;
             // 레인별 이벤트 묶기. wave/echo 이후는 꼬리(전체 연출)
             var groups = new Dictionary<int, List<Ev>>(); var tail = new List<Ev>(); int cur = -1; bool inTail = false;
             foreach (var e in ev)
             {
-                if (e.k == "relic" || e.k == "ward" || e.k == "revive" || e.k == "delay" || e.k == "blood") continue;   // 보드 연출 없음 (Game이 유물 반짝임)
+                if (e.k == "ward" || e.k == "revive" || e.k == "delay" || e.k == "blood") continue;   // 보드 연출 없음 (Game이 유물 반짝임)
+                if (e.k == "relic" && !inTail) { if (cur >= 0) groups[cur].Add(e); else RelicProc(e.t); continue; }   // 유물 발동은 그 레인 박자에 (레인 전이면 바로)
                 if (e.k == "mend") { if (e.v > 0) yield return MendBeat(e.v); continue; }   // 스킬 회복·백팔 염주 (내 턴)
                 if (e.k == "wave" || e.k == "echo" || e.k == "fork" || e.k == "burst") inTail = true;
                 if (inTail) { tail.Add(e); continue; }
@@ -472,6 +528,7 @@ namespace DiceKnight
         IEnumerator LaneBeat(int c, List<Ev> evs, float hitT, bool combo, bool enemyPhase, float startDelay = 0)
         {
             yield return Tw.Wait(hitT);
+            if (!enemyPhase && contrib.TryGetValue(c, out var cr)) for (int k = 0; k < cr.Count; k++) RelicProc(cr[k], new Vector3(Layout.LaneX(c, cols), Layout.SlotY + .25f, 0), k);
             bool lastKill = false;
             foreach (var e in evs)
             {
@@ -496,7 +553,7 @@ namespace DiceKnight
                         if (pierce) sz = Mathf.Min(sz, .6f);   // 관통 연타: 숫자가 겹치지 않게 작게·옆으로
                         Popup(ctr + new Vector3(pierce ? .55f : 0, .45f, 0), dmg.ToString(), col, sz);
                         if (!enemy && v.shownArmor > 0 && !weak) Popup(ctr + new Vector3(.5f, .45f, 0), "-" + v.shownArmor, Pal.Blue, .2f);
-                        StartCoroutine(v.Hit(weak ? .5f : 1, dmg >= 10)); v.Flash(1, .08f);
+                        StartCoroutine(v.Hit(weak ? .5f : 1, dmg >= 10)); v.Flash(1, .08f); PxFx.Play(fxRoot, "fx_hit", Z(ctr), weak || pierce ? .8f : dmg >= 10 ? 1.4f : 1.05f, tint ?? Color.white, 63, 24);
                         Flare(ctr, Pal.Ivory, weak || pierce ? .8f : 1.4f, .12f); Burst(ctr, enemy ? Pal.Green : combo ? Pal.Gold : Pal.Ivory, weak ? 5 : 10, 1.2f, .13f, .35f, 1.5f, true);
                         Sfx("hit", dmg >= 10 ? .8f : 1f); if (enemy) Sfx("thorns");
                         if (dmg >= 20) Game.I.Shake(.06f, .16f); else if (dmg >= 10) Game.I.Shake(.03f, .1f);
@@ -525,11 +582,14 @@ namespace DiceKnight
                 case "kill":
                     {
                         if (!v) return 0; L[c].RemoveAt(0); var ctr = v.Center; var mc = Gfx.Hex(MonColor(v.t));
-                        Burst(ctr, mc, 12, 1.5f, .16f, .45f, 2f); Burst(ctr, Pal.Ivory, 4, .8f, .1f, .5f, 0, true); Sfx("kill_pop"); v.StartCoroutine(v.Die());
+                        Burst(ctr, mc, 12, 1.5f, .16f, .45f, 2f); Burst(ctr, Pal.Ivory, 4, .8f, .1f, .5f, 0, true); v.StartCoroutine(v.Die()); PxFx.Play(fxRoot, "fx_kill", Z(ctr + new Vector3(0, -.15f, 0)), 1.0f, new Color(1, 1, 1, .85f), 62, 16);
+                        if (e.b > 0) PxFx.Play(fxRoot, "fx_perfect", Z(ctr), 2.6f, Color.white, 64, 16);
+                        if (!enemy) turnKills++; Sfx("kill_pop", 1 + .07f * Mathf.Min(Mathf.Max(0, turnKills - 1), 6)); Game.I.Shake(e.b > 0 ? .05f : .025f, e.b > 0 ? .18f : .1f);   // 이번 턴 처치가 이어질수록 높게
+                        if (!enemy && turnKills >= 2) StreakPop(turnKills);
                         if (e.b > 0)   // 퍼펙트: 남은 체력과 똑같은 피해 (b = 콤보)
                         { Popup(ctr + new Vector3(0, 1.05f, 0), e.b > 1 ? "퍼펙트 ×" + e.b : "퍼펙트!", Pal.Gold, e.b > 1 ? .42f : .38f); Ring(ctr, Pal.Gold, .3f, 1.9f, .3f); Burst(ctr, Pal.Gold, 10, 1.8f, .12f, .45f, 0, true); Sfx("charge_chime", 1.2f + .08f * Mathf.Min(e.b, 6)); }
                         if (!enemy) { StartCoroutine(Fly(ctr, new Vector3(Layout.FreezeBtn.x - .9f, Layout.FreezeBtn.y, 0), Pal.Ivory, .45f, .8f, .25f)); Sfx("soul_collect", 1, .5f); StartCoroutine(Fly(ctr, new Vector3(Layout.ScrapChip.x, Layout.ScrapChip.y, 0), Pal.Ember, .35f, .3f, .2f)); }
-                        if (Rules.Has(S, "fang") && !enemy) { StartCoroutine(Fly(ctr, new Vector3(Layout.HpBar.x, Layout.HpBar.y, 0), Pal.Red, .3f, .3f, .2f)); Popup(new Vector3(Layout.HpBar.x, Layout.HpBar.y + .4f, 0), "+3", Pal.Green, .34f); }
+                        if (Rules.Has(S, "fang") && !enemy) { RelicProc("fang"); StartCoroutine(Fly(ctr, new Vector3(Layout.HpBar.x, Layout.HpBar.y, 0), Pal.Red, .3f, .3f, .2f)); Popup(new Vector3(Layout.HpBar.x, Layout.HpBar.y + .4f, 0), "+3", Pal.Green, .34f); }
                         return .1f;
                     }
                 case "split":
@@ -550,9 +610,10 @@ namespace DiceKnight
                 case "bind":
                     Popup(new Vector3(Layout.Tray.x, Layout.Tray.y + 1.4f, 0), "다음 턴 가장 큰 주사위가 잠긴다", Pal.Red, .28f); Sfx("rune_deny"); return 0;
                 case "bounce":   // 도탄: 남은 피해가 옆 열 앞 적에게 튄다
-                    { var a = MonsterPos(c); StartCoroutine(Fly(a, MonsterPos(e.v), Pal.Ivory, .3f, .4f, .18f)); Popup(a + new Vector3(0, .8f, 0), "도탄!", Pal.Ivory, .3f); Sfx("armor_clank", 1.5f); return .18f; }
+                    { RelicProc("ricochet"); var a = MonsterPos(c); StartCoroutine(Fly(a, MonsterPos(e.v), Pal.Ivory, .3f, .4f, .18f)); Popup(a + new Vector3(0, .8f, 0), "도탄!", Pal.Ivory, .3f); Sfx("armor_clank", 1.5f); return .18f; }
+                case "relic": RelicProc(e.t); return .05f;
                 case "loot":
-                    Popup(new Vector3(Layout.Tray.x, Layout.Tray.y + 1.4f, 0), "전리품! 다음 턴 주사위 +1", Pal.Gold, .3f); Sfx("charge_chime", 1.2f); return 0;
+                    RelicProc("loot"); Popup(new Vector3(Layout.Tray.x, Layout.Tray.y + 1.4f, 0), "전리품! 다음 턴 주사위 +1", Pal.Gold, .3f); Sfx("charge_chime", 1.2f); return 0;
                 case "charge":
                     Popup(new Vector3(Layout.FreezeBtn.x, Layout.FreezeBtn.y + .8f, 0), Rules.SkillName(Rules.Ch(S).skill) + " 충전!", Pal.Blue, .34f); Ring(new Vector3(Layout.FreezeBtn.x, Layout.FreezeBtn.y, 0), Pal.Blue, .3f, 1.6f, .3f); Sfx("charge_chime"); return 0;
             }
@@ -599,7 +660,7 @@ namespace DiceKnight
                     bool perf = e.k == "burst" && e.t == Rules.PerfectId;   // 퍼펙트 파편: 처치한 자리에서 양옆으로 금빛
                     if (e.k == "burst") { if (perf) col = Pal.Gold; else { var rd = Rules.Relic(e.t); if (rd != null) col = Gfx.Hex(rd.color); } if (e.c >= 0 && e.c < cols) org = perf ? MonsterPos(e.c) : new Vector3(Layout.LaneX(e.c, cols), Layout.SlotY, 0); }
                     if (perf) { Popup(org + new Vector3(0, .9f, 0), "파편 " + e.v, Pal.Gold, .3f); for (int n = e.c - 1; n <= e.c + 1; n += 2) if (n >= 0 && n < cols && Front(n) != null) StartCoroutine(Fly(org, MonsterPos(n), Pal.Gold, .3f, .35f, .2f)); }
-                    Sfx(wave ? "storm_zap" : "relic_proc");
+                    Sfx(wave ? "storm_zap" : "relic_proc"); if (e.k == "echo") RelicProc("echo"); else if (e.k == "burst" && !perf) RelicProc(e.t);
                     if (wave) { Ring(org, col, .3f, 1.6f, .3f); for (int c = 0; c < cols; c++) if (Front(c) != null) StartCoroutine(Bolt(org, MonsterPos(c), col)); Game.I.Shake(.06f, .16f); }   // 트리플 칸에서 레인마다 번개 (B11 9-2)
                     else if (perf) Ring(org, col, .3f, 3.6f, .3f, .9f); else Ring(org, col, .3f, 9f, .45f, .9f);
                     yield return Tw.Wait(.3f); i++;
@@ -664,7 +725,8 @@ namespace DiceKnight
                     case "revive": yield return MendBeat(e.v); Popup(new Vector3(Layout.HpBar.x, Layout.HpBar.y + .9f, 0), "불사조!", Pal.Gold, .5f); break;
                     case "ward": Popup(new Vector3(Layout.PlayerPanel.x, Layout.PlayerPanel.y + .9f, 0), "수호 -" + e.v, Pal.Blue, .34f); Sfx("armor_clank", 1.2f); break;
                     case "delay": { var dv = Front(e.c); if (dv) { Popup(dv.Center + new Vector3(0, .6f, 0), "대기 +1", Pal.Blue, .3f); Ring(dv.Center, Pal.Blue, .3f, 1.2f, .25f); } } break;
-                    case "relic": case "blood": break;
+                    case "relic": RelicProc(e.t); break;
+                    case "blood": break;
                     case "confuse": ConfuseFx(e.c); break;
                     case "ice": { var iv = Front(e.c); if (iv) { Popup(iv.Center + new Vector3(0, .6f, 0), "얼어붙음", Pal.Blue, .3f); Ring(iv.Center, Pal.Blue, .3f, 1.4f, .3f); } } break;   // 서리 주사위
                     case "heal": case "hit": cur = new EGroup { c = e.c }; groups.Add(cur); Add(cur, e); break;

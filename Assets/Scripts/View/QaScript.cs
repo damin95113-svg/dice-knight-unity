@@ -25,6 +25,7 @@ namespace DiceKnight
                 ("B07_combo", Combo()),
                 ("B10_telegraph", Telegraph()),
                 ("B11_attack", Attack()),
+                ("PL_polish", Polish()),
                 ("SMOKE_floor", Smoke()),
                 ("B04_blank", Blank()),
                 ("B11_storm", Storm()),
@@ -104,6 +105,23 @@ namespace DiceKnight
         static IEnumerator Attack()
         {
             G.phase = Phase.Busy; Qa.Burst("B11", 40, 4); yield return G.Resolve(); yield return Wait(.3f);
+        }
+
+        // 폴리싱 비트: 새 유물 아이콘 6개 HUD · 파편 점선 미리보기 · 배수 유물 발동(행운의 7·확대경·선봉) · 연속 처치 · 퍼펙트
+        static IEnumerator Polish()
+        {
+            G.S = Rules.NewGame(7, new Loadout { faces = new[] { 6, 6, 6 }, ch = "knight" });
+            while (S.cols.Count < 3) S.cols.Add(new List<Mon>()); S.hold = null;
+            for (int c = 0; c < S.cols.Count; c++) S.cols[c] = c < 3 ? new List<Mon> { Rules.Mk("goblin", 0, S) } : new List<Mon>();
+            S.relics.Clear(); S.relics.AddRange(new[] { "lucky7", "mirror", "vanguard", "domino", "firecracker", "fang" });
+            S.dice.Add(new Die { v = 1, bonus = true }); S.dice.Add(new Die { v = 1, bonus = true });
+            int[] v = { 3, 4, 2, 2, 6 }, at = { 0, 0, 1, 1, 2 };
+            for (int i = 0; i < S.dice.Count; i++) { S.dice[i].v = v[i]; S.dice[i].at = at[i]; S.dice[i].locked = false; }
+            S.cols[0][0].hp = S.cols[0][0].max = Rules.PowerAt(S, 0).val;   // 0열 퍼펙트 → 1열로 파편 점선
+            S.cols[1][0].hp = S.cols[1][0].max = 40;   // 살아남아야 파편을 받는다 S.cols[2][0].hp = S.cols[2][0].max = 4;
+            G.ShowBattle(true); G.board.Build(S); G.hud.Sync(S); G.dice.Sync(S);
+            G.phase = Phase.Input; G.AfterChange(); yield return Wait(.5f); yield return Qa.BurstWait("PL_preview", 6, 6);
+            G.phase = Phase.Busy; Qa.Burst("PL_attack", 48, 3); yield return G.Resolve(); yield return Wait(.4f);
         }
 
         // 자동 플레이어: 입력 단계마다 주사위를 앞줄 적이 있는 레인에 몰아 넣고 턴 종료

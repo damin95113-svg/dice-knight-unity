@@ -67,7 +67,7 @@ namespace DiceKnight
         Transform cardG; CardView card;
         string tipKey; bool tipDirty; float noHover = 1; Vector2 lastM; float boardT; string bT, bS, bD, bA;
         // relic rack
-        readonly Transform[] rkTile = new Transform[Rules.MaxRelics], rkEmpty = new Transform[Rules.MaxRelics]; readonly SpriteRenderer[] rkGlow = new SpriteRenderer[Rules.MaxRelics];
+        readonly Transform[] rkTile = new Transform[Rules.MaxRelics], rkEmpty = new Transform[Rules.MaxRelics]; readonly SpriteRenderer[] rkGlow = new SpriteRenderer[Rules.MaxRelics]; readonly TextMesh[] rkName = new TextMesh[Rules.MaxRelics];
         readonly float[] rkPulse = new float[Rules.MaxRelics]; readonly Hot[] rkHot = new Hot[Rules.MaxRelics]; readonly string[] rkId = new string[Rules.MaxRelics]; int relicCount;
         // log (가방 창에서만 보인다)
         readonly string[] logS = new string[12];
@@ -232,6 +232,7 @@ namespace DiceKnight
                 rkEmpty[i] = Ui.Dashed(rBattle, Vector2.one * .46f, Pal.Line, O + 3, pos, .1f, .07f);
                 rkTile[i] = Ui.LetterTile(rBattle, .46f, Pal.Gold, "", O + 4, pos); rkTile[i].gameObject.SetActive(false);
                 rkGlow[i] = Gfx.Spr(rBattle, Gfx.Glow(), new Color(1, .8f, .3f, 0), O + 3, pos, "pulse"); rkGlow[i].transform.localScale = Vector3.one * 1.1f; rkGlow[i].sharedMaterial = Gfx.Additive();
+                rkName[i] = Gfx.TextS(rBattle, "", .24f, Pal.Gold, O + 6, pos + new Vector3(-.5f, 0, 0), TextAnchor.MiddleRight, "procName"); rkName[i].gameObject.SetActive(false);   // 발동 때 아이콘 왼쪽에 이름
                 rkHot[i] = AddHot(new Vector2(Layout.RelicIconX, y), Vector2.one * .46f, "", "", ""); rkHot[i].on = false;
             }
         }
@@ -305,7 +306,7 @@ namespace DiceKnight
         }
         public void Log(string line) { for (int i = 0; i < logS.Length - 1; i++) logS[i] = logS[i + 1]; logS[logS.Length - 1] = line; }
         public void ClearLog() { for (int i = 0; i < logS.Length; i++) logS[i] = null; }
-        public void PulseRelic(string id) { for (int i = 0; i < Rules.MaxRelics; i++) if (rkId[i] == id) rkPulse[i] = 1; }
+        public void PulseRelic(string id) { for (int i = 0; i < Rules.MaxRelics; i++) if (rkId[i] == id) { rkPulse[i] = 1; var d = Rules.Relic(id); rkName[i].text = d.name; rkName[i].color = Gfx.Hex(d.color); rkName[i].gameObject.SetActive(true); } }
         public Vector3 RelicPos(string id) { for (int i = 0; i < Rules.MaxRelics; i++) if (rkId[i] == id) return new Vector3(Layout.RelicIconX, Layout.RelicRow0Y - i * Layout.RelicRowH, 0); return new Vector3(Layout.RelicIconX, Layout.RelicRow0Y - Mathf.Min(relicCount, Rules.MaxRelics - 1) * Layout.RelicRowH, 0); }
         public Vector3 PortraitPos => new Vector3(Layout.Portrait.x, Layout.Portrait.y, 0);
         public void Deny(string what)
@@ -475,8 +476,9 @@ namespace DiceKnight
             // 유물 펄스
             for (int i = 0; i < Rules.MaxRelics; i++)
             {
-                if (rkPulse[i] <= 0) continue; rkPulse[i] = Mathf.Max(0, rkPulse[i] - dt / .55f); float k = rkPulse[i];
+                if (rkPulse[i] <= 0) continue; rkPulse[i] = Mathf.Max(0, rkPulse[i] - dt / .9f); float k = rkPulse[i];
                 rkTile[i].localScale = Vector3.one * (1 + .45f * Mathf.Sin((1 - k) * Mathf.PI) * (k > 0 ? 1 : 0)); rkGlow[i].color = new Color(1, .8f, .3f, k * .8f);
+                if (rkName[i].gameObject.activeSelf) { var nc = rkName[i].color; nc.a = Mathf.Clamp01(k * 3); rkName[i].color = nc; rkName[i].transform.localPosition = new Vector3(Layout.RelicIconX - .5f - .25f * Ease.OutCubic(Mathf.Clamp01((1 - k) * 4)), Layout.RelicRow0Y - i * Layout.RelicRowH, 0); if (k <= 0) rkName[i].gameObject.SetActive(false); }
             }
             if (!live) { if (tipKey != null) { tipKey = null; cardG.gameObject.SetActive(false); } return; }
             if (!hub && Input.GetMouseButtonDown(0)) for (int i = 0; i < Rules.MaxRelics; i++) if (rkHot[i].on && rkHot[i].r.Contains(m)) { OpenBag(); break; }   // 유물 아이콘 클릭 = 가방
