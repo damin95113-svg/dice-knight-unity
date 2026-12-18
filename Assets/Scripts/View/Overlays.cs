@@ -246,7 +246,7 @@ namespace DiceKnight
                     yield return null;
                 }
                 // 유물 6칸이 찼는데 유물을 골랐다 → 버릴 유물을 고르는 2단계. Esc = 보상으로 되돌아감
-                if (onDiscard == null || S == null || pick == offer.Count || S.relics.Count < Rules.MaxRelics || offer[pick].id.StartsWith("die_")) break;   // 임시 주사위 카드는 유물 칸을 안 쓴다
+                if (onDiscard == null || S == null || pick == offer.Count || !Rules.RelicFull(S) || offer[pick].id.StartsWith("die_")) break;   // 임시 주사위 카드는 유물 칸을 안 쓴다
                 live = false; og.gameObject.SetActive(false);
                 yield return DiscardStep(root, S, offer[pick], r => discard = r, B);
                 if (discard != null) break;
@@ -467,7 +467,7 @@ namespace DiceKnight
             Gfx.TextS(root, "가방", .6f, Pal.Gold, B + 5, new Vector3(-5.6f, 3.95f, 0), TextAnchor.MiddleLeft);
             var close = new Btn(root, new Vector2(4.6f, 3.95f), new Vector2(1.9f, .62f), Pal.Btn, Pal.Line, B + 5, "close"); close.Label("닫기 [Tab / Esc]", .24f, Pal.Ink, default); close.click = () => closing = true; btns.Add(close);
             const float RX = -5.6f, CX = -1.15f, LX = 2.2f; const float Top = 3.2f;
-            Gfx.Text(root, "유물 " + S.relics.Count + "/" + Rules.MaxRelics, .26f, Pal.Gold, B + 5, new Vector3(RX, Top, 0), TextAnchor.MiddleLeft);
+            Gfx.Text(root, "유물 " + S.relics.Count + "/" + Rules.RelicCap(S), .26f, Pal.Gold, B + 5, new Vector3(RX, Top, 0), TextAnchor.MiddleLeft);
             Gfx.Text(root, "콤보표 (같은 칸 안의 주사위끼리)", .26f, Pal.Gold, B + 5, new Vector3(CX, Top, 0), TextAnchor.MiddleLeft);
             Gfx.Text(root, "전투 기록", .26f, Pal.Gold, B + 5, new Vector3(LX, Top, 0), TextAnchor.MiddleLeft);
             // 유물 목록: 설명 길이만큼 줄 높이를 잡는다. 6칸이 패널 아래(-4.3)를 넘으면 설명 글자를 줄여 맞춘다.
@@ -489,7 +489,7 @@ namespace DiceKnight
                 for (int i = 0; i < Rules.MaxRelics; i++)
                 {
                     var ic = new Vector3(RX + .3f, y - .3f, 0);
-                    if (i >= S.relics.Count) { Ui.Dashed(root, Vector2.one * .56f, Pal.Line, B + 5, ic); y -= .7f; continue; }
+                    if (i >= S.relics.Count) { if (i < Rules.RelicCap(S)) Ui.Dashed(root, Vector2.one * .56f, Pal.Line, B + 5, ic); y -= .7f; continue; }
                     var d = Rules.Relic(S.relics[i]);
                     if (PxArt.Icon(root, "relic_" + d.id, .6f, B + 5, ic) == null) Ui.LetterTile(root, .56f, Gfx.Hex(d.color), Ui.First(d.name), B + 5, ic);
                     Gfx.TextS(root, Ui.Fit(d.name, .28f, DW), .28f, Pal.Ink, B + 5, new Vector3(RX + .75f, y - .15f, 0), TextAnchor.MiddleLeft);

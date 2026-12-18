@@ -164,19 +164,20 @@ namespace DiceKnight
             new StageDef { cols = 4, rows = 4, budget = 32, start = 9, every = 2, pool = new[] { "goblin", "imp", "skel", "rune", "split", "priest", "hexer", "orc", "bomb" } },
             new StageDef { cols = 5, rows = 4, budget = 40, start = 11, every = 2, pool = new[] { "goblin", "imp", "skel", "rune", "split", "priest", "hexer", "orc", "bomb" } },
             new StageDef { cols = 5, rows = 4, budget = 28, start = 9, every = 2, pool = new[] { "imp", "skel", "rune", "split", "priest", "hexer", "orc", "bomb" }, boss = "lich" },
-            // 2막 검은 탑 (stage 6–11), 3막 눈먼 궁정 (12–17): 전 층 6열(wide 열만 동시에 선다), 예산은 1막과 같은 폭 — 난이도는 새 종류와 곡선(HpK/AtkK)이 만든다
-            new StageDef { cols = 6, wide = 3, rows = 4, budget = 24, start = 4, every = 3, pool = new[] { "goblin", "imp", "skel", "rune", "archer" } },
-            new StageDef { cols = 6, wide = 3, rows = 4, budget = 24, start = 4, every = 3, pool = new[] { "goblin", "imp", "skel", "split", "archer", "shade", "ironclad" } },
-            new StageDef { cols = 6, wide = 4, rows = 4, budget = 30, start = 5, every = 2, pool = new[] { "goblin", "imp", "skel", "rune", "priest", "archer", "shade", "warden", "paladin" } },
-            new StageDef { cols = 6, wide = 4, rows = 4, budget = 32, start = 5, every = 2, pool = new[] { "imp", "hexer", "orc", "bomb", "archer", "shade", "warden", "ghoul", "brute", "ironclad" } },
-            new StageDef { cols = 6, wide = 4, rows = 4, budget = 40, start = 6, every = 2, pool = new[] { "imp", "rune", "hexer", "orc", "bomb", "archer", "shade", "warden", "ghoul", "paladin", "thief" } },
-            new StageDef { cols = 6, wide = 4, rows = 4, budget = 26, start = 5, every = 2, pool = new[] { "imp", "skel", "shade", "warden", "ghoul", "orc", "brute" }, boss = "archmage" },
-            new StageDef { cols = 6, wide = 3, rows = 4, budget = 24, start = 4, every = 3, pool = new[] { "goblin", "imp", "skel", "archer", "shade", "wraith" } },
-            new StageDef { cols = 6, wide = 3, rows = 4, budget = 24, start = 4, every = 3, pool = new[] { "imp", "skel", "split", "archer", "warden", "wraith", "jailer", "paladin", "thief" } },
-            new StageDef { cols = 6, wide = 4, rows = 4, budget = 30, start = 5, every = 2, pool = new[] { "goblin", "imp", "priest", "archer", "warden", "ghoul", "wraith", "jailer", "runeknight", "ironclad", "brute" } },
-            new StageDef { cols = 6, wide = 4, rows = 4, budget = 32, start = 5, every = 2, pool = new[] { "imp", "hexer", "orc", "bomb", "shade", "ghoul", "wraith", "jailer", "runeknight", "paladin", "thief" } },
-            new StageDef { cols = 6, wide = 4, rows = 4, budget = 40, start = 6, every = 2, pool = new[] { "imp", "orc", "bomb", "archer", "shade", "warden", "ghoul", "wraith", "jailer", "runeknight", "brute", "ironclad" } },
-            new StageDef { cols = 6, wide = 4, rows = 4, budget = 26, start = 5, every = 2, pool = new[] { "imp", "shade", "ghoul", "wraith", "runeknight", "orc", "paladin" }, boss = "blindking" },
+            // 2막 검은 탑 (stage 6–11), 3막 눈먼 궁정 (12–17): 전 층 6열(wide 열만 동시에 선다). 난이도는 새 종류와 곡선(HpK/AtkK)이 만든다
+            // 2026-12-19 예산 축소 (2막 24,24,30,32,40,26 → 18,18,24,26,30,20 / 3막 → 20,20,26,28,32,22): 2막 중반~3막 보스가 25분 걸려 늘어짐 (사용자)
+            new StageDef { cols = 6, wide = 3, rows = 4, budget = 18, start = 4, every = 3, pool = new[] { "goblin", "imp", "skel", "rune", "archer" } },
+            new StageDef { cols = 6, wide = 3, rows = 4, budget = 18, start = 4, every = 3, pool = new[] { "goblin", "imp", "skel", "split", "archer", "shade", "ironclad" } },
+            new StageDef { cols = 6, wide = 4, rows = 4, budget = 24, start = 5, every = 2, pool = new[] { "goblin", "imp", "skel", "rune", "priest", "archer", "shade", "warden", "paladin" } },
+            new StageDef { cols = 6, wide = 4, rows = 4, budget = 26, start = 5, every = 2, pool = new[] { "imp", "hexer", "orc", "bomb", "archer", "shade", "warden", "ghoul", "brute", "ironclad" } },
+            new StageDef { cols = 6, wide = 4, rows = 4, budget = 30, start = 6, every = 2, pool = new[] { "imp", "rune", "hexer", "orc", "bomb", "archer", "shade", "warden", "ghoul", "paladin", "thief" } },
+            new StageDef { cols = 6, wide = 4, rows = 4, budget = 20, start = 5, every = 2, pool = new[] { "imp", "skel", "shade", "warden", "ghoul", "orc", "brute" }, boss = "archmage" },
+            new StageDef { cols = 6, wide = 3, rows = 4, budget = 20, start = 4, every = 3, pool = new[] { "goblin", "imp", "skel", "archer", "shade", "wraith" } },
+            new StageDef { cols = 6, wide = 3, rows = 4, budget = 20, start = 4, every = 3, pool = new[] { "imp", "skel", "split", "archer", "warden", "wraith", "jailer", "paladin", "thief" } },
+            new StageDef { cols = 6, wide = 4, rows = 4, budget = 26, start = 5, every = 2, pool = new[] { "goblin", "imp", "priest", "archer", "warden", "ghoul", "wraith", "jailer", "runeknight", "ironclad", "brute" } },
+            new StageDef { cols = 6, wide = 4, rows = 4, budget = 28, start = 5, every = 2, pool = new[] { "imp", "hexer", "orc", "bomb", "shade", "ghoul", "wraith", "jailer", "runeknight", "paladin", "thief" } },
+            new StageDef { cols = 6, wide = 4, rows = 4, budget = 32, start = 6, every = 2, pool = new[] { "imp", "orc", "bomb", "archer", "shade", "warden", "ghoul", "wraith", "jailer", "runeknight", "brute", "ironclad" } },
+            new StageDef { cols = 6, wide = 4, rows = 4, budget = 22, start = 5, every = 2, pool = new[] { "imp", "shade", "ghoul", "wraith", "runeknight", "orc", "paladin" }, boss = "blindking" },
         };
         // 다음 행동이 특수 행동인가 (대기 동그라미 색): 0 없음 / 1 소환 / 2 회복 / 3 방해
         public static int SpecialNext(Mon m) { var T = MON[m.t]; if (T.alt) return m.mode == 1 ? 1 : 0; if (T.summon != null && T.summonLag == 0) return 1; if (m.heal > 0) return 2; if (T.hex || T.bind || T.lockDef || T.tome) return 3; return 0; }
@@ -184,8 +185,9 @@ namespace DiceKnight
         public static bool ActEnd(int stage) => stage % 6 == 5 && stage < STAGES.Length - 1;
         // 막 톱니 곡선: 1막은 예전 선형 그대로(패리티), 2·3막은 막 첫 층에서 낮아졌다가 완만히 오른다
         public static bool Inflate = true;   // 측정용: false = 묶음 1217b 이전 곡선
-        public static double HpK(int s) { int a = s / 6, f = s % 6; return a == 0 ? 1 + .2 * s : Inflate ? 1.3 + .5 * a + .22 * f : 1.2 + .4 * a + .12 * f; }
-        public static double AtkK(int s) { int a = s / 6, f = s % 6; return a == 0 ? 1 + .15 * s : Inflate ? 1.15 + .35 * a + .12 * f : 1.1 + .3 * a + .08 * f; }
+        public static double HpK(int s) { int a = s / 6, f = s % 6; return a == 0 ? 1 + .2 * s : Inflate ? 1.3 + .5 * a + .22 * f + Act3Hp * (a / 2) : 1.2 + .4 * a + .12 * f; }
+        public static double AtkK(int s) { int a = s / 6, f = s % 6; return a == 0 ? 1 + .15 * s : Inflate ? 1.15 + .35 * a + .12 * f + Act3Atk * (a / 2) : 1.1 + .3 * a + .08 * f; }
+        public static double Act3Hp = .2, Act3Atk = .55, BossHp23 = .75, BossAtk23 = 1.1;   // 3막 추가 (사용자 2026-12-19 "3막은 훨씬 어렵지만 빌드로 깨게"). 2·3막 보스는 체력↓ 공격↑ — 보스 층이 봇 기준 28턴으로 막 시간의 3분의 1이었다
 
         public static readonly string[] MAP_RULES =
         {
@@ -438,8 +440,8 @@ namespace DiceKnight
 
         public static Mon Mk(string t, int s, State S)
         {
-            var m = MON[t]; double k = HpK(s); int hp = m.jinx != null ? m.hp + 2 * Act(s) : JsRound(m.hp * k);   // 흑마법 계열은 막마다 +2만
-            return new Mon { t = t, hp = hp, max = hp, atk = m.jinx != null ? m.atk : JsRound(m.atk * AtkK(s)), ban = m.ban ? (S != null ? RuneRoll(S) : 3) : 0, every = m.every, cd = m.every, armor = m.armor, heal = m.heal > 0 ? JsRound(m.heal * k) : 0, rune = m.rune ? (S != null ? RuneRoll(S) : 3) : 0, shield = m.divine, sc = m.summonLag > 0 ? m.every + m.summonLag : 0 };
+            var m = MON[t]; bool b23 = m.boss && Act(s) > 0; double k = HpK(s) * (b23 ? BossHp23 : 1); int hp = m.jinx != null ? m.hp + 2 * Act(s) : JsRound(m.hp * k);   // 흑마법 계열은 막마다 +2만
+            return new Mon { t = t, hp = hp, max = hp, atk = m.jinx != null ? m.atk : JsRound(m.atk * AtkK(s) * (b23 ? BossAtk23 : 1)), ban = m.ban ? (S != null ? RuneRoll(S) : 3) : 0, every = m.every, cd = m.every, armor = m.armor, heal = m.heal > 0 ? JsRound(m.heal * k) : 0, rune = m.rune ? (S != null ? RuneRoll(S) : 3) : 0, shield = m.divine, sc = m.summonLag > 0 ? m.every + m.summonLag : 0 };
         }
 
         // faces: 주사위별 해금 면 (null = 모두 1~6, 웹판과 같은 수열). 고유 유물은 시작 시 장착
@@ -1150,7 +1152,8 @@ namespace DiceKnight
         public static void Kindle(State S, Mon m) { if (S.ember >= 3 && !m.kindled && MON[m.t].boss && m.hp * 2 <= m.max) { m.kindled = true; m.cd = Math.Min(m.cd, 1); } }
         public static void Rest(State S) { S.hp = Math.Min(S.max, S.hp + RestAmt(S)); }
         // 층 돌파 쇠조각(막마다 3.5×층 반올림, 보스층 포함)을 더하고 다음 층
-        public static bool RelicFull(State S) => S.relics.Count >= MaxRelics;
+        public static bool RelicFull(State S) => S.relics.Count >= RelicCap(S);
+        public static int RelicCap(State S) => MaxRelics - 2 + Math.Min(Act(S.stage), 2);   // 유물 칸 1막 4 · 2막 5 · 3막 6 (고유 포함) — 빌드가 막마다 자라게 (사용자 2026-12-19)
         // 막간: 보상 하나 (유물 칸을 쓰지 않는다). 회복 없음 (사용자 2026-12-18)
         public static readonly RelicDef[] BOONS =
         {

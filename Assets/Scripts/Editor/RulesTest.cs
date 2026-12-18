@@ -57,11 +57,11 @@ public static partial class RulesTest
         R.NextStage(S); A(S.scrapFloor == f0 + fp && S.stage == 1, "next stage does not pay twice");
         var T = R.NewGame(8, R.RunLoadout("knight")); R.OpenShop(T); T.hp = 1; A(!R.LeaveShop(T) && T.hp == 1, "leave never rests");
         T.scrap = 0; R.OpenShop(T); A(!R.CanRerollShop(T) && !R.RerollShop(T) && Enumerable.Range(0, 5).All(i => !R.CanBuy(T, i) || T.shop[i].price == 0), "broke");
-        R.LeaveShop(T); T.scrap = 42; A(R.CarveRunCost(T, 0) == 8 && R.CarveRun(T, 0) && R.CarveRun(T, 0) && R.CarveRun(T, 0) && T.faces[0] == 6 && T.scrap == 0 && R.CarveRunCost(T, 0) == -1 && !R.CarveRun(T, 0), "carve 4-5-6 = 8+14+20");
+        R.LeaveShop(T); T.scrap = 42; A(R.CarveRunCost(T, 0) == 8 && R.CarveRun(T, 0) && R.CarveRun(T, 0) && R.CarveRunCost(T, 0) == -1 && (T.stage = 6) == 6 && R.CarveRun(T, 0) && T.faces[0] == 6 && T.scrap == 0 && R.CarveRunCost(T, 0) == -1 && !R.CarveRun(T, 0), "carve 4-5 in act 1, 6 from act 2 = 8+14+20");
         A(T.scrapSpent >= 42 && R.ScrapSettle(T) == Math.Max(R.ScrapMin, T.scrap + T.scrapSpent), "settle counts spent");
         var U = R.NewGame(9, R.RunLoadout("knight")); U.scrap = 8; R.OpenShop(U); U.hp = 1; R.CarveRun(U, 1); A(U.faces[1] == 4 && !R.LeaveShop(U) && U.hp == 1, "carving forfeits rest");
         var F = R.NewGame(10, R.RunLoadout("knight")); F.scrap = 999; while (!R.RelicFull(F)) R.PickRelic(F, R.Offer(F)[0].id); R.OpenShop(F);
-        int fi = F.shop.FindIndex(x => x.kind == "relic"); var drop = F.relics.First(r => !R.UNIQUE.Any(u => u.id == r)); A(R.NeedsDrop(F, fi) && !R.Buy(F, fi) && R.Buy(F, fi, drop) && F.relics.Count == R.MaxRelics && !F.relics.Contains(drop), "full → swap");
+        int fi = F.shop.FindIndex(x => x.kind == "relic"); var drop = F.relics.First(r => !R.UNIQUE.Any(u => u.id == r)); A(R.NeedsDrop(F, fi) && !R.Buy(F, fi) && R.Buy(F, fi, drop) && F.relics.Count == R.RelicCap(F) && !F.relics.Contains(drop), "full → swap");
         F.stage = 7; var it = new ShopItem { kind = "relic", id = F.shop[fi].id }; A(R.Price(F, it) == R.RelicPrice[R.Rarity(it.id)] + R.ActMarkup, "act markup");
         var L1 = One(C(L("lich"), L())); L1.hp = L1.max = 999; var lich = L1.cols[0][0]; A(R.SpecialNext(lich) == 0, "lich first action is attack");
         var acts = new List<string>();
@@ -440,6 +440,7 @@ public static partial class RulesTest
         }
         for (int s = 0; s < 6; s++) { A(Math.Abs(R.HpK(s) - (1 + .2 * s)) < 1e-9 && Math.Abs(R.AtkK(s) - (1 + .15 * s)) < 1e-9, "act1 curve " + s); }
         A(R.HpK(6) < R.HpK(5) && R.HpK(17) > R.HpK(11), "act saw curve");
+        { var C = R.NewGame(1); A(R.RelicCap(C) == 4, "relic cap act1 4"); C.stage = 6; A(R.RelicCap(C) == 5, "relic cap act2 5"); C.stage = 12; A(R.RelicCap(C) == 6 && R.RelicCap(C) == R.MaxRelics, "relic cap act3 6"); }
         A(R.STAGES[11].boss == "archmage" && R.STAGES[17].boss == "blindking", "act bosses");
         A(R.Mk("archmage", 11, null).hp > R.Mk("lich", 5, null).hp && R.Mk("blindking", 17, null).hp > R.Mk("archmage", 11, null).hp, "bosses get stronger");
         var S = R.NewGame(3); S.stage = 8; R.StartStage(S); foreach (var col in S.cols) col.Clear(); S.reinf.Clear();

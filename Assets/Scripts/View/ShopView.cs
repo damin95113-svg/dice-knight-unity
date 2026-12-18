@@ -268,7 +268,7 @@ namespace DiceKnight
                 int f = S.faces[r], c = Rules.CarveRunCost(S, r); bool can = Rules.CanCarveRun(S, r); Color cc = can ? Pal.Ember : Pal.Red;
                 for (int k = 0; k < 6; k++) { int v = k + 1; bool lk = v > f; fv[r, k].Set(v, lk, null, 0, lk && v == f + 1 && c >= 0 ? c.ToString() : "", cc); }
                 Ui.Set(cnt[r], "눈 1~" + f);
-                if (c < 0) { Ui.Set(lab[r], "모두 새김"); Ui.Set(costT[r], ""); cdia[r].enabled = false; lab[r].transform.localPosition = Vector3.zero; }
+                if (c < 0) { Ui.Set(lab[r], f < 6 ? "눈 6은 2막부터" : "모두 새김"); Ui.Set(costT[r], ""); cdia[r].enabled = false; lab[r].transform.localPosition = Vector3.zero; }
                 else { Ui.Set(lab[r], "눈 " + (f + 1) + " 새기기 [" + (r + 1) + "]"); Ui.Set(costT[r], c.ToString()); costT[r].color = cdia[r].color = cc; cdia[r].enabled = true; }
             }
             for (int r = 0; r < 3; r++) Row(r);

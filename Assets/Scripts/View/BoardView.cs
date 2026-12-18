@@ -318,7 +318,7 @@ namespace DiceKnight
         // 한 턴 연속 처치: "2연속!" — 처치가 늘수록 크게
         void StreakPop(int n, Vector3 at)
         {
-            var p = at + new Vector3(0, 1.35f, 0); PxFx.Play(fxRoot, "fx_streak", Z(at + new Vector3(0, .1f, 0)), .8f + .1f * Mathf.Min(n, 5), Color.white, 49, 14);   // 처치한 적 자리에서 (예전: 판 위 고정점 0,2.6 — 관통 처치 때 엉뚱한 칸에 불꽃, 사용자 2026-12-19) Popup(p, n + "연속!", n >= 4 ? Pal.Ember : Pal.Gold, Mathf.Min(.42f + .07f * (n - 2), .7f)); Sfx("combo_pair", 1 + .08f * (n - 2), .6f);
+            var p = at + new Vector3(0, 1.35f, 0); PxFx.Play(fxRoot, "fx_streak", Z(at + new Vector3(0, .1f, 0)), .8f + .1f * Mathf.Min(n, 5), Color.white, 49, 14); Popup(p, n + "연속!", n >= 4 ? Pal.Ember : Pal.Gold, Mathf.Min(.42f + .07f * (n - 2), .7f)); Sfx("combo_pair", 1 + .08f * (n - 2), .6f);   // 처치한 적 자리에서 (예전: 판 위 고정점 0,2.6 — 관통 처치 때 엉뚱한 칸에 불꽃, 사용자 2026-12-19)
         }
 
         // 배치 중: 퍼펙트로 잡힐 적에서 파편이 튈 양옆 적까지 금빛 점선 (흐르는 점)

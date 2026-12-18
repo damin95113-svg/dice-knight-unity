@@ -420,6 +420,7 @@ namespace DiceKnight
                     }
                 }
                 if (has) rkHot[i].d = RelicDesc(s, id, Rules.Relic(id).desc);
+                else rkEmpty[i].gameObject.SetActive(i < Rules.RelicCap(s));   // 아직 안 열린 칸은 비워 둔다 (1막 4 · 2막 5 · 3막 6)
             }
             // 플레이어
             if (portraitFor != s.ch)
