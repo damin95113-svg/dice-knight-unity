@@ -6,7 +6,7 @@ namespace DiceKnight
     public static class Layout
     {
         // §2.1 상단 바
-        public static readonly Vector2 TopBarPos = new Vector2(0, 5.0f), TopBarSize = new Vector2(19.2f, .8f);
+        public static readonly Vector2 TopBarSize = new Vector2(19.2f, .8f);
         public static readonly Vector2 FloorChip = new Vector2(-7.7f, 5.0f), TurnChip = new Vector2(-5.3f, 5.0f), ScrapChip = new Vector2(-3.6f, 5.0f);
         public static readonly Vector2 ReinfQueue = new Vector2(0, 5.0f), ReinfQueueSize = new Vector2(5.0f, .64f);
         public static readonly Vector2 PhaseRibbon = new Vector2(4.4f, 5.0f), PhaseRibbonSize = new Vector2(3.6f, .56f), BagBtn = new Vector2(6.9f, 5.0f);
@@ -14,13 +14,13 @@ namespace DiceKnight
         public const float ChipH = .56f;
 
         // §2.2 보드: 레인 pitch 1.62, 앞줄(행 0)이 아래, 행 r 중심 y = -0.55 + 1.38r
-        public const float LaneW = 1.5f, LanePitch = 1.62f, Tile = 1.3f, RowStep = 1.38f;
+        public const float LanePitch = 1.62f, Tile = 1.3f, RowStep = 1.38f;
         // 타일 줄을 공격칸에서 띄운다 (사용자 2026-12-19, 예전 -.55 고정). 3줄 층은 크게, 4줄 층은 맨 뒷줄이 위 바(아래끝 4.6)에 안 닿을 만큼. BoardView.Build가 정한다
         public static float FrontY = -.35f;
         public static float FrontYFor(int rows) => rows <= 3 ? .05f : -.27f;
         public static float LaneX(int c, int cols) => (c - (cols - 1) / 2f) * LanePitch;
         public static Vector3 TilePos(int c, int row, int cols) => new Vector3(LaneX(c, cols), FrontY + row * RowStep, 0);
-        public const float MonFrontY = -.50f, MonSize = 1.0f, BossSize = 1.25f, MonBackScale = .62f;
+        public const float MonSize = 1.0f, BossSize = 1.25f, MonBackScale = .62f;
         public const float SlotY = -1.95f; public static readonly Vector2 SlotSize = new Vector2(1.4f, 1.25f);
         public const float SlotGridY = -2.12f, SlotGridStep = .45f, SlotDie = .42f;   // 칸 안 2x2 주사위 격자 (좌상→우상→좌하→우하)
         public const float ProjChipY = -1.52f;                                        // 예상 피해 칩 (레인 x - 0.2)

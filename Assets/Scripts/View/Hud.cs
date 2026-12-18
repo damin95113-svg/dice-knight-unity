@@ -30,7 +30,7 @@ namespace DiceKnight
             var sp = px ? art.sprite : string.IsNullOrEmpty(artKey) ? null : (Gfx.Art(artKey) ?? Gfx.Art("mon_" + MonsterView.ArtOf(artKey)));
             art.sprite = sp; art.enabled = sp != null; disc.enabled = sp == null; letter.gameObject.SetActive(sp == null);
             if (sp != null && !px) { var b = sp.bounds.size; art.transform.localScale = Vector3.one * (fit / Mathf.Max(b.x, b.y)); }
-            else { disc.color = tint; letter.text = let ?? "?"; }
+            else { disc.color = tint; Gfx.SetText(letter, let ?? "?"); }
             Ui.Set(name, Ui.Fit(title ?? "", .34f, width)); Ui.Set(stats, Ui.Fit(st ?? "", .24f, width + .1f)); float sz = .24f; var w = Ui.WrapFit(Ui.Desc(ds), ref sz, width, maxDescH, .2f, Ui.DescSpacing);
             Ui.SetDesc(desc, w, .24f, sz); DescBottom = descTop - Ui.Lines(w) * sz * Ui.LineK * Ui.DescSpacing;
         }
@@ -72,7 +72,6 @@ namespace DiceKnight
         readonly float[] rkPulse = new float[Rules.MaxRelics]; readonly Hot[] rkHot = new Hot[Rules.MaxRelics]; readonly string[] rkId = new string[Rules.MaxRelics]; int relicCount;
         // log (가방 창에서만 보인다)
         readonly string[] logS = new string[12];
-        public string[] LogLines => logS;
         // player
         SpriteRenderer pArt, pFb; TextMesh pLet, pName, pHp, blockT, incT, curseT; Ui.Box blockB, incB, curseB; SpriteRenderer hpG, hpR; float dispHp, lossHp = 0, hpMax = 1; Hot hotCurse, hotInc, hotBlock, hotPlayer;
         string portraitFor;
@@ -342,9 +341,8 @@ namespace DiceKnight
         public void ClearLog() { for (int i = 0; i < logS.Length; i++) logS[i] = null; }
         readonly bool[] rkLit = new bool[Rules.MaxRelics];
         public void SetLit(HashSet<string> ids) { for (int i = 0; i < Rules.MaxRelics; i++) rkLit[i] = rkId[i] != null && ids.Contains(rkId[i]); }   // 배치 중 칸 값에 기여하는 유물
-        public void PulseRelic(string id) { for (int i = 0; i < Rules.MaxRelics; i++) if (rkId[i] == id) { rkPulse[i] = 1; var d = Rules.Relic(id); rkName[i].text = d.name; rkName[i].color = Gfx.Hex(d.color); rkName[i].gameObject.SetActive(true); } }
+        public void PulseRelic(string id) { for (int i = 0; i < Rules.MaxRelics; i++) if (rkId[i] == id) { rkPulse[i] = 1; var d = Rules.Relic(id); Gfx.SetText(rkName[i], d.name); rkName[i].color = Gfx.Hex(d.color); rkName[i].gameObject.SetActive(true); } }
         public Vector3 RelicPos(string id) { for (int i = 0; i < Rules.MaxRelics; i++) if (rkId[i] == id) return new Vector3(Layout.RelicIconX, Layout.RelicRow0Y - i * Layout.RelicRowH, 0); return new Vector3(Layout.RelicIconX, Layout.RelicRow0Y - Mathf.Min(relicCount, Rules.MaxRelics - 1) * Layout.RelicRowH, 0); }
-        public Vector3 PortraitPos => new Vector3(Layout.Portrait.x, Layout.Portrait.y, 0);
         public void Deny(string what)
         {
             var b = what == "reroll" ? bReroll : what == "freeze" ? bFreeze : what == "end" ? bEnd : null; if (b != null) b.Deny();
@@ -397,7 +395,7 @@ namespace DiceKnight
                     {
                         var sp = Gfx.Art("mon_" + MonsterView.ArtOf(id));
                         if (sp != null) { rArt[i].sprite = sp; rArt[i].enabled = true; var b = sp.bounds.size; rArt[i].transform.localScale = Vector3.one * (.5f / Mathf.Max(b.x, b.y)); }
-                        else { rDisc[i].enabled = true; rDisc[i].color = Ui.MonColor(id); rLet[i].gameObject.SetActive(true); rLet[i].text = Ui.First(Rules.MON[id].name); }
+                        else { rDisc[i].enabled = true; rDisc[i].color = Ui.MonColor(id); rLet[i].gameObject.SetActive(true); Gfx.SetText(rLet[i], Ui.First(Rules.MON[id].name)); }
                     }
                 }
                 if (id != null) { var m = Rules.Mk(id, s.stage, null); h.t = Rules.MON[id].name + (i == 0 ? " (다음 증원)" : " (증원 대기)"); h.s = Ui.StatLine(m); h.d = Rules.MON[id].desc; h.art = id; h.letter = Ui.First(Rules.MON[id].name); h.tint = Ui.MonColor(id); }
@@ -414,7 +412,7 @@ namespace DiceKnight
                     bool added = id != null && rkId[i] == null; rkId[i] = id; rkEmpty[i].gameObject.SetActive(!has); rkTile[i].gameObject.SetActive(has);
                     if (has)
                     {
-                        var d = Rules.Relic(id); var face = rkTile[i].Find("face").GetComponent<SpriteRenderer>(); var let = rkTile[i].GetComponentInChildren<TextMesh>(true); face.color = Gfx.Hex(d.color); let.text = Ui.First(d.name);
+                        var d = Rules.Relic(id); var face = rkTile[i].Find("face").GetComponent<SpriteRenderer>(); var let = rkTile[i].GetComponentInChildren<TextMesh>(true); face.color = Gfx.Hex(d.color); Gfx.SetText(let, Ui.First(d.name));
                         var old = rkTile[i].Find("ico"); if (old) Destroy(old.gameObject);
                         bool ico = PxArt.Icon(rkTile[i], "relic_" + id, .5f, face.sortingOrder + 1) != null; face.enabled = !ico; let.gameObject.SetActive(!ico);   // 픽셀 유물 아이콘
                         rkHot[i].t = d.name; rkHot[i].s = Ui.RelicSub(d); rkHot[i].d = d.desc; rkHot[i].letter = Ui.First(d.name); rkHot[i].tint = Gfx.Hex(d.color); rkHot[i].art = ico ? "relic_" + id : null;
@@ -427,7 +425,7 @@ namespace DiceKnight
             if (portraitFor != s.ch)
             {
                 portraitFor = s.ch; bool px = PxArt.Show(pArt, "char_" + s.ch, 1.3f, true); var sp = px ? pArt.sprite : Gfx.Art("char_" + s.ch); pArt.sprite = sp; pArt.enabled = sp != null; pFb.enabled = sp == null; pLet.gameObject.SetActive(sp == null);
-                if (sp != null && !px) { var b = sp.bounds.size; pArt.transform.localScale = Vector3.one * (1.2f / Mathf.Max(b.x, b.y)); } else if (sp == null) pLet.text = Ui.First(ch.name);
+                if (sp != null && !px) { var b = sp.bounds.size; pArt.transform.localScale = Vector3.one * (1.2f / Mathf.Max(b.x, b.y)); } else if (sp == null) Gfx.SetText(pLet, Ui.First(ch.name));
             }
             hotPlayer.t = ch.name; hotPlayer.s = "체력 " + s.hp + "/" + s.max + " · 주사위 " + s.dice.Count + "개 · 굴리기 " + (ch.rerolls + (Rules.Has(s, "weight") ? 1 : 0)) + "회"; hotPlayer.d = ch.desc; hotPlayer.art = "char_" + s.ch; hotPlayer.letter = Ui.First(ch.name);
             Ui.Set(pName, ch.name); Ui.Set(pHp, s.hp + "/" + s.max);
@@ -444,9 +442,9 @@ namespace DiceKnight
             int slots = Mathf.Max(s.rerolls, ch.rerolls + (Rules.Has(s, "weight") ? 1 : 0));
             for (int i = 0; i < 3; i++) { rrOn[i].enabled = i < s.rerolls && !s.seal; } rrSeal.enabled = s.seal;
             { bool toss = Rules.TossNext(s), blood = !toss && Rules.BloodNext(s); Ui.Set(rrTag, toss ? "공짜" : blood ? "체력 3" : ""); rrTag.color = toss ? Pal.Green : Pal.Red; }
-            for (int i = 0; i < 3; i++) { fzOn[i].enabled = i < s.charge; fzKill[i].enabled = s.charge < Rules.MaxCharge && i < s.ck; }
+            var skc = SkillColor(ch.skill); for (int i = 0; i < 3; i++) { fzOn[i].enabled = i < s.charge; fzOn[i].color = skc; fzKill[i].enabled = s.charge < Rules.MaxCharge && i < s.ck; }
             string skn = Rules.SkillName(ch.skill);
-            bFreeze.face = s.freeze ? Pal.Blue : Pal.Btn; fzLab.color = s.freeze ? Pal.Pip : Pal.Ink; Ui.Set(fzLab, s.freeze ? skn + " 중" : skn);
+            bFreeze.face = s.freeze ? skc : Color.Lerp(Pal.Btn, skc, .28f); fzLab.color = s.freeze ? Pal.Pip : Pal.Ink; Ui.Set(fzLab, s.freeze ? skn + " 중" : skn);   // 스킬마다 패널 색 (사용자 2026-12-19)
             int left = 0; foreach (var d in s.dice) if (d.at == Rules.Tray) left++;
             Ui.Set(endHint, left > 0 ? "주사위 " + left + "개 남음" : "준비 완료");
             hotRr.s = s.seal ? "봉인됨 · 건 적을 쓰러뜨리면 풀린다" : "남은 횟수 " + s.rerolls + "/" + slots; hotFz.t = skn + " [F]"; hotFz.d = SkillDesc(ch.skill);
@@ -466,6 +464,7 @@ namespace DiceKnight
             }
             return desc;
         }
+        public static Color SkillColor(string sk) => sk == "heal" ? Pal.Green : sk == "bolt" ? Pal.Gold : sk == "aim" ? Pal.Red : sk == "confuse" ? Pal.Violet : sk == "joker" ? Pal.Ember : Pal.Blue;
         public static string SkillDesc(string sk) => sk == "joker" ? "처치 3번마다 결정 1개. 누르면 바로 조커 주사위 하나를 가져온다: 족보에서는 아무 눈, 합은 굴린 눈. 칸에 놓아 쓸 때까지 다음 턴에도 남는다."
             : sk == "aim" ? "처치 3번마다 결정 1개. 켜 두고 턴을 끝내면 이번 턴 공격칸에 혼자 놓인 주사위는 피해 ×2, 방어도·천상 보호막·금지 눈·통과를 무시한다."
             : sk == "bolt" ? "처치 3번마다 결정 1개. 켜 두고 턴을 끝내면 트리플이 없어도 폭풍이 일어난다. 트리플까지 서면 폭풍이 한 번 더."

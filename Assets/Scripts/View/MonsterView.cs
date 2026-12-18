@@ -11,7 +11,7 @@ namespace DiceKnight
         public int shownHp, shownCd, shownRune, shownBan, shownArmor, shownAtk, proj; public bool shownShield; SpriteRenderer shieldG; TextMesh tauntTx;
         public bool armed, kill, frozen, dying, twin, perfect;   // perfect = 지금 배치로 딱 맞게 처치 (노란 "퍼펙트!" 표시)
         public int splash;   // 이번 배치로 튈 퍼펙트 파편 피해 (옅은 노란빛)
-        TextMesh perfTx; SpriteRenderer aura; float punch;   // aura = 처치·퍼펙트·파편 예고 빛, punch = 켜지는 순간 번쩍
+        TextMesh perfTx; int perfKey = -1, bangKey = -99; SpriteRenderer aura; float punch;   // aura = 처치·퍼펙트·파편 예고 빛, punch = 켜지는 순간 번쩍
         public void Punch(float k) { punch = Mathf.Max(punch, k); }
         public int teleKind;                 // 0 없음 1 빨강 ! 2 초록 + 3 보라 !
         public float blend = 1;              // 0 뒷줄(미니) .. 1 앞줄
@@ -31,7 +31,7 @@ namespace DiceKnight
         const float CastK = 2f / 3;   // 새 캐스트 스트립은 셀이 1.5배(72·96) → 2/3로 불러 예전 화면 크기 유지 (design/decisions.md)
         TextMesh hpTx, atkTx, cdTx, armTx, runeTx, bang; SpriteRenderer atkB, cdB, armB, runeB, cdFill, skull;
         Transform atkT, cdT, armT, runeT, barT, skullT;
-        SpriteRenderer[] uiSr; Color[] uiBase; float lastUiA = -1;
+        SpriteRenderer[] uiSr; Color[] uiBase;
         float T, ph, nextBlink, blinkLeft, evT, evLeft, jx, jy, jt, trail = 1, fillShown = 1, trailHold, flashA, badgePunch, cdPunch;
         float tintA; Color tintC = Color.white; float size = 1, sparkT; int orbN;
         SpriteRenderer[] orbs; Vector3 baseScale = Vector3.one;
@@ -103,10 +103,10 @@ namespace DiceKnight
         public void Refresh()
         {
             if (m == null) return;
-            hpTx.text = shownHp + "/" + m.max; atkTx.text = shownAtk.ToString(); cdTx.text = frozen || (Game.I && Game.I.S != null && Game.I.S.freeze && Rules.Ch(Game.I.S).skill == "freeze" && !dying && blend > .5f) ? "*" : shownCd.ToString();
-            armT.gameObject.SetActive(shownArmor > 0 && blend > .5f); armTx.text = shownArmor.ToString();
+            Gfx.SetText(hpTx, shownHp + "/" + m.max); Gfx.SetText(atkTx, shownAtk.ToString()); Gfx.SetText(cdTx, frozen || (Game.I && Game.I.S != null && Game.I.S.freeze && Rules.Ch(Game.I.S).skill == "freeze" && !dying && blend > .5f) ? "*" : shownCd.ToString());
+            armT.gameObject.SetActive(shownArmor > 0 && blend > .5f); Gfx.SetText(armTx, shownArmor.ToString());
             shieldG.color = new Color(Pal.Gold.r, Pal.Gold.g, Pal.Gold.b, shownShield && blend > .5f ? .45f : 0); tauntTx.gameObject.SetActive(Rules.MON[m.t].taunt && blend > .5f);
-            runeT.gameObject.SetActive((shownRune > 0 || shownBan > 0) && blend > .5f); runeTx.text = (shownRune > 0 ? shownRune : shownBan).ToString();
+            runeT.gameObject.SetActive((shownRune > 0 || shownBan > 0) && blend > .5f); Gfx.SetText(runeTx, (shownRune > 0 ? shownRune : shownBan).ToString());
             atkT.gameObject.SetActive(shownAtk > 0 && blend > .5f);
             fillTarget = m.max > 0 ? Mathf.Clamp01(shownHp / (float)m.max) : 0;
         }
@@ -125,7 +125,7 @@ namespace DiceKnight
             spr.color = baseTint * Color.Lerp(Color.Lerp(Color.white, Pal.Abyss, .25f), Color.white, blend);
             bool f = blend > .5f;
             barT.gameObject.SetActive(f); cdT.gameObject.SetActive(f); hpTx.transform.localPosition = new Vector3(0, -.78f);   // 체력바 아래 (사용자 2026-12-19)
-            hpTx.text = f ? shownHp + "/" + m.max : shownHp.ToString(); hpTx.gameObject.SetActive(f);   // 뒷줄은 체력 숫자 없음 (사용자 2026-12-19)
+            Gfx.SetText(hpTx, f ? shownHp + "/" + m.max : shownHp.ToString()); hpTx.gameObject.SetActive(f);   // 뒷줄은 체력 숫자 없음 (사용자 2026-12-19)
             Refresh();
             if (orbs != null) foreach (var o in orbs) o.enabled = f;
         }
@@ -209,8 +209,8 @@ namespace DiceKnight
               else if (sp2) { ac = Gfx.Hex(0xffe9a0); aa = Mathf.Lerp(.16f, .3f, ap); }
               else { ac = Color.white; aa = 0; }
               aa = Mathf.Min(1, aa + punch * .6f); aura.color = new Color(ac.r, ac.g, ac.b, aa); }
-            if (!pf && splash > 0 && f && !dying) { if (!perfTx.gameObject.activeSelf) perfTx.gameObject.SetActive(true); perfTx.text = "파편 " + splash; perfTx.transform.localScale = Vector3.one * (.8f + .3f * punch); perfTx.transform.localPosition = new Vector3(0, .9f, -.12f); var sc2 = Gfx.Hex(0xffe9a0); sc2.a = .85f; perfTx.color = sc2; }
-            else if (pf) perfTx.text = "퍼펙트!";
+            if (!pf && splash > 0 && f && !dying) { if (!perfTx.gameObject.activeSelf) perfTx.gameObject.SetActive(true); if (perfKey != splash) { perfKey = splash; Gfx.SetText(perfTx, "파편 " + splash); } perfTx.transform.localScale = Vector3.one * (.8f + .3f * punch); perfTx.transform.localPosition = new Vector3(0, .9f, -.12f); var sc2 = Gfx.Hex(0xffe9a0); sc2.a = .85f; perfTx.color = sc2; }
+            else if (pf && perfKey != -1) { perfKey = -1; Gfx.SetText(perfTx, "퍼펙트!"); }   // 글자는 바뀔 때만 (매 프레임 문자열 할당·메시 재생성 방지)
             if (pf) { float pp = .5f + .5f * Mathf.Sin(Time.time * 7f); perfTx.transform.localScale = Vector3.one * (1f + .08f * pp + .35f * punch); perfTx.transform.localPosition = new Vector3(0, .92f + .03f * pp, -.12f); var pc = Gfx.Hex(0xffd84a); pc.a = Mathf.Lerp(.75f, 1f, pp); perfTx.color = pc; }
 
             // 아이들
@@ -233,7 +233,7 @@ namespace DiceKnight
             if (t == "priest" && !wind && f) { gc = Pal.Green; ga = Mathf.Lerp(.2f, .5f, .5f + .5f * S(tt, 2.6f)); }
             if (hurtJit > 0) ga = Mathf.Max(ga, hurtJit);
             glow.color = new Color(gc.r, gc.g, gc.b, ga);
-            bang.gameObject.SetActive(wind && teleKind != 0); if (wind) { bang.text = teleKind == 2 ? "+" : "!"; bang.color = gc; bang.transform.localPosition = new Vector3(0, size * .5f + .75f + .05f * Mathf.Sin(Time.time * 14), 0); }
+            bang.gameObject.SetActive(wind && teleKind != 0); if (wind) { if (bangKey != teleKind) { bangKey = teleKind; Gfx.SetText(bang, teleKind == 2 ? "+" : "!"); } bang.color = gc; bang.transform.localPosition = new Vector3(0, size * .5f + .75f + .05f * Mathf.Sin(Time.time * 14), 0); }
             // 배지 색
             if (f) BadgeColors(pulse);
 

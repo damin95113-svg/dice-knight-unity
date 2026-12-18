@@ -139,6 +139,8 @@ namespace DiceKnight
             var mr = g.GetComponent<MeshRenderer>(); mr.sharedMaterial = tm.font.material; mr.sortingOrder = order;
             return tm;
         }
+        // 글자 바꾸기는 이것으로: TextS 그림자도 같이 바뀐다
+        public static void SetText(TextMesh t, string s) { t.text = s; var sh = t.GetComponent<ShadowSync>(); if (sh) sh.Push(s); }
         // 그림자 있는 텍스트 (가독성): 반환값은 앞 글자, 그림자는 자식
         public static TextMesh TextS(Transform parent, string s, float size, Color col, int order, Vector3 pos = default, TextAnchor anchor = TextAnchor.MiddleCenter, string name = "txt")
         {
@@ -170,6 +172,8 @@ namespace DiceKnight
     {
         TextMesh a, b; float baseA = .55f;
         public void Bind(TextMesh main, TextMesh shadow) { a = main; b = shadow; }
-        void LateUpdate() { if (!a || !b) return; if (b.text != a.text) b.text = a.text; var c = b.color; c.a = baseA * a.color.a; b.color = c; }
+        public void Push(string s) { if (b) b.text = s; }
+        // 글자는 Gfx.SetText가 밀어 준다: TextMesh.text를 읽으면 매번 새 문자열이 생겨서 매 프레임 비교하지 않는다
+        void LateUpdate() { if (!a || !b) return; var c = b.color; c.a = baseA * a.color.a; b.color = c; }
     }
 }

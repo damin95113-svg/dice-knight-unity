@@ -14,6 +14,7 @@ public static class BuildTools
         Directory.CreateDirectory("Assets/Scenes");
         if (!File.Exists(ScenePath)) { var sc = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single); EditorSceneManager.SaveScene(sc, ScenePath); }
         EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
+        PlayerSettings.bundleVersion = "1.0." + System.DateTime.Now.ToString("yyMMdd.HHmm");   // 타이틀 오른쪽 아래 빌드 번호
         // 코드로만 만드는 머티리얼이 빌드에서 빠지지 않게
         var gs = AssetDatabase.LoadAssetAtPath<Object>("ProjectSettings/GraphicsSettings.asset");
         var so = new SerializedObject(gs); var arr = so.FindProperty("m_AlwaysIncludedShaders"); arr.ClearArray();

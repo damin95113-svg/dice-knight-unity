@@ -564,7 +564,7 @@ namespace DiceKnight
         // 캐릭터 카드 그림: 픽셀 스트립(2/3배 = 1080p 2px 텍셀)이 있으면 idle 반복, 잠긴 캐릭터는 실루엣 한 장
         void SetCharArt(int c, string id, bool own)
         {
-            var f = Gfx.Strip("char_" + id + (own ? "_idle" : "_sil"), false, PxArt.Frames("char_" + id + "_big") != null ? 4 / 9f : 2 / 3f);   // 새 캐스트 72px 셀 → 예전 48px 셀 2/3배와 같은 크기
+            var f = Gfx.Strip("char_" + id + (own ? "_idle" : "_sil"), false, PxArt.Frames("char_" + id + "_big") != null ? 1 / 3f : .5f);   // 칸(.82u) 안에 내용물(72px셀 68px, 48px셀 45px)이 ~.68u로 들어가게 (예전 4/9·2/3은 .9u라 칸 밖으로 튐)
             PxAnim.On(charSr[c], own ? f : null);
             charSr[c].sprite = f != null ? f[0] : Gfx.Art("char_" + id + (own ? "" : "_sil"), 512f / .8f);
         }

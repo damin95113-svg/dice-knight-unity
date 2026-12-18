@@ -54,7 +54,6 @@ namespace DiceKnight
         public int perfects, pchain, pbest, scrapPerfect, pfloor;   // pfloor: 이번 층 퍼펙트 수. 콤보(pchain)는 층마다 0부터 (사용자 2026-12-17) // 퍼펙트 처치(남은 체력과 똑같은 피해) 수 / 지금 콤보 / 최고 콤보 / 퍼펙트 쇠조각 (design/achievements.md)
         public bool stormUsed;
         public int keep, carry, loot;          // carry: 모래주머니 이월 방어, loot: 전리품 주머니 다음 턴 주사위
-        public int keepUnused;                       // 쌈지: 다음 턴에 그대로 돌아올 눈 (0 = 없음)
         public int seed, stage, hp, max, turn, rerolls, block, rows, bossCol = -1, kills, charge, curse, reinfEvery, reinfCd;
         public bool seal, dull, defLock, noDef;  // 턴 시작 스냅샷: 리롤 봉인, 페어 무딤 / 다음 턴 방어칸 잠금, 이번 턴 잠김
         public bool freeze;                    // 스킬 장전 (캐릭터 skill: freeze/confuse/heal). 이름은 웹판 빙결에서 왔다
@@ -116,7 +115,6 @@ namespace DiceKnight
         public static bool ShopFloor(int stage) => stage % 6 == 2 || stage % 6 == 5;   // 상점은 각 막 3층·6층을 깨면 (stage 0부터, 사용자 2026-12-18)
         public const int PerfectCap = 2; public const string PerfectId = "perfect";   // Ev burst t (유물이 아님)   // 퍼펙트 처치 쇠조각 = 지금 콤보 (1, 2, 2, 2, …)
         public static int ScrapFloor(int stage) => JsRound(3.5 * (stage % 6 + 1));   // 막마다 4,7,11,14,18,21 (예전 5×층의 약 70%)
-        public static int ScrapFloorSum(int stage) { int t = 0; for (int i = 0; i < stage; i++) t += ScrapFloor(i); return t; }
         public static int ScrapSettle(State S) { int e = S.scrap + S.scrapSpent; return S.ember > 0 ? JsRound(Math.Max(ScrapMin, e) * (1 + .1 * S.ember)) : Math.Max(ScrapMin, e); }   // 번 총량 기준 (상점에서 쓴 것도 정산에 든다)   // 불씨 단계당 +10%
         public const int EmberMax = 6;
         public static readonly int[] FaceCost = { 0, 0, 0, 0, 15, 35, 60 }; // [새길 눈]

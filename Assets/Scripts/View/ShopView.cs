@@ -16,7 +16,7 @@ namespace DiceKnight
         static readonly string[] SmithThx = { "좋은 걸 골랐군.", "잘 쓰게나.", "거래 고맙네." };
 
         // 쇠조각 숫자를 .3초 동안 세어 내린다
-        void ScrapCount(TextMesh t, int from, int to) { if (t) StartCoroutine(Tw.Run(.3f, Ease.OutCubic, k => { if (t) t.text = Mathf.RoundToInt(Mathf.Lerp(from, to, k)).ToString(); }, t)); }
+        void ScrapCount(TextMesh t, int from, int to) { if (t) StartCoroutine(Tw.Run(.3f, Ease.OutCubic, k => { if (t) Gfx.SetText(t, Mathf.RoundToInt(Mathf.Lerp(from, to, k)).ToString()); }, t)); }
         // 값표가 쇠조각 쪽으로 날아가며 흐려진다
         IEnumerator PriceFly(Transform p, string s, Vector3 from, Vector3 to, int order)
         {
@@ -81,7 +81,7 @@ namespace DiceKnight
                 var s = slots[i]; var it = items[i]; s.soldT.gameObject.SetActive(it.sold); s.pg.gameObject.SetActive(!it.sold); if (it.sold) return;
                 bool full = it.kind == "potion" && S.hp >= S.max;
                 string txt = full ? "체력 가득" : it.price.ToString(); bool dia = !full;
-                s.price.text = txt; s.price.color = full ? Pal.Mute : S.scrap >= it.price ? Pal.Ember : Pal.Red;
+                Gfx.SetText(s.price, txt); s.price.color = full ? Pal.Mute : S.scrap >= it.price ? Pal.Ember : Pal.Red;
                 float tw = Ui.TextW(txt, .3f); s.price.transform.localPosition = new Vector3(dia ? .12f : 0, 0, 0);
                 s.dia.enabled = dia; s.dia.transform.localPosition = new Vector3(.12f - tw / 2 - .2f, 0, 0); s.dia.color = s.price.color;
             }
@@ -349,10 +349,10 @@ namespace DiceKnight
                 {
                     float k = (t - tLine0 - i * .18f) / .15f; if (k < 0) continue;
                     if (!rows[i].go.activeSelf) { rows[i].go.SetActive(true); if (t < tEnd) Ui.Snd("scrap_tally", 1 + .06f * i, .7f); printed++; }
-                    rows[i].val.text = "+" + Mathf.RoundToInt(rows[i].v * Mathf.Clamp01(k));
+                    Gfx.SetText(rows[i].val, "+" + Mathf.RoundToInt(rows[i].v * Mathf.Clamp01(k)));
                 }
                 if (t >= tSep) sepGo.SetActive(true);
-                if (t >= tTot) { totGo.SetActive(true); totV.text = "+" + Mathf.RoundToInt(gained * Ease.OutCubic(Mathf.Clamp01((t - tTot) / .35f))); }
+                if (t >= tTot) { totGo.SetActive(true); Gfx.SetText(totV, "+" + Mathf.RoundToInt(gained * Ease.OutCubic(Mathf.Clamp01((t - tTot) / .35f)))); }
                 if (t >= tSpark && !sparked) { sparked = true; Ui.Snd("scrap_get"); var from = root.InverseTransformPoint(totV.transform.position); for (int s = 0; s < Mathf.Clamp(gained / 4, 4, 10); s++) StartCoroutine(Spark(root, from, B + 8, s)); }
                 if (t >= tStamp && !stamped) { stamped = true; stamp.gameObject.SetActive(true); Ui.Snd("title_stamp"); }
                 if (stamped) stamp.localScale = Vector3.one * Mathf.Lerp(1.7f, 1f, Ease.OutCubic(Mathf.Clamp01((t - tStamp) / .15f)));

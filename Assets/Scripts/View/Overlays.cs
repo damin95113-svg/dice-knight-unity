@@ -92,6 +92,7 @@ namespace DiceKnight
             var sub = Gfx.Text(root, "굴리고 · 놓고 · 쓰러뜨려라", .34f, A(Pal.Mute, 0), B + 12, new Vector3(0, 1.7f, 0));
             var titleGlow = Gfx.Spr(root, Gfx.Glow(), A(Pal.Gold, 0), B + 11, new Vector3(0, 2.75f, 0), "tglow"); titleGlow.transform.localScale = new Vector3(9, 2.6f, 1); titleGlow.sharedMaterial = Gfx.Additive();
             TextMesh rec = Meta.D != null && (Meta.D.best > 0 || Meta.D.wins > 0) ? Gfx.Text(root, "최고 " + Meta.D.best + "층 · 승리 " + Meta.D.wins, .22f, A(Pal.Mute, 0), B + 12, new Vector3(0, -5.1f, 0)) : null;
+            Gfx.Text(root, "빌드 " + Application.version, .2f, A(Pal.Mute, .6f), B + 12, new Vector3(9.4f, -5.3f, 0), TextAnchor.LowerRight, "build");   // 빌드 번호 (BuildTools가 빌드 시각으로 찍음, 사용자 2026-12-19)
             // 버튼
             var start = new Btn(root, new Vector2(0, -4.4f), new Vector2(3.2f, .9f), Pal.Gold, Pal.Dark(Pal.Gold), B + 14, "start"); start.Label("모험 시작", .42f, Pal.Pip, default); start.pulseAmp = .02f; btns.Add(start);
             var bRule = new Btn(root, new Vector2(-3.6f, -4.4f), new Vector2(1.5f, .62f), Pal.Btn, Pal.Line, B + 14, "rules"); bRule.Label("규칙", .3f, Pal.Ink, default); btns.Add(bRule);
@@ -314,10 +315,6 @@ namespace DiceKnight
         }
 
         // ───────────────────────── 게임 오버 / 승리 + 정산 (B19~B21) ─────────────────────────
-        public static int ScrapFor(State s, bool win)
-        {
-            return Rules.ScrapSettle(s);
-        }
         public IEnumerator GameOver(State s, bool win, int turns)
         {
             active++; var root = NewRoot("over"); const int B = 100; bool fast = false;
@@ -358,11 +355,11 @@ namespace DiceKnight
                     for (float t = 0; t < .35f; t += Time.deltaTime * (fast ? 30 : 1))
                     {
                         float k = Mathf.Clamp01(t / .35f); tm.transform.localPosition = new Vector3(Mathf.Lerp(x0, x1, Ease.OutCubic(Mathf.Min(1, k * 2))), tm.transform.localPosition.y, 0);
-                        tm.text = cnt >= 0 ? r[0] + " " + Mathf.RoundToInt(cnt * k) + " → " + (num ? Mathf.RoundToInt(val * k).ToString() : r[2]) : r[0] + " → " + (num ? Mathf.RoundToInt(val * k).ToString() : r[2]);
+                        Gfx.SetText(tm, cnt >= 0 ? r[0] + " " + Mathf.RoundToInt(cnt * k) + " → " + (num ? Mathf.RoundToInt(val * k).ToString() : r[2]) : r[0] + " → " + (num ? Mathf.RoundToInt(val * k).ToString() : r[2]));
                         yield return null;
                     }
                     tm.transform.localPosition = new Vector3(x1, tm.transform.localPosition.y, 0);   // 빨리 넘겨도 제자리
-                    tm.text = cnt >= 0 ? r[0] + " " + cnt + " → " + r[2] : r[0] + " → " + r[2];
+                    Gfx.SetText(tm, cnt >= 0 ? r[0] + " " + cnt + " → " + r[2] : r[0] + " → " + r[2]);
                     for (float t = 0; t < .15f; t += Time.deltaTime * (fast ? 30 : 1)) yield return null;
                 }
                 totalT.gameObject.SetActive(true); Ui.Snd("scrap_get"); Gfx.Burst(new Vector3(0, -2.35f, Layout.ZOverlay), Pal.Ember, 12, 4, .16f, .7f, .8f, 140);

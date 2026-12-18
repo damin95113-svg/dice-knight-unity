@@ -6,7 +6,7 @@ namespace DiceKnight
     public static class Pal
     {
         public static readonly Color Void = Gfx.Hex(0x17152b);   // = Abyss, 카메라 배경
-        public static readonly Color Bg = Gfx.Hex(0x17152b), Abyss = Gfx.Hex(0x17152b); // 화면 배경
+        public static readonly Color Abyss = Gfx.Hex(0x17152b); // 화면 배경
         public static readonly Color Lane = Gfx.Hex(0x221f3a);   // 레인·타일
         public static readonly Color Panel = Gfx.Hex(0x2b2745);  // 패널
         public static readonly Color Line = Gfx.Hex(0x575478);   // 테두리·구분선

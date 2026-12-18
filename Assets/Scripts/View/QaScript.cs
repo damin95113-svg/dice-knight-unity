@@ -32,6 +32,7 @@ namespace DiceKnight
                 ("SMOKE_floor", Smoke()),
                 ("B04_blank", Blank()),
                 ("B11_storm", Storm()),
+                ("PIERCE", Pierce()),
                 ("B02_boss", Boss()),
                 ("RELIC_pick", Relic()),
                 ("SHOP_receipt", Receipt()),
@@ -221,6 +222,17 @@ namespace DiceKnight
             foreach (var d in S.dice) { d.v = 4; d.at = 1; }
             G.phase = Phase.Input; G.AfterChange(); yield return Wait(.6f); G.phase = Phase.Busy;
             Qa.Burst("B11storm", 40, 4); yield return G.Resolve(); yield return Wait(.3f);
+        }
+
+        // 관통: 오른쪽 열 박쥐·고블린·박쥐, 6 트리플 → 남는 피해가 뒤 박쥐로 (사용자 2026-12-19 불꽃 위치 버그)
+        static IEnumerator Pierce()
+        {
+            G.S = Rules.NewGame(7, new Loadout { faces = new[] { 6, 6, 6 }, ch = "knight" }); S.hold = null;
+            for (int c = 0; c < S.cols.Count; c++) S.cols[c] = c == 2 ? new List<Mon> { Rules.Mk("bat", 0, S), Rules.Mk("goblin", 0, S), Rules.Mk("bat", 0, S) } : c == 0 ? new List<Mon> { Rules.Mk("slime", 0, S) } : new List<Mon>();
+            G.ShowBattle(true); G.board.Build(S); G.hud.Sync(S); G.dice.Sync(S); yield return G.dice.RollAll(S, All(), true);
+            foreach (var d in S.dice) { d.v = 6; d.at = 2; }
+            G.phase = Phase.Input; G.AfterChange(); yield return Wait(.6f); G.phase = Phase.Busy;
+            Qa.Burst("PIERCE", 40, 2); yield return G.Resolve(); yield return Wait(.3f);
         }
 
         static IEnumerator Boss() { yield return NewFloor(2, new[] { 6, 6, 6 }, "knight", 5); yield return Wait(.5f); yield return Qa.ShotWait("B02boss_end"); }

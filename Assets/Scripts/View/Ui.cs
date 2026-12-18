@@ -277,7 +277,7 @@ namespace DiceKnight
             return s.Substring(0, i) + "…";
         }
         public static int Lines(string s) { int n = 1; for (int i = 0; i < s.Length; i++) if (s[i] == '\n') n++; return n; }
-        public static void Set(TextMesh t, string s) { if (t.text != s) t.text = s; }
+        public static void Set(TextMesh t, string s) { if (t.text != s) Gfx.SetText(t, s); }
         public static string Num(double v) => v.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
         public static string First(string s) => string.IsNullOrEmpty(s) ? "?" : s.Substring(0, 1);
 
@@ -345,7 +345,6 @@ namespace DiceKnight
         }
         public TextMesh Label(string s, float sz, Color c, Vector3 pos, TextAnchor a = TextAnchor.MiddleCenter, int add = 3) => Gfx.TextS(root, s, sz, c, order + add, pos, a);
         public void Deny() { shake = .3f; flash = 1; }
-        public void SetCenter(Vector2 c) { center = c; basePos = c; }
 
         public void Tick(Vector2 m, bool live, float dt)
         {

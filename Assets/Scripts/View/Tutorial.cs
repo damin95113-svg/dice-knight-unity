@@ -541,7 +541,7 @@ namespace DiceKnight
                 }
                 else
                 {
-                    ghost.gameObject.SetActive(true); ghost.localPosition = new Vector3(c.a.x, c.a.y, 0); ghostTxt.text = c.val > 0 ? c.val.ToString() : "";
+                    ghost.gameObject.SetActive(true); ghost.localPosition = new Vector3(c.a.x, c.a.y, 0); Gfx.SetText(ghostTxt, c.val > 0 ? c.val.ToString() : "");
                     yield return Tw.Wait(.1f);
                     yield return Tw.Scale(ht, Vector3.one * .9f, .2f);
                     Vector3 a = c.a, b = c.b;

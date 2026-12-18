@@ -27,7 +27,7 @@ namespace DiceKnight
         public static bool Show(SpriteRenderer sr, string key, float fit, bool still = false)   // still = 0번 프레임 고정 (초상)
         {
             var f = Frames(key); PxAnim.On(sr, still && f != null ? null : f); if (f == null) return false; if (still) sr.sprite = f[0];
-            var b = f[0].bounds.size; sr.transform.localScale = Vector3.one * Gfx.PxStep(fit / Mathf.Max(b.x, b.y)); return true;
+            var b = f[0].bounds.size; float k = fit / Mathf.Max(b.x, b.y); sr.transform.localScale = Vector3.one * (still ? k : Gfx.PxStep(k)); return true;   // 초상(still)은 칸 안에 들어가는 게 먼저 — PxStep이 올려 반올림하면 칸 밖으로 튄다
         }
 
         // 픽셀 아이콘 하나를 새로 만든다 (이름 "ico"). 그림이 없으면 null → 호출한 쪽이 글자 타일로.

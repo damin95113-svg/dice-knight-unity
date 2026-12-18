@@ -151,13 +151,6 @@ namespace DiceKnight
             s.volume = Mathf.Clamp01(vol * Master / (1f + 0.07f * active)); startT[pick] = now; s.Play();
         }
 
-        // 피해량에 따라 저음·큰 소리
-        public void PlayHit(int dmg)
-        {
-            float t = Mathf.Clamp01(dmg / 20f);
-            Play("hit", Mathf.Lerp(1.3f, 0.7f, t), Mathf.Lerp(0.6f, 1f, t));
-        }
-
         // ---------------- music ----------------
         public void PlayMusic(string name)
         {

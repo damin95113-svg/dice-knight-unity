@@ -242,23 +242,23 @@ namespace DiceKnight
         {
             if (defSlot == null) return; var p = Rules.PowerAt(S, Rules.Def); bool has = false; foreach (var d in S.dice) if (d.at == Rules.Def) has = true;
             defSlot.chip.gameObject.SetActive(has); defSlot.num.gameObject.SetActive(has); defSlot.tag.gameObject.SetActive(has);
-            defSlot.num.text = p.val.ToString(); defSlot.tag.text = p.tag != "" ? "×" + (p.mult % 1 == 0 ? ((int)p.mult).ToString() : p.mult.ToString("0.##")) : "";
+            Gfx.SetText(defSlot.num, p.val.ToString()); Gfx.SetText(defSlot.tag, p.tag != "" ? "×" + (p.mult % 1 == 0 ? ((int)p.mult).ToString() : p.mult.ToString("0.##")) : "");
         }
 
         void SyncSlot(State S, int c)
         {
             var sl = slots[c]; int n = 0; foreach (var d in S.dice) if (d.at == c) n++;
             var p = Rules.PowerAt(S, c); var v = Front(c);
-            bool has = n > 0; sl.label.gameObject.SetActive(!has); sl.chip.gameObject.SetActive(has); sl.num.gameObject.SetActive(has); sl.tag.gameObject.SetActive(has); sl.sub.text = "";
+            bool has = n > 0; sl.label.gameObject.SetActive(!has); sl.chip.gameObject.SetActive(has); sl.num.gameObject.SetActive(has); sl.tag.gameObject.SetActive(has); Gfx.SetText(sl.sub, "");
             if (!has) return;
             int pj = Rules.ProjDmg(S, c); bool rb = Rules.RuneBlocked(S, c);
-            sl.num.text = pj.ToString(); sl.chip.color = rb ? Pal.Violet : v ? Pal.Gold : Pal.Mute; sl.num.color = rb ? Pal.Ink : Pal.Pip;
+            Gfx.SetText(sl.num, pj.ToString()); sl.chip.color = rb ? Pal.Violet : v ? Pal.Gold : Pal.Mute; sl.num.color = rb ? Pal.Ink : Pal.Pip;
             double mu = p.mult + (Rules.KShieldCol(S) == c ? .5 : 0);   // 기사의 방패 +0.5도 배지 배수에 (숫자와 맞게)
-            sl.tag.text = p.tag != "" ? "×" + (mu % 1 == 0 ? ((int)mu).ToString() : mu.ToString("0.##")) : "";
-            if (rb) sl.sub.text = "룬 " + S.cols[c][0].rune + " 필요"; sl.sub.color = rb ? Pal.Violet : Pal.Blue;
+            Gfx.SetText(sl.tag, p.tag != "" ? "×" + (mu % 1 == 0 ? ((int)mu).ToString() : mu.ToString("0.##")) : "");
+            if (rb) Gfx.SetText(sl.sub, "룬 " + S.cols[c][0].rune + " 필요"); sl.sub.color = rb ? Pal.Violet : Pal.Blue;
             int ban = S.cols[c].Count > 0 ? S.cols[c][0].ban : 0; bool bb = false; if (!rb && ban > 0 && !(Rules.SkillLive(S, "aim") && n == 1)) foreach (var d in S.dice) if (d.at == c && !d.rusty && d.v == ban) bb = true;   // 눈먼 왕: 금지된 눈이 섞이면 빗나감
-            if (bb) { sl.sub.text = "금지 " + ban + " 섞임"; sl.sub.color = Pal.Red; sl.chip.color = Pal.Red; }
-            if (!rb && !bb && v != null && v.shownArmor > 0 && p.val > 0) sl.sub.text = p.val + " − " + Mathf.Min(p.val, v.shownArmor);
+            if (bb) { Gfx.SetText(sl.sub, "금지 " + ban + " 섞임"); sl.sub.color = Pal.Red; sl.chip.color = Pal.Red; }
+            if (!rb && !bb && v != null && v.shownArmor > 0 && p.val > 0) Gfx.SetText(sl.sub, p.val + " − " + Mathf.Min(p.val, v.shownArmor));
             if (v != null) v.runeShake = rb;
         }
 
@@ -316,9 +316,9 @@ namespace DiceKnight
         }
         static Vector3 Z(Vector3 p) => new Vector3(p.x, p.y, Layout.ZPop + .4f);
         // 한 턴 연속 처치: "2연속!" — 처치가 늘수록 크게
-        void StreakPop(int n)
+        void StreakPop(int n, Vector3 at)
         {
-            var p = new Vector3(0, 2.6f, 0); PxFx.Play(fxRoot, "fx_streak", Z(p + new Vector3(0, -.15f, 0)), 1.2f + .15f * Mathf.Min(n, 5), Color.white, 49, 14); Popup(p, n + "연속!", n >= 4 ? Pal.Ember : Pal.Gold, Mathf.Min(.42f + .07f * (n - 2), .7f)); Sfx("combo_pair", 1 + .08f * (n - 2), .6f);
+            var p = at + new Vector3(0, 1.35f, 0); PxFx.Play(fxRoot, "fx_streak", Z(at + new Vector3(0, .1f, 0)), .8f + .1f * Mathf.Min(n, 5), Color.white, 49, 14);   // 처치한 적 자리에서 (예전: 판 위 고정점 0,2.6 — 관통 처치 때 엉뚱한 칸에 불꽃, 사용자 2026-12-19) Popup(p, n + "연속!", n >= 4 ? Pal.Ember : Pal.Gold, Mathf.Min(.42f + .07f * (n - 2), .7f)); Sfx("combo_pair", 1 + .08f * (n - 2), .6f);
         }
 
         // 배치 중: 퍼펙트로 잡힐 적에서 파편이 튈 양옆 적까지 금빛 점선 (흐르는 점)
@@ -554,10 +554,9 @@ namespace DiceKnight
         {
             yield return Tw.Wait(hitT);
             if (!enemyPhase && contrib.TryGetValue(c, out var cr)) for (int k = 0; k < cr.Count; k++) RelicProc(cr[k], new Vector3(Layout.LaneX(c, cols), Layout.SlotY + .25f, 0), k);
-            bool lastKill = false;
             foreach (var e in evs)
             {
-                float w = React(e, c, combo, enemyPhase, lastKill, false); lastKill = e.k == "kill" || e.k == "split" || (lastKill && e.k == "charge");
+                float w = React(e, c, combo, enemyPhase, e.k == "dmg" && e.b == 1, false);   // 관통 = Rules.Hit 이 넘긴 피해(b=1). 처치 직후 다른 출처의 피해(스플래시 등)는 일반 타격
                 if (w > 0) yield return Tw.Wait(w);
             }
         }
@@ -610,7 +609,7 @@ namespace DiceKnight
                         Burst(ctr, mc, 12, 1.5f, .16f, .45f, 2f); Burst(ctr, Pal.Ivory, 4, .8f, .1f, .5f, 0, true); v.StartCoroutine(v.Die()); PxFx.Play(fxRoot, "fx_kill", Z(ctr + new Vector3(0, -.15f, 0)), 1.0f, new Color(1, 1, 1, .85f), 62, 16);
                         if (e.b > 0) PxFx.Play(fxRoot, "fx_perfect", Z(ctr), 2.6f, Color.white, 64, 16);
                         if (!enemy) turnKills++; Sfx("kill_pop", 1 + .07f * Mathf.Min(Mathf.Max(0, turnKills - 1), 6)); Game.I.Shake(e.b > 0 ? .05f : .025f, e.b > 0 ? .18f : .1f);   // 이번 턴 처치가 이어질수록 높게
-                        if (!enemy && turnKills >= 2) StreakPop(turnKills);
+                        if (!enemy && turnKills >= 2) StreakPop(turnKills, ctr);
                         if (e.b > 0)   // 퍼펙트: 남은 체력과 똑같은 피해 (b = 콤보)
                         { Popup(ctr + new Vector3(0, 1.05f, 0), e.b > 1 ? "퍼펙트 ×" + e.b : "퍼펙트!", Pal.Gold, e.b > 1 ? .42f : .38f); Ring(ctr, Pal.Gold, .3f, 1.9f, .3f); Burst(ctr, Pal.Gold, 10, 1.8f, .12f, .45f, 0, true); Sfx("charge_chime", 1.2f + .08f * Mathf.Min(e.b, 6)); }
                         if (!enemy) { StartCoroutine(Fly(ctr, new Vector3(Layout.FreezeBtn.x - .9f, Layout.FreezeBtn.y, 0), Pal.Ivory, .45f, .8f, .25f)); Sfx("soul_collect", 1, .5f); StartCoroutine(Fly(ctr, new Vector3(Layout.ScrapChip.x, Layout.ScrapChip.y, 0), Pal.Ember, .35f, .3f, .2f)); }
@@ -835,12 +834,11 @@ namespace DiceKnight
             else if (g.hasHit) { yield return Beam(v.Center, tgt); ImpactPlayer(g.hit, tgt); }
             if (bombImpactLater && g.hasHit) { }
             // 가시·소환 등 나머지 이벤트
-            bool lastKill = false;
             foreach (var e in g.evs)
             {
                 if (e.k == "hit" || e.k == "hex" || e.k == "boom" || e.k == "heal") continue;
                 if (e.k == "summon") { yield return SummonBeat(v, e); continue; }
-                float w = React(e, c, false, true, lastKill, false); lastKill = e.k == "kill"; if (w > 0) yield return Tw.Wait(w);
+                float w = React(e, c, false, true, e.k == "dmg" && e.b == 1, false); if (w > 0) yield return Tw.Wait(w);
             }
             if (v && !g.hasBoom)
             {

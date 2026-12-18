@@ -67,7 +67,7 @@ namespace DiceKnight
             keyhole.enabled = key; keyhole.color = new Color(Pal.Violet.r, Pal.Violet.g, Pal.Violet.b, .22f); keyGlow.enabled = key && mlv >= 2; keyGlow.color = new Color(Pal.Violet.r, Pal.Violet.g, Pal.Violet.b, .45f);
             for (int i = 0; i < 3; i++) hammer[i].enabled = locked;
             lockT.gameObject.SetActive(locked);
-            cost.text = locked ? costTxt : ""; cost.color = costCol ?? Pal.Ember; num.text = locked ? v.ToString() : "";
+            Gfx.SetText(cost, locked ? costTxt : ""); cost.color = costCol ?? Pal.Ember; Gfx.SetText(num, locked ? v.ToString() : "");
         }
         public void Heat(Color c, float k) { body.color = Color.LerpUnclamped(bodyCol, c, k); }
         // 달궈진 면에 비치는 눈 자리 (흰 점)

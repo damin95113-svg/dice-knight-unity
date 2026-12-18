@@ -14,9 +14,6 @@ namespace DiceKnight
         public static float InOutQuad(float t) => t < .5f ? 2 * t * t : 1 - Mathf.Pow(-2 * t + 2, 2) / 2;
         public static float OutCubic(float t) => 1 - Mathf.Pow(1 - t, 3);
         public static float InCubic(float t) => t * t * t;
-        public static float InOutCubic(float t) => t < .5f ? 4 * t * t * t : 1 - Mathf.Pow(-2 * t + 2, 3) / 2;
-        public static float OutQuint(float t) => 1 - Mathf.Pow(1 - t, 5);
-        public static float InBack(float t) { const float c = 1.70158f; return (c + 1) * t * t * t - c * t * t; }
         public static float OutBack(float t) { const float c = 1.70158f; return 1 + (c + 1) * Mathf.Pow(t - 1, 3) + c * Mathf.Pow(t - 1, 2); }
         public static float OutElastic(float t) => t <= 0 ? 0 : t >= 1 ? 1 : Mathf.Pow(2, -10 * t) * Mathf.Sin((t * 10 - .75f) * (2 * Mathf.PI / 3)) + 1;
         public static float OutBounce(float t)
@@ -49,10 +46,6 @@ namespace DiceKnight
         { var a = tr.localScale; return Run(dur, e ?? Ease.OutCubic, k => tr.localScale = Vector3.LerpUnclamped(a, to, k), tr); }
         public static IEnumerator Rotate(Transform tr, float toZ, float dur, Func<float, float> e = null)
         { float a = tr.localEulerAngles.z; if (a > 180) a -= 360; return Run(dur, e ?? Ease.OutCubic, k => tr.localEulerAngles = new Vector3(0, 0, Mathf.LerpUnclamped(a, toZ, k)), tr); }
-        public static IEnumerator Fade(SpriteRenderer sr, float toA, float dur, Func<float, float> e = null)
-        { float a = sr.color.a; return Run(dur, e ?? Ease.Linear, k => { var c = sr.color; c.a = Mathf.Lerp(a, toA, k); sr.color = c; }, sr); }
-        public static IEnumerator Fade(TextMesh tm, float toA, float dur, Func<float, float> e = null)
-        { float a = tm.color.a; return Run(dur, e ?? Ease.Linear, k => { var c = tm.color; c.a = Mathf.Lerp(a, toA, k); tm.color = c; }, tm); }
         public static IEnumerator Tint(SpriteRenderer sr, Color to, float dur, Func<float, float> e = null)
         { var a = sr.color; return Run(dur, e ?? Ease.Linear, k => sr.color = Color.LerpUnclamped(a, to, k), sr); }
 

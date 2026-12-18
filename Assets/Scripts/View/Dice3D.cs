@@ -355,7 +355,7 @@ namespace DiceKnight
             d.lockGo.SetActive(lk || cs);
             var lc = cs ? Pal.Violet : sd.bound ? Pal.Red : Pal.Gold;   // 빨간 자물쇠 = 자물쇠 도둑이 잠근 주사위
             if (d.turnsT == null) d.turnsT = Gfx.TextS(d.root, "", .2f, Pal.Ivory, 62, new Vector3(-.36f, .36f, -.6f));
-            d.turnsT.gameObject.SetActive(sd.kind != null && !sd.perm); if (sd.kind != null && !sd.perm) { d.turnsT.text = Game.I.S.tturns.ToString(); d.turnsT.color = KindCol(sd.kind); } d.lockParts[1].color = lc; d.lockParts[2].color = lc;
+            d.turnsT.gameObject.SetActive(sd.kind != null && !sd.perm); if (sd.kind != null && !sd.perm) { Gfx.SetText(d.turnsT, Game.I.S.tturns.ToString()); d.turnsT.color = KindCol(sd.kind); } d.lockParts[1].color = lc; d.lockParts[2].color = lc;
         }
         IEnumerator LockAnim(D d, bool on)
         {
@@ -468,7 +468,7 @@ namespace DiceKnight
             lr.widthMultiplier = width; lr.startColor = lr.endColor = c; lr.positionCount = 2; lr.sortingOrder = 48; return lr;
         }
         // ---- 트레이 족보 (굴린 뒤 정렬 + 노란 깜빡 글자) ----
-        readonly List<D> hand = new List<D>(); string handTag = ""; TextMesh handLabel;
+        readonly List<D> hand = new List<D>(); string handTag = ""; TextMesh handLabel; string handShown;
         List<D> TrayDice(State S) { var l = new List<D>(); for (int i = 0; i < S.dice.Count && i < ds.Count; i++) if (S.dice[i].at == Rules.Tray && ds[i].rolled && !ds[i].gone) l.Add(ds[i]); return l; }
         // 트레이 주사위 전체로 선 가장 큰 족보와 그 주사위들
         void FindHand(State S)
@@ -512,7 +512,7 @@ namespace DiceKnight
             if (handLabel == null) handLabel = Gfx.TextS(transform, "", .3f, new Color(1f, .88f, .25f), 62, Vector3.zero);
             bool on = handTag != "" && hand.Count > 0 && inputEnabled && !dragActive; handLabel.gameObject.SetActive(on); if (!on) return;
             float x = 0; foreach (var d in hand) x += d.pos.x; x /= hand.Count;
-            if (handLabel.text != handTag) handLabel.text = handTag;
+            if (!ReferenceEquals(handShown, handTag)) { handShown = handTag; Gfx.SetText(handLabel, handTag); }   // TextMesh.text 읽기는 매번 새 문자열이라 마지막 값을 캐시
             handLabel.transform.localPosition = new Vector3(x, Layout.Tray.y + DIE * .82f, Layout.ZPop);
             var col = handLabel.color; col.a = .75f + .25f * Mathf.Abs(Mathf.Sin(Time.time * 4.5f)); handLabel.color = col;   // 노란 깜빡임
         }
@@ -671,7 +671,6 @@ namespace DiceKnight
         // ================= 공격 비행 (B11) =================
         public IEnumerator FlyToTarget(int i, Vector3 world, float delay) => Fly(i, world, delay, false);
         // 완전히 막힐 때: 닿았다가 튕겨 나와 떨어짐 (B11-5)
-        public IEnumerator FlyAndBounce(int i, Vector3 world, float delay) => Fly(i, world, delay, true);
         // 다음 턴 NewSet이 모두 되살린다. 비행 중이 아니어도 숨기기
         public void Hide(int i) { if (i >= 0 && i < ds.Count) { ds[i].gone = true; SetVisible(ds[i], false); } }
         public Vector3 DiePos(int i) => i >= 0 && i < ds.Count ? ds[i].pos : Vector3.zero;
