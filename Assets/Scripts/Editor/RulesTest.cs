@@ -302,7 +302,8 @@ public static partial class RulesTest
             Init = seed => { var S = R.NewGame(seed, new Loadout { ch = BotChar, faces = fc }); for (int a = 0; a < st / 6; a++) R.ActBreak(S, R.BOONS[a % 3].id); S.stage = st; for (int k = 0; k < nr; k++) { var o = R.Offer(S); if (o.Count > 0 && !R.RelicFull(S)) R.PickRelic(S, o[0].id); } S.hp = S.max; R.StartStage(S); return S; };
             TimeOut = 0; var hist = new int[7]; for (int s = 1; s <= N; s++) hist[Play(s * 7919, true)]++;
             double tt = Enumerable.Range(st, 6).Sum(i => TurnCnt[i] == 0 ? 0 : TurnSum[i] / (double)TurnCnt[i]);
-            Debug.Log($"BOTACT {one} {BotChar} n={N} clear {hist[6] * 100 / N}%  hist {string.Join(" ", hist)}  turns {string.Join(" ", Enumerable.Range(st, 6).Select(i => TurnCnt[i] == 0 ? "-" : (TurnSum[i] / (double)TurnCnt[i]).ToString("0.0")))}  sum {tt:0}  timeout {TimeOut}");
+            Debug.Log($"BOTACT {one} {BotChar} n={N} clear {hist[6] * 100 / N}%  hist {string.Join(" ", hist)}  turns {string.Join(" ", Enumerable.Range(st, 6).Select(i => TurnCnt[i] == 0 ? "-" : (TurnSum[i] / (double)TurnCnt[i]).ToString("0.0")))}  sum {tt:0}  timeout {TimeOut}  faces {string.Join(" ", Enumerable.Range(st, 6).Select(i => TurnCnt[i] == 0 ? "-" : (FaceSum[i] / (double)TurnCnt[i]).ToString("0.0")))}  relics {string.Join(" ", Enumerable.Range(st, 6).Select(i => TurnCnt[i] == 0 ? "-" : (RelicSum[i] / (double)TurnCnt[i]).ToString("0.0")))}");
+            Array.Clear(FaceSum, 0, 18); Array.Clear(RelicSum, 0, 18);
             Array.Clear(TurnSum, 0, 18); Array.Clear(TurnCnt, 0, 18);
         }
         Init = null; BotShop = false;
