@@ -8,7 +8,7 @@ using UnityEngine;
 
 namespace DiceKnight
 {
-    public class Overlays : MonoBehaviour
+    public partial class Overlays : MonoBehaviour   // 상점·눈 강화·상점 안내는 ShopView.cs
     {
         Hud hud; int active; public bool Open => active > 0;
         public int LastScrap;
@@ -209,7 +209,7 @@ namespace DiceKnight
                 bool rest = i == offer.Count, tmp = !rest && offer[i].id.StartsWith("die_"); var rd = rest ? null : offer[i]; Color col = rest ? Pal.Green : Gfx.Hex(rd.color); int ii = i;
                 int rare = rest || tmp || rd.id.StartsWith("boon_") ? -1 : Rules.Rarity(rd.id); Color edge = rare < 0 ? col : RareCol(rare);   // 테두리 = 등급색
                 var b = new Btn(og, new Vector2((i - (n - 1) / 2f) * Layout.RewardPitch, 0), Layout.RewardCardSize, Pal.Panel, edge, B + 20, "card");
-                float hx = Layout.RewardCardSize.x / 2 - .2f, hy = Layout.RewardCardSize.y / 2 - .25f;   // 카드 모서리 글자 자리
+                float hx = Layout.RewardCardSize.x / 2 - .28f, hy = Layout.RewardCardSize.y / 2 - .32f;   // 카드 모서리 글자 자리
                 if (rare >= 0) Gfx.Text(b.root, Rules.RarityName[rare] + (string.IsNullOrEmpty(rd.tag) ? "" : " · " + rd.tag), .2f, edge, B + 24, new Vector3(hx, hy, 0), TextAnchor.MiddleRight);
                 else if (tmp) Gfx.Text(b.root, "임시", .2f, Pal.Mute, B + 24, new Vector3(hx, hy, 0), TextAnchor.MiddleRight);
                 if (rare == 2) Gfx.GlowSpr(b.root, Pal.Gold, 3.4f, B + 19);   // 전설: 은은한 금빛
@@ -230,7 +230,7 @@ namespace DiceKnight
                     float sz = .24f, top = .02f; var w = Ui.WrapFit(Ui.Desc(rd.desc), ref sz, 2.4f, top + Layout.RewardCardSize.y / 2 - .15f, .19f, Ui.DescSpacing);
                     Ui.SetDesc(Gfx.Text(b.root, "", .24f, Pal.Ink, B + 24, new Vector3(0, top, 0), TextAnchor.UpperCenter), w, .24f, sz);
                 }
-                Gfx.Text(b.root, "[" + (i + 1) + "]", .2f, Pal.Mute, B + 24, new Vector3(-Layout.RewardCardSize.x / 2 + .2f, Layout.RewardCardSize.y / 2 - .25f, 0), TextAnchor.MiddleLeft);
+                Gfx.Text(b.root, "[" + (i + 1) + "]", .2f, Pal.Mute, B + 24, new Vector3(-Layout.RewardCardSize.x / 2 + .28f, Layout.RewardCardSize.y / 2 - .32f, 0), TextAnchor.MiddleLeft);
                 cards.Add(b); b.offPos = new Vector3(0, -8, 0); b.scaleX = 0; StartCoroutine(CardIn(b, i));
             }
             StartCoroutine(Tw.Run(.25f, null, k => dim.color = A(Layout.Dim, Layout.Dim.a * k)));
@@ -264,7 +264,7 @@ namespace DiceKnight
         {
             var g = Gfx.Go("swap", root).transform; int n = S.relics.Count; bool live = false; int pick = -1;
             Gfx.TextS(g, "버릴 유물을 고른다", .9f, Pal.Gold, B + 10, new Vector3(0, 4.05f, 0));
-            Gfx.Text(g, "1~" + n + " 키 선택 · Esc 보상으로 돌아가기", .24f, Pal.Mute, B + 10, new Vector3(0, 3.5f, 0));
+            Gfx.Text(g, "1~" + n + " 키 선택 · Esc 돌아가기", .24f, Pal.Mute, B + 10, new Vector3(0, 3.5f, 0));
             // 세로 카드: 아이콘 · 이름 · 설명 (설명은 카드 안에 들어오게 글자를 줄인다)
             void Face(Btn b, RelicDef d, float icon)
             {
@@ -291,7 +291,7 @@ namespace DiceKnight
                 var d = Rules.Relic(S.relics[i]); int ii = i;
                 var b = new Btn(g, new Vector2((i - (n - 1) / 2f) * 2.3f, -1.45f), new Vector2(2.15f, 3.3f), Pal.Panel, Gfx.Hex(d.color), B + 20, "old");
                 b.hoverLift = .1f; b.enabled = () => live; b.click = () => { if (pick < 0) pick = ii; }; Face(b, d, .6f);
-                Gfx.Text(b.root, "[" + (i + 1) + "]", .2f, Pal.Mute, B + 24, new Vector3(-b.size.x / 2 + .15f, b.size.y / 2 - .2f, 0), TextAnchor.MiddleLeft); cards.Add(b);
+                Gfx.Text(b.root, "[" + (i + 1) + "]", .2f, Pal.Mute, B + 24, new Vector3(-b.size.x / 2 + .25f, b.size.y / 2 - .3f, 0), TextAnchor.MiddleLeft); cards.Add(b);
             }
             yield return null; float t0 = Time.unscaledTime; live = true;
             while (pick < 0)
@@ -334,7 +334,7 @@ namespace DiceKnight
             Gfx.TextS(root, line, .34f, Pal.Ink, B + 12, new Vector3(0, 1.45f, 0));
             // 정산
             // 출처별로 런 중에 센 값을 그대로 쓴다. 출처가 없는 나머지(디버그로 넣은 값 등)는 처치 줄에 붙인다
-            int f = s.stage, flo = s.scrapFloor, bos = s.scrapBoss, pf = s.scrapPerfect, sum = s.scrap, total = Rules.ScrapSettle(s), kl = s.scrapKill + Mathf.Max(0, sum - s.scrapKill - flo - bos - pf);
+            int f = s.stage, flo = s.scrapFloor, bos = s.scrapBoss, pf = s.scrapPerfect, sum = s.scrap + s.scrapSpent, total = Rules.ScrapSettle(s), kl = s.scrapKill + Mathf.Max(0, sum - s.scrapKill - flo - bos - pf);
             var rows = new List<string[]>();   // label, count(-1 = 없음), value
             rows.Add(new[] { "처치", kl.ToString(), kl.ToString() });
             if (f > 0) rows.Add(new[] { "층 돌파", f.ToString(), flo.ToString() });
@@ -346,7 +346,7 @@ namespace DiceKnight
             float rowY0 = rows.Count > 4 ? .75f : .55f, rowStep = rows.Count > 4 ? .46f : .55f;   // 줄이 많으면 촘촘히 (합계 줄 -2.35와 겹치지 않게)
             for (int i = 0; i < rows.Count; i++) { tms[i] = Gfx.TextS(root, "", .34f, Pal.Ember, B + 12, new Vector3(-3.5f, rowY0 - i * rowStep, 0)); tms[i].gameObject.SetActive(false); }
             var totalT = Gfx.TextS(root, "쇠조각 +" + total, .9f, Pal.Ember, B + 12, new Vector3(0, -2.35f, 0)); totalT.gameObject.SetActive(false);
-            var btn = new Btn(root, new Vector2(0, -3.95f), new Vector2(3.4f, .9f), Pal.Gold, Pal.Dark(Pal.Gold), B + 14, "next"); btn.Label("대장간으로", .42f, Pal.Pip, default); btn.root.gameObject.SetActive(false);
+            var btn = new Btn(root, new Vector2(0, -3.95f), new Vector2(3.4f, .9f), Pal.Gold, Pal.Dark(Pal.Gold), B + 14, "next"); btn.Label("돌아가기", .42f, Pal.Pip, default); btn.root.gameObject.SetActive(false);
             bool revealed = false, clicked = false; btn.click = () => clicked = true; LastScrap = total;
             StartCoroutine(Reveal());
             IEnumerator Reveal()
@@ -447,7 +447,7 @@ namespace DiceKnight
             doc.P("눈이 같은 2개 — 페어  ×" + Ui.Num(pair) + "\n눈이 같은 3개 — 트리플  ×" + Ui.Num(tri) + (ch.pierce ? "   (남는 피해가 뒤의 적에게 관통)" : "") + (Rules.StraightOn ? "\n서로 다른 연속 눈 3개 이상 — 스트레이트  ×" + Ui.Num(Rules.StraightMult) + "\n연속 눈 4개 이상 — 롱 스트레이트  ×" + Ui.Num(Rules.LongMult) : "") +
                 "\n페어 두 쌍 (4개) — 투페어  ×" + Ui.Num(Rules.TwoPairMult) + "\n트리플 + 페어 (5개) — 풀하우스  ×" + Ui.Num(Rules.FullMult) + "\n눈이 같은 4개 — 포카드  ×" + Ui.Num(Rules.FourMult) + "\n눈이 같은 5개 — 파이브카드  ×" + Ui.Num(Rules.FiveMult) + "\n한 칸에 주사위 5개까지. 여러 족보가 겹치면 배수가 큰 것 하나", .24f, Pal.Ink, W, X, .12f);
             doc.P("퍼펙트", .34f, Pal.Gold, W, X, .35f);
-            doc.P("적의 남은 체력과 똑같은 피해로 처치하면 퍼펙트. 처치한 피해의 절반이 양옆 열의 맨 앞 적에게 튄다(파편으로 또 퍼펙트가 나면 이어서 튄다). 퍼펙트가 이어지면 콤보가 쌓이고(오른쪽 금 막대), 주사위로 넘치게 잡거나 층을 넘어가면 0부터. 퍼펙트마다 쇠조각 = 콤보(최대 3).", .24f, Pal.Ink, W, X, .12f);
+            doc.P("적의 남은 체력과 똑같은 피해로 처치하면 퍼펙트. 처치한 피해의 절반이 양옆 열의 맨 앞 적에게 튄다(파편으로 또 퍼펙트가 나면 이어서 튄다). 퍼펙트가 이어지면 콤보가 쌓이고(오른쪽 금 막대), 주사위로 넘치게 잡거나 층을 넘어가면 0부터. 퍼펙트마다 쇠조각 = 콤보(최대 2).", .24f, Pal.Ink, W, X, .12f);
             doc.P("조작", .34f, Pal.Gold, W, X, .35f);
             doc.P("끌어서 놓기: 주사위 이동   클릭: 고정 / 트레이로 되돌리기\n칸을 클릭해 고른 뒤 주사위 클릭 또는 숫자키: 그 칸에 놓기 (칸 위에 마우스만 올려도 숫자키)\n우클릭: 방어칸 ↔ 트레이   Q: 모두 되돌리기\nR 다시 굴리기   F 스킬   E 또는 Space 턴 종료\n1~4 보상 선택   F1 규칙   Esc 닫기\n연출 중 화면을 누르고 있으면 빨리 감기", .24f, Pal.Ink, W, X, .12f);
             doc.P("맵 규칙", .34f, Pal.Gold, W, X, .35f);

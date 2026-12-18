@@ -14,7 +14,10 @@ namespace DiceKnight
         public const float ChipH = .56f;
 
         // §2.2 보드: 레인 pitch 1.62, 앞줄(행 0)이 아래, 행 r 중심 y = -0.55 + 1.38r
-        public const float LaneW = 1.5f, LanePitch = 1.62f, Tile = 1.3f, RowStep = 1.38f, FrontY = -.55f;
+        public const float LaneW = 1.5f, LanePitch = 1.62f, Tile = 1.3f, RowStep = 1.38f;
+        // 타일 줄을 공격칸에서 띄운다 (사용자 2026-12-19, 예전 -.55 고정). 3줄 층은 크게, 4줄 층은 맨 뒷줄이 위 바(아래끝 4.6)에 안 닿을 만큼. BoardView.Build가 정한다
+        public static float FrontY = -.35f;
+        public static float FrontYFor(int rows) => rows <= 3 ? .05f : -.27f;
         public static float LaneX(int c, int cols) => (c - (cols - 1) / 2f) * LanePitch;
         public static Vector3 TilePos(int c, int row, int cols) => new Vector3(LaneX(c, cols), FrontY + row * RowStep, 0);
         public const float MonFrontY = -.50f, MonSize = 1.0f, BossSize = 1.25f, MonBackScale = .62f;
@@ -22,7 +25,7 @@ namespace DiceKnight
         public const float SlotGridY = -2.12f, SlotGridStep = .45f, SlotDie = .42f;   // 칸 안 2x2 주사위 격자 (좌상→우상→좌하→우하)
         public const float ProjChipY = -1.52f;                                        // 예상 피해 칩 (레인 x - 0.2)
         public const float DangerY = -1.6f; public static readonly Vector2 DangerSize = new Vector2(1.5f, 2.1f);
-        public const float BadgeDX = .47f, BadgeTopY = 0f, BadgeBotY = -.85f, BadgeD = .42f, HpBarY = -1.10f;
+        public const float BadgeDX = .545f, BadgeTopY = 0f, BadgeBotY = -.85f, BadgeD = .32f, HpBarY = -1.10f;
         public const float DropStartY = 6.0f;
         // 칸 안 k번째 주사위 자리 (k 0..3)
         // shortcut: 5번째 주사위는 2x2 가운데 위에 겹쳐 놓는다 (주사위 눈 5 모양), 칸이 더 커지면 3+2 배치로
@@ -52,7 +55,7 @@ namespace DiceKnight
 
         // §2.8 오버레이
         public static readonly Color Dim = new Color(11 / 255f, 8 / 255f, 20 / 255f, .85f);
-        public static readonly Vector2 RewardCardSize = new Vector2(2.8f, 4.3f); public const float RewardPitch = 3.1f, RewardTitleY = 3.2f;
+        public static readonly Vector2 RewardCardSize = new Vector2(2.8f, 4.3f); public const float RewardPitch = 3.2f, RewardTitleY = 3.2f;
         public static readonly Vector2 BigPanelSize = new Vector2(12f, 9f);
 
         // §2.9 허브(대장간)
@@ -60,7 +63,7 @@ namespace DiceKnight
         public static readonly float[] HubShelfX = { -1.6f, 0, 1.6f }; public const float HubShelfY = 3.4f;
         public static readonly Vector2 HubSummary = new Vector2(0, -2.5f), HubActBtn = new Vector2(0, -3.4f), HubActBtnSize = new Vector2(3.4f, .95f);
         public static readonly Vector2 HubEngraveList = new Vector2(6.6f, 1.6f), HubComboTable = new Vector2(6.6f, -1.5f);
-        public static readonly float[] HubCharX = { -8.9f, -7.97f, -7.04f, -6.11f, -5.18f, -4.25f }; public const float HubCharY = -3.8f;
+        public static readonly float[] HubCharX = { -8.82f, -7.91f, -7.0f, -6.09f, -5.18f, -4.27f }; public const float HubCharY = -3.8f;   // 돌 틀 안쪽(.09u)에 들어가게
         // 면 전개도 (십자): 면 번호(1~6) → 위치
         public static Vector2 NetFace(int face) => face switch { 1 => new Vector2(-2.1f, .2f), 2 => new Vector2(-.7f, .2f), 6 => new Vector2(.7f, .2f), 5 => new Vector2(2.1f, .2f), 3 => new Vector2(-.7f, 1.6f), _ => new Vector2(-.7f, -1.2f) };
         public const float NetFaceSize = 1.3f;

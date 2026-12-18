@@ -1,0 +1,107 @@
+// 3층·6층 뒤 황금마차 상점 (대장장이가 안에 있다) + 런 한정 눈 강화 (사용자 2026-12-18, design/decisions.md 16 뒤집음)
+// 각 막 3층·6층을 깨면 황금마차가 온다 (Rules.ShopFloor): 유물 3 + 임시 주사위 1 + 회복 물약 1. 리롤 10.
+// 대장장이를 누르면 눈 강화: 이번 런 주사위에 4→5→6 눈을 새긴다. 런이 끝나면 1·2·3으로 돌아간다.
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace DiceKnight
+{
+    // kind: "relic" | "die" | "potion". id: 유물 id / 임시 주사위 종류 / "potion"
+    public class ShopItem { public string kind, id; public int price; public bool sold; }
+
+    public static partial class Rules
+    {
+        public const int ShopReroll = 10, PotionPrice = 8;
+        public static readonly int[] RelicPrice = { 12, 20, 32 };          // 일반/희귀/전설 (1막), 막마다 +ActMarkup
+        public const int DiePrice = 10, ActMarkup = 4;
+        public static double PotionPct = .25;                               // 물약: 최대 체력의 25%
+        public static readonly int[] RunFaces = { 3, 3, 3 };                // 런 시작 눈 (1·2·3)
+        public static readonly int[] RunFaceCost = { 0, 0, 0, 0, 8, 14, 20 }; // [새길 눈] 런 한정 강화 값
+
+        // 출정 구성: 런마다 1·2·3 눈, 각인 없음 (강화는 런 안 상점에서)
+        public static Loadout RunLoadout(string ch) => new Loadout { faces = (int[])RunFaces.Clone(), ch = ch ?? "knight", marks = null, ember = 0 };
+
+        public static int PotionAmt(State S) => JsRound(S.max * PotionPct);
+        public static int Price(State S, ShopItem it)
+        {
+            int up = ActMarkup * Math.Min(Act(S.stage), 2);
+            if (it.kind == "relic") return RelicPrice[Math.Max(0, Math.Min(2, Rarity(it.id)))] + up;
+            if (it.kind == "die") return DiePrice + up;
+            return PotionPrice;
+        }
+
+        // 상점 열기 (층 돌파 쇠조각을 먼저 준다). 이미 열려 있으면 그대로 (다시 그려도 진열이 안 바뀐다)
+        public static List<ShopItem> OpenShop(State S)
+        {
+            PayFloor(S); if (S.shop != null) return S.shop;
+            S.shopBought = false; S.shopRerolls = 0; S.shop = new List<ShopItem>(); MarkReceipt(S);
+            foreach (var r in Offer(S)) S.shop.Add(new ShopItem { kind = "relic", id = r.id });
+            S.shop.Add(new ShopItem { kind = "die", id = DieOffer(S) });
+            S.shop.Add(new ShopItem { kind = "potion", id = "potion" });
+            Reprice(S); return S.shop;
+        }
+        static void Reprice(State S) { foreach (var it in S.shop) it.price = Price(S, it); }
+
+        // 황금마차 영수증 (사용자 2026-12-18): 지난 방문 뒤 번 쇠조각을 출처별로. 상점을 열 때 누계를 찍어 둔다
+        public class RcLine { public string name, detail; public int v; }
+        public static int Gained(State S) => S.scrap + S.scrapSpent - S.rcEarned;   // 산 것은 scrap↓ scrapSpent↑라 상쇄
+        public static string ReceiptFloors(State S) { int a = S.rcStage + 1, b = S.stage + 1; return a >= b ? b + "층" : a + "~" + b + "층"; }
+        public static List<RcLine> Receipt(State S)
+        {
+            var L = new List<RcLine>();
+            void Add(string n, string d, int v) { if (v > 0) L.Add(new RcLine { name = n, detail = d, v = v }); }
+            Add("층 돌파", ReceiptFloors(S), S.scrapFloor - S.rcFloor);
+            int k = S.scrapKill - S.rcKill; Add("처치", k + "마리 × " + ScrapKill, k);
+            int bs = S.scrapBoss - S.rcBoss; Add("보스", bs / ScrapBoss + "마리 × " + ScrapBoss, bs);
+            Add("퍼펙트", (S.perfects - S.rcPerfects) + "번", S.scrapPerfect - S.rcPerfect);
+            Add("기타", "", Gained(S) - L.Sum(x => x.v));   // 디버그 F6 등
+            return L;
+        }
+        static void MarkReceipt(State S) { S.rcStage = S.stage + 1; S.rcFloor = S.scrapFloor; S.rcKill = S.scrapKill; S.rcBoss = S.scrapBoss; S.rcPerfect = S.scrapPerfect; S.rcPerfects = S.perfects; S.rcEarned = S.scrap + S.scrapSpent; }
+
+        public static bool CanBuy(State S, int i) => S.shop != null && i >= 0 && i < S.shop.Count && !S.shop[i].sold && S.scrap >= S.shop[i].price && !(S.shop[i].kind == "potion" && S.hp >= S.max);
+        // 유물 칸이 가득이면 drop(버릴 유물)을 함께 준다. 실패하면 아무것도 바뀌지 않는다
+        public static bool NeedsDrop(State S, int i) => S.shop != null && i >= 0 && i < S.shop.Count && S.shop[i].kind == "relic" && RelicFull(S);
+        public static bool Buy(State S, int i, string drop = null)
+        {
+            if (!CanBuy(S, i)) return false; var it = S.shop[i];
+            if (it.kind == "relic") { if (RelicFull(S)) { if (drop == null || !SwapRelic(S, drop, it.id)) return false; } else PickRelic(S, it.id); }
+            else if (it.kind == "die") TakeDie(S, it.id);
+            else S.hp = Math.Min(S.max, S.hp + PotionAmt(S));
+            S.scrap -= it.price; S.scrapSpent += it.price; it.sold = true; if (it.price > 0) S.shopBought = true; Reprice(S); return true;
+        }
+
+        public static bool CanRerollShop(State S) => S.shop != null && S.scrap >= ShopReroll && S.shop.Any(x => !x.sold && x.kind != "potion");
+        // 리롤: 안 팔린 유물·임시 주사위 칸만 새로 (팔린 칸은 빈 채로, 물약은 그대로)
+        public static bool RerollShop(State S)
+        {
+            if (!CanRerollShop(S)) return false;
+            var keep = new HashSet<string>(S.shop.Where(x => x.kind == "relic").Select(x => x.id));
+            var fresh = new List<RelicDef>(); for (int t = 0; t < 4 && fresh.Count < 3; t++) foreach (var r in Offer(S)) if (!keep.Contains(r.id) && !fresh.Any(f => f.id == r.id)) fresh.Add(r);
+            if (fresh.Count == 0 && !S.shop.Any(x => !x.sold && x.kind == "die")) return false;   // 바꿀 것이 없으면 돈을 받지 않는다
+            S.scrap -= ShopReroll; S.scrapSpent += ShopReroll; S.shopRerolls++;
+            int k = 0;
+            foreach (var it in S.shop)
+            {
+                if (it.sold) continue;
+                if (it.kind == "relic" && k < fresh.Count) it.id = fresh[k++].id;
+                else if (it.kind == "die") it.id = DIE_KINDS[(Array.IndexOf(DIE_KINDS, it.id) + 1) % DIE_KINDS.Length];
+            }
+            Reprice(S); return true;
+        }
+
+        // 떠나기: 선물은 첫 상점에서만
+        public static bool LeaveShop(State S) { S.shop = null; return false; }   // 떠나기: 그냥 떠난다, 휴식 없음 (사용자 2026-12-18)
+
+        // ── 런 한정 눈 강화 (기본 주사위 3개만) ──
+        public static int NextRunFace(State S, int i) => i >= 0 && i < S.faces.Length ? S.faces[i] + 1 : 99;
+        public static int CarveRunCost(State S, int i) { int f = NextRunFace(S, i); return f <= 6 ? RunFaceCost[f] : -1; }
+        public static bool CanCarveRun(State S, int i) { int c = CarveRunCost(S, i); return c >= 0 && S.scrap >= c; }
+        public static bool CarveRun(State S, int i)
+        {
+            if (!CanCarveRun(S, i)) return false; int c = CarveRunCost(S, i);
+            S.faces[i]++; S.scrap -= c; S.scrapSpent += c; S.carved++; if (S.shop != null) S.shopBought = true; return true;   // 강화도 산 것 (휴식과 둘 중 하나)
+        }
+    }
+}

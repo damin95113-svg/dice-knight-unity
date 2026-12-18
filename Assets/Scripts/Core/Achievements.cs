@@ -148,7 +148,7 @@ namespace DiceKnight
             int dealt = 0, kills = 0;   // 적 턴의 가시·반격 처치도 센다
             foreach (var e in ev)
             {
-                if (e.k == "dmg") { dealt += e.v; r.maxHit = Math.Max(r.maxHit, e.v); }
+                if (e.k == "dmg" && e.b == 0) { dealt += e.v; r.maxHit = Math.Max(r.maxHit, e.v); }
                 if (e.k == "kill")
                 {
                     kills++; r.maxOverkill = Math.Max(r.maxOverkill, e.v);

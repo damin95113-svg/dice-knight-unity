@@ -67,7 +67,7 @@ namespace DiceKnight
                     px[y * n + x] = new Color32(255, 255, 255, (byte)(255 * Mathf.Clamp01(t >= 1 ? 0 : f(t))));
                 }
             tex.SetPixels32(px); tex.Apply();
-            return cache[key] = Sprite.Create(tex, new Rect(0, 0, n, n), new Vector2(.5f, .5f), n);
+            return cache[key] = Sprite.Create(tex, new Rect(0, 0, n, n), new Vector2(.5f, .5f), n, 0, SpriteMeshType.FullRect);   // Tight 메시는 반투명 가장자리를 다각형으로 잘라 가로 경계선이 생김
         }
 
         public static Sprite Pixel()
@@ -113,11 +113,19 @@ namespace DiceKnight
             var sr = Spr(parent, Glow(), col, order, pos, "glow"); sr.sharedMaterial = Additive(); sr.transform.localScale = Vector3.one * size; return sr;
         }
 
+        // 물마루는 12px 격자 픽셀 폰트: 화면에서 12px 의 정수배로만 찍어야 획 두께가 고르다 (사용자 2026-12-19)
+        static void Point(Font f) { if (f.material && f.material.mainTexture) f.material.mainTexture.filterMode = FilterMode.Point; }
+        public static void SetSize(TextMesh tm, float size)
+        {
+            if (FontK == 1) { tm.fontSize = 96; tm.characterSize = size / (tm.fontSize * .1f); return; }   // 폴백 폰트는 예전대로
+            float ppu = Screen.height / 10.8f; int k = Mathf.Max(1, Mathf.RoundToInt(size * FontK * ppu / 12f));
+            tm.fontSize = 12 * k; tm.characterSize = 10f / ppu;   // 글자 높이 = 12k px
+        }
         public static Font KFont()
         {
             if (font) return font;
             font = Resources.Load<Font>("Fonts/Mulmaru");   // 물마루 픽셀 폰트 (OFL 1.1, Fonts/Mulmaru-OFL.txt)
-            if (font) FontK = .88f; else font = Resources.Load<Font>("Fonts/NotoSansKR-Regular");
+            if (font) { FontK = .88f; Point(font); Font.textureRebuilt += f => { if (f == font) Point(f); }; } else font = Resources.Load<Font>("Fonts/NotoSansKR-Regular");
             if (!font) font = Font.CreateDynamicFontFromOSFont(new[] { "Malgun Gothic", "Arial" }, 64);
             return font;
         }
@@ -126,7 +134,7 @@ namespace DiceKnight
         public static TextMesh Text(Transform parent, string s, float size, Color col, int order, Vector3 pos = default, TextAnchor anchor = TextAnchor.MiddleCenter, string name = "txt")
         {
             var g = Go(name, parent, pos); var tm = g.AddComponent<TextMesh>();
-            tm.font = KFont(); tm.fontSize = 96; tm.characterSize = size * FontK / (tm.fontSize * .1f); tm.anchor = anchor; tm.alignment = anchor == TextAnchor.MiddleLeft || anchor == TextAnchor.UpperLeft || anchor == TextAnchor.LowerLeft ? TextAlignment.Left : anchor == TextAnchor.MiddleRight || anchor == TextAnchor.UpperRight || anchor == TextAnchor.LowerRight ? TextAlignment.Right : TextAlignment.Center;
+            tm.font = KFont(); SetSize(tm, size); tm.anchor = anchor; tm.alignment = anchor == TextAnchor.MiddleLeft || anchor == TextAnchor.UpperLeft || anchor == TextAnchor.LowerLeft ? TextAlignment.Left : anchor == TextAnchor.MiddleRight || anchor == TextAnchor.UpperRight || anchor == TextAnchor.LowerRight ? TextAlignment.Right : TextAlignment.Center;
             tm.text = s; tm.color = col; tm.richText = true;
             var mr = g.GetComponent<MeshRenderer>(); mr.sharedMaterial = tm.font.material; mr.sortingOrder = order;
             return tm;
@@ -136,6 +144,7 @@ namespace DiceKnight
         {
             var tm = Text(parent, s, size, col, order + 1, pos, anchor, name);
             var sh = Text(tm.transform, s, size, new Color(0, 0, 0, .55f * col.a), order, new Vector3(size * .05f, -size * .07f, 0), anchor, "shadow");
+            if (FontK != 1) { float px = tm.fontSize / 12 / (Screen.height / 10.8f); sh.transform.localPosition = new Vector3(px, -px, 0); }   // 그림자는 폰트 1픽셀만큼 (반픽셀이면 획이 깨져 보임)
             sh.transform.localScale = Vector3.one; tm.gameObject.AddComponent<ShadowSync>().Bind(tm, sh);
             return tm;
         }

@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace DiceKnight
 {
-    // 절차 합성 효과음 + 음악 두 곡. 큐 이름은 design/presentation-bible.md 의 SFX 목록.
+    // 효과음: Resources/Sfx 의 jsfxr 레트로 WAV 우선, 없으면 절차 합성. 음악 두 곡은 절차 합성. 큐 이름은 design/presentation-bible.md 의 SFX 목록.
     // 렌더는 시작 후 프레임당 ~4ms 예산으로 나눠 하고, 아직 안 된 큐는 Play 때 즉시 렌더한다.
     public class Sfx : MonoBehaviour
     {
@@ -115,6 +115,9 @@ namespace DiceKnight
             int nv = Variants(c); a = new AudioClip[nv];
             for (int v = 0; v < nv; v++)
             {
+                // jsfxr 레트로 WAV(Resources/Sfx/<cue><v>.wav)가 있으면 그걸 쓰고, 없으면 기존 절차 합성으로
+                var rc = Resources.Load<AudioClip>("Sfx/" + c + v);
+                if (rc != null) { a[v] = rc; continue; }
                 rg = new System.Random(c.GetHashCode() * 31 + v + 7);
                 var d = Build(c, v);
                 float pk = 0; for (int i = 0; i < d.Length; i++) { float x = Mathf.Abs(d[i]); if (x > pk) pk = x; }

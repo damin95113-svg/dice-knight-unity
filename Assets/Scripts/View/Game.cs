@@ -44,9 +44,10 @@ namespace DiceKnight
             if (!Qa.Active && Time.timeScale != ts) Time.timeScale = ts;
             if (dice) dice.InputEnabled = phase == Phase.Input && !hud.Modal;
             if (phase != Phase.Input || tut.BlocksKeys || hud.Modal) return;
-            // 디버그 키 (사용자 2026-12-17): F5 방 클리어 · F6 쇠조각 +100 · F7 체력 가득 · F8 스킬 충전 가득
+            if (Input.GetKeyDown(KeyCode.Escape)) { StartCoroutine(hud.GetComponent<Overlays>().Pause(Leave)); return; }   // Esc 메뉴 (사용자 2026-12-19)
+            // 디버그 키 (사용자 2026-12-17): F5 방 클리어 · F6 런 쇠조각 +100 · F7 체력 가득 · F8 스킬 충전 가득
             if (Input.GetKeyDown(KeyCode.F5)) { DebugClear(); return; }
-            if (Input.GetKeyDown(KeyCode.F6)) { Meta.AddScrap(100); hud.SetScrap(Meta.D.scrap); hud.Log("[디버그] 쇠조각 +100 (보유 " + Meta.D.scrap + ")"); }
+            if (Input.GetKeyDown(KeyCode.F6)) { S.scrap += 100; hud.Sync(S); hud.Log("[디버그] 쇠조각 +100 (이번 런 " + S.scrap + ")"); }   // 런 지갑 (상점용)
             if (Input.GetKeyDown(KeyCode.F7)) { S.hp = S.max; hud.Sync(S); hud.Log("[디버그] 체력 가득"); }
             if (Input.GetKeyDown(KeyCode.F8)) { S.charge = Rules.MaxCharge; hud.Sync(S); hud.Log("[디버그] 스킬 충전 가득"); }
             if (Input.GetKeyDown(KeyCode.R)) Reroll();
@@ -55,26 +56,40 @@ namespace DiceKnight
             // 칸을 클릭해 고른 뒤 숫자키 1~7: 접시의 그 번호 주사위를 그 칸으로
             // 고른 칸이 없으면 마우스 아래 칸
             int tgt = board.selAt != -99 ? board.selAt : dice.MouseSlot();
-            if (tgt != -99) for (int k = 1; k <= 7; k++) if (Input.GetKeyDown(KeyCode.Alpha0 + k) || Input.GetKeyDown(KeyCode.Keypad0 + k)) { int i = dice.DieAtSpot(k); if (i >= 0) Place(i, tgt); else sfx.Play("ui_deny"); }
+            if (tgt != -99) for (int k = 1; k <= 9; k++) if (Input.GetKeyDown(KeyCode.Alpha0 + k) || Input.GetKeyDown(KeyCode.Keypad0 + k)) { int i = dice.DieAtSpot(k); if (i >= 0) Place(i, tgt); else sfx.Play("ui_deny"); }
             if (Input.GetKeyDown(KeyCode.Q) || Input.GetKeyDown(KeyCode.Backspace)) RecallAll();
         }
 
-        // 타이틀 → (첫 실행: 튜토리얼 런) → 정산 → 대장간 → 출정 → 런 → 정산 → 대장간 …
+        // 타이틀 → 허브(캐릭터 선택) → 출정 → 런(층 사이 상점) → 정산 → 허브 … 첫 출정은 튜토리얼 판
         public IEnumerator Flow()
         {
             Meta.Load(); ShowBattle(true);
-            phase = Phase.Title; yield return hud.Title(); sfx.PlayMusic("battle");
-            for (; ; )   // 대장간에서 시작 → 출정. 첫 출정은 튜토리얼 판
+            int nx = Next; Next = 0;   // Esc 메뉴에서 왔으면 타이틀을 건너뛴다 (1이면 허브도)
+            if (nx == 0) { phase = Phase.Title; yield return hud.Title(); }
+            sfx.PlayMusic("battle");
+            for (; ; )   // 허브에서 시작 → 출정. 첫 출정은 튜토리얼 판
             {
-                yield return HubVisit();
+                if (nx != 1) yield return HubVisit();
+                nx = 0;
                 if (!Tutorial.Done) yield return tut.Run(this);
-                else yield return Run(seed != 0 ? seed : System.Environment.TickCount, Meta.ToLoadout());
+                else yield return Run(seed != 0 ? seed : System.Environment.TickCount, Rules.RunLoadout(Meta.D.selectedChar));   // 눈은 런마다 1·2·3에서 (3층·6층 뒤 대장장이에서 강화)
                 Settle();
             }
         }
 
+        // Esc 메뉴: 1 다시 시작(같은 캐릭터로 새 런), 2 메인화면(허브). 런은 패배로 정산하고 게임 전체를 새로 만든다.
+        public static int Next;
+        void Leave(int k)
+        {
+            if (k == 0) return;
+            CommitRun(false); Next = k; Time.timeScale = 1;
+            foreach (var go in UnityEngine.SceneManagement.SceneManager.GetActiveScene().GetRootGameObjects())
+                if (go != Boot.Cam.gameObject && go.name != "Key") Destroy(go);
+            new GameObject("Game").AddComponent<Game>();
+        }
+
         // 런 결과를 저장: 기록과 쇠조각을 한 번에. 결과 화면을 띄우기 전에 부른다 (결과 화면에서 꺼도 남는다).
-        // 같은 런에 두 번 불러도 한 번만 반영. hub.Settle은 이미 더해진 양을 연출만 한다.
+        // 같은 런에 두 번 불러도 한 번만 반영. (허브 정산 연출은 대장장이와 함께 꺼 둠: Hub.SmithOn)
         State committed;
         public void CommitRun(bool win)
         {
@@ -87,7 +102,7 @@ namespace DiceKnight
         public IEnumerator HubVisit()
         {
             phase = Phase.Busy; ShowBattle(false); hub.gameObject.SetActive(true); hub.Show(true); sfx.PlayMusic("hub");
-            if (pendingSettle > 0) { yield return hub.Settle(pendingSettle); pendingSettle = 0; }
+            if (pendingSettle > 0) { if (Hub.SmithOn) yield return hub.Settle(pendingSettle); pendingSettle = 0; }
             Meta.CheckAch();   // 대장간 업적 + 예전 저장 소급 해금 (승리·불씨·눈 새기기)
             if (Tutorial.HubPending) StartCoroutine(tut.HubIntro(hub));
             bool go = false; yield return hub.Run(d => go = d);
@@ -121,22 +136,17 @@ namespace DiceKnight
             }
         }
 
-        // 층 사이: 막 끝이면 완전 회복 + 막 보상 3택 1, 그다음 유물 3개 + 임시 주사위 1개 + 휴식 (유물 6개면 고른 뒤 버릴 유물 선택)
+        // 층 사이: 막 끝이면 막 보상 3택 1, 3층·6층이면 상점 (유물·주사위·회복 구매, 리롤, 대장장이 눈 강화 — Hud.Shop/ShopView)
         public IEnumerator BetweenFloors()
         {
             string pick = null;
             if (Rules.ActEnd(S.stage))
             {
-                yield return hud.PickRelic(new List<RelicDef>(Rules.BOONS), false, id => pick = id, (Rules.Act(S.stage) + 1) + "막 돌파!", (S.ember >= 4 ? "녹슨 탑: 체력을 절반 회복한다. 보상 하나를 고른다" : "체력이 모두 회복된다. 보상 하나를 고른다"));
+                yield return hud.PickRelic(new List<RelicDef>(Rules.BOONS), false, id => pick = id, (Rules.Act(S.stage) + 1) + "막 돌파!", "보상 하나를 고른다");
                 Rules.ActBreak(S, pick); pick = null; hud.Sync(S);
             }
-            var offer = Rules.Offer(S); string kind = Rules.DieOffer(S), drop = null;
-            if (kind != null) offer.Add(new RelicDef { id = "die_" + kind, name = Rules.DieName(kind), desc = Rules.DieDesc(kind) + " (" + Rules.DieTurns(kind) + "회 사용)", color = 0x3a3446 });
-            yield return hud.PickRelic(offer, true, id => pick = id, null, null, d => drop = d);
-            if (pick == null) Rules.Rest(S);
-            else if (pick.StartsWith("die_")) Rules.TakeDie(S, pick.Substring(4));
-            else if (drop != null) Rules.SwapRelic(S, drop, pick); else Rules.PickRelic(S, pick);
-            Rules.NextStage(S);
+            if (Rules.ShopFloor(S.stage)) { hud.Sync(S); yield return hud.Shop(S); }   // 3층·6층만. 상점: OpenShop(층 쇠조각 지급)·구매·리롤·눈 강화·LeaveShop을 안에서 한다
+            Rules.NextStage(S); hud.Sync(S);
         }
 
         // 한 층: 끝나면 S.hp<=0 이거나 Cleared
@@ -188,7 +198,7 @@ namespace DiceKnight
         // 전투 로그 한두 줄 + 유물 발동 표시
         void LogPlayer(List<Ev> ev, int kills)
         {
-            int dealt = 0; foreach (var e in ev) if (e.k == "dmg") dealt += e.v;   // 유물 반짝임은 BoardView가 박자에 맞춰
+            int dealt = 0; foreach (var e in ev) if (e.k == "dmg" && e.b == 0) dealt += e.v;   // 유물 반짝임은 BoardView가 박자에 맞춰
             if (dealt > 0) hud.Log(kills > 0 ? $"공격 {dealt} — {kills}마리 처치" : $"공격 {dealt}");
             int pf = 0; foreach (var e in ev) if (e.k == "kill" && e.b > 0) pf++; if (pf > 0) hud.Log($"퍼펙트 {pf}번 — 콤보 {S.pchain}");
             foreach (var e in ev) if (e.k == "loot") hud.Log("전리품 — 다음 턴 주사위 +1");

@@ -27,73 +27,73 @@ namespace DiceKnight
             var vals = ds.Select(d => d.v).ToList(); int n = vals.Count, sum = vals.Sum();
             if (!atk)
             {
-                if (Has(S, "lastwall") && S.hp * 3 <= S.max) cm *= 2;
-                if (Has(S, "turtle") && cols.Count == 0) cm *= 2;
+                if (Has(S, "lastwall") && S.hp * 3 <= S.max) cm += 1;
+                if (Has(S, "turtle") && cols.Count == 0) cm += 1;
                 if (Has(S, "heavysix")) bse += 3 * vals.Count(v => v == 6);
                 return;
             }
             var front = Front(S, at); int first = cols.Count > 0 ? cols[0] : -9;
             int pairV = c.tag == "페어" ? vals.GroupBy(v => v).Where(g => g.Count() >= 2).Select(g => g.Key).DefaultIfEmpty(0).Max() : 0;
-            if (Has(S, "bigpair") && pairV >= 5) cm *= 1.5;
-            if (Has(S, "lowpair") && pairV >= 1 && pairV <= 2) cm *= 2;
+            if (Has(S, "bigpair") && pairV >= 5) cm += .5;
+            if (Has(S, "lowpair") && pairV >= 1 && pairV <= 2) cm += 1;
             int ones = vals.Count(v => v == 1);
             if (Has(S, "snakeeyes") && ones >= 2) bse += (Has(S, "ace") ? 2 : 5) * ones;   // 1은 6으로 (1은 사실 4와 겹치면 큰 쪽)
-            if (Has(S, "oddeven") && n >= 3 && (vals.All(v => v % 2 == 1) || vals.All(v => v % 2 == 0))) cm *= 1.25;
+            if (Has(S, "oddeven") && n >= 3 && (vals.All(v => v % 2 == 1) || vals.All(v => v % 2 == 0))) cm += .25;
             if (Has(S, "pyramid"))
             {
                 var tags = cols.Select(k => ComboAt(S, k).tag).ToList();
-                if (tags.Any(t => t == "페어" || t == "투페어") && tags.Any(Big)) cm *= 1.5;
+                if (tags.Any(t => t == "페어" || t == "투페어") && tags.Any(Big)) cm += .5;
             }
             if (Has(S, "crescendo") && cols.Count >= 2 && at == cols[cols.Count - 1])
             {
                 var ms = cols.Select(k => ComboAt(S, k).mult).ToList(); bool up = true; for (int i = 1; i < ms.Count; i++) if (ms[i] <= ms[i - 1]) up = false;
-                if (up) cm *= 2;
+                if (up) cm += 1;
             }
-            if (Has(S, "fivefinger") && n == 5) cm *= 2;
-            if (Has(S, "lonewolf") && cols.Count >= 2 && cols.All(k => ValsAt(S, k).Count == 1)) cm *= 2;
+            if (Has(S, "fivefinger") && n == 5) cm += 1;
+            if (Has(S, "lonewolf") && cols.Count >= 2 && cols.All(k => ValsAt(S, k).Count == 1)) cm += 1;
             if (Has(S, "scatter") && cols.Count >= 4) flat += 5;
-            if (Has(S, "edges") && (at == 0 || at == S.cols.Count - 1)) cm *= 1.5;
-            if (Has(S, "bullseye") && (S.cols.Count % 2 == 1 ? at == S.cols.Count / 2 : at == S.cols.Count / 2 || at == S.cols.Count / 2 - 1)) cm *= 1.5;
-            if (Has(S, "checker") && cols.Count >= 2) { bool apart = true; for (int i = 1; i < cols.Count; i++) if (cols[i] - cols[i - 1] < 2) apart = false; if (apart) cm *= 1.3; }
-            if (Has(S, "onepunch") && cols.Count == 1 && n >= 2 && !S.dice.Any(d => d.at == Def && !d.rusty)) cm *= 1.5;
-            if (Has(S, "twinshot") && cols.Count == 2 && ValsAt(S, cols[0]).Sum() == ValsAt(S, cols[1]).Sum()) cm *= 2;
+            if (Has(S, "edges") && (at == 0 || at == S.cols.Count - 1)) cm += .5;
+            if (Has(S, "bullseye") && (S.cols.Count % 2 == 1 ? at == S.cols.Count / 2 : at == S.cols.Count / 2 || at == S.cols.Count / 2 - 1)) cm += .5;
+            if (Has(S, "checker") && cols.Count >= 2) { bool apart = true; for (int i = 1; i < cols.Count; i++) if (cols[i] - cols[i - 1] < 2) apart = false; if (apart) cm += .3; }
+            if (Has(S, "onepunch") && cols.Count == 1 && n >= 2 && !S.dice.Any(d => d.at == Def && !d.rusty)) cm += .5;
+            if (Has(S, "twinshot") && cols.Count == 2 && ValsAt(S, cols[0]).Sum() == ValsAt(S, cols[1]).Sum()) cm += 1;
             if (front != null && (Has(S, "pickoff") || Has(S, "giantslayer")))
             {
                 var fr = Fronts(S).ToList();
                 if (fr.Count >= 2)
                 {
-                    if (Has(S, "pickoff") && front.hp == fr.Min(m => m.hp)) cm *= 1.5;
-                    if (Has(S, "giantslayer") && front.hp == fr.Max(m => m.hp)) cm *= 1.5;
+                    if (Has(S, "pickoff") && front.hp == fr.Min(m => m.hp)) cm += .5;
+                    if (Has(S, "giantslayer") && front.hp == fr.Max(m => m.hp)) cm += .5;
                 }
             }
             if (Has(S, "allshake") && S.rerolls == 0 && S.rolled > 0) flat += 4;
-            if (Has(S, "gambit")) cm *= 1 + Math.Min(.5, .1 * S.rolled);
+            if (Has(S, "gambit")) cm += Math.Min(.5, .1 * S.rolled);
             if (Has(S, "fiveglove")) bse += 3 * vals.Count(v => v == 5);
             if (Has(S, "triangle")) bse += 3 * vals.Count(v => v == 3);
-            if (Has(S, "lowroad") && n >= 2 && vals.Max() <= 3) cm *= 1.5;
-            if (Has(S, "highroad") && n >= 1 && vals.Min() >= 5) cm *= 1.3;
-            if (Has(S, "perfect10") && sum == 10) cm *= 2;
-            if (Has(S, "ascending") && cols.Count >= 2) { var ss = cols.Select(k => ValsAt(S, k).Sum()).ToList(); bool up = true; for (int i = 1; i < ss.Count; i++) if (ss[i] <= ss[i - 1]) up = false; if (up) cm *= 1.3; }
+            if (Has(S, "lowroad") && n >= 2 && vals.Max() <= 3) cm += .5;
+            if (Has(S, "highroad") && n >= 1 && vals.Min() >= 5) cm += .3;
+            if (Has(S, "perfect10") && sum == 10) cm += 1;
+            if (Has(S, "ascending") && cols.Count >= 2) { var ss = cols.Select(k => ValsAt(S, k).Sum()).ToList(); bool up = true; for (int i = 1; i < ss.Count; i++) if (ss[i] <= ss[i - 1]) up = false; if (up) cm += .3; }
             if (Has(S, "dicecount")) flat += 2 * n;
-            if (Has(S, "overcharge") && ChargeNow(S) >= MaxCharge) cm *= 1.3;
-            if (Has(S, "spellecho") && SkillTurn(S)) cm *= 1.5;
-            if (Has(S, "alarm") && front != null && front.cd == 1 && front.atk > 0) cm *= 1.5;
-            if (Has(S, "blitz") && S.turn == 1) cm *= 1.5;
-            if (Has(S, "latebloom") && S.turn >= 5) cm *= 1.5;
+            if (Has(S, "overcharge") && ChargeNow(S) >= MaxCharge) cm += .3;
+            if (Has(S, "spellecho") && SkillTurn(S)) cm += .5;
+            if (Has(S, "alarm") && front != null && front.cd == 1 && front.atk > 0) cm += .5;
+            if (Has(S, "blitz") && S.turn == 1) cm += .5;
+            if (Has(S, "latebloom") && S.turn >= 5) cm += .5;
             if (Has(S, "training")) flat += RV(S, "training");
-            if (Has(S, "fame")) cm *= Math.Pow(1.5, RV(S, "fame"));
+            if (Has(S, "fame")) cm += .5 * RV(S, "fame");
             if (Has(S, "scars")) flat += RV(S, "scars");
             if (Has(S, "collector")) flat += S.relics.Count;
-            if (Has(S, "canopener") && front != null && ArmorAt(S, at, front) > 0) cm *= 1.5;
-            if (Has(S, "exorcist") && front != null && DarkFoes.Contains(front.t)) cm *= 1.5;
-            if (Has(S, "carver") && ds.Any(d => d.mark != null)) cm *= 1.3;
-            if (Has(S, "jackpot") && n >= 2 && vals.All(v => v == 6)) cm *= 2;
-            if (Has(S, "momentum") && RV(S, "momentum") > 0) cm *= 1.25;
+            if (Has(S, "canopener") && front != null && ArmorAt(S, at, front) > 0) cm += .5;
+            if (Has(S, "exorcist") && front != null && DarkFoes.Contains(front.t)) cm += .5;
+            if (Has(S, "carver") && ds.Any(d => d.mark != null)) cm += .3;
+            if (Has(S, "jackpot") && n >= 2 && vals.All(v => v == 6)) cm += 1;
+            if (Has(S, "momentum") && RV(S, "momentum") > 0) cm += .25;
             if (at == first)   // 첫 공격칸 = 주사위가 놓인 가장 왼쪽 공격칸
             {
-                if (Has(S, "killstreak") && RV(S, "killstreak") > 0) cm *= 1 + .25 * RV(S, "killstreak");
+                if (Has(S, "killstreak") && RV(S, "killstreak") > 0) cm += .25 * RV(S, "killstreak");
                 if (Has(S, "stance")) flat += RV(S, "stance");
-                if (Has(S, "bastion") && RV(S, "bastion") > 0) cm *= 1.5;
+                if (Has(S, "bastion") && RV(S, "bastion") > 0) cm += .5;
             }
         }
 

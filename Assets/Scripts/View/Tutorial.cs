@@ -12,7 +12,7 @@ namespace DiceKnight
     {
         // ── 영속 플래그: Meta 저장(MetaData.flags) 하나에 둔다. QA 분리는 Meta.Prefix ──
         public static bool Done { get => Flag("tut_done"); set => Meta.SetFlag("tut_done", value); }
-        public static bool HubPending => Done && !Flag("tut_hub") && Meta.D.scrap >= Rules.FaceCost[4];   // 튜토리얼 런 뒤, 4의 눈을 새길 쇠조각이 모였을 때 대장간 안내
+        public static bool HubPending => Hub.SmithOn && Done && !Flag("tut_hub") && Meta.D.scrap >= Rules.FaceCost[4];   // 대장간 안내. 대장장이를 허브에서 뺀 동안(SmithOn=false)은 안 뜬다
         static bool Flag(string k) => Meta.Flag(k);
         static void SetFlag(string k) => Meta.SetFlag(k);
 
@@ -335,7 +335,7 @@ namespace DiceKnight
         void OnBlank(int die)
         {
             if (SuppressBlankTip || tipBusy || Flag("tip_blank") || g == null) return;
-            SetFlag("tip_blank"); StartCoroutine(TipShow("빈 면은 넘어간다. **대장간**에서 눈을 새길 수 있다", R(g.dice.DiePos(die), new Vector2(.95f, .95f)), false));
+            SetFlag("tip_blank"); StartCoroutine(TipShow("빈 면은 넘어간다. 3층·6층 뒤 **황금마차**의 대장장이가 눈을 새겨 준다", R(g.dice.DiePos(die), new Vector2(.95f, .95f)), false));
         }
         IEnumerator ReturnWatch(int turn)
         {

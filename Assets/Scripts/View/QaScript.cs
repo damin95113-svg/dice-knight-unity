@@ -26,11 +26,16 @@ namespace DiceKnight
                 ("B10_telegraph", Telegraph()),
                 ("B11_attack", Attack()),
                 ("PL_polish", Polish()),
+                ("PL_calc", Calc()),
+                ("SEAL", Seal()),
+                ("CAST", Cast()),
                 ("SMOKE_floor", Smoke()),
                 ("B04_blank", Blank()),
                 ("B11_storm", Storm()),
                 ("B02_boss", Boss()),
                 ("RELIC_pick", Relic()),
+                ("SHOP_receipt", Receipt()),
+                ("SHOP_wagon", Wagon()),
                 ("B19_over", Over()),
                 ("HUB", HubTour()),
                 ("FLOW", Flow()),
@@ -124,6 +129,52 @@ namespace DiceKnight
             G.phase = Phase.Busy; Qa.Burst("PL_attack", 48, 3); yield return G.Resolve(); yield return Wait(.4f);
         }
 
+        // 연산식 패널: 기사 + 방패(다 막은 다음 턴) + 따라쟁이 포카드 2222, 작은 고추 1-1 페어 / 주사위 정보
+        static IEnumerator Calc()
+        {
+            G.S = Rules.NewGame(7, new Loadout { faces = new[] { 5, 6, 4 }, ch = "knight" });
+            while (S.cols.Count < 3) S.cols.Add(new List<Mon>()); S.hold = null;
+            for (int c = 0; c < S.cols.Count; c++) S.cols[c] = c < 2 ? new List<Mon> { Rules.Mk("goblin", 0, S), Rules.Mk("orc", 0, S) } : new List<Mon>();
+            S.relics.Clear(); S.relics.AddRange(new[] { "kshield", "shadow", "smallfry" }); S.guardNow = true;
+            S.dice.Clear(); foreach (var (v, at) in new[] { (2, 0), (2, 0), (2, 0), (1, 1), (1, 1) }) S.dice.Add(new Die { v = v, at = at }); S.dice.Add(new Die { v = 2, at = 0, bonus = true, shadow = true });
+            S.cols[0][0].hp = 13; S.cols[1][0].hp = 3;
+            G.ShowBattle(true); G.board.Build(S); G.hud.Sync(S); G.dice.Sync(S);
+            G.phase = Phase.Input; G.AfterChange(); yield return Wait(.5f);
+            Debug.Log("QA chipAt " + G.board.ChipAt(new Vector2(Layout.LaneX(0, S.cols.Count) - .2f, Layout.ProjChipY)) + " " + G.board.ChipAt(new Vector2(Layout.LaneX(1, S.cols.Count) + .4f, Layout.ProjChipY)) + " " + G.board.ChipAt(new Vector2(Layout.LaneX(2, S.cols.Count), Layout.ProjChipY)));
+            G.hud.QaPanel(Rules.Breakdown(S, 0)); yield return Wait(.2f); yield return Qa.ShotWait("PL_calc_four");
+            G.hud.QaPanel(Rules.Breakdown(S, 1)); yield return Wait(.2f); yield return Qa.ShotWait("PL_calc_pair");
+            G.hud.QaPanel(Rules.DieInfo(S, 5)); yield return Wait(.2f); yield return Qa.ShotWait("PL_die_shadow");
+            G.hud.QaPanel(Rules.DieInfo(S, 0)); yield return Wait(.2f); yield return Qa.ShotWait("PL_die_base");
+            G.hud.QaPanel(null);
+        }
+
+        // 새 캐스트 검수: 몬스터 전부를 레인마다 앞·뒤로 세워 찍고, 마지막 판에서 확정 처치 예고(놀람)와 처치(죽음)를 연속 프레임으로
+        static IEnumerator Cast()
+        {
+            var ids = Rules.MON.Keys.ToList(); int n = 0;
+            for (int k = 0; k < ids.Count; n++)
+            {
+                G.S = Rules.NewGame(3, new Loadout { faces = new[] { 6, 6, 6 }, ch = "knight" });
+                foreach (var col in S.cols) col.Clear();
+                for (int c = 0; c < S.cols.Count && k < ids.Count; c++) for (int r = 0; r < 2 && k < ids.Count; r++) S.cols[c].Add(Rules.Mk(ids[k++], 0, S));
+                Rules.StartTurn(S); G.ShowBattle(true); G.board.Build(S); G.hud.Sync(S); G.dice.Sync(S); G.phase = Phase.Input; G.AfterChange();
+                yield return Wait(.8f); yield return Qa.ShotWait($"CAST_lineup_{n}");
+            }
+            G.S = Rules.NewGame(3, new Loadout { faces = new[] { 6, 6, 6 }, ch = "knight" });
+            foreach (var col in S.cols) col.Clear();
+            S.cols[0].Add(Rules.Mk("paladin", 0, S)); S.cols[0].Add(Rules.Mk("goblin", 0, S)); if (S.cols.Count > 1) S.cols[1].Add(Rules.Mk("orc", 0, S));
+            Rules.StartTurn(S); G.ShowBattle(true); G.board.Build(S); G.hud.Sync(S); G.dice.Sync(S); G.phase = Phase.Input; G.AfterChange(); yield return Wait(.6f);
+            S.cols[0][0].hp = 5; G.board.Build(S);
+            for (int i = 0; i < S.dice.Count; i++) { S.dice[i].v = 6; G.Place(i, 0); }
+            G.AfterChange(); yield return Wait(.4f); yield return Qa.BurstWait("CAST_shock", 8, 4);
+            G.endRequested = true; while (G.phase == Phase.Input) yield return null; yield return Qa.BurstWait("CAST_dead", 24, 3);
+        }
+        // 흑마법사 봉인: 다시 굴리기 버튼 X자 사슬
+        static IEnumerator Seal()
+        {
+            G.S = Rules.NewGame(7, new Loadout { faces = new[] { 6, 6, 6 }, ch = "knight" }); S.cols[0].Insert(0, Rules.Mk("warlock", 0, S)); Rules.StartTurn(S);
+            G.ShowBattle(true); G.board.Build(S); G.hud.Sync(S); G.dice.Sync(S); G.phase = Phase.Input; G.AfterChange(); yield return Wait(.5f); yield return Qa.ShotWait("SEAL_reroll");
+        }
         // 자동 플레이어: 입력 단계마다 주사위를 앞줄 적이 있는 레인에 몰아 넣고 턴 종료
         static IEnumerator AutoPlayer()
         {
@@ -179,6 +230,22 @@ namespace DiceKnight
             string pick = null; Qa.Burst("RELIC", 10, 8);
             yield return G.hud.PickRelic(Rules.Offer(S), true, id => pick = id);
             Debug.Log("QA relic pick " + pick);
+        }
+
+        // 황금마차 영수증: 3층을 깬 셈으로 쇠조각을 쌓고 연출만 (상점은 열지 않는다)
+        static IEnumerator Receipt()
+        {
+            if (S == null) yield return NewFloor(7, new[] { 4, 4, 3 }, "knight", 0);   // -qaonly로 혼자 돌 때
+            S.stage = 2; S.paidStage = -1; S.scrapKill += 11; S.scrap += 11; S.perfects += 3; S.scrapPerfect += 5; S.scrap += 5; Rules.PayFloor(S); G.hud.Sync(S);
+            Qa.Burst("RECEIPT", 12, 15); yield return G.hud.Receipt(S);
+        }
+
+        // 황금마차: 마차가 들어오고 첫 물건 설명창이 열린 채로 (QA가 자동으로 하나 사고 떠난다)
+        static IEnumerator Wagon()
+        {
+            if (S == null) yield return NewFloor(7, new[] { 4, 4, 3 }, "knight", 0);
+            S.shop = null; S.stage = 2; S.scrap = 60; Meta.SetTip("tip_shop"); Overlays.QaTip = 0; G.hud.Sync(S);
+            Qa.Burst("WAGON", 30, 12); yield return G.hud.Shop(S); Overlays.QaTip = -1;
         }
 
         static IEnumerator Over()

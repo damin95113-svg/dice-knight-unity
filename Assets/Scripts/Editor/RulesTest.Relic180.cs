@@ -19,22 +19,22 @@ public static partial class RulesTest
         A(all.Select(r => r.name).Distinct().Count() == 180, "names unique");
 
         // 곱적용 정비
-        S = Play1(Fat(C(L("orc")), "halfstep", "lucky7"), (3, 0), (4, 0)); A(Lost(S) == 26, "small straight x1.5 x lucky7 x2.5 -> 26 " + Lost(S));
-        S = Play1(Fat(C(L("orc")), "mirror"), (4, 0), (4, 0)); A(Lost(S) == 18, "mirror pair x1.5x1.5 -> 18 " + Lost(S));
-        S = Play1(Fat(C(L("orc")), "crown"), (2, 0), (2, 0), (2, 0)); A(Lost(S) == 27, "crown triple x3x1.5 -> 27 " + Lost(S));
+        S = Play1(Fat(C(L("orc")), "halfstep", "lucky7"), (3, 0), (4, 0)); A(Lost(S) == 21, "small straight 1.5 + lucky7 1.5 -> 21 " + Lost(S));
+        S = Play1(Fat(C(L("orc")), "mirror"), (4, 0), (4, 0)); A(Lost(S) == 16, "mirror pair 1.5+0.5 -> 16 " + Lost(S));
+        S = Play1(Fat(C(L("orc")), "crown"), (2, 0), (2, 0), (2, 0)); A(Lost(S) == 21, "crown triple 3+0.5 -> 21 " + Lost(S));
         S = Play1(Fat(C(L("orc")), "cornerstone"), (5, DF)); A(S.block == 15, "cornerstone x3 " + S.block);
 
         // 모으기
-        S = Play1(Fat(C(L("orc")), "bigpair"), (6, 0), (6, 0)); A(Lost(S) == 27, "bigpair 12x1.5x1.5 " + Lost(S));
+        S = Play1(Fat(C(L("orc")), "bigpair"), (6, 0), (6, 0)); A(Lost(S) == 24, "bigpair 12x2 " + Lost(S));
         S = Play1(Fat(C(L("orc")), "bigpair"), (4, 0), (4, 0)); A(Lost(S) == 12, "bigpair not for 4s " + Lost(S));
-        S = Play1(Fat(C(L("orc")), "lowpair"), (2, 0), (2, 0)); A(Lost(S) == 12, "lowpair 4x1.5x2 " + Lost(S));
+        S = Play1(Fat(C(L("orc")), "lowpair"), (2, 0), (2, 0)); A(Lost(S) == 10, "lowpair 4x2.5 " + Lost(S));
         S = Play1(Fat(C(L("orc")), "snakeeyes"), (1, 0), (1, 0)); A(Lost(S) == 18, "snakeeyes 1s count 6 " + Lost(S));
         S = Play1(Fat(C(L("orc")), "snakeeyes", "ace"), (1, 0), (1, 0)); A(Lost(S) == 18, "snakeeyes+ace = bigger one " + Lost(S));
         S = Play1(Fat(C(L("orc")), "oddeven"), (1, 0), (3, 0), (5, 0)); A(Lost(S) == 11, "oddeven 9x1.25 " + Lost(S));
         S = Play1(Fat(C(L("orc")), "oddeven"), (1, 0), (3, 0)); A(Lost(S) == 4, "oddeven needs 3 " + Lost(S));
-        S = Play1(Fat(C(L("orc"), L("orc")), "pyramid"), (2, 0), (2, 0), (3, 1), (3, 1), (3, 1)); A(Lost(S, 0) == 9 && Lost(S, 1) == 41, "pyramid pair+triple x1.5 " + Lost(S, 0) + "/" + Lost(S, 1));
-        S = Play1(Fat(C(L("orc"), L("orc")), "crescendo"), (4, 0), (2, 1), (2, 1)); A(Lost(S, 0) == 4 && Lost(S, 1) == 12, "crescendo last x2 " + Lost(S, 1));
-        S = Play1(Fat(C(L("orc")), "fivefinger"), (1, 0), (1, 0), (2, 0), (4, 0), (6, 0)); A(Lost(S) == 42, "fivefinger 14x1.5x2 " + Lost(S));
+        S = Play1(Fat(C(L("orc"), L("orc")), "pyramid"), (2, 0), (2, 0), (3, 1), (3, 1), (3, 1)); A(Lost(S, 0) == 8 && Lost(S, 1) == 32, "pyramid pair+triple +0.5 " + Lost(S, 0) + "/" + Lost(S, 1));
+        S = Play1(Fat(C(L("orc"), L("orc")), "crescendo"), (4, 0), (2, 1), (2, 1)); A(Lost(S, 0) == 4 && Lost(S, 1) == 10, "crescendo last +1 " + Lost(S, 1));
+        S = Play1(Fat(C(L("orc")), "fivefinger"), (1, 0), (1, 0), (2, 0), (4, 0), (6, 0)); A(Lost(S) == 35, "fivefinger 14x2.5 " + Lost(S));
         S = Play1(Fat(C(L("orc")), "stepwall"), (1, 0), (2, 0), (3, 0)); A(S.block == 6, "stepwall 3 dice x2 " + S.block);
         S = Play1(Fat(C(L("orc")), "quadwall"), (2, 0), (2, 0), (2, 0), (2, 0)); A(S.block == 8, "quadwall sum " + S.block);
         S = Play1(Fat(C(L("orc"), L("orc"), L("orc")), "longjump"), (1, 1), (2, 1), (3, 1), (4, 1)); A(Lost(S, 1) == 40 && Lost(S, 0) == 40 && Lost(S, 2) == 40, "longjump sides " + Lost(S, 0));
@@ -84,7 +84,7 @@ public static partial class RulesTest
         S = One(C(L("bat"), L("bat"), L("bat"), L("orc")), "rerollbank"); Play1(S, (6, 0), (6, 1), (6, 2)); R.StartTurn(S); A(S.rerolls == R.MaxRerolls(S) + 1, "rerollbank 3 kills +1");
         S = One(C(L("bat"), L("bat"), L("orc")), "killstreak"); Play1(S, (6, 0), (6, 1)); R.StartTurn(S); S.dice = D((4, 2)); A(R.PowerAt(S, 2).val == 6, "killstreak 2 -> x1.5 " + R.PowerAt(S, 2).val);
         S = One(C(L("bat"), L("orc")), "momentum"); Play1(S, (6, 0)); R.StartTurn(S); S.dice = D((4, 1)); A(R.PowerAt(S, 1).val == 5, "momentum x1.25");
-        S = Fat(C(L("orc")), "fame"); S.rv["fame"] = 2; S.dice = D((4, 0)); A(R.PowerAt(S, 0).val == 9, "fame x1.5^2");
+        S = Fat(C(L("orc")), "fame"); S.rv["fame"] = 2; S.dice = D((4, 0)); A(R.PowerAt(S, 0).val == 8, "fame +0.5x2");
         S = One(C(L("goblin")), "fame"); S.cols[0][0] = R.Mk("lich", 5, null); S.cols[0][0].hp = 3; Play1(S, (6, 0)); A(R.RV(S, "fame") == 1, "fame on boss kill");
 
         // 광역
@@ -104,7 +104,7 @@ public static partial class RulesTest
         S = Fat(C(L("orc")), "rerollguard"); S.dice = D((6, 0)); S.rolled = 2; A(R.BonusBlock(S) == 4, "rerollguard");
         S = One(C(L("orc")), "rollsave"); S.dice = D((1, 0)); S.rerolls = 2; R.ResolvePlayer(S); R.StartTurn(S); A(S.rerolls == R.MaxRerolls(S) + 2, "rollsave +2");
         S = One(C(L("orc")), "deepbreath"); S.hp = 40; Play1(S, (1, 0)); A(S.hp == 42, "deepbreath");
-        S = Play1(Fat(C(L("orc")), "jackpot"), (6, 0), (6, 0)); A(Lost(S) == 36, "jackpot x2 " + Lost(S));
+        S = Play1(Fat(C(L("orc")), "jackpot"), (6, 0), (6, 0)); A(Lost(S) == 30, "jackpot +1 " + Lost(S));
 
         // 눈값
         S = Play1(Fat(C(L("orc")), "fiveglove"), (5, 0)); A(Lost(S) == 8, "fiveglove");
@@ -163,7 +163,7 @@ public static partial class RulesTest
             {
                 var G = R.NewGame(1000 + k); G.relics.Add(id); G.relics.Add(R.RELICS[rng.Next(R.RELICS.Length)].id); R.StartStage(G);
                 foreach (var d in G.dice) d.at = rng.Next(-2, G.cols.Count);
-                var pv = R.Preview(G); var T = R.Clone(G); var ev2 = R.ResolvePlayer(T); var dealt = new int[G.cols.Count]; foreach (var e in ev2) if (e.k == "dmg" && e.c >= 0 && e.c < dealt.Length) dealt[e.c] += e.v;
+                var pv = R.Preview(G); var T = R.Clone(G); var ev2 = R.ResolvePlayer(T); var dealt = new int[G.cols.Count]; foreach (var e in ev2) if (e.k == "dmg" && e.b == 0 && e.c >= 0 && e.c < dealt.Length) dealt[e.c] += e.v;
                 if (!dealt.SequenceEqual(pv.dealt)) { if (mis++ < 3) Debug.LogError("PREVIEW " + id + " " + string.Join(",", pv.dealt) + " vs " + string.Join(",", dealt)); }
             }
         A(mis == 0, "relic180 preview = result " + mis);

@@ -241,6 +241,7 @@ namespace DiceKnight
         readonly List<D> ds = new List<D>();
         List<Die> lastList; int trayN = 3; float trayStep = 1.3f, nextRattle;
         bool comboReady; string[] prevTag = new string[8]; GameObject[] tagObj = new GameObject[8]; int[] masks = new int[8]; readonly int[] cnt = new int[7];
+        public int HoveredDie => hoverD != null && hoverD.hovered && !hoverD.gone && !hoverD.dragging ? hoverD.i : -1;   // 왼쪽 패널 주사위 정보
         D drag; bool dragActive; float dragT; Vector2 dragP0, grab, tiltCur; int hoverAt = -99; D hoverD;
         static readonly Color RelicPurple = new Color(.58f, .27f, .96f, 1f);
         static readonly Color ShadowCol = new Color(11 / 255f, 8 / 255f, 20 / 255f, 1f), CurseTint = new Color(205 / 255f, 182 / 255f, 240 / 255f), RustTint = Color.Lerp(Theme.Rust, Color.black, .25f);   // 녹 덩어리: 몸통 녹빛, 눈은 곱해져 묻힌다
@@ -273,7 +274,13 @@ namespace DiceKnight
         static void SetVisible(D d, bool v) { d.visible = v; d.root.gameObject.SetActive(v); d.shadow.enabled = v; }
 
         // ================= 위치 계산 =================
-        Vector3 TraySpot(D d) => new Vector3((d.spot - (trayN - 1) / 2f) * trayStep + d.jit.x, Layout.Tray.y + d.jit.y, Layout.ZDice);
+        // 7개부터 두 줄 (위 줄이 앞 번호). 6개 이하는 예전 한 줄 그대로
+        Vector3 TraySpot(D d)
+        {
+            if (trayN <= 6) return new Vector3((d.spot - (trayN - 1) / 2f) * trayStep + d.jit.x, Layout.Tray.y + d.jit.y, Layout.ZDice);
+            int cols = (trayN + 1) / 2, row = d.spot / cols, col = d.spot % cols; float step = cols > 1 ? Mathf.Min(1.35f, 5.4f / (cols - 1)) : 0;
+            return new Vector3((col - (cols - 1) / 2f) * step + d.jit.x * .5f, Layout.Tray.y + (row == 0 ? .5f : -.5f) + d.jit.y * .25f, Layout.ZDice);
+        }
         Quaternion TrayRot(D d, int v) => FaceRot(v, d.roll);
         Vector3 SlotWorld(int at, int cell) { var p = Game.I.board.SlotPos(at, Mathf.Max(0, cell)); p.z = Layout.ZDice - (cell >= 4 ? .5f : 0); return p; }
 
@@ -773,11 +780,11 @@ namespace DiceKnight
         void SyncSpotNums()
         {
             var S = Game.I ? Game.I.S : null; bool on = S != null && inputEnabled && (Game.I.board.selAt != -99 || MouseSlot() != -99);
-            if (spotNum == null) { spotNum = new TextMesh[7]; for (int k = 0; k < 7; k++) { spotNum[k] = Gfx.TextS(transform, (k + 1).ToString(), .26f, Pal.Gold, 60, Vector3.zero); } }
-            for (int k = 0; k < 7; k++)
+            if (spotNum == null) { spotNum = new TextMesh[9]; for (int k = 0; k < 9; k++) { spotNum[k] = Gfx.TextS(transform, (k + 1).ToString(), .26f, Pal.Gold, 60, Vector3.zero); } }
+            for (int k = 0; k < 9; k++)
             {
                 int i = on ? DieAtSpot(k + 1) : -1; spotNum[k].gameObject.SetActive(i >= 0);
-                if (i >= 0) spotNum[k].transform.localPosition = new Vector3(ds[i].pos.x, Layout.Tray.y - DIE * .75f, Layout.ZPop);
+                if (i >= 0) spotNum[k].transform.localPosition = new Vector3(ds[i].pos.x, trayN > 6 ? ds[i].pos.y - DIE * .58f : Layout.Tray.y - DIE * .75f, Layout.ZPop);
             }
         }
 

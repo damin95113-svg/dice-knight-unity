@@ -28,26 +28,103 @@ namespace DiceKnight
             return Sprite.Create(tex, new Rect(0, 0, n, n), new Vector2(.5f, .5f), Gfx.PxPPU, 0, SpriteMeshType.FullRect, new Vector4(border, border, border, border));
         }
 
+        // 봉인(흑마법사 등 리롤 잠금): 버튼을 X로 가로지르는 사슬 두 줄 + 가운데 자물쇠. 고리를 돌리면 텍셀이 격자를 벗어나니 계단식으로 찍어 한 장으로 굽는다.
+        static Sprite sealX;
+        public static Sprite SealChains(Vector2 size)
+        {
+            if (sealX) return sealX;
+            int W = Mathf.RoundToInt(size.x * Gfx.PxPPU), H = Mathf.RoundToInt(size.y * Gfx.PxPPU);
+            var m = new char[W, H];
+            void Stamp(string[] p, int cx, int cy)
+            {
+                for (int r = 0; r < p.Length; r++) for (int c = 0; c < p[r].Length; c++)
+                    {
+                        int x = cx - p[r].Length / 2 + c, y = cy + p.Length / 2 - r;
+                        if (p[r][c] != '.' && x >= 0 && y >= 0 && x < W && y < H) m[x, y] = p[r][c];
+                    }
+            }
+            string[] ring = { ".hhhhh.", "hb...bh", ".sssss." }, side = { "hhhhh", "sssss" };
+            for (int pass = 0; pass < 2; pass++)   // 옆고리 먼저, 둥근 고리를 위에: 고리 구멍으로 옆고리가 보여 맞물린다
+                for (int d = 0; d < 2; d++)
+                    for (int x = 4, i = 0; x <= W - 5; x += 4, i++)
+                    {
+                        if (i % 2 != 1 - pass) continue;
+                        float t = (x - 4f) / (W - 9); int y = Mathf.RoundToInt(Mathf.Lerp(3, H - 4, d == 0 ? t : 1 - t));
+                        Stamp(i % 2 == 0 ? ring : side, x, y);
+                    }
+            Stamp(new[] { "...hhhhh...", "..hb...bh..", "..b.....b..", "..b.....b..", "LLLLLLLLLLL", "LLLLLkLLLLL", "LLLLkkkLLLL", "LLLLLkLLLLL", "LLLLLkLLLLL", "MMMMMMMMMMM" }, W / 2, H / 2);
+            Color32 ol = new Color32(21, 17, 31, 255), lk = Pal.Violet, lm = Pal.Dark(Pal.Violet);
+            var px = new Color32[W * H];
+            for (int y = 0; y < H; y++) for (int x = 0; x < W; x++)
+                {
+                    char ch = m[x, y];
+                    if (ch == 0)   // 외곽선: 채워진 칸 옆 빈 칸 (고리 구멍 포함)
+                    {
+                        bool near = (x > 0 && m[x - 1, y] != 0) || (x < W - 1 && m[x + 1, y] != 0) || (y > 0 && m[x, y - 1] != 0) || (y < H - 1 && m[x, y + 1] != 0);
+                        px[y * W + x] = near ? ol : new Color32(0, 0, 0, 0); continue;
+                    }
+                    px[y * W + x] = ch == 'h' ? new Color32(222, 222, 236, 255) : ch == 'b' ? new Color32(168, 168, 186, 255) : ch == 's' ? new Color32(104, 100, 128, 255)
+                        : ch == 'L' ? lk : ch == 'M' ? lm : ol;
+                }
+            var tex = new Texture2D(W, H, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Point };
+            tex.SetPixels32(px); tex.Apply();
+            return sealX = Sprite.Create(tex, new Rect(0, 0, W, H), new Vector2(.5f, .5f), Gfx.PxPPU, 0, SpriteMeshType.FullRect);
+        }
+
         public static Vector2 Mouse() { var c = Boot.Cam; return c ? (Vector2)c.ScreenToWorldPoint(Input.mousePosition) : Vector2.zero; }
         public static void Snd(string cue, float pitch = 1, float vol = 1) { var g = Game.I; if (g && g.sfx) g.sfx.Play(cue, pitch, vol); }
 
         // ── 패널: 하드 섀도 + 테두리 + 면 ──
         public class Box
         {
-            public Transform t; public SpriteRenderer shadow, edge, fill; public Vector2 size; public float bw = .03f;
+            public Transform t; public SpriteRenderer shadow, edge, fill; public Vector2 size; public float bw = .03f; public bool stone = true;
+            // 강조색 바꾸기: 돌 틀이면 반만, 얇은 선 판이면 그대로
+            public void SetEdge(Color c) => edge.color = stone && Mathf.Min(size.x, size.y) >= PlainBelow ? EdgeTint(c) : c;
             public void Resize(Vector2 s)
             {
-                size = s; var sp = Cut(Mathf.Min(s.x, s.y) < 1f);
-                shadow.sprite = edge.sprite = fill.sprite = sp; shadow.size = edge.size = s; fill.size = s - new Vector2(bw * 2, bw * 2);
+                size = s;
+                if (!stone || Mathf.Min(s.x, s.y) < PlainBelow)   // 예전 깎인 판: 나무 주사위 상자, 돌이 글자를 덮을 만큼 작은 칩
+                {
+                    var sp = Cut(Mathf.Min(s.x, s.y) < 1f); shadow.sprite = edge.sprite = fill.sprite = sp; edge.drawMode = SpriteDrawMode.Sliced;
+                    shadow.size = edge.size = s; fill.size = s - new Vector2(bw * 2, bw * 2);
+                    Under(edge, fill); return;   // 테두리가 면 아래 (면이 bw만큼 안쪽)
+                }
+                Under(fill, edge); edge.drawMode = SpriteDrawMode.Tiled;   // 돌 틀은 면 위
+                bool big = Mathf.Min(s.x, s.y) >= MidFrameMin;
+                // 돌 틀: 바깥으로 2텍셀, 안으로 (돌두께-2)텍셀. 모서리 징은 over 텍셀만큼 틀 밖으로 튀어나온다.
+                var fr = Frame(big); float o = ((big ? MidOver : ThinOver) + 2) * Gfx.Texel;
+                edge.sprite = fr; edge.size = s + new Vector2(o * 2, o * 2);
+                shadow.sprite = Cut(Mathf.Min(s.x, s.y) < 1f); shadow.size = s + new Vector2(4 * Gfx.Texel, 4 * Gfx.Texel);
+                fill.sprite = Gfx.Pixel(); fill.size = s;
             }
         }
-        // order, order+1, order+2 를 쓴다. 안쪽 내용은 order+3 이상.
-        public static Box MakeBox(Transform parent, Vector2 size, Color fill, Color edge, int order, Vector3 pos = default, bool shadow = true, string name = "box", float bw = .03f)
+        // 돌 테두리 9-slice (Art/ui/frame_*.png, ArtConcepts/ui_gemini/frames.py 가 만든다). 두께 통일: 전부 얇은 틀, 큰 오버레이 패널만 중간 틀.
+        // a가 b 아래가 되게 두 렌더러의 order를 맞바꾼다 (MakeBox의 order+1/+2 두 칸 안에서)
+        static void Under(SpriteRenderer a, SpriteRenderer b) { if (a.sortingOrder > b.sortingOrder) { int o = a.sortingOrder; a.sortingOrder = b.sortingOrder; b.sortingOrder = o; } }
+        const float MidFrameMin = 7f, PlainBelow = .45f; const int ThinOver = 3, ThinBorder = 9, MidOver = 4, MidBorder = 12;
+        static Sprite frameThin, frameMid;
+        static Sprite Frame(bool mid)
         {
-            var b = new Box { bw = bw }; b.t = Gfx.Go(name, parent, pos).transform;
+            if (mid ? frameMid : frameThin) return mid ? frameMid : frameThin;
+            var tex = Resources.Load<Texture2D>(mid ? "Art/ui/frame_mid" : "Art/ui/frame_thin"); if (!tex) return Cut(false); tex.filterMode = FilterMode.Point; int b = mid ? MidBorder : ThinBorder;
+            var s = Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(.5f, .5f), Gfx.PxPPU, 0, SpriteMeshType.FullRect, new Vector4(b, b, b, b));
+            return mid ? frameMid = s : frameThin = s;
+        }
+        // 회색 돌에 강조색을 반만 입힌다 (그대로 곱하면 돌이 탁해짐). box.edge.color 를 바꿀 땐 이걸 거친다.
+        public static Color EdgeTint(Color c) { var t = Color.Lerp(Color.white, c, .45f); t.a = c.a; return t; }   // 알파는 그대로: 투명 테두리 버튼(마차 상품·상인)은 계속 안 보이게
+        // 금색 면(턴 종료·출정·떠나기 등)은 돌 틀 시트의 황토색으로 칠한다 (사용자 2026-12-19 "안쪽 색 이걸로"). 글자·강조의 Pal.Gold 는 그대로.
+        public static readonly Color GoldFace = Gfx.Hex(0xbb8d3e);
+        // 패널 면은 Pal.Panel 보다 진하고 채도 있는 남보라 (사용자 2026-12-19 "좀 더 색깔있고 어둡게")
+        public static readonly Color PanelFace = Gfx.Hex(0x221a3e);
+        public static Color Face(Color c) => c == Pal.Gold ? GoldFace : c == Pal.Panel ? PanelFace : c;
+        // order, order+1, order+2 를 쓴다. 안쪽 내용은 order+3 이상.
+        public static Box MakeBox(Transform parent, Vector2 size, Color fill, Color edge, int order, Vector3 pos = default, bool shadow = true, string name = "box", float bw = .03f, bool stone = true)
+        {
+            var b = new Box { bw = bw, stone = stone }; b.t = Gfx.Go(name, parent, pos).transform;
             b.shadow = Gfx.Spr(b.t, null, Pal.Shadow, order, new Vector3(.06f, -.06f, 0), "shadow"); b.shadow.drawMode = SpriteDrawMode.Sliced; b.shadow.enabled = shadow;
-            b.edge = Gfx.Spr(b.t, null, edge, order + 1, default, "edge"); b.edge.drawMode = SpriteDrawMode.Sliced;
-            b.fill = Gfx.Spr(b.t, null, fill, order + 2, default, "fill"); b.fill.drawMode = SpriteDrawMode.Sliced;
+            b.fill = Gfx.Spr(b.t, null, Face(fill), order + 2, default, "fill"); b.fill.drawMode = SpriteDrawMode.Sliced;
+            bool plain = !stone || Mathf.Min(size.x, size.y) < PlainBelow;
+            b.edge = Gfx.Spr(b.t, null, plain ? edge : EdgeTint(edge), order + 1, default, "edge"); b.edge.drawMode = SpriteDrawMode.Tiled;
             b.Resize(size); return b;
         }
 
@@ -289,8 +366,8 @@ namespace DiceKnight
             root.localScale = new Vector3(s * scaleX, s, 1);
             root.localPosition = basePos + offPos + new Vector3(shake > 0 ? Mathf.Sin(shake * 90) * .07f * Mathf.Clamp01(shake / .3f) : 0, Pressed ? -.04f : lift, 0);
             root.localEulerAngles = new Vector3(0, 0, offRot);
-            var f = face; if (hot) f = Color.Lerp(f, Pal.Ink, .1f); if (flash > 0) f = Color.Lerp(f, Pal.Red, flash);
-            box.fill.color = f; box.edge.color = hot ? Pal.Gold : (flash > 0 ? Color.Lerp(edge, Pal.Red, flash) : edge);
+            var f = Ui.Face(face); if (hot) f = Color.Lerp(f, Pal.Ink, .1f); if (flash > 0) f = Color.Lerp(f, Pal.Red, flash);
+            box.fill.color = f; box.SetEdge(hot ? Pal.Gold : (flash > 0 ? Color.Lerp(edge, Pal.Red, flash) : edge));
             box.shadow.enabled = !Pressed; mask.enabled = live && !en;
         }
     }

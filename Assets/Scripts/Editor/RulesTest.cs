@@ -22,17 +22,57 @@ public static partial class RulesTest
         int n = int.TryParse(Environment.GetEnvironmentVariable("DK_BOT") ?? "", out var nn) ? nn : 60;
         try
         {
-            if (Environment.GetEnvironmentVariable("DK_NOTEST") != "1") { Parity(); Asserts(); TutorialReplay(); RuneWithinFaces(); DarkMages(); Acts(); NewRelics(); Relics50(); Rarity(); Batch1217b(); MetaTests(); EmberTests(); CharUniques(); AchTests(); Relics180(); }   // DK_NOTEST=1: 봇 측정만
+            if (Environment.GetEnvironmentVariable("DK_NOTEST") != "1") { Parity(); Asserts(); TutorialReplay(); RuneWithinFaces(); DarkMages(); Acts(); NewRelics(); Relics50(); Rarity(); Batch1217b(); MetaTests(); EmberTests(); CharUniques(); AchTests(); Relics180(); ShopTests(); }   // DK_NOTEST=1: 봇 측정만
             R.UniqueOn = Environment.GetEnvironmentVariable("DK_NOUNIQUE") != "1";   // 고유 유물 없이 측정 (옛 시작 유물 제안)
             var sw = Environment.GetEnvironmentVariable("DK_SWEEP");
             var rl = Environment.GetEnvironmentVariable("DK_RELICS");   // 예: DK_RELICS="none,allin,ricochet" — 시작 유물을 고정해 하나씩 잰다
             if (Environment.GetEnvironmentVariable("DK_ALL") == "1") Bot18(200);
             else if (!string.IsNullOrEmpty(rl)) { foreach (var r in rl.Split(',')) { StartRelic = r; Bot(n); } StartRelic = null; }
-            else if (string.IsNullOrEmpty(sw)) Bot(n); else Sweep(sw, n);
+            else if (string.IsNullOrEmpty(sw)) { Bot(n); if (Environment.GetEnvironmentVariable("DK_SHOP") != "0") { BotShop = true; Bot(n); BotShop = false; } } else Sweep(sw, n);   // 두 번째 줄 = 상점 봇 (1·2·3 시작, 런 한정 강화)
         }
         catch (Exception e) { fails++; Debug.LogError("RULE EXCEPTION " + e); }
         Debug.Log(fails == 0 ? "RULES OK" : "RULES FAILED " + fails);
         if (Application.isBatchMode) EditorApplication.Exit(fails == 0 ? 0 : 1);
+    }
+
+    // 층 사이 대장장이 상점 + 런 한정 눈 강화 (사용자 2026-12-18)
+    static void ShopTests()
+    {
+        var S = R.NewGame(7, R.RunLoadout("knight")); A(S.faces.SequenceEqual(new[] { 3, 3, 3 }) && S.marks.All(m => m.All(x => x == null)), "run starts 1-2-3");
+        int fp = R.ScrapFloor(0);   // 1층 돌파 4
+        S.scrap = 100; int f0 = S.scrapFloor; var sh = R.OpenShop(S);
+        A(sh.Count == 5 && sh.Count(x => x.kind == "relic") == 3 && sh.Count(x => x.kind == "die") == 1 && sh.Count(x => x.kind == "potion") == 1, "shop 5 goods");
+        A(S.scrapFloor == f0 + fp && S.scrap == 100 + fp, "floor scrap paid at shop");
+        A(R.OpenShop(S) == sh && S.scrapFloor == f0 + fp, "open shop idempotent");
+        A(sh.Where(x => x.kind == "relic").All(x => x.price == R.RelicPrice[R.Rarity(x.id)]), "no gift: first shop relics full price");
+        int sc = S.scrap, nr = S.relics.Count, p0 = sh[0].price; A(R.Buy(S, 0) && S.relics.Count == nr + 1 && S.scrap == sc - p0 && sh[0].sold && S.shopBought, "relic buy pays price");
+        A(!R.Buy(S, 0), "sold twice refused");
+        var before = sh.Select(x => x.id).ToList(); sc = S.scrap; A(R.RerollShop(S) && S.scrap == sc - R.ShopReroll && sh[0].sold && sh[0].id == before[0] && sh[4].id == "potion" && sh[3].id != before[3], "reroll refreshes unsold only");
+        A(sh.Where(x => x.kind == "relic" && !x.sold).All(x => !S.relics.Contains(x.id)), "reroll no owned");
+        S.hp = S.max; int pi = sh.FindIndex(x => x.kind == "potion"); A(!R.CanBuy(S, pi), "potion refused at full hp");
+        S.hp = 1; sc = S.scrap; A(R.Buy(S, pi) && S.hp == 1 + R.PotionAmt(S) && S.scrap == sc - R.PotionPrice, "potion heals");
+        int hp = S.hp; A(!R.LeaveShop(S) && S.hp == hp && S.shop == null, "bought → no rest");
+        R.NextStage(S); A(S.scrapFloor == f0 + fp && S.stage == 1, "next stage does not pay twice");
+        var T = R.NewGame(8, R.RunLoadout("knight")); R.OpenShop(T); T.hp = 1; A(!R.LeaveShop(T) && T.hp == 1, "leave never rests");
+        T.scrap = 0; R.OpenShop(T); A(!R.CanRerollShop(T) && !R.RerollShop(T) && Enumerable.Range(0, 5).All(i => !R.CanBuy(T, i) || T.shop[i].price == 0), "broke");
+        R.LeaveShop(T); T.scrap = 42; A(R.CarveRunCost(T, 0) == 8 && R.CarveRun(T, 0) && R.CarveRun(T, 0) && R.CarveRun(T, 0) && T.faces[0] == 6 && T.scrap == 0 && R.CarveRunCost(T, 0) == -1 && !R.CarveRun(T, 0), "carve 4-5-6 = 8+14+20");
+        A(T.scrapSpent >= 42 && R.ScrapSettle(T) == Math.Max(R.ScrapMin, T.scrap + T.scrapSpent), "settle counts spent");
+        var U = R.NewGame(9, R.RunLoadout("knight")); U.scrap = 8; R.OpenShop(U); U.hp = 1; R.CarveRun(U, 1); A(U.faces[1] == 4 && !R.LeaveShop(U) && U.hp == 1, "carving forfeits rest");
+        var F = R.NewGame(10, R.RunLoadout("knight")); F.scrap = 999; while (!R.RelicFull(F)) R.PickRelic(F, R.Offer(F)[0].id); R.OpenShop(F);
+        int fi = F.shop.FindIndex(x => x.kind == "relic"); var drop = F.relics.First(r => !R.UNIQUE.Any(u => u.id == r)); A(R.NeedsDrop(F, fi) && !R.Buy(F, fi) && R.Buy(F, fi, drop) && F.relics.Count == R.MaxRelics && !F.relics.Contains(drop), "full → swap");
+        F.stage = 7; var it = new ShopItem { kind = "relic", id = F.shop[fi].id }; A(R.Price(F, it) == R.RelicPrice[R.Rarity(it.id)] + R.ActMarkup, "act markup");
+        var L1 = One(C(L("lich"), L())); L1.hp = L1.max = 999; var lich = L1.cols[0][0]; A(R.SpecialNext(lich) == 0, "lich first action is attack");
+        var acts = new List<string>();
+        for (int t = 1; t <= 12; t++) { int sk0 = L1.cols.Sum(c => c.Count(x => x.t == "skel")); var ev = R.ResolveEnemies(L1); bool hit = ev.Any(e => e.k == "hit" && e.t == "lich"); bool sum = L1.cols.Sum(c => c.Count(x => x.t == "skel")) > sk0; if (hit || sum) acts.Add(t + (hit ? "A" : "") + (sum ? "S" : "")); }
+        A(string.Join(",", acts) == "3A,6S,9A,12S", "lich alternates " + string.Join(",", acts));
+        A(R.SpecialNext(R.Mk("priest", 0, null)) == 2 && R.SpecialNext(R.Mk("hexer", 0, null)) == 3 && R.SpecialNext(R.Mk("orc", 0, null)) == 0 && R.SpecialNext(R.Mk("archmage", 11, null)) == 1, "special next kinds");
+        // 황금마차 영수증: 줄 합 = 지난 방문 뒤 번 쇠조각, 상점을 열면 0부터, 산 것은 번 것이 아니다
+        { var Rc = R.NewGame(11, R.RunLoadout("knight")); Rc.stage = 2; Rc.scrapKill += 7; Rc.scrap += 7; Rc.scrapBoss += R.ScrapBoss; Rc.scrap += R.ScrapBoss; Rc.perfects += 2; Rc.scrapPerfect += 3; Rc.scrap += 3; R.PayFloor(Rc);
+          var rl = R.Receipt(Rc); A(rl.Count == 4 && rl.Sum(x => x.v) == R.Gained(Rc) && R.Gained(Rc) == 7 + R.ScrapBoss + 3 + R.ScrapFloor(2) && R.ReceiptFloors(Rc) == "1~3층", "receipt sums " + string.Join(",", rl.Select(x => x.name + x.v)));
+          R.OpenShop(Rc); A(R.Gained(Rc) == 0 && R.Receipt(Rc).Count == 0, "receipt resets at shop");
+          Rc.hp = 1; R.Buy(Rc, 4); A(R.Gained(Rc) == 0, "buying is not earning"); R.LeaveShop(Rc);
+          Rc.stage = 5; R.PayFloor(Rc); rl = R.Receipt(Rc); A(rl.Count == 1 && rl[0].v == R.ScrapFloor(5) && R.ReceiptFloors(Rc) == "4~6층", "receipt next visit " + R.ReceiptFloors(Rc)); }
+        Debug.Log("shop done, fails=" + fails);
     }
 
     static void Parity()
@@ -158,7 +198,10 @@ public static partial class RulesTest
         A(R.NewGame(3, new Loadout { ch = "gambler" }).rerolls == 3, "gambler rerolls");
         // 쇠조각: 처치 1, 조각·소환 0, 층 돌파 5×층, 정산 최소 15
         S = One(C(L("split"))); S.dice = D((6, 0), (6, 0), (6, 0)); R.ResolvePlayer(S); A(S.scrap == 1, "scrap split pierce " + S.scrap); // 분열 슬라임 1 + 관통으로 잡은 조각 2마리는 0
-        S = One(C(L("orc"))); A(R.ScrapSettle(S) == 15, "scrap min"); S.stage = 0; S.scrap = 0; S.rows = 3; R.NextStage(S); A(S.scrap == 5, "floor scrap");
+        S = One(C(L("orc"))); A(R.ScrapSettle(S) == 15, "scrap min"); S.stage = 0; S.scrap = 0; S.rows = 3; R.NextStage(S); A(S.scrap == 4, "floor scrap 4");
+        A(Enumerable.Range(0, 6).Select(R.ScrapFloor).SequenceEqual(new[] { 4, 7, 11, 14, 18, 21 }) && R.ScrapBoss == 28 && R.ScrapKill == 1 && R.PerfectCap == 2, "scrap ~70% integers");
+        A(new[] { 2, 5, 8, 11, 14, 17 }.SequenceEqual(Enumerable.Range(0, 18).Where(R.ShopFloor)), "shop only after floors 3 and 6");
+        { var DC = One(C(L("orc")), "fourth"); DC.boons.AddRange(new[] { "boon_die", "boon_die", "boon_die" }); R.StartTurn(DC); A(DC.dice.Count > 6, "no dice cap " + DC.dice.Count); }
         for (int seed = 1; seed <= 300; seed++) for (int st = 0; st < R.STAGES.Length; st++)
             {
                 var G = R.STAGES[st]; var Sg = R.NewGame(seed); Sg.stage = st; R.StartStage(Sg);
@@ -236,11 +279,37 @@ public static partial class RulesTest
                 if (!all && S.stage == 5) return 6;
                 if (S.stage == R.STAGES.Length - 1) return 18;
                 if (R.ActEnd(S.stage)) R.ActBreak(S, R.BOONS[S.stage / 6 % 3].id);
-                var o = R.Offer(S); bool full = R.RelicFull(S); if (S.hp < S.max * .45 || !full && o.Count == 0) R.Rest(S); else if (full) R.TakeDie(S, R.DieOffer(S)); else R.PickRelic(S, o[0].id); R.NextStage(S);   // 교체는 안 한다 (과소평가)
+                if (!R.ShopFloor(S.stage)) { } else if (BotShop) ShopPolicy(S); else { var o = R.Offer(S); bool full = R.RelicFull(S); if (S.hp < S.max * .45 || !full && o.Count == 0) R.Rest(S); else if (full) R.TakeDie(S, R.DieOffer(S)); else R.PickRelic(S, o[0].id); }
+                R.NextStage(S);   // 교체는 안 한다 (과소평가)
             }
             else R.StartTurn(S);
         }
         return S.stage;
+    }
+
+    // 상점 봇 (Core/Shop.cs): 체력 50% 미만이면 쉰다. 아니면 눈이 5 미만인 주사위부터 강화 → 살 수 있는 첫 유물 → 남은 강화 → 유물이 가득이면 임시 주사위.
+    // 아무것도 못 샀고 쇠조각 30 이상이면 한 번 리롤해 다시 본다. 교체는 안 한다.
+    static bool BotShop; public static int ShopSpent, ShopRuns;
+    static void ShopPolicy(State S)
+    {
+        R.OpenShop(S);
+        if (S.hp < S.max * .5) { R.LeaveShop(S); return; }
+        for (int pass = 0; pass < 2; pass++)
+        {
+            for (int g = 0; g < 12; g++)
+            {
+                int bi = -1; for (int i = 0; i < 3; i++) if (R.CanCarveRun(S, i) && (bi < 0 || S.faces[i] < S.faces[bi])) bi = i;
+                int ri = -1; for (int i = 0; i < S.shop.Count; i++) if (S.shop[i].kind == "relic" && R.CanBuy(S, i) && !R.NeedsDrop(S, i)) { ri = i; break; }
+                if (bi >= 0 && S.faces.Min() < 5) { R.CarveRun(S, bi); continue; }
+                if (ri >= 0) { R.Buy(S, ri); continue; }
+                if (bi >= 0) { R.CarveRun(S, bi); continue; }
+                int di = S.shop.FindIndex(x => x.kind == "die"); if (R.RelicFull(S) && S.tdie == null && di >= 0 && R.CanBuy(S, di)) { R.Buy(S, di); continue; }
+                break;
+            }
+            if (pass == 0 && !S.shopBought && S.scrap >= 30 && R.CanRerollShop(S)) R.RerollShop(S); else break;
+        }
+        ShopSpent += S.scrapSpent; ShopRuns++;
+        R.LeaveShop(S);
     }
 
     // DK_FACES=123 (모든 주사위 1~3만), DK_CHAR=knight — 진행 단계별 밸런스 측정
@@ -362,9 +431,9 @@ public static partial class RulesTest
         foreach (var col in S.cols) col.Clear(); var bk = R.Mk("blindking", 17, S); S.cols[2].Add(bk); S.dice = new List<Die> { new Die { v = bk.ban, at = 2 } };
         A(R.ProjDmg(S, 2) == 0, "banned pip misses");
         // 막간
-        var T = R.NewGame(1); T.hp = 5; R.ActBreak(T, "boon_heart"); A(T.max == R.CHARS["knight"].hp + 20 && T.hp == T.max && !T.relics.Contains("boon_heart"), "act break heals, boon outside relics " + T.max);
+        var T = R.NewGame(1); T.hp = 5; R.ActBreak(T, "boon_heart"); A(T.max == R.CHARS["knight"].hp + 20 && T.hp == 5 && !T.relics.Contains("boon_heart"), "act break no heal, boon outside relics " + T.max);
         R.ActBreak(T, "boon_die"); R.StartTurn(T); A(T.dice.Count == 4, "bone die adds a die");
-        A(R.ScrapFloor(6) == 5 && R.ScrapFloor(4) == 25, "scrap per act");
+        A(R.ScrapFloor(6) == 4 && R.ScrapFloor(4) == 18, "scrap per act");
         // 18층 끝까지 예외 없이 (승률 아님)
         int deep = 0; for (int seed = 1; seed <= 3; seed++) deep = Math.Max(deep, Play(seed, true));
         Debug.Log("ACTS deepest stage reached (3 seeds, 6/6/6 bot): " + deep);
@@ -407,8 +476,7 @@ public static partial class RulesTest
         var a = R.NewGame(99); var b = R.NewGame(99, new Loadout { ember = 0, rust = new[] { 1 << 5, 0, 0 } });
         A(string.Join(",", a.dice.Select(x => x.v)) == string.Join(",", b.dice.Select(x => x.v)) && !R.AnyRust(b), "ember 0 ignores rust");
         var h = R.NewGame(3, new Loadout { ember = 6 }); h.hp = 10; R.Rest(h); A(h.hp == Math.Min(h.max, 10 + R.JsRound(h.max * .25)), "ember6 rest 25%");
-        var h4 = R.NewGame(3, new Loadout { ember = 4 }); h4.hp = 1; R.ActBreak(h4, null); A(h4.hp == Math.Min(h4.max, 1 + R.JsRound(h4.max * .5)), "ember4 act heal half");
-        var h0 = R.NewGame(3); h0.hp = 1; R.ActBreak(h0, null); A(h0.hp == h0.max, "ember0 act heal full");
+        var h0 = R.NewGame(3); h0.hp = 1; R.ActBreak(h0, null); A(h0.hp == 1, "act break no heal");
         var sc = R.NewGame(3, new Loadout { ember = 3 }); sc.scrap = 40; A(R.ScrapSettle(sc) == 52, "ember scrap bonus " + R.ScrapSettle(sc));
         var bS = R.NewGame(5, new Loadout { ember = 3 }); var boss = R.Mk("lich", 5, bS); boss.cd = 3; boss.hp = boss.max / 2; R.Kindle(bS, boss);
         A(boss.kindled && boss.cd == 1, "ember3 boss kindles");
@@ -468,7 +536,7 @@ public static partial class RulesTest
         var r = MetaRules.Migrate(null); MetaRules.CommitRun(r, 6, false, 40); MetaRules.CommitRun(r, 3, true, 15);
         A(r.scrap == 55 && r.best == 6 && r.runs == 2 && r.wins == 1 && r.lastResult == 2, "commit run");
         // 런 중 쇠조각 출처별 집계 = 합계
-        var S = R.NewGame(5); S.stage = 0; R.StartStage(S); R.NextStage(S); A(S.scrapFloor == 5 && S.scrap == S.scrapFloor + S.scrapKill + S.scrapBoss, "scrap sources");
+        var S = R.NewGame(5); S.stage = 0; R.StartStage(S); R.NextStage(S); A(S.scrapFloor == 4 && S.scrap == S.scrapFloor + S.scrapKill + S.scrapBoss, "scrap sources");
         // 마이그레이션: v1 저장(tips, 이상한 값) → v2
         var v1 = new MetaData { ver = 0, scrap = -5, faces = new[] { 9, 1 }, tips = new List<string> { "hubSeen" }, chars = new List<string> { "ghost" }, selectedChar = "ghost", best = 99 };
         v1.marks = MetaData.NewMarks(); v1.marks[0] = new MarkSave { type = "forge", lv = 7 }; v1.marks[1] = new MarkSave { type = "bogus", lv = 1 }; v1.marks[2] = new MarkSave { type = "key", lv = 1 }; v1.marks[3] = new MarkSave { type = "key", lv = 1 };
@@ -545,7 +613,7 @@ public static partial class RulesTest
         for (int i = 0; i < 50; i++) { var d = R.Relic(NEW50[i]); A(d != null && !string.IsNullOrEmpty(d.name) && !string.IsNullOrEmpty(d.desc) && R.Rarity(d.id) == NEW50_RAR[i], "relic def " + NEW50[i]); A(R.Rarity(NEW50[i]) == d.rar, "rar field " + NEW50[i]); }
         A(NEW50_RAR.Count(x => x == 0) == 21 && NEW50_RAR.Count(x => x == 1) == 18 && NEW50_RAR.Count(x => x == 2) == 11, "rarity table 21/18/11 (주사위 +1 유물은 전설)");
         A(R.RELICS.Select(r => r.id).Distinct().Count() == R.RELICS.Length && R.RELICS.Length >= 79, "relic list unique, >= 79");
-        A(R.DiceCap == 6, "DiceCap 6");
+        A(R.DiceCap > 6, "DiceCap lifted");
         // --- A. 모으기
         S = Play1(Fat(C(L("orc")), "halfstep"), (3, 0), (4, 0)); A(Lost(S) == 11, "halfstep 3,4 -> 11 " + Lost(S));
         S = Play1(Fat(C(L("orc")), "halfstep"), (3, 0), (4, 0), (6, 0)); A(Lost(S) == 13, "halfstep not for 3 dice");
@@ -554,22 +622,22 @@ public static partial class RulesTest
         S = Play1(Fat(C(L("orc"))), (3, 0), (4, 0)); A(Lost(S) == 7, "no halfstep without relic");
         A(R.Combo(S, new List<int> { 3, 4 }, true).tag == "" , "combo tag empty without halfstep");
         S = Fat(C(L("orc")), "halfstep"); var cp = R.Combo(S, new List<int> { 3, 4 }, true); A(cp.tag == "아주 작은 스트레이트" && Math.Abs(cp.mult - 1.5) < 1e-9 && !R.Hand(cp.tag), "halfstep tag, not a hand");
-        S = Play1(Fat(C(L("orc")), "stairs"), (2, 0), (3, 0), (4, 0)); A(Lost(S) == 27, "stairs 2,3,4 -> 27 " + Lost(S));
-        S = Play1(Fat(C(L("orc")), "stairs"), (2, 0), (3, 0), (4, 0), (5, 0)); A(Lost(S) == 84, "stairs long x4x1.5 -> 84 " + Lost(S));
+        S = Play1(Fat(C(L("orc")), "stairs"), (2, 0), (3, 0), (4, 0)); A(Lost(S) == 23, "stairs 2,3,4 x2.5 -> 23 " + Lost(S));
+        S = Play1(Fat(C(L("orc")), "stairs"), (2, 0), (3, 0), (4, 0), (5, 0)); A(Lost(S) == 63, "stairs long x4.5 -> 63 " + Lost(S));
         S = Play1(Fat(C(L("orc"))), (2, 0), (3, 0), (4, 0)); A(Lost(S) == 18, "straight x2 without stairs");
-        S = Fat(C(L("orc")), "stairs"); S.dice = D((1, DF), (2, DF), (3, DF)); A(R.PowerAt(S, DF).val == 18, "stairs on defense");
-        S = Play1(Fat(C(L("orc")), "twopair"), (2, 0), (2, 0), (5, 0), (5, 0)); A(Lost(S) == 53, "twopair x2.5x1.5 -> 53 " + Lost(S));
+        S = Fat(C(L("orc")), "stairs"); S.dice = D((1, DF), (2, DF), (3, DF)); A(R.PowerAt(S, DF).val == 15, "stairs on defense");
+        S = Play1(Fat(C(L("orc")), "twopair"), (2, 0), (2, 0), (5, 0), (5, 0)); A(Lost(S) == 42, "twopair x2.5+0.5 -> 42 " + Lost(S));
         S = Play1(Fat(C(L("orc"))), (2, 0), (2, 0), (5, 0), (5, 0)); A(Lost(S) == 35, "twopair baseline x2.5");
-        S = Play1(Fat(C(L("orc")), "feast"), (3, 0), (3, 0), (3, 0), (5, 0), (5, 0)); A(Lost(S) == 143, "feast full house x5x1.5 -> 143 " + Lost(S));
-        S = Play1(Fat(C(L("orc")), "feast"), (2, 0), (2, 0), (2, 0), (2, 0)); A(Lost(S) == 72, "feast four x6x1.5 -> 72 " + Lost(S));
-        S = Play1(Fat(C(L("orc")), "feast"), (5, 0), (5, 0), (5, 0), (5, 0), (5, 0)); A(Lost(S) == 375, "feast five x10x1.5 -> 375 " + Lost(S));
+        S = Play1(Fat(C(L("orc")), "feast"), (3, 0), (3, 0), (3, 0), (5, 0), (5, 0)); A(Lost(S) == 105, "feast full house x5.5 -> 105 " + Lost(S));
+        S = Play1(Fat(C(L("orc")), "feast"), (2, 0), (2, 0), (2, 0), (2, 0)); A(Lost(S) == 52, "feast four x6.5 -> 52 " + Lost(S));
+        S = Play1(Fat(C(L("orc")), "feast"), (5, 0), (5, 0), (5, 0), (5, 0), (5, 0)); A(Lost(S) == 263, "feast five x10.5 -> 263 " + Lost(S));
         S = Play1(Fat(C(L("orc")), "feast"), (3, 0), (3, 0), (3, 0)); A(Lost(S) == 27, "feast leaves triple");
         S = Play1(Fat(C(L("orc")), "pairguard"), (4, 0), (4, 0)); A(S.block == 3, "pairguard +3 block " + S.block);
         S = Play1(Fat(C(L("orc"), L("orc")), "pairguard"), (4, 0), (4, 0), (2, 1), (2, 1)); A(S.block == 6, "pairguard per slot " + S.block);
         S = Play1(Fat(C(L("orc")), "pairguard"), (3, 0), (4, 0)); A(S.block == 0, "pairguard needs a hand (halfstep-like not)");
         S = Play1(Fat(C(L("orc")), "pairguard"), (2, DF), (2, DF)); A(S.block == 6, "pairguard only attack slots " + S.block);
-        S = Play1(Fat(C(L("orc")), "bulwark"), (3, DF), (3, DF)); A(S.block == 14, "bulwark def pair x1.5x1.5 -> 14 " + S.block);
-        S = Play1(Fat(C(L("orc")), "bulwark"), (1, DF), (2, DF), (3, DF)); A(S.block == 18, "bulwark def straight x3 -> 18 " + S.block);   // ASSUME: +1 applies to any hand on the defense slot
+        S = Play1(Fat(C(L("orc")), "bulwark"), (3, DF), (3, DF)); A(S.block == 12, "bulwark def pair x2 -> 12 " + S.block);
+        S = Play1(Fat(C(L("orc")), "bulwark"), (1, DF), (2, DF), (3, DF)); A(S.block == 15, "bulwark def straight x2.5 -> 15 " + S.block);   // ASSUME: +1 applies to any hand on the defense slot
         S = Play1(Fat(C(L("orc")), "bulwark"), (1, DF), (2, DF)); A(S.block == 3, "bulwark needs a hand");
         S = Play1(Fat(C(L("orc")), "bulwark"), (3, 0), (3, 0)); A(Lost(S) == 9, "bulwark not on attack slot");
         // --- B. 흩기
@@ -627,7 +695,7 @@ public static partial class RulesTest
         S = One(C(L("orc")), "toss"); S.dice = D((3, T0), (2, T0)); S.dice[1].locked = true; S.rerolls = 2; A(!R.TossNext(S), "toss not with a locked die");
         S = Play1(Fat(C(L("orc")), "calm"), (4, 0)); A(Lost(S) == 6, "calm no reroll x1.5 " + Lost(S));
         S = Fat(C(L("orc")), "calm"); S.dice = D((4, 0), (2, T0)); S.rerolls = R.MaxRerolls(S); R.Reroll(S); R.ResolvePlayer(S); A(Lost(S) == 4, "calm off after a reroll");
-        S = Play1(Fat(C(L("orc")), "calm"), (4, 0), (4, 0)); A(Lost(S) == 18, "calm x1.5 after combo x1.5 -> 18 " + Lost(S));   // ASSUME: slot value rounded first, then x1.5
+        S = Play1(Fat(C(L("orc")), "calm"), (4, 0), (4, 0)); A(Lost(S) == 16, "calm +0.5 on pair 1.5 -> 16 " + Lost(S));   // ASSUME: slot value rounded first, then x1.5
         S = Play1(Fat(C(L("orc"), L("orc")), "calm"), (4, 0), (2, 1)); A(Lost(S, 0) == 6 && Lost(S, 1) == 3, "calm every attack slot");
         // --- E. 눈 값
         S = Play1(Fat(C(L("orc")), "even"), (2, 0), (4, 0)); A(Lost(S) == 10, "even +2 per even die -> 10");
@@ -638,11 +706,11 @@ public static partial class RulesTest
         S = Play1(Fat(C(L("orc")), "smallfry"), (1, 0)); A(Lost(S) == 1, "smallfry not solo");
         S = Play1(Fat(C(L("orc")), "smallfry"), (2, 0), (3, 0)); A(Lost(S) == 10, "smallfry sum 5 ok");
         S = Play1(Fat(C(L("orc")), "smallfry"), (3, 0), (3, 0)); A(Lost(S) == 9, "smallfry sum 6 no");
-        S = Play1(Fat(C(L("orc")), "smallfry"), (1, 0), (1, 0), (1, 0)); A(Lost(S) == 18, "smallfry 1,1,1 triple -> 18 " + Lost(S));
+        S = Play1(Fat(C(L("orc")), "smallfry"), (1, 0), (1, 0), (1, 0)); A(Lost(S) == 12, "smallfry 1,1,1 triple x4 -> 12 " + Lost(S));
         S = Play1(Fat(C(L("orc")), "lucky7"), (3, 0), (4, 0)); A(Lost(S) == 18, "lucky7 3,4 -> round(17.5)=18 " + Lost(S));
         S = Play1(Fat(C(L("orc")), "lucky7"), (1, 0), (6, 0)); A(Lost(S) == 18, "lucky7 1,6");
         S = Play1(Fat(C(L("orc")), "lucky7"), (1, 0), (2, 0), (4, 0)); A(Lost(S) == 18, "lucky7 three dice sum 7");
-        S = Play1(Fat(C(L("orc")), "lucky7"), (2, 0), (2, 0), (3, 0)); A(Lost(S) == 26, "lucky7 x pair: 7 x 1.5 x 2.5 -> 26 " + Lost(S));
+        S = Play1(Fat(C(L("orc")), "lucky7"), (2, 0), (2, 0), (3, 0)); A(Lost(S) == 21, "lucky7 + pair: 7 x 3 -> 21 " + Lost(S));
         S = Play1(Fat(C(L("orc")), "lucky7"), (3, 0), (5, 0)); A(Lost(S) == 8, "lucky7 sum 8 none");
         S = Fat(C(L("orc")), "lucky7"); cp = R.Combo(S, new List<int> { 3, 4 }, true); A(cp.tag == "행운의 7" && Math.Abs(cp.mult - 2.5) < 1e-9 && !R.Hand("행운의 7"), "lucky7 tag, not a hand");
         S = Play1(Fat(C(L("orc")), "ace"), (1, 0), (5, 0)); A(Lost(S) == 9, "ace 1 counts 4 -> 9");
@@ -711,7 +779,7 @@ public static partial class RulesTest
         { var a = One(C(L("bat", "orc")), "timethief"); a.dice = D((6, 0)); R.ResolvePlayer(a); R.ResolveEnemies(a); var b = One(C(L("bat", "orc"))); b.dice = D((6, 0)); R.ResolvePlayer(b); R.ResolveEnemies(b);
           A(a.cols[0][0].t == "orc" && a.cols[0][0].cd == b.cols[0][0].cd + 1, "timethief: next enemy +1 wait " + a.cols[0][0].cd + " vs " + b.cols[0][0].cd); }
         S = Fat(C(L("orc")), "growcrown"); Play1(S, (3, 0), (3, 0), (3, 0)); A(Math.Abs(S.crownUp - .2) < 1e-9, "growcrown +0.2 " + S.crownUp);
-        S.dice = D((3, 0), (3, 0), (3, 0)); int before = S.cols[0][0].hp; R.ResolvePlayer(S); A(before - S.cols[0][0].hp == 32 && Math.Abs(S.crownUp - .4) < 1e-9, "growcrown applies next resolve: 9 x 3 x 1.2 -> 32 " + (before - S.cols[0][0].hp));   // ASSUME: the bonus grows after the triple that earned it
+        S.dice = D((3, 0), (3, 0), (3, 0)); int before = S.cols[0][0].hp; R.ResolvePlayer(S); A(before - S.cols[0][0].hp == 29 && Math.Abs(S.crownUp - .4) < 1e-9, "growcrown applies next resolve: 9 x 3.2 -> 29 " + (before - S.cols[0][0].hp));   // ASSUME: the bonus grows after the triple that earned it
         for (int k = 0; k < 8; k++) { S.dice = D((3, 0), (3, 0), (3, 0)); R.ResolvePlayer(S); } A(Math.Abs(S.crownUp - 1) < 1e-9, "growcrown cap +1 " + S.crownUp);
         S = Play1(Fat(C(L("orc")), "growcrown"), (3, 0), (3, 0)); A(S.crownUp == 0, "growcrown needs triple");
         S = One(C(L("shade")), "ram"); S.dice = D((6, 0), (6, 0), (6, 0)); ev = R.ResolvePlayer(S); A(S.cols[0].Count == 0 && !ev.Any(e => e.k == "miss"), "ram ignores dodge (3 dice)");
@@ -722,9 +790,9 @@ public static partial class RulesTest
         S = Play1(Fat(C(L("orc")), "prism"), (1, 0), (3, 0), (6, 0)); A(Lost(S) == 30, "prism 1,3,6 -> 10 x3 = 30 " + Lost(S));
         S = Play1(Fat(C(L("orc")), "prism"), (1, 0), (2, 0), (4, 0), (6, 0)); A(Lost(S) == 52, "prism 4 distinct -> 13 x4 = 52 " + Lost(S));
         S = Play1(Fat(C(L("orc")), "prism"), (1, 0), (3, 0)); A(Lost(S) == 4, "prism needs 3+ dice");
-        S = Play1(Fat(C(L("orc")), "prism"), (1, 0), (2, 0), (3, 0)); A(Lost(S) == 36, "prism x straight: 6 x 3 x 2 -> 36 " + Lost(S));
+        S = Play1(Fat(C(L("orc")), "prism"), (1, 0), (2, 0), (3, 0)); A(Lost(S) == 24, "prism + straight: 6 x (3+2-1) -> 24 " + Lost(S));
         S = Fat(C(L("orc")), "prism"); cp = R.Combo(S, new List<int> { 1, 3, 6 }, true); A(cp.tag == "프리즘" && Math.Abs(cp.mult - 3) < 1e-9 && R.Hand("프리즘") && R.Hand("페어") && !R.Hand("망치"), "prism tag + Hand()");
-        S = Play1(Fat(C(L("orc"), L("orc")), "resonance"), (2, 0), (2, 0), (3, 1), (3, 1)); A(Lost(S, 0) == 9 && Lost(S, 1) == 14, "resonance: two pairs x1.5x1.5 each -> 9/14 " + Lost(S, 0) + "/" + Lost(S, 1));
+        S = Play1(Fat(C(L("orc"), L("orc")), "resonance"), (2, 0), (2, 0), (3, 1), (3, 1)); A(Lost(S, 0) == 8 && Lost(S, 1) == 12, "resonance: two pairs x2 each -> 8/12 " + Lost(S, 0) + "/" + Lost(S, 1));
         S = Play1(Fat(C(L("orc"), L("orc")), "resonance"), (2, 0), (2, 0), (3, 1), (4, 1)); A(Lost(S, 0) == 6, "resonance needs the same hand twice");
         S = Play1(Fat(C(L("orc"), L("orc")), "resonance"), (2, 0), (2, 0), (3, 1), (3, 1), (3, 1)); A(Lost(S, 0) == 6 && Lost(S, 1) == 27, "resonance: pair + triple differ");
         S = Play1(Fat(C(L("orc"), L("orc")), "chainrx"), (2, 0), (2, 0), (4, 1)); A(Lost(S, 0) == 6 && Lost(S, 1) == 5, "chainrx: hand multiplies the next slot x1.25 " + Lost(S, 1));   // ASSUME: a non-hand slot counts as x1 base
@@ -755,7 +823,7 @@ public static partial class RulesTest
         S = One(C(L("orc")), "fourth", "shadow", "tiny", "bigdie", "oath"); S.boons.Add("boon_die"); R.StartTurn(S); A(R.DiceCount(S) <= R.DiceCap && S.dice.Count <= R.DiceCap, "dice cap " + S.dice.Count + "/" + R.DiceCount(S));
         for (int t = 0; t < 5; t++) { R.StartTurn(S); A(S.dice.Count <= R.DiceCap, "dice cap turn " + t); }
         S = One(C(L("orc")), "tiny", "bigdie"); R.StartTurn(S); A(S.dice.Count == 5 && R.DiceCount(S) == 5, "DiceCount 3+tiny+bigdie");
-        S = One(C(L("orc")), "fourth", "oath"); var capSeen = Seen(S, 600); A(R.DiceCount(S) == 6 && !capSeen.Contains("tiny") && !capSeen.Contains("bigdie") && !capSeen.Contains("shadow"), "cap: at 6 dice, dice-adding relics not offered");   // ASSUME: tiny/bigdie/shadow(/oath/fourth) are "dice-adding"
+        S = One(C(L("orc")), "fourth", "oath"); var capSeen = Seen(S, 600); A(R.DiceCount(S) == 6 && (capSeen.Contains("tiny") || capSeen.Contains("bigdie") || capSeen.Contains("shadow")), "no cap: dice-adding relics still offered at 6 dice");   // ASSUME: tiny/bigdie/shadow(/oath/fourth) are "dice-adding"
         // 빈 리롤
         S = One(C(L("orc"))); S.dice = D((3, 0), (4, 0)); S.rerolls = 2; A(R.Reroll(S) == null && S.rerolls == 2, "empty reroll refused (all placed)");
         S = One(C(L("orc"))); S.dice = D((3, T0), (4, T0)); S.dice[0].locked = S.dice[1].locked = true; S.rerolls = 2; A(R.Reroll(S) == null && S.rerolls == 2, "empty reroll refused (all locked)");
@@ -843,12 +911,14 @@ public static partial class RulesTest
 
     static void Bot(int N)
     {
-        var f = Environment.GetEnvironmentVariable("DK_FACES"); BotFaces = string.IsNullOrEmpty(f) ? null : f.Select(ch => ch - '0').ToArray(); // 예: DK_FACES=333, 644
+        var f = Environment.GetEnvironmentVariable("DK_FACES"); BotFaces = string.IsNullOrEmpty(f) ? (BotShop ? (int[])R.RunFaces.Clone() : null) : f.Select(ch => ch - '0').ToArray(); // 예: DK_FACES=333, 644. 상점 봇은 1·2·3 시작
+        if (BotShop && f == null) f = "333+shop"; ShopSpent = 0; ShopRuns = 0;
         BotChar = Environment.GetEnvironmentVariable("DK_CHAR") ?? "knight";
         var hist = new int[7]; long kills = 0, perf = 0, scrap = 0, sPerf = 0; int chain = 0;
-        for (int s = 1; s <= N; s++) { hist[Play(s * 7919)]++; kills += LastS.kills; perf += LastS.perfects; scrap += LastS.scrap; sPerf += LastS.scrapPerfect; chain = Math.Max(chain, LastS.pbest); }
+        for (int s = 1; s <= N; s++) { hist[Play(s * 7919)]++; kills += LastS.kills; perf += LastS.perfects; scrap += LastS.scrap + LastS.scrapSpent; sPerf += LastS.scrapPerfect; chain = Math.Max(chain, LastS.pbest); }
         Debug.Log($"BOT perfect: {perf * 100.0 / Math.Max(1, kills):0.#}% of kills, {perf / (double)N:0.#}/run, scrap {scrap / (double)N:0.#}/run of which perfect {sPerf / (double)N:0.#} ({sPerf * 100.0 / Math.Max(1, scrap):0.#}%), best chain {chain}");
         Debug.Log($"BOT relic={StartRelic ?? "offer"} char={BotChar} faces={f ?? "666"} floors(0=died on 1 … 6=clear): {string.Join(" ", hist)}  win {hist[6] * 100 / N}%  turns/floor {Turns()}");
+        if (BotShop) Debug.Log($"BOT shop: spent {ShopSpent / (double)Math.Max(1, ShopRuns):0.#} scrap per visit ({ShopRuns} visits)");
         A(hist[0] < N * .1, "floor 1 too hard");
     }
 
@@ -874,6 +944,16 @@ public static partial class RulesTest
         A(ev.Any(e => e.k == "relic" && e.t == "kshield") && S.cols[0].Count == 0 || S.cols[0].Count == 1 && S.cols[0][0].hp < 13, "kshield pair x1.5 pierces " + string.Join(",", S.cols[0].Select(m => m.hp)));
         A(S.cols[0].Count == 0, "kshield: 15*1.5=23 kills 1hp + 13hp goblin " + S.cols[0].Count);
         S = One(C(L("goblin")), "kshield"); S.dice = D((1, T0)); R.ResolvePlayer(S); R.ResolveEnemies(S); A(!S.guard, "no guard when not attacked");
+        // 미리보기 피해는 관통으로 넘어간 피해를 다시 세지 않는다 (사용자 2026-12-18: 기사+방패 포카드 2222가 85, 1 페어가 7로 보이던 버그)
+        S = One(C(L("goblin", "orc", "orc")), "kshield", "shadow"); S.ch = "knight"; S.guardNow = true; S.dice = D((2, 0), (2, 0), (2, 0), (2, 0));
+        A(R.PowerAt(S, 0).val == 48 && R.KShieldCol(S) == 0 && R.ProjDmg(S, 0) == 52, "kshield 2222: 8x(6+0.5) = 52 " + R.ProjDmg(S, 0));
+        S.guardNow = false; A(R.ProjDmg(S, 0) == 48, "knight 2222 pierce counted once " + R.ProjDmg(S, 0));
+        S = One(C(L("goblin", "orc")), "kshield"); S.ch = "knight"; S.guardNow = true; S.cols[0][0].hp = 3; S.dice = D((1, 0), (1, 0)); A(R.ProjDmg(S, 0) == 4, "kshield 1-1 pair: 2x(1.5+0.5) = 4 " + R.ProjDmg(S, 0));
+        // 연산식 패널 (더하기): 페어 1.5 + 작은 고추 1 + 방패 0.5 = ×3, 유물 아이콘에 작은 고추 + 기사의 방패
+        { var k = R.Breakdown(S, 0); var ls = string.Join(" / ", k.lines); A(k.tag == "페어" && k.relics.Contains("kshield") && ls.Contains("배수 페어 1.5") && ls.EndsWith("2 × 2 = 4"), "breakdown kshield pair " + ls); }
+        S.relics.Add("smallfry"); { var k = R.Breakdown(S, 0); var ls = string.Join(" / ", k.lines); A(k.relics.Contains("smallfry") && ls.Contains("+ 작은 고추 1") && R.PowerAt(S, 0).mult == 2.5 && ls.EndsWith("2 × 3 = 6"), "breakdown smallfry " + ls); }
+        // 주사위 정보 패널: 따라쟁이는 유물 아이콘, 기본 주사위는 해금된 눈
+        S = One(C(L("orc")), "shadow"); S.ch = "knight"; R.StartTurn(S); { int si = S.dice.FindIndex(d => d.shadow); var k = R.DieInfo(S, si); A(k.tag == "따라쟁이 주사위" && k.relics.Contains("shadow"), "dieinfo shadow " + k.tag); var b = R.DieInfo(S, 0); A(b.lines[0].StartsWith("해금된 눈: 1 2 3"), "dieinfo faces " + b.lines[0]); }
 
         // 판돈 주머니: 트레이에 남긴 눈이 다음 턴에 고정된 채 돌아온다
         S = One(C(L("orc")), "stash"); S.ch = "gambler"; S.dice = D((6, 0), (4, T0), (2, T0)); R.ResolvePlayer(S); R.ResolveEnemies(S); R.StartTurn(S);
@@ -886,7 +966,7 @@ public static partial class RulesTest
         S.dice[2].v = 2; S.dice[2].at = 0; A(R.ComboAt(S, 0).tag == "페어" && R.PowerAt(S, 0).val == JsR(7 * 1.5), "joker makes pair, sum stays " + R.PowerAt(S, 0).val);
         S.dice[2].at = T0; R.ResolvePlayer(S); A(S.jokers == 1, "unused joker kept"); R.ResolveEnemies(S); R.StartTurn(S); A(S.dice.Count(d => d.kind == "joker") == 1, "joker back next turn");
         S.dice.First(d => d.kind == "joker").at = 0; R.ResolvePlayer(S); A(S.jokers == 0, "used joker gone");
-        S = One(C(L("orc"))); S.ch = "gambler"; S.charge = 1; S.dice = D((1, 0), (1, 0), (1, 0), (1, 0), (1, 0), (1, T0)); A(!R.UseJoker(S) && S.charge == 1, "joker needs room under DiceCap");
+        S = One(C(L("orc"))); S.ch = "gambler"; S.charge = 1; S.dice = D((1, 0), (1, 0), (1, 0), (1, 0), (1, 0), (1, T0)); A(R.UseJoker(S) && S.charge == 0 && S.dice.Count == 7, "joker works past 6 dice (no cap)");
 
         // 사냥꾼의 표식: 혼자 놓은 주사위로 처치하면 다음 턴 리롤 +1 / 조준: 혼자 ×2, 방어도·보호막 무시
         S = One(C(L("bat"), L("orc")), "hmark"); S.ch = "hunter"; S.dice = D((4, 0)); R.ResolvePlayer(S); A(S.markRoll, "hmark lone kill"); R.StartTurn(S); A(S.rerolls == R.MaxRerolls(S) + 1 && !S.markRoll, "hmark +1 reroll");

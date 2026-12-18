@@ -43,10 +43,10 @@ namespace DiceKnight
         {
             I = this; st = S;
             for (int i = transform.childCount - 1; i >= 0; i--) Destroy(transform.GetChild(i).gameObject);
-            cols = S.cols.Count; rows = S.rows; hoverAt = -99; selAt = -99; freezeArmed = false; thawIn = 0;
+            cols = S.cols.Count; rows = S.rows; Layout.FrontY = Layout.FrontYFor(rows); hoverAt = -99; selAt = -99; freezeArmed = false; thawIn = 0;
             laneHold = Gfx.Go("lanes", transform).transform; monRoot = Gfx.Go("mons", transform).transform; fxRoot = Gfx.Go("fx", transform).transform;
             lane = new Transform[cols]; tiles = new SpriteRenderer[cols][]; L = new List<MonsterView>[cols]; slots = new Slot[cols]; danger = new float[cols]; dangerBoost = new float[cols]; monCount = new int[cols];
-            float top = Layout.FrontY + (rows - 1) * Layout.RowStep + .72f, bot = -2.72f;
+            float top = Layout.FrontY + (rows - 1) * Layout.RowStep + .72f;
             if (tileSpr == null) { tileSpr = MakeTile(); stripeTex = MakeStripe(); }
             if (dangerMat == null) { dangerMat = new Material(Shader.Find("Sprites/Default")); dangerMat.mainTexture = stripeTex; }
             dangerMesh = new Mesh[cols]; dangerMr = new MeshRenderer[cols]; dangerUv = new Vector2[cols][]; dangerCol = new Color[cols][];
@@ -54,14 +54,12 @@ namespace DiceKnight
             {
                 float x = Layout.LaneX(c, cols); L[c] = new List<MonsterView>();
                 var lt = lane[c] = Gfx.Go("lane" + c, laneHold, new Vector3(x, 0, 0)).transform;
-                if (c == S.bossCol) Gfx.Panel(lt, new Vector2(Layout.LaneW + .08f, top - bot + .08f), Pal.Violet, 0, new Vector3(0, (top + bot) / 2, 0), 18, "bossBorder");
-                Gfx.Panel(lt, new Vector2(Layout.LaneW, top - bot), Pal.Lane, 1, new Vector3(0, (top + bot) / 2, 0), 18, "laneBody");
-                for (int g = 0; g < 6; g++) { float gh = (top - bot - .3f) / 6f; var gb = Gfx.Spr(lt, Px(), Gfx.Hex(0x0e0a17, .1f), 2, new Vector3(0, top - .15f - gh * (g + .5f), 0), "g"); gb.transform.localScale = new Vector3(Layout.LaneW * .96f / .04f, gh * (g + 1) / .04f * 0 + gh / .04f, 1); }
+                // 레인 세로 배경·보스 테두리·띠 없음: 타일과 공격칸만 (사용자 2026-12-19)
                 tiles[c] = new SpriteRenderer[rows];
                 for (int r = 0; r < rows; r++)
                 {
-                    var tr = Gfx.Spr(lt, tileSpr, Color.white, 3, new Vector3(0, Layout.FrontY + r * Layout.RowStep, 0), "tile"); tiles[c][r] = tr;
-                    if (r == 0) Gfx.Panel(lt, new Vector2(Layout.Tile, .06f), Pal.Line, 3, new Vector3(0, Layout.FrontY - Layout.Tile / 2 - .03f, 0), 4, "stage");
+                    var tr = Gfx.Spr(lt, StoneTiles.Pick(c, r, S.stage), Color.white, 3, new Vector3(0, Layout.FrontY + r * Layout.RowStep, 0), "tile"); tiles[c][r] = tr;
+                    if (r == 0) Gfx.Panel(lt, new Vector2(Layout.Tile, .06f), Pal.Line, 3, new Vector3(0, Layout.FrontY - .74f, 0), 4, "stage");
                 }
                 slots[c] = MakeSlot(lt, new Vector2(0, Layout.SlotY), Layout.SlotSize, true);
                 // 위험 띠
@@ -145,10 +143,11 @@ namespace DiceKnight
         float RowCenterY(int r) => Layout.FrontY + r * Layout.RowStep + .05f;
         // 앞 적이 쓰러진 열: 뒤 적은 적 턴 끝까지 한 칸 위에서 쉰다
         int Up(int c) => st != null && Rules.Held(st, c) ? 1 : 0;
+        const float FootDY = -.02f;   // 바위 타일 그림 중심 기준 (윗면 가운데 ≈ +.15)
         Vector3 FeetPos(int c, int r, MonsterView v)
         {
             r += Up(c);
-            float sz = r == 0 ? (v.boss ? Layout.BossSize : Layout.MonSize) : .8f; return new Vector3(Layout.LaneX(c, cols), RowCenterY(r) - sz / 2, Layout.ZMon);
+            return new Vector3(Layout.LaneX(c, cols), Layout.FrontY + r * Layout.RowStep + FootDY, Layout.ZMon);   // 크기와 상관없이 발은 타일 윗면 가운데 살짝 아래 (사용자 2026-12-19)
         }
         MonsterView Front(int c) => c >= 0 && c < cols && L[c].Count > 0 ? L[c][0] : null;
 
@@ -175,6 +174,14 @@ namespace DiceKnight
         public int selAt = -99;   // 숫자키 배치용으로 고른 칸 (클릭으로 고르고 다시 누르면 해제)
         public void SetFreezeArmed(bool on) { freezeArmed = on; if (frost) frost.gameObject.SetActive(on); }
 
+        // 데미지 칩(노란 칸) 위인가: 주사위가 놓인 공격칸 번호, 아니면 -99
+        public int ChipAt(Vector2 w)
+        {
+            if (st == null || slots == null) return -99;
+            for (int c = 0; c < cols && c < slots.Length; c++)
+                if (slots[c] != null && slots[c].chip.gameObject.activeSelf && Mathf.Abs(w.x - (Layout.LaneX(c, cols) + .05f)) < .65f && Mathf.Abs(w.y - Layout.ProjChipY) < .24f) return c;
+            return -99;
+        }
         public bool HoverInfo(Vector3 w, out string title, out string stats, out string desc, out string art)
         {
             title = stats = desc = art = null; if (L == null) return false;
@@ -194,7 +201,7 @@ namespace DiceKnight
         {
             st = S; if (L == null || S.cols.Count != cols) return;
             if (thawIn > 0 && --thawIn == 0) Thaw();
-            SyncDef(S);
+            SyncDef(S); SyncLit(S);
             for (int c = 0; c < cols; c++)
             {
                 var want = S.cols[c]; var old = L[c]; var nl = new List<MonsterView>(want.Count);
@@ -225,7 +232,7 @@ namespace DiceKnight
                     }
                     v.Refresh();
                 }
-                if (tiles != null) for (int r = 0; r < rows; r++) { var tc = tiles[c][r].color; tc.a = r >= Up(c) && r - Up(c) < nl.Count ? 1f : .45f; tiles[c][r].color = tc; }
+                if (tiles != null) for (int r = 0; r < rows; r++) { var tc = tiles[c][r].color; tc.a = 1f; tiles[c][r].color = tc; }   // 빈 칸도 불투명 (사용자 2026-12-19)
                 SyncSlot(S, c);
                 bool dg = nl.Count > 0 && nl[0].ShowDanger; danger[c] = dg ? .18f : 0;
             }
@@ -235,7 +242,7 @@ namespace DiceKnight
         {
             if (defSlot == null) return; var p = Rules.PowerAt(S, Rules.Def); bool has = false; foreach (var d in S.dice) if (d.at == Rules.Def) has = true;
             defSlot.chip.gameObject.SetActive(has); defSlot.num.gameObject.SetActive(has); defSlot.tag.gameObject.SetActive(has);
-            defSlot.num.text = p.val.ToString(); defSlot.tag.text = p.tag != "" ? "×" + (p.mult % 1 == 0 ? ((int)p.mult).ToString() : p.mult.ToString("0.0")) : "";
+            defSlot.num.text = p.val.ToString(); defSlot.tag.text = p.tag != "" ? "×" + (p.mult % 1 == 0 ? ((int)p.mult).ToString() : p.mult.ToString("0.##")) : "";
         }
 
         void SyncSlot(State S, int c)
@@ -246,7 +253,8 @@ namespace DiceKnight
             if (!has) return;
             int pj = Rules.ProjDmg(S, c); bool rb = Rules.RuneBlocked(S, c);
             sl.num.text = pj.ToString(); sl.chip.color = rb ? Pal.Violet : v ? Pal.Gold : Pal.Mute; sl.num.color = rb ? Pal.Ink : Pal.Pip;
-            sl.tag.text = p.tag != "" ? "×" + (p.mult % 1 == 0 ? ((int)p.mult).ToString() : p.mult.ToString("0.0")) : "";
+            double mu = p.mult + (Rules.KShieldCol(S) == c ? .5 : 0);   // 기사의 방패 +0.5도 배지 배수에 (숫자와 맞게)
+            sl.tag.text = p.tag != "" ? "×" + (mu % 1 == 0 ? ((int)mu).ToString() : mu.ToString("0.##")) : "";
             if (rb) sl.sub.text = "룬 " + S.cols[c][0].rune + " 필요"; sl.sub.color = rb ? Pal.Violet : Pal.Blue;
             int ban = S.cols[c].Count > 0 ? S.cols[c][0].ban : 0; bool bb = false; if (!rb && ban > 0 && !(Rules.SkillLive(S, "aim") && n == 1)) foreach (var d in S.dice) if (d.at == c && !d.rusty && d.v == ban) bb = true;   // 눈먼 왕: 금지된 눈이 섞이면 빗나감
             if (bb) { sl.sub.text = "금지 " + ban + " 섞임"; sl.sub.color = Pal.Red; sl.chip.color = Pal.Red; }
@@ -273,10 +281,27 @@ namespace DiceKnight
             contrib.Clear();
             for (int c = 0; c < S.cols.Count; c++)
             {
-                if (!S.dice.Exists(d => d.at == c)) continue; int v0 = Rules.PowerAt(S, c).val; List<string> l = null;
-                for (int i = 0; i < S.relics.Count; i++) { var id = S.relics[i]; S.relics[i] = "_"; int v = Rules.PowerAt(S, c).val; S.relics[i] = id; if (v != v0) (l = l ?? new List<string>()).Add(id); }   // "_" 자리 표시: 개수 유지 (수집가)
-                if (l != null) contrib[c] = l;
+                var l = Contrib(S, c); if (l != null) contrib[c] = l;
             }
+        }
+        // 그 칸 값을 바꾸는 유물: 하나씩 빼고 다시 계산해 값이 달라지면 기여 (배수·가산 모두)
+        static List<string> Contrib(State S, int at)
+        {
+            if (!S.dice.Exists(d => d.at == at)) return null; int v0 = Rules.PowerAt(S, at).val; List<string> l = null;
+            for (int i = 0; i < S.relics.Count; i++) { var id = S.relics[i]; S.relics[i] = "_"; int v = Rules.PowerAt(S, at).val; S.relics[i] = id; if (v != v0) (l = l ?? new List<string>()).Add(id); }   // "_" 자리 표시: 개수 유지 (수집가)
+            return l;
+        }
+        // 배치 중: 지금 칸 값에 기여하는 유물을 HUD에서 은은하게 켜 둔다 (사용자 2026-12-18 "효과 발동될 때 옆에서 유물이 빛나게")
+        readonly HashSet<string> lit = new HashSet<string>();
+        void SyncLit(State S)
+        {
+            lit.Clear();
+            if (Game.I != null && Game.I.phase == Phase.Input)
+            {
+                for (int c = Rules.Def; c < S.cols.Count; c++) { if (c == Rules.Tray) continue; var l = Contrib(S, c); if (l != null) foreach (var id in l) lit.Add(id); }
+                if (Rules.KShieldCol(S) >= 0) lit.Add("kshield");
+            }
+            if (Game.I != null && Game.I.hud != null) Game.I.hud.SetLit(lit);
         }
         static RelicDef RelicOf(string id) { foreach (var r in Rules.RELICS) if (r.id == id) return r; foreach (var r in Rules.UNIQUE) if (r.id == id) return r; return null; }
         // HUD 아이콘 반짝 + 이름, (대상이 있으면) 대상 칸에 유물 색 반짝임
@@ -354,7 +379,7 @@ namespace DiceKnight
         {
             if (psr == null) return; int i = psNext; psNext = (psNext + 1) % ps.Length;
             ps[i] = new P { on = true, pos = new Vector3(pos.x, pos.y, Layout.ZPop + .5f), vel = vel, life = life, max = life, size = size, grav = grav, shrink = shrink, col = c };
-            var sr = psr[i]; sr.enabled = true; sr.sprite = add ? Gfx.Glow() : Gfx.Disc(); sr.sharedMaterial = add ? Gfx.Additive() : defMat; sr.transform.position = ps[i].pos;
+            var sr = psr[i]; sr.enabled = true; sr.sprite = add ? Gfx.Glow() : Gfx.Disc(); sr.sharedMaterial = add ? Gfx.Additive() : defMat; sr.transform.position = ps[i].pos; sr.transform.localScale = Vector3.one * size; sr.color = c;
         }
         void Burst(Vector3 pos, Color c, int n, float speed, float size, float life, float grav = 0, bool add = false)
         {

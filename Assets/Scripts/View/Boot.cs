@@ -12,13 +12,13 @@ namespace DiceKnight
         {
             Application.targetFrameRate = 120; QualitySettings.vSyncCount = 1;
             foreach (var c in Camera.allCameras) Object.Destroy(c.gameObject);
-            var cg = new GameObject("Cam"); Cam = cg.AddComponent<Camera>();
+            var cg = new GameObject("Cam"); Cam = cg.AddComponent<Camera>(); cg.AddComponent<AudioListener>(); // 씬 카메라를 지우므로 소리 듣는 귀도 새로 달아야 함
             Cam.orthographic = true; Cam.orthographicSize = 5.4f; Cam.transform.position = new Vector3(0, 0, -10);
             Cam.clearFlags = CameraClearFlags.SolidColor; Cam.backgroundColor = Pal.Void; Cam.nearClipPlane = .1f; Cam.farClipPlane = 50; Cam.allowMSAA = true;
             // 3D 주사위용 빛: 왼쪽 위에서 비스듬히 (그림자 없음, 상아색 면이 은은하게)
             var lg = new GameObject("Key"); var l = lg.AddComponent<Light>(); l.type = LightType.Directional; l.intensity = 1.05f; l.color = new Color(1f, .95f, .88f);
             lg.transform.rotation = Quaternion.Euler(38, -32, 0); l.shadows = LightShadows.None;
-            RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat; RenderSettings.ambientLight = new Color(.42f, .38f, .5f);
+            RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat; RenderSettings.ambientLight = new Color(.42f, .37f, .56f);
             new GameObject("Game").AddComponent<Game>();
         }
     }

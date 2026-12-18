@@ -1,0 +1,406 @@
+// 3층·6층 뒤 황금마차 (사용자 2026-12-18, 이름·선물 제거 같은 날): 물건 5개(유물 3 · 임시 주사위 1 · 물약 1) · 리롤 10 · 대장장이 클릭 = 눈 강화(이번 런 한정) · 첫 방문 안내창.
+// Overlays의 partial: active·NewRoot·DiscardStep·CardIn을 같이 쓴다. 규칙은 Core/Shop.cs (Rules.OpenShop/Buy/RerollShop/LeaveShop/CarveRun).
+using System.Collections;
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace DiceKnight
+{
+    public partial class Overlays
+    {
+        public static int QaTip = -1;   // QA 훅 (일렬 좌판에선 안 씀, QaScript 호환)
+        class ShopSlot { public Btn b; public Transform cg, pg; public TextMesh price, soldT; public SpriteRenderer dia; }
+        static readonly Vector2 ShopCard = new Vector2(2.45f, 4.3f); const float ShopPitch = 2.65f, ShopCX = 1.3f, ShopCY = .15f;
+        static readonly Vector3 SmithPos = new Vector3(-7.3f, .35f, 0), BubblePos = new Vector3(-7.3f, 2.75f, 0), ScrapPos = new Vector3(7.15f, 4.05f, 0);
+        static readonly string[] SmithHi = { "황금마차가 왔네. 둘러보게.", "쇠조각만 있으면 뭐든 내주지.", "오늘 물건은 쓸 만하다네.", "둘러보게. 흥정은 안 받아.", "눈이 모자라면 날 부르게." };
+        static readonly string[] SmithThx = { "좋은 걸 골랐군.", "잘 쓰게나.", "거래 고맙네." };
+
+        // 쇠조각 숫자를 .3초 동안 세어 내린다
+        void ScrapCount(TextMesh t, int from, int to) { if (t) StartCoroutine(Tw.Run(.3f, Ease.OutCubic, k => { if (t) t.text = Mathf.RoundToInt(Mathf.Lerp(from, to, k)).ToString(); }, t)); }
+        // 값표가 쇠조각 쪽으로 날아가며 흐려진다
+        IEnumerator PriceFly(Transform p, string s, Vector3 from, Vector3 to, int order)
+        {
+            var t = Gfx.TextS(p, s, .4f, Pal.Ember, order, from); var tr = t.transform;
+            yield return Tw.Run(.3f, Ease.InCubic, k => { if (!tr) return; tr.localPosition = Vector3.Lerp(from, to, k); t.color = A(Pal.Ember, 1 - .7f * k); }, t);
+            if (t) Destroy(t.gameObject);
+        }
+
+        // ───────────────────────── 상점 (Hud.Shop → 여기) ─────────────────────────
+        public IEnumerator Shop(State S)
+        {
+            if (S.shop == null && !Qa.Active) { Rules.PayFloor(S); hud.Sync(S); yield return Receipt(S); }   // 들어가기 전 영수증 (층 쇠조각 포함)
+            var items = Rules.OpenShop(S); hud.Sync(S); int n = items.Count;
+            active++; var root = NewRoot("shop"); const int B = 100; bool live = false;
+            var dim = Ui.Rect(root, new Vector2(20, 12), A(Layout.Dim, 0), B);
+            var og = Gfx.Go("shop", root).transform;   // 유물 교체 단계에서 통째로 숨긴다
+            Gfx.TextS(og, "황금마차", .8f, Pal.Gold, B + 10, new Vector3(0, 4.05f, 0));
+            Gfx.Text(og, "1~" + n + " 키 사기 · R 리롤 · F 눈 강화 · Space 떠나기", .24f, Pal.Mute, B + 10, new Vector3(0, 3.45f, 0));
+            // 보유 쇠조각
+            Ui.MakeBox(og, new Vector2(2.6f, .8f), Pal.Panel, Pal.Ember, B + 10, new Vector3(7.75f, 4.05f, 0));
+            Ui.Diamond(og, .26f, Pal.Ember, B + 14, new Vector3(6.85f, 4.05f, 0));
+            var scrapT = Gfx.TextS(og, S.scrap.ToString(), .46f, Pal.Ember, B + 14, ScrapPos, TextAnchor.MiddleLeft);
+            Gfx.Text(og, "쇠조각", .2f, Pal.Mute, B + 14, new Vector3(8.85f, 4.05f, 0), TextAnchor.MiddleRight);
+
+            var btns = new List<Btn>(); var slots = new ShopSlot[n]; int want = -1; bool wantForge = false, wantReroll = false, wantLeave = false;
+            float hw = ShopCard.x / 2, hh = ShopCard.y / 2;
+            // 카드 내용 (리롤하면 다시 그린다)
+            void Fill(int i)
+            {
+                var s = slots[i]; var it = items[i]; if (s.cg) Destroy(s.cg.gameObject);
+                var cg = s.cg = Gfx.Go("c", s.b.root).transform; var ig = Gfx.Go("icon", cg, new Vector3(0, hh - .85f, 0)).transform;
+                string name, desc, tag; Color edge, tagCol = Pal.Mute;
+                if (it.kind == "relic")
+                {
+                    var d = Rules.Relic(it.id); int r = Mathf.Clamp(Rules.Rarity(it.id), 0, Rules.RarityName.Length - 1); edge = tagCol = RareCol(r);
+                    name = d.name; desc = Ui.Desc(d.desc); tag = Rules.RarityName[r] + (string.IsNullOrEmpty(d.tag) ? "" : " · " + d.tag);
+                    if (r == 2) Gfx.GlowSpr(cg, Pal.Gold, 3.2f, B + 19);   // 전설: 은은한 금빛
+                    if (PxArt.Icon(ig, "relic_" + d.id, .85f, B + 24) == null) Ui.LetterTile(ig, .85f, Gfx.Hex(d.color), Ui.First(d.name), B + 24);
+                }
+                else if (it.kind == "die")
+                {
+                    edge = Pal.Blue; name = Rules.DieName(it.id); desc = Ui.Desc(Rules.DieDesc(it.id) + " (" + Rules.DieTurns(it.id) + "회 사용)"); tag = "임시 주사위";
+                    var dd = new Ui.Die2D(ig, .75f, B + 23, default); dd.Set(it.id == "low" ? 2 : it.id == "high" ? 5 : it.id == "reset" ? 1 : 3);
+                }
+                else
+                {
+                    edge = Pal.Green; name = "회복 물약"; int amt = Rules.PotionAmt(S); tag = "소모품";
+                    desc = Ui.Desc("체력 " + amt + " 회복 (" + S.hp + " → " + Mathf.Min(S.max, S.hp + amt) + ")");
+                    Ui.Disc(ig, .62f, Pal.Green, B + 24, new Vector3(0, -.08f, 0)); Ui.Rect(ig, new Vector2(.2f, .24f), Pal.Mute, B + 24, new Vector3(0, .3f, 0));
+                    Ui.Rect(ig, new Vector2(.3f, .08f), Pal.Ivory, B + 25, new Vector3(0, .44f, 0)); Ui.Disc(ig, .14f, A(Pal.Ivory, .7f), B + 25, new Vector3(-.13f, 0, 0));
+                }
+                s.b.edge = edge;
+                Gfx.Text(cg, tag, .18f, tagCol, B + 24, new Vector3(hw - .18f, hh - .25f, 0), TextAnchor.MiddleRight);
+                Gfx.TextS(cg, Ui.Fit(name, .3f, ShopCard.x - .25f), .3f, Pal.Ink, B + 24, new Vector3(0, hh - 1.5f, 0));
+                Ui.Rect(cg, new Vector2(1.8f, .025f), A(Pal.Line, .9f), B + 24, new Vector3(0, hh - 1.73f, 0));   // 이름과 설명 사이 구분선
+                float sz = .22f, top = hh - 1.85f; var w = Ui.WrapFit(desc, ref sz, ShopCard.x - .3f, top - (-hh + .7f), .16f, Ui.DescSpacing);
+                Ui.SetDesc(Gfx.Text(cg, "", .22f, Pal.Ink, B + 24, new Vector3(0, top, 0), TextAnchor.UpperCenter), w, .22f, sz);
+            }
+            // 값표·팔림 표시 (쇠조각이 바뀔 때마다)
+            void Price(int i)
+            {
+                var s = slots[i]; var it = items[i]; s.soldT.gameObject.SetActive(it.sold); s.pg.gameObject.SetActive(!it.sold); if (it.sold) return;
+                bool full = it.kind == "potion" && S.hp >= S.max;
+                string txt = full ? "체력 가득" : it.price.ToString(); bool dia = !full;
+                s.price.text = txt; s.price.color = full ? Pal.Mute : S.scrap >= it.price ? Pal.Ember : Pal.Red;
+                float tw = Ui.TextW(txt, .3f); s.price.transform.localPosition = new Vector3(dia ? .12f : 0, 0, 0);
+                s.dia.enabled = dia; s.dia.transform.localPosition = new Vector3(.12f - tw / 2 - .2f, 0, 0); s.dia.color = s.price.color;
+            }
+            for (int i = 0; i < n; i++)
+            {
+                int ii = i; var s = slots[i] = new ShopSlot();
+                var b = s.b = new Btn(og, new Vector2(ShopCX + (i - (n - 1) / 2f) * ShopPitch, ShopCY), ShopCard, Pal.Panel, Pal.Line, B + 20, "card");
+                b.hoverLift = .12f; b.hoverScale = 1.04f; b.enabled = () => live && !items[ii].sold; b.click = () => { if (want < 0) want = ii; };
+                Gfx.Text(b.root, "[" + (i + 1) + "]", .2f, Pal.Mute, B + 24, new Vector3(-hw + .18f, hh - .25f, 0), TextAnchor.MiddleLeft);
+                s.pg = Gfx.Go("price", b.root, new Vector3(0, -hh + .4f, 0)).transform;
+                Ui.MakeBox(s.pg, new Vector2(1.7f, .46f), Pal.Lane, Pal.Line, B + 23, default, false);
+                s.dia = Ui.Diamond(s.pg, .17f, Pal.Ember, B + 26); s.price = Gfx.TextS(s.pg, "", .3f, Pal.Ember, B + 26);
+                s.soldT = Gfx.TextS(b.root, "팔림", .55f, Pal.Mute, B + 31, new Vector3(0, .2f, 0)); s.soldT.transform.localEulerAngles = new Vector3(0, 0, 12);
+                Fill(i); Price(i); btns.Add(b); b.offPos = new Vector3(0, -8, 0); b.scaleX = 0; StartCoroutine(CardIn(b, i));
+            }
+
+            // 대장장이 (누르면 눈 강화) + 말풍선
+            var glow = Gfx.GlowSpr(og, Pal.Ember, 4.6f, B + 9, SmithPos);
+            var sBtn = new Btn(og, SmithPos, new Vector2(2.8f, 3.2f), A(Pal.Panel, 0), A(Pal.Line, 0), B + 10, "smith", false);
+            sBtn.hoverScale = 1.03f; sBtn.click = () => { if (live) wantForge = true; }; btns.Add(sBtn);
+            var smSr = Gfx.Spr(sBtn.root, null, Color.white, B + 13, default, "smithSpr");
+            if (!PxArt.Show(smSr, "smith", 3.0f))
+            {
+                var sp = Gfx.Art("smith", 160);
+                if (sp != null) { smSr.sprite = sp; var bs = sp.bounds.size; smSr.transform.localScale = Vector3.one * (3.0f / Mathf.Max(bs.x, bs.y)); }
+                else Ui.LetterTile(sBtn.root, 1.6f, Pal.Ember, "대", B + 13);
+            }
+            var bub = Gfx.Go("bubble", og, BubblePos).transform;
+            Ui.MakeBox(bub, new Vector2(3.9f, 1.0f), Pal.Panel, Pal.Ember, B + 10);
+            Ui.Diamond(bub, .24f, Pal.Ember, B + 11, new Vector3(-.4f, -.5f, 0)); Ui.Diamond(bub, .19f, Pal.Panel, B + 12, new Vector3(-.4f, -.47f, 0));   // 꼬리
+            var sayT = Gfx.Text(bub, "", .24f, Pal.Ink, B + 14);
+            void Say(string line)
+            {
+                Ui.Set(sayT, Ui.Wrap(line, .24f, 3.55f));
+                StartCoroutine(Tw.Run(.15f, Ease.OutBack, k => { if (bub) bub.localScale = Vector3.one * Mathf.LerpUnclamped(.9f, 1, k); }, bub));
+            }
+            Say(SmithHi[Random.Range(0, SmithHi.Length)]);
+            var fBtn = new Btn(og, new Vector2(-7.3f, -2.15f), new Vector2(2.8f, .8f), Pal.Btn, Pal.Ember, B + 10, "forge");
+            fBtn.Label("눈 강화 [F]", .3f, Pal.Ink, new Vector3(0, .12f, 0)); fBtn.Label("이번 런 한정", .18f, Pal.Mute, new Vector3(0, -.2f, 0));
+            fBtn.enabled = () => live; fBtn.click = () => wantForge = true; btns.Add(fBtn);
+
+            // 아래 버튼: 리롤 · 떠나기
+            var rBtn = new Btn(og, new Vector2(-1.3f, -3.1f), new Vector2(2.8f, .85f), Pal.Btn, Pal.Line, B + 10, "reroll");
+            rBtn.Label("리롤", .32f, Pal.Ink, new Vector3(-.7f, 0, 0)); Ui.Diamond(rBtn.root, .16f, Pal.Ember, B + 13, new Vector3(-.1f, 0, 0));
+            rBtn.Label(Rules.ShopReroll.ToString(), .32f, Pal.Ember, new Vector3(.08f, 0, 0), TextAnchor.MiddleLeft); rBtn.Label("[R]", .2f, Pal.Mute, new Vector3(1.05f, 0, 0));
+            rBtn.enabled = () => live && Rules.CanRerollShop(S); rBtn.click = () => wantReroll = true; btns.Add(rBtn);
+            var lBtn = new Btn(og, new Vector2(3.6f, -3.1f), new Vector2(5.0f, .85f), Pal.Gold, Pal.Dark(Pal.Gold), B + 10, "leave");
+            var lLab = lBtn.Label("", .3f, Pal.Pip, new Vector3(-.5f, 0, 0)); lBtn.Label("[Space]", .2f, Pal.Pip, new Vector3(1.95f, 0, 0));
+            lBtn.enabled = () => live; lBtn.click = () => wantLeave = true; btns.Add(lBtn);
+            void LeaveLabel() => Ui.Set(lLab, "떠나기");
+            void Refresh() { for (int i = 0; i < n; i++) Price(i); LeaveLabel(); Ui.Set(scrapT, S.scrap.ToString()); }
+            LeaveLabel();
+            foreach (var bb in new[] { fBtn, rBtn, lBtn }) { bb.offPos = new Vector3(0, -1.5f, 0); StartCoroutine(Tw.Run(.3f, Ease.OutBack, k => bb.offPos = new Vector3(0, -1.5f * (1 - k), 0))); }
+            StartCoroutine(Tw.Run(.25f, null, k => dim.color = A(Layout.Dim, Layout.Dim.a * k)));
+
+            float t0 = Time.unscaledTime, autoT = -1; bool tipDone = Meta.Tip("tip_shop"); int auto = 0;
+            while (true)
+            {
+                float dt = Time.unscaledDeltaTime; var m = Ui.Mouse(); float now = Time.unscaledTime;
+                live = now - t0 > .5f + .08f * n;
+                foreach (var b in btns) b.Tick(m, true, dt);
+                glow.color = A(Pal.Ember, (sBtn.Hover && live ? .3f : .14f) + .05f * Mathf.Sin(now * 2f));
+                if (!live) { yield return null; continue; }
+                // 첫 방문 안내
+                if (!tipDone) { tipDone = true; live = false; yield return ShopTip(S); yield return null; autoT = Time.unscaledTime; continue; }
+                if (autoT < 0) autoT = now;
+                for (int i = 0; i < n; i++) if (Input.GetKeyDown(KeyCode.Alpha1 + i) || Input.GetKeyDown(KeyCode.Keypad1 + i)) want = i;
+                if (Input.GetKeyDown(KeyCode.R)) wantReroll = true;
+                if (Input.GetKeyDown(KeyCode.F)) wantForge = true;
+                if (Input.GetKeyDown(KeyCode.Space) || Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter)) wantLeave = true;
+                // QA 자동 진행: 살 수 있는 첫 물건 하나 → 떠나기
+                if (Hud.AutoClick >= 0 && now - autoT >= Mathf.Max(.3f, Hud.AutoClick))
+                {
+                    autoT = now;
+                    if (auto++ == 0) { for (int i = 0; i < n; i++) if (Rules.CanBuy(S, i)) { want = i; break; } if (want < 0) wantLeave = true; }
+                    else wantLeave = true;
+                }
+
+                if (wantForge)
+                {
+                    wantForge = false; want = -1; wantReroll = wantLeave = false; live = false;
+                    yield return Forge(S); yield return null;
+                    Refresh(); hud.Sync(S); autoT = Time.unscaledTime; Say("단단히 새겼으면 됐네."); continue;
+                }
+                if (wantReroll)
+                {
+                    wantReroll = false;
+                    if (!Rules.CanRerollShop(S)) { rBtn.Deny(); Ui.Snd("ui_deny"); if (S.scrap < Rules.ShopReroll) Say("리롤도 공짜는 아니지."); }
+                    else
+                    {
+                        int before = S.scrap; var flip = new bool[n]; for (int i = 0; i < n; i++) flip[i] = !items[i].sold && items[i].kind != "potion";
+                        Rules.RerollShop(S); Ui.Snd("card_deal"); ScrapCount(scrapT, before, S.scrap); hud.Sync(S); Say("새 물건을 꺼내 왔네.");
+                        StartCoroutine(PriceFly(og, "-" + Rules.ShopReroll, rBtn.root.localPosition + new Vector3(0, .5f, 0), ScrapPos, B + 40));
+                        live = false;
+                        for (int i = 0; i < n; i++)
+                        {
+                            if (!flip[i]) continue; var b = slots[i].b; int ii = i;
+                            StartCoroutine(Flip(b, .06f * i, () => { Fill(ii); Price(ii); }));
+                        }
+                        float tw = Time.unscaledTime; while (Time.unscaledTime - tw < .3f + .06f * n) { foreach (var b in btns) b.Tick(new Vector2(99, 99), false, Time.unscaledDeltaTime); yield return null; }
+                        Refresh(); Ui.Set(scrapT, S.scrap.ToString()); autoT = Time.unscaledTime;
+                    }
+                }
+                if (want >= 0)
+                {
+                    int i = want; want = -1; var it = items[i];
+                    if (!Rules.CanBuy(S, i))
+                    {
+                        slots[i].b.Deny(); Ui.Snd("ui_deny");
+                        if (!it.sold) Say(it.kind == "potion" && S.hp >= S.max ? "멀쩡한데 물약은 왜?" : "쇠조각이 모자라는군.");
+                    }
+                    else
+                    {
+                        string drop = null; bool ok = true;
+                        if (Rules.NeedsDrop(S, i))   // 유물 칸이 가득 → 버릴 유물 고르기. Esc = 사지 않음
+                        {
+                            live = false; og.gameObject.SetActive(false);
+                            yield return DiscardStep(root, S, Rules.Relic(it.id), r => drop = r, B);
+                            og.gameObject.SetActive(true); yield return null; ok = drop != null; if (!ok) Ui.Snd("ui_click");
+                        }
+                        int before = S.scrap, price = it.price; string kind = it.kind;
+                        if (ok && Rules.Buy(S, i, drop))
+                        {
+                            var s = slots[i]; Ui.Snd(kind == "potion" ? "heal_chime" : "relic_get");
+                            if (price > 0) StartCoroutine(PriceFly(og, "-" + price, s.b.root.localPosition + s.pg.localPosition, ScrapPos, B + 40));
+                            ScrapCount(scrapT, before, S.scrap);
+                            Gfx.Burst(new Vector3(s.b.center.x, s.b.center.y, Layout.ZOverlay), kind == "potion" ? Pal.Green : Pal.Gold, 12, 4, .14f, .5f, .5f, B + 40);
+                            StartCoroutine(Flip(s.b, 0, () => Price(i)));
+                            hud.Sync(S); Say(SmithThx[Random.Range(0, SmithThx.Length)]);
+                            for (int k = 0; k < n; k++) if (k != i) { if (S.shop[k].kind == "potion" && !S.shop[k].sold) Fill(k); Price(k); }   // 산 뒤 다른 물건 값·살 수 있는지 다시 표시
+                            LeaveLabel(); autoT = Time.unscaledTime;
+                        }
+                        else if (ok) { slots[i].b.Deny(); Ui.Snd("ui_deny"); }
+                    }
+                }
+                if (wantLeave) break;
+                yield return null;
+            }
+            // 퇴장
+            live = false; Ui.Snd("ui_click");
+            foreach (var b in btns) { var bb = b; StartCoroutine(Tw.Run(.2f, Ease.InCubic, k => bb.offPos = new Vector3(0, -9 * k, 0))); }
+            float tt = Time.unscaledTime; while (Time.unscaledTime - tt < .2f) { foreach (var b in btns) b.Tick(new Vector2(99, 99), false, Time.unscaledDeltaTime); yield return null; }
+            og.gameObject.SetActive(false);
+            yield return Tw.Run(.2f, null, k => dim.color = A(Layout.Dim, Layout.Dim.a * (1 - k)));
+            Rules.LeaveShop(S);
+            hud.Sync(S); Destroy(root.gameObject); active--;
+        }
+        // 카드 뒤집기: 반쯤 접혔을 때 mid() (내용 바꾸기)
+        IEnumerator Flip(Btn b, float delay, System.Action mid)
+        {
+            if (delay > 0) yield return Tw.Wait(delay);
+            yield return Tw.Run(.12f, Ease.InCubic, k => b.scaleX = 1 - k);
+            mid(); Ui.Snd("card_deal", 1.1f, .6f);
+            yield return Tw.Run(.14f, Ease.OutBack, k => b.scaleX = k);
+            b.scaleX = 1;
+        }
+
+        // ───────────────────────── 눈 강화 (이번 런 한정) ─────────────────────────
+        IEnumerator Forge(State S)
+        {
+            active++; var root = NewRoot("forge"); const int B = 160; bool shut = false; int carve = -1; var btns = new List<Btn>();
+            Ui.Rect(root, new Vector2(20, 12), A(Layout.Dim, .6f), B);
+            var panel = Gfx.Go("panel", root).transform;
+            Ui.MakeBox(panel, new Vector2(11.6f, 7.8f), Pal.Panel, Pal.Ember, B + 1);
+            Gfx.TextS(panel, "눈 강화 · 이번 런 한정", .5f, Pal.Gold, B + 5, new Vector3(-5.4f, 3.3f, 0), TextAnchor.MiddleLeft);
+            Ui.Diamond(panel, .22f, Pal.Ember, B + 5, new Vector3(1.2f, 3.3f, 0));
+            var sc = Gfx.TextS(panel, S.scrap.ToString(), .38f, Pal.Ember, B + 5, new Vector3(1.45f, 3.3f, 0), TextAnchor.MiddleLeft);
+            var close = new Btn(panel, new Vector2(4.65f, 3.3f), new Vector2(1.8f, .6f), Pal.Btn, Pal.Line, B + 5, "close"); close.Label("닫기 [Esc]", .26f, Pal.Ink, default); close.click = () => shut = true; btns.Add(close);
+            Gfx.Text(panel, "새긴 눈은 이번 런에만 남는다 · 1~3 키로 새기기", .22f, Pal.Mute, B + 5, new Vector3(0, -3.35f, 0));
+            var fv = new FaceV[3, 6]; var rb = new Btn[3]; var lab = new TextMesh[3]; var cnt = new TextMesh[3]; var costT = new TextMesh[3]; var cdia = new SpriteRenderer[3];
+            for (int r = 0; r < 3; r++)
+            {
+                float y = 1.8f - r * 1.7f; int rr = r;
+                Gfx.TextS(panel, "주사위 " + (r + 1), .3f, Pal.Ink, B + 5, new Vector3(-5.35f, y + .15f, 0), TextAnchor.MiddleLeft);
+                cnt[r] = Gfx.Text(panel, "", .2f, Pal.Mute, B + 5, new Vector3(-5.35f, y - .22f, 0), TextAnchor.MiddleLeft);
+                for (int k = 0; k < 6; k++) fv[r, k] = new FaceV(panel, 1.0f, B + 5, new Vector3(-3.35f + k * 1.12f, y, 0));
+                var b = rb[r] = new Btn(panel, new Vector2(4.15f, y), new Vector2(2.5f, .85f), Pal.Btn, Pal.Ember, B + 5, "carve");
+                lab[r] = b.Label("", .26f, Pal.Ink, new Vector3(0, .16f, 0));
+                cdia[r] = Ui.Diamond(b.root, .14f, Pal.Ember, B + 8, new Vector3(-.2f, -.18f, 0)); costT[r] = b.Label("", .24f, Pal.Ember, new Vector3(-.05f, -.18f, 0), TextAnchor.MiddleLeft);
+                b.enabled = () => Rules.CarveRunCost(S, rr) >= 0; b.click = () => carve = rr; btns.Add(b);
+            }
+            void Row(int r)
+            {
+                int f = S.faces[r], c = Rules.CarveRunCost(S, r); bool can = Rules.CanCarveRun(S, r); Color cc = can ? Pal.Ember : Pal.Red;
+                for (int k = 0; k < 6; k++) { int v = k + 1; bool lk = v > f; fv[r, k].Set(v, lk, null, 0, lk && v == f + 1 && c >= 0 ? c.ToString() : "", cc); }
+                Ui.Set(cnt[r], "눈 1~" + f);
+                if (c < 0) { Ui.Set(lab[r], "모두 새김"); Ui.Set(costT[r], ""); cdia[r].enabled = false; lab[r].transform.localPosition = Vector3.zero; }
+                else { Ui.Set(lab[r], "눈 " + (f + 1) + " 새기기 [" + (r + 1) + "]"); Ui.Set(costT[r], c.ToString()); costT[r].color = cdia[r].color = cc; cdia[r].enabled = true; }
+            }
+            for (int r = 0; r < 3; r++) Row(r);
+            StartCoroutine(Tw.Run(.18f, Ease.OutBack, k => { if (panel) panel.localScale = Vector3.one * Mathf.LerpUnclamped(.92f, 1, k); }, panel));
+            Ui.Snd("forge_whoosh", 1, .5f);
+            yield return null; float fT = Time.unscaledTime;
+            while (!shut)
+            {
+                float dt = Time.unscaledDeltaTime; var m = Ui.Mouse(); foreach (var b in btns) b.Tick(m, true, dt);
+                if (Input.GetKeyDown(KeyCode.Escape) || Input.GetKeyDown(KeyCode.F)) break;
+                for (int r = 0; r < 3; r++) if (Input.GetKeyDown(KeyCode.Alpha1 + r) || Input.GetKeyDown(KeyCode.Keypad1 + r)) carve = r;
+                if (Hud.AutoClick >= 0 && Time.unscaledTime - fT >= Hud.AutoClick) break;
+                if (carve >= 0)
+                {
+                    int r = carve; carve = -1;
+                    if (!Rules.CanCarveRun(S, r)) { rb[r].Deny(); Ui.Snd("ui_deny"); }
+                    else
+                    {
+                        int before = S.scrap; Rules.CarveRun(S, r); Ui.Snd("anvil_strike"); Ui.Snd("forge_whoosh", 1.2f, .6f);
+                        for (int q = 0; q < 3; q++) Row(q);
+                        var ft = fv[r, S.faces[r] - 1].t; StartCoroutine(Tw.Run(.25f, Ease.OutBack, k => { if (ft) ft.localScale = Vector3.one * Mathf.LerpUnclamped(1.35f, 1, k); }, ft));
+                        Gfx.Burst(new Vector3(ft.position.x, ft.position.y, Layout.ZOverlay), Pal.Ember, 14, 4, .14f, .5f, .6f, B + 20);
+                        ScrapCount(sc, before, S.scrap);
+                        if (Game.I != null && Game.I.dice != null) Game.I.dice.Sync(S); hud.Sync(S);
+                    }
+                }
+                yield return null;
+            }
+            Ui.Snd("ui_click"); Destroy(root.gameObject); active--;
+        }
+
+        // ───────────────────────── 황금마차 영수증 (사용자 2026-12-18) ─────────────────────────
+        // 종이가 위에서 내려오고 → 줄마다 찍히며 숫자가 오르고 → 합계 → 쇠조각 불꽃이 HUD로 → 도장. 누르면 끝까지, 한 번 더 누르면 상점으로
+        public IEnumerator Receipt(State S)
+        {
+            var lines = Rules.Receipt(S); if (lines.Count == 0) yield break;
+            int gained = Rules.Gained(S), n = lines.Count;
+            active++; var root = NewRoot("receipt"); const int B = 160; var ink = Pal.Pip;
+            var dim = Ui.Rect(root, new Vector2(20, 12), A(Layout.Dim, 0), B);
+            const float W = 5.6f, rowH = .52f; float h = 2.9f + n * rowH, top = h / 2, rest = .3f;
+            var paper = Gfx.Go("paper", root).transform; paper.localRotation = Quaternion.Euler(0, 0, -2.5f);
+            Ui.Rect(paper, new Vector2(W, h), Pal.Shadow, B + 1, new Vector3(.1f, -.12f, 0));
+            Ui.Rect(paper, new Vector2(W, h), Pal.Ivory, B + 2);
+            for (float x = -W / 2 + .15f; x < W / 2; x += .3f) Ui.Diamond(paper, .3f, Pal.Ivory, B + 2, new Vector3(x, -top, 0));   // 찢긴 아래 톱니
+            Gfx.Text(paper, "황금마차 영수증", .4f, ink, B + 3, new Vector3(0, top - .5f, 0));
+            Gfx.Text(paper, Rules.ReceiptFloors(S) + " 정산", .24f, A(ink, .6f), B + 3, new Vector3(0, top - .98f, 0));
+            void DotLine(float y) { for (float x = -W / 2 + .35f; x < W / 2 - .3f; x += .2f) Ui.Rect(paper, new Vector2(.08f, .04f), A(ink, .45f), B + 3, new Vector3(x, y, 0)); }
+            DotLine(top - 1.3f);
+            var rows = new List<(GameObject go, TextMesh val, int v)>();
+            for (int i = 0; i < n; i++)
+            {
+                float y = top - 1.68f - i * rowH; var go = Gfx.Go("row" + i, paper); var tr = go.transform;
+                Gfx.Text(tr, lines[i].name, .28f, ink, B + 3, new Vector3(-W / 2 + .4f, y, 0), TextAnchor.MiddleLeft);
+                if (lines[i].detail != "") Gfx.Text(tr, lines[i].detail, .22f, A(ink, .55f), B + 3, new Vector3(-.35f, y, 0), TextAnchor.MiddleLeft);
+                rows.Add((go, Gfx.Text(tr, "+0", .28f, ink, B + 3, new Vector3(W / 2 - .4f, y, 0), TextAnchor.MiddleRight), lines[i].v)); go.SetActive(false);
+            }
+            float yT = top - 1.68f - n * rowH - .05f; var sepGo = Gfx.Go("sep", paper); var sepT = sepGo.transform;
+            for (float x = -W / 2 + .35f; x < W / 2 - .3f; x += .2f) Ui.Rect(sepT, new Vector2(.08f, .04f), A(ink, .45f), B + 3, new Vector3(x, yT + .2f, 0));
+            var totGo = Gfx.Go("total", paper); var totT = totGo.transform;
+            Gfx.Text(totT, "합계", .34f, ink, B + 3, new Vector3(-W / 2 + .4f, yT - .2f, 0), TextAnchor.MiddleLeft);
+            var totV = Gfx.Text(totT, "+0", .42f, Pal.Dark(Pal.Ember), B + 3, new Vector3(W / 2 - .4f, yT - .2f, 0), TextAnchor.MiddleRight);
+            Gfx.Text(totT, "지갑 " + S.scrap, .22f, A(ink, .6f), B + 3, new Vector3(W / 2 - .4f, yT - .66f, 0), TextAnchor.MiddleRight);
+            var stamp = Gfx.Go("stamp", paper).transform; stamp.localPosition = new Vector3(-W / 2 + 1.35f, yT - .62f, 0); stamp.localRotation = Quaternion.Euler(0, 0, 9);
+            foreach (var (sz, ps) in new[] { (new Vector2(2.3f, .05f), new Vector3(0, .3f, 0)), (new Vector2(2.3f, .05f), new Vector3(0, -.3f, 0)), (new Vector2(.05f, .6f), new Vector3(-1.15f, 0, 0)), (new Vector2(.05f, .6f), new Vector3(1.15f, 0, 0)) }) Ui.Rect(stamp, sz, Pal.Red, B + 4, ps);   // 도장 테두리
+            Gfx.Text(stamp, "황금마차로 →", .27f, Pal.Red, B + 5);
+            sepGo.SetActive(false); totGo.SetActive(false); stamp.gameObject.SetActive(false);
+            float tLine0 = .45f, tSep = tLine0 + n * .18f, tTot = tSep + .1f, tSpark = tTot + .35f, tStamp = tSpark + .3f, tEnd = tStamp + .2f;
+            float yIn = top + 6.6f, yRest = rest; paper.localPosition = new Vector3(0, yIn, 0);
+            Ui.Snd("card_deal"); int printed = 0; bool sparked = false, stamped = false, go2 = false; float t = 0, tDone = -1;
+            while (!go2)
+            {
+                bool press = Input.anyKeyDown || Input.GetMouseButtonDown(0) || Qa.Clicked;
+                if (press) { if (t < tEnd) t = tEnd; else go2 = true; }
+                if (tDone >= 0 && Hud.AutoClick >= 0 && Time.unscaledTime - tDone >= Hud.AutoClick) go2 = true;
+                dim.color = A(Layout.Dim, .6f * Mathf.Clamp01(t / .3f));
+                paper.localPosition = new Vector3(0, Mathf.LerpUnclamped(yIn, yRest, Ease.OutBack(Mathf.Clamp01(t / .35f))), 0);
+                for (int i = 0; i < n; i++)
+                {
+                    float k = (t - tLine0 - i * .18f) / .15f; if (k < 0) continue;
+                    if (!rows[i].go.activeSelf) { rows[i].go.SetActive(true); if (t < tEnd) Ui.Snd("scrap_tally", 1 + .06f * i, .7f); printed++; }
+                    rows[i].val.text = "+" + Mathf.RoundToInt(rows[i].v * Mathf.Clamp01(k));
+                }
+                if (t >= tSep) sepGo.SetActive(true);
+                if (t >= tTot) { totGo.SetActive(true); totV.text = "+" + Mathf.RoundToInt(gained * Ease.OutCubic(Mathf.Clamp01((t - tTot) / .35f))); }
+                if (t >= tSpark && !sparked) { sparked = true; Ui.Snd("scrap_get"); var from = root.InverseTransformPoint(totV.transform.position); for (int s = 0; s < Mathf.Clamp(gained / 4, 4, 10); s++) StartCoroutine(Spark(root, from, B + 8, s)); }
+                if (t >= tStamp && !stamped) { stamped = true; stamp.gameObject.SetActive(true); Ui.Snd("title_stamp"); }
+                if (stamped) stamp.localScale = Vector3.one * Mathf.Lerp(1.7f, 1f, Ease.OutCubic(Mathf.Clamp01((t - tStamp) / .15f)));
+                if (t >= tEnd && tDone < 0) tDone = Time.unscaledTime;
+                t += Qa.Active ? Time.deltaTime : Time.unscaledDeltaTime; yield return null;   // QA는 고정 프레임 시간으로 찍는다
+            }
+            Ui.Snd("ui_click");
+            yield return Tw.Run(.22f, Ease.InCubic, k => { if (paper) paper.localPosition = new Vector3(0, Mathf.Lerp(yRest, yIn, k), 0); if (dim) dim.color = A(Layout.Dim, .6f * (1 - k)); }, root);
+            Destroy(root.gameObject); active--;
+        }
+        // 쇠조각 불꽃: 합계에서 HUD 쇠조각 칸으로 호를 그리며
+        IEnumerator Spark(Transform root, Vector3 from, int order, int i)
+        {
+            var d = Ui.Diamond(root, .16f, Pal.Gold, order, from); var tr = d.transform; var s0 = tr.localScale; Vector3 to = new Vector3(Layout.ScrapChip.x, Layout.ScrapChip.y, 0);
+            Vector3 mid = Vector3.Lerp(from, to, .5f) + new Vector3(Random.Range(-1.2f, 1.2f), 1.4f + Random.Range(0, .8f), 0); float delay = i * .03f;
+            for (float w = 0; w < delay; w += Time.unscaledDeltaTime) yield return null;
+            yield return Tw.Run(.45f, Ease.InQuad, k => { if (!tr) return; tr.localPosition = Vector3.Lerp(Vector3.Lerp(from, mid, k), Vector3.Lerp(mid, to, k), k); tr.localScale = s0 * (1 - .5f * k); }, d);
+            if (tr) Destroy(tr.gameObject);
+        }
+
+        // ───────────────────────── 상점 안내 (첫 방문 한 번) ─────────────────────────
+        IEnumerator ShopTip(State S)
+        {
+            active++; var root = NewRoot("shopTip"); const int B = 180; bool ok = false;
+            Ui.Rect(root, new Vector2(20, 12), A(Layout.Dim, .5f), B);
+            var lines = new List<string> { "물건은 쇠조각으로 산다 (유물은 이제 여기서만)", "리롤 " + Rules.ShopReroll + ": 안 팔린 물건을 새로", "대장장이를 누르면 눈 강화 (이번 런 한정)", "황금마차는 각 막 3층·6층을 깨면 온다" };
+            float h = 2.4f + lines.Count * .6f, top = h / 2;
+            var panel = Gfx.Go("panel", root).transform;
+            Ui.MakeBox(panel, new Vector2(9.4f, h), Pal.Panel, Pal.Gold, B + 1);
+            Gfx.TextS(panel, "황금마차", .5f, Pal.Gold, B + 5, new Vector3(0, top - .55f, 0));
+            for (int i = 0; i < lines.Count; i++)
+            {
+                float y = top - 1.25f - i * .6f; bool last = false;
+                Ui.Diamond(panel, .14f, last ? Pal.Gold : Pal.Ember, B + 5, new Vector3(-4.05f, y, 0));
+                Gfx.Text(panel, lines[i], .27f, last ? Pal.Gold : Pal.Ink, B + 5, new Vector3(-3.8f, y, 0), TextAnchor.MiddleLeft);
+            }
+            var btn = new Btn(panel, new Vector2(0, -top + .6f), new Vector2(2.4f, .75f), Pal.Gold, Pal.Dark(Pal.Gold), B + 5, "ok"); btn.Label("알겠다", .34f, Pal.Pip, default); btn.click = () => ok = true;
+            StartCoroutine(Tw.Run(.2f, Ease.OutBack, k => { if (panel) panel.localScale = Vector3.one * Mathf.LerpUnclamped(.9f, 1, k); }, panel));
+            Ui.Snd("card_deal");
+            yield return null; float t0 = Time.unscaledTime;
+            while (!ok)
+            {
+                btn.Tick(Ui.Mouse(), true, Time.unscaledDeltaTime);
+                if (Input.GetKeyDown(KeyCode.Space) || Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter) || Input.GetKeyDown(KeyCode.Escape)) ok = true;
+                if (Hud.AutoClick >= 0 && Time.unscaledTime - t0 >= Hud.AutoClick) ok = true;
+                yield return null;
+            }
+            Meta.SetTip("tip_shop"); Ui.Snd("ui_click"); Destroy(root.gameObject); active--;
+        }
+    }
+}
