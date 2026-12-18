@@ -76,7 +76,7 @@ namespace DiceKnight
         SpriteRenderer pArt, pFb; TextMesh pLet, pName, pHp, blockT, incT, curseT; Ui.Box blockB, incB, curseB; SpriteRenderer hpG, hpR; float dispHp, lossHp = 0, hpMax = 1; Hot hotCurse, hotInc, hotBlock, hotPlayer;
         string portraitFor;
         // buttons
-        readonly SpriteRenderer[] rrOn = new SpriteRenderer[3], rrOff = new SpriteRenderer[3], fzOn = new SpriteRenderer[3], fzKill = new SpriteRenderer[3];
+        readonly SpriteRenderer[] rrOn = new SpriteRenderer[3], rrOff = new SpriteRenderer[3], fzOn = new SpriteRenderer[3], fzKill = new SpriteRenderer[3], fzOff = new SpriteRenderer[6];
         TextMesh fzLab, fzKey, endHint, endLab, rrTag; SpriteRenderer rrSeal; Hot hotRr, hotFz, hotEnd;
         // log/stat
         int totalTurns; bool bannerAnim;
@@ -314,9 +314,9 @@ namespace DiceKnight
                 var p = new Vector3(-.3f + i * .32f, -.2f, 0);
                 Ui.Ring(bReroll.root, .26f, Pal.Line, O + 4, p); rrOn[i] = Ui.Disc(bReroll.root, .2f, Pal.Ivory, O + 5, p);
                 var d = new Vector3(-.85f + i * .34f, -.2f, 0);
-                var off = Ui.Diamond(bFreeze.root, .26f, Pal.Line, O + 4, d); fzOn[i] = Ui.Diamond(bFreeze.root, .2f, Pal.Blue, O + 5, d); off.name = "crystalOff";
+                var off = fzOff[i] = Ui.Diamond(bFreeze.root, .26f, Pal.Line, O + 4, d); fzOn[i] = Ui.Diamond(bFreeze.root, .2f, Pal.Blue, O + 5, d); off.name = "crystalOff";
                 fzKill[i] = Ui.Disc(bFreeze.root, .1f, Pal.Ivory, O + 5, new Vector3(.45f + i * .2f, -.2f, 0));
-                Ui.Ring(bFreeze.root, .14f, Pal.Line, O + 4, new Vector3(.45f + i * .2f, -.2f, 0));
+                fzOff[3 + i] = Ui.Ring(bFreeze.root, .14f, Pal.Line, O + 4, new Vector3(.45f + i * .2f, -.2f, 0));
             }
             endLab = bEnd.Label("턴 종료", .42f, Pal.Pip, new Vector3(0, .45f, 0)); bEnd.Label("[E]", .24f, Pal.Pip, new Vector3(0, -.05f, 0));
             endHint = bEnd.Label("", .22f, Pal.Pip, new Vector3(0, -.62f, 0));
@@ -444,7 +444,7 @@ namespace DiceKnight
             { bool toss = Rules.TossNext(s), blood = !toss && Rules.BloodNext(s); Ui.Set(rrTag, toss ? "공짜" : blood ? "체력 3" : ""); rrTag.color = toss ? Pal.Green : Pal.Red; }
             var skc = SkillColor(ch.skill); for (int i = 0; i < 3; i++) { fzOn[i].enabled = i < s.charge; fzOn[i].color = skc; fzKill[i].enabled = s.charge < Rules.MaxCharge && i < s.ck; }
             string skn = Rules.SkillName(ch.skill);
-            bFreeze.face = s.freeze ? skc : Color.Lerp(Pal.Btn, skc, .28f); fzLab.color = s.freeze ? Pal.Pip : Pal.Ink; Ui.Set(fzLab, s.freeze ? skn + " 중" : skn);   // 스킬마다 패널 색 (사용자 2026-12-19)
+            bFreeze.face = s.freeze ? skc : Color.Lerp(Pal.Btn, skc, .28f); foreach (var o in fzOff) o.color = Color.Lerp(bFreeze.face, Pal.Abyss, .5f);   // 빈 칸 표시는 패널보다 어둡게 (Line색이면 패널에 묻힘) fzLab.color = s.freeze ? Pal.Pip : Pal.Ink; Ui.Set(fzLab, s.freeze ? skn + " 중" : skn);   // 스킬마다 패널 색 (사용자 2026-12-19)
             int left = 0; foreach (var d in s.dice) if (d.at == Rules.Tray) left++;
             Ui.Set(endHint, left > 0 ? "주사위 " + left + "개 남음" : "준비 완료");
             hotRr.s = s.seal ? "봉인됨 · 건 적을 쓰러뜨리면 풀린다" : "남은 횟수 " + s.rerolls + "/" + slots; hotFz.t = skn + " [F]"; hotFz.d = SkillDesc(ch.skill);

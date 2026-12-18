@@ -74,7 +74,7 @@ namespace DiceKnight
             atkB = Badge(out atkT, out atkTx, l, new Vector3(-Layout.BadgeDX, .5f), Pal.Dark(Pal.Red)); cdB = Badge(out cdT, out cdTx, l, new Vector3(Layout.BadgeDX, .5f), Pal.Mute); cdFill = cdT.GetChild(1).GetComponent<SpriteRenderer>();
             armB = Badge(out armT, out armTx, l, new Vector3(-Layout.BadgeDX, -.35f), Pal.Blue); runeB = Badge(out runeT, out runeTx, l, new Vector3(Layout.BadgeDX, -.35f), m.Def.ban ? Pal.Red : Pal.Violet);   // 눈먼 왕: 같은 자리에 금지된 눈(빨강)
             shieldG = Gfx.GlowSpr(ui, Pal.Gold, 1.5f, 21); tauntTx = Gfx.TextS(ui, "도발", .2f, Pal.Red, 62, new Vector3(0, .66f, -.1f));
-            perfTx = Gfx.TextS(ui, "퍼펙트!", .26f, Gfx.Hex(0xffd84a), 63, new Vector3(0, .92f, -.12f), TextAnchor.MiddleCenter, "perfect"); perfTx.gameObject.SetActive(false);   // 천상의 보호막 / 도발 표시
+            perfKey = -1; bangKey = -99; perfTx = Gfx.TextS(ui, "퍼펙트!", .26f, Gfx.Hex(0xffd84a), 63, new Vector3(0, .92f, -.12f), TextAnchor.MiddleCenter, "perfect"); perfTx.gameObject.SetActive(false);   // 천상의 보호막 / 도발 표시
             curseGlow = Gfx.GlowSpr(runeT, m.Def.ban ? Pal.Red : Pal.Violet, 1.0f, 29); curseGlow.color = new Color(1, 1, 1, 0);
             barT = Gfx.Go("bar", ui, new Vector3(0, -.6f)).transform;
             barBg = Gfx.Panel(barT, new Vector2(1.1f, .12f), Gfx.Hex(0x0b0814, .85f), 31, Vector3.zero, 4); barTrail = Gfx.Panel(barT, new Vector2(1.1f, .12f), new Color(1, 1, 1, .7f), 32, Vector3.zero, 4);
