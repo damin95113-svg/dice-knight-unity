@@ -172,17 +172,28 @@ namespace DiceKnight
         bool climb;
         IEnumerator Climb()
         {
+            // 보드는 제자리에서 흐려진 뒤 통째로 숨는다 (아래 UI 패널 위로 지나가지 않게, 페이드 안 받는 뱃지도 함께, 사용자 2026-12-20)
             var bt = board.transform; var a = bt.localPosition;
-            StartCoroutine(Tw.Run(.45f, Ease.InCubic, k => bt.localPosition = a + new Vector3(0, -11f * k, 0), bt));   // 보드는 먼저 아래로 빠지고
+            var sr = bt.GetComponentsInChildren<SpriteRenderer>(); var tm = bt.GetComponentsInChildren<TextMesh>();
+            var sc = new Color[sr.Length]; var tc = new Color[tm.Length];
+            for (int i = 0; i < sr.Length; i++) sc[i] = sr[i].color; for (int i = 0; i < tm.Length; i++) tc[i] = tm[i].color;
+            StartCoroutine(Tw.Run(.3f, Ease.InQuad, k =>
+            {
+                for (int i = 0; i < sr.Length; i++) if (sr[i]) { var c = sc[i]; c.a *= 1 - k; sr[i].color = c; }
+                for (int i = 0; i < tm.Length; i++) if (tm[i]) { var c = tm[i].color; c.a = tc[i].a * (1 - k); tm[i].color = c; }
+                if (k >= 1) bt.gameObject.SetActive(false);
+            }, bt));
             yield return Backdrop.Ascend(1.1f);   // 벽은 한 장 흘러내린다
-            if (bt) bt.localPosition = a;   // Build 가 새 층을 제자리에 다시 깐다 (FloorIntro 가 레인을 아래에서 올림)
+            if (!bt) yield break;
+            for (int i = 0; i < sr.Length; i++) if (sr[i]) sr[i].color = sc[i]; for (int i = 0; i < tm.Length; i++) if (tm[i]) tm[i].color = tc[i];
+            bt.localPosition = a; bt.gameObject.SetActive(true);   // Build 가 새 층을 제자리에 다시 깐다 (FloorIntro 가 타일을 0에서 키우고 레인을 아래에서 올림)
         }
 
         // 한 층: 끝나면 S.hp<=0 이거나 Cleared
         public IEnumerator Floor()
         {
             phase = Phase.Busy;
-            if (climb) { climb = false; yield return Climb(); }   // 층 오르기: 지난 보드는 아래로 빠지고 벽이 흘러내린다 (사용자 2026-12-19)
+            if (climb) { climb = false; yield return Climb(); }   // 층 오르기: 지난 보드는 흐려지고 벽이 흘러내린다 (사용자 2026-12-19)
             board.Build(S); hud.Sync(S); dice.Sync(S); AchRules.FloorStart(Stats);
             yield return board.FloorIntro(S);
             for (; ; )
