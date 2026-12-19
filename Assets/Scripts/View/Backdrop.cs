@@ -1,4 +1,5 @@
 // 던전 배경 (art-bible: Abyss + 상단 광원 #5A2458 마젠타, 은은한 벽돌·횃불, 비네트, 느린 티끌). 주사위가 가장 밝아야 하므로 전부 낮은 대비.
+using System.Collections;
 using UnityEngine;
 
 namespace DiceKnight
@@ -6,7 +7,9 @@ namespace DiceKnight
     public class Backdrop : MonoBehaviour
     {
         SpriteRenderer[] torch, torchGlow, dust; float[] dph; Vector3[] dbase;
-        SpriteRenderer top, wall; static Backdrop I; float rustK, rustTo;
+        SpriteRenderer top; SpriteRenderer[] wall; static Backdrop I; float rustK, rustTo;
+        Transform scroll; float off, climbed;   // 층 오를 때 벽(벽돌·기둥·횃불)이 아래로 흐른다. 한 장 = 10.8u, 두 장을 위아래로 이어 루프
+        const float TileH = 10.8f;
         static readonly Color TopN = Gfx.Hex(0x5a2458, .45f), TopR = Gfx.Hex(0x4a2418, .45f), WallN = new Color(1, 1, 1, .5f), WallR = new Color(1f, .62f, .45f, .55f);
         // 녹슨 탑 (불씨 단계): 광원·벽돌은 녹빛, 횃불은 푸른 녹(파티나), 티끌은 쇳가루
         public static void Retint(bool rusted) { if (I != null) I.rustTo = rusted ? 1 : 0; }
@@ -16,17 +19,22 @@ namespace DiceKnight
             var root = Gfx.Go("Backdrop", world, new Vector3(0, 0, Layout.ZBack)); var bd = root.AddComponent<Backdrop>(); I = bd;
             // 상단 광원: 화면 위 중앙, 반경 9u (지름 18)
             var top = bd.top = Gfx.Spr(root.transform, Gfx.Glow(), TopN, -49, new Vector3(0, 5.4f, 0), "topLight"); top.transform.localScale = new Vector3(18, 18, 1); // 비네팅(-50) 위에 약하게 (사용자 2026-12-19)
-            // 벽돌 (한 장짜리 절차 텍스처)
-            var wall = bd.wall = Gfx.Spr(root.transform, BrickSprite(), new Color(1, 1, 1, .5f), -99, Vector3.zero, "wall");
-            // 기둥·아치 그림자
-            for (int i = -1; i <= 1; i += 2) { var pil = Gfx.Panel(root.transform, new Vector2(.7f, 11f), Gfx.Hex(0x0f0d22, .55f), -98, new Vector3(i * 5.0f, 0, 0), 6, "pillar"); var cap = Gfx.Panel(root.transform, new Vector2(1.0f, .3f), Gfx.Hex(0x1d1a33, .6f), -97, new Vector3(i * 5.0f, 3.3f, 0), 4, "cap"); }
-            // 횃불 두 개
-            bd.torch = new SpriteRenderer[2]; bd.torchGlow = new SpriteRenderer[2];
-            for (int i = 0; i < 2; i++)
+            // 벽 묶음 (벽돌·기둥·횃불): 같은 장을 y=0, y=10.8 두 벌 만들어 스크롤 루프. 벽돌 18줄(짝수)이라 위아래 이음매가 맞는다
+            bd.scroll = Gfx.Go("wallScroll", root.transform, Vector3.zero).transform; var brick = BrickSprite();
+            bd.wall = new SpriteRenderer[2]; bd.torch = new SpriteRenderer[4]; bd.torchGlow = new SpriteRenderer[4];
+            for (int k = 0; k < 2; k++)
             {
-                float x = i == 0 ? -4.9f : 4.9f; var g = Gfx.Go("torch", root.transform, new Vector3(x, 2.9f, 0)).transform;
-                Gfx.Panel(g, new Vector2(.12f, .5f), Gfx.Hex(0x2a2038), -96, new Vector3(0, -.25f, 0), 3); Gfx.Panel(g, new Vector2(.34f, .1f), Gfx.Hex(0x3a2f4f), -96, new Vector3(0, 0, 0), 3);
-                bd.torchGlow[i] = Gfx.GlowSpr(g, Pal.Ember, 3.2f, -95, new Vector3(0, .35f, 0)); bd.torch[i] = Gfx.GlowSpr(g, Pal.Ember, .38f, -94, new Vector3(0, .25f, 0));
+                float oy = k * TileH; var sc = bd.scroll;
+                bd.wall[k] = Gfx.Spr(sc, brick, WallN, -99, new Vector3(0, oy, 0), "wall");
+                // 기둥·아치 그림자 (기둥은 두 장 높이 한 개라 이음매가 없다)
+                for (int i = -1; i <= 1; i += 2) { if (k == 0) Gfx.Panel(sc, new Vector2(.7f, TileH * 2 + .4f), Gfx.Hex(0x0f0d22, .55f), -98, new Vector3(i * 5.0f, TileH * .5f, 0), 6, "pillar"); Gfx.Panel(sc, new Vector2(1.0f, .3f), Gfx.Hex(0x1d1a33, .6f), -97, new Vector3(i * 5.0f, oy + 3.3f, 0), 4, "cap"); }
+                // 횃불 두 개
+                for (int i = 0; i < 2; i++)
+                {
+                    int n = k * 2 + i; float x = i == 0 ? -4.9f : 4.9f; var g = Gfx.Go("torch", sc, new Vector3(x, oy + 2.9f, 0)).transform;
+                    Gfx.Panel(g, new Vector2(.12f, .5f), Gfx.Hex(0x2a2038), -96, new Vector3(0, -.25f, 0), 3); Gfx.Panel(g, new Vector2(.34f, .1f), Gfx.Hex(0x3a2f4f), -96, new Vector3(0, 0, 0), 3);
+                    bd.torchGlow[n] = Gfx.GlowSpr(g, Pal.Ember, 3.2f, -95, new Vector3(0, .35f, 0)); bd.torch[n] = Gfx.GlowSpr(g, Pal.Ember, .38f, -94, new Vector3(0, .25f, 0));
+                }
             }
             // 티끌
             bd.dust = new SpriteRenderer[14]; bd.dph = new float[14]; bd.dbase = new Vector3[14];
@@ -38,19 +46,27 @@ namespace DiceKnight
         void Update()
         {
             float t = Time.time;
-            if (rustK != rustTo) { rustK = Mathf.MoveTowards(rustK, rustTo, Time.unscaledDeltaTime * 1.5f); top.color = Color.Lerp(TopN, TopR, rustK); wall.color = Color.Lerp(WallN, WallR, rustK); }
+            if (rustK != rustTo) { rustK = Mathf.MoveTowards(rustK, rustTo, Time.unscaledDeltaTime * 1.5f); top.color = Color.Lerp(TopN, TopR, rustK); foreach (var w in wall) w.color = Color.Lerp(WallN, WallR, rustK); }
             Color tc = Color.Lerp(new Color(1, .42f, .62f), new Color(.55f, 1f, .78f), rustK), dc = Color.Lerp(new Color(.95f, .6f, .85f), new Color(.95f, .55f, .35f), rustK);
-            for (int i = 0; i < 2; i++)
+            for (int n = 0; n < torch.Length; n++)
             {
-                float f = .8f + .2f * Mathf.PerlinNoise(t * 6 + i * 10, 0) + .08f * Mathf.Sin(t * 13 + i * 2);
-                torchGlow[i].color = new Color(1, .45f, .7f, .16f * f); torch[i].color = new Color(tc.r, tc.g, tc.b, .55f * f); torch[i].transform.localScale = new Vector3(.3f, .38f * f, 1);
+                int i = n % 2; float f = .8f + .2f * Mathf.PerlinNoise(t * 6 + i * 10, 0) + .08f * Mathf.Sin(t * 13 + i * 2);
+                torchGlow[n].color = new Color(1, .45f, .7f, .16f * f); torch[n].color = new Color(tc.r, tc.g, tc.b, .55f * f); torch[n].transform.localScale = new Vector3(.3f, .38f * f, 1);
             }
             for (int i = 0; i < dust.Length; i++)
             {
-                float tt = t * .15f + dph[i]; float y = Mathf.Repeat(dbase[i].y + 5f + t * .12f * (.6f + (i % 3) * .3f), 10f) - 5f;
+                float tt = t * .15f + dph[i]; float y = Mathf.Repeat(dbase[i].y + 5f + t * .12f * (.6f + (i % 3) * .3f) - (climbed + off) * (1.2f + (i % 3) * .25f), 10f) - 5f;   // 오를 때 티끌은 벽보다 조금 빨리 (가까운 층)
                 dust[i].transform.localPosition = new Vector3(dbase[i].x + Mathf.Sin(tt * 3) * .4f, y, 0);
                 float edge = Mathf.Min(1, (5f - Mathf.Abs(y)) * 1.5f); dust[i].color = new Color(dc.r, dc.g, dc.b, .22f * Mathf.Clamp01(edge));
             }
+        }
+
+        // 층을 오를 때: 벽이 한 장(10.8u) 아래로 흘러 위층으로 올라가는 느낌. 끝나면 제자리와 같은 모습 (루프)
+        public static IEnumerator Ascend(float dur = 1.1f)
+        {
+            if (I == null) yield break; var b = I;
+            yield return Tw.Run(dur, Ease.InOutQuad, k => { b.off = k * TileH; b.scroll.localPosition = new Vector3(0, -b.off, 0); }, b);
+            if (!b) yield break; b.climbed = Mathf.Repeat(b.climbed + TileH, 1000f); b.off = 0; b.scroll.localPosition = Vector3.zero;
         }
 
         static Sprite BrickSprite()

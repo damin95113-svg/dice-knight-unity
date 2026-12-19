@@ -137,7 +137,7 @@ namespace DiceKnight
                     if (!go) { CommitRun(true); phase = Phase.Over; yield return hud.GameOver(S, true); yield break; }
                     S.endless = true; lastWin = true;
                 }
-                yield return BetweenFloors();
+                yield return BetweenFloors(); climb = true;
             }
         }
 
@@ -165,10 +165,20 @@ namespace DiceKnight
             Rules.NextStage(S); hud.Sync(S);
         }
 
+        bool climb;
+        IEnumerator Climb()
+        {
+            var bt = board.transform; var a = bt.localPosition;
+            StartCoroutine(Tw.Run(.45f, Ease.InCubic, k => bt.localPosition = a + new Vector3(0, -11f * k, 0), bt));   // 보드는 먼저 아래로 빠지고
+            yield return Backdrop.Ascend(1.1f);   // 벽은 한 장 흘러내린다
+            if (bt) bt.localPosition = a;   // Build 가 새 층을 제자리에 다시 깐다 (FloorIntro 가 레인을 아래에서 올림)
+        }
+
         // 한 층: 끝나면 S.hp<=0 이거나 Cleared
         public IEnumerator Floor()
         {
             phase = Phase.Busy;
+            if (climb) { climb = false; yield return Climb(); }   // 층 오르기: 지난 보드는 아래로 빠지고 벽이 흘러내린다 (사용자 2026-12-19)
             board.Build(S); hud.Sync(S); dice.Sync(S); AchRules.FloorStart(Stats);
             yield return board.FloorIntro(S);
             for (; ; )
