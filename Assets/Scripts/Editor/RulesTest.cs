@@ -22,7 +22,7 @@ public static partial class RulesTest
         int n = int.TryParse(Environment.GetEnvironmentVariable("DK_BOT") ?? "", out var nn) ? nn : 60;
         try
         {
-            if (Environment.GetEnvironmentVariable("DK_NOTEST") != "1") { Parity(); Asserts(); TutorialReplay(); RuneWithinFaces(); DarkMages(); Acts(); NewRelics(); Relics50(); Rarity(); Batch1217b(); MetaTests(); EmberTests(); CharUniques(); AchTests(); Relics180(); ShopTests(); }   // DK_NOTEST=1: 봇 측정만
+            if (Environment.GetEnvironmentVariable("DK_NOTEST") != "1") { Parity(); Asserts(); TutorialReplay(); RuneWithinFaces(); DarkMages(); Acts(); NewRelics(); Relics50(); Rarity(); Batch1217b(); MetaTests(); EmberTests(); CharUniques(); AchTests(); Relics180(); ShopTests(); EndlessTests(); }   // DK_NOTEST=1: 봇 측정만
             R.UniqueOn = Environment.GetEnvironmentVariable("DK_NOUNIQUE") != "1";   // 고유 유물 없이 측정 (옛 시작 유물 제안)
             var sw = Environment.GetEnvironmentVariable("DK_SWEEP");
             var rl = Environment.GetEnvironmentVariable("DK_RELICS");   // 예: DK_RELICS="none,allin,ricochet" — 시작 유물을 고정해 하나씩 잰다
@@ -58,7 +58,7 @@ public static partial class RulesTest
         var T = R.NewGame(8, R.RunLoadout("knight")); R.OpenShop(T); T.hp = 1; A(!R.LeaveShop(T) && T.hp == 1, "leave never rests");
         T.scrap = 0; R.OpenShop(T); A(!R.CanRerollShop(T) && !R.RerollShop(T) && Enumerable.Range(0, 5).All(i => !R.CanBuy(T, i) || T.shop[i].price == 0), "broke");
         R.LeaveShop(T); T.scrap = 42; A(R.CarveRunCost(T, 0) == 8 && R.CarveRun(T, 0) && R.CarveRun(T, 0) && R.CarveRunCost(T, 0) == -1 && (T.stage = 6) == 6 && R.CarveRun(T, 0) && T.faces[0] == 6 && T.scrap == 0 && R.CarveRunCost(T, 0) == -1 && !R.CarveRun(T, 0), "carve 4-5 in act 1, 6 from act 2 = 8+14+20");
-        A(T.scrapSpent >= 42 && R.ScrapSettle(T) == Math.Max(R.ScrapMin, T.scrap + T.scrapSpent), "settle counts spent");
+        A(T.scrapSpent >= 42 && R.ScrapSettle(T) == Math.Max(R.ScrapMin, R.JsRound((T.scrap + T.scrapSpent) * R.SettleRate)), "settle counts spent");
         var U = R.NewGame(9, R.RunLoadout("knight")); U.scrap = 8; R.OpenShop(U); U.hp = 1; R.CarveRun(U, 1); A(U.faces[1] == 4 && !R.LeaveShop(U) && U.hp == 1, "carving forfeits rest");
         var F = R.NewGame(10, R.RunLoadout("knight")); F.scrap = 999; while (!R.RelicFull(F)) R.PickRelic(F, R.Offer(F)[0].id); R.OpenShop(F);
         int fi = F.shop.FindIndex(x => x.kind == "relic"); var drop = F.relics.First(r => !R.UNIQUE.Any(u => u.id == r)); A(R.NeedsDrop(F, fi) && !R.Buy(F, fi) && R.Buy(F, fi, drop) && F.relics.Count == R.RelicCap(F) && !F.relics.Contains(drop), "full → swap");
@@ -250,6 +250,7 @@ public static partial class RulesTest
     public static int Play(int seed, bool all = false)   // all = 18층 끝까지 (막간 포함), 아니면 1막(6층) 클리어 = 6
     {
         var S = LastS = Init != null ? Init(seed) : R.NewGame(seed, new Loadout { ch = BotChar, faces = BotFaces ?? new[] { 6, 6, 6 }, ember = BotEmber, rust = BotRust(BotEmber) }); if (StartRelic != null) { if (StartRelic != "none") R.PickRelic(S, StartRelic); } else if (S.relics.Count == 0) R.PickRelic(S, R.Offer(S)[0].id);
+        int earn0 = Earned(S);
         for (int guard = 0; guard < 400; guard++)
         {
             bool firstRoll = true;
@@ -277,13 +278,13 @@ public static partial class RulesTest
             if (!R.Cleared(S)) { R.ResolveEnemies(S); if (S.hp <= 0) return Init != null ? S.stage % 6 : S.stage; }
             if (R.Cleared(S))
             {
-                TurnSum[S.stage] += S.turn; TurnCnt[S.stage]++; FaceSum[S.stage] += S.faces.Sum(); RelicSum[S.stage] += S.relics.Count;
+                TurnSum[S.stage] += S.turn; TurnCnt[S.stage]++; EarnSum[S.stage] += Earned(S) - earn0; FaceSum[S.stage] += S.faces.Sum(); RelicSum[S.stage] += S.relics.Count;
                 if (!all && S.stage == 5) return 6;
                 if (Init != null && S.stage % 6 == 5) return 6;   // 막 하나만 (BotAct)
                 if (S.stage == R.STAGES.Length - 1) return 18;
                 if (R.ActEnd(S.stage) && !NoBuild) R.ActBreak(S, R.BOONS[S.stage / 6 % 3].id);
                 if (!R.ShopFloor(S.stage)) { } else if (NoBuild) { if (S.hp < S.max * .45) R.Rest(S); } else if (BotShop) { ShopPolicy(S); LeftSum[S.stage] += S.scrap; } else { var o = R.Offer(S); bool full = R.RelicFull(S); if (S.hp < S.max * .45 || !full && o.Count == 0) R.Rest(S); else if (full) R.TakeDie(S, R.DieOffer(S)); else R.PickRelic(S, o[0].id); }
-                R.NextStage(S);   // 교체는 안 한다 (과소평가)
+                R.NextStage(S);   // 교체는 안 한다 (과소평가) earn0 = Earned(S);
             }
             else R.StartTurn(S);
         }
@@ -302,7 +303,8 @@ public static partial class RulesTest
             Init = seed => { var S = R.NewGame(seed, new Loadout { ch = BotChar, faces = fc }); for (int a = 0; a < st / 6; a++) R.ActBreak(S, R.BOONS[a % 3].id); S.stage = st; for (int k = 0; k < nr; k++) { var o = R.Offer(S); if (o.Count > 0 && !R.RelicFull(S)) R.PickRelic(S, o[0].id); } S.hp = S.max; R.StartStage(S); return S; };
             TimeOut = 0; var hist = new int[7]; for (int s = 1; s <= N; s++) hist[Play(s * 7919, true)]++;
             double tt = Enumerable.Range(st, 6).Sum(i => TurnCnt[i] == 0 ? 0 : TurnSum[i] / (double)TurnCnt[i]);
-            Debug.Log($"BOTACT {one} {BotChar} n={N} clear {hist[6] * 100 / N}%  hist {string.Join(" ", hist)}  turns {string.Join(" ", Enumerable.Range(st, 6).Select(i => TurnCnt[i] == 0 ? "-" : (TurnSum[i] / (double)TurnCnt[i]).ToString("0.0")))}  sum {tt:0}  timeout {TimeOut}  faces {string.Join(" ", Enumerable.Range(st, 6).Select(i => TurnCnt[i] == 0 ? "-" : (FaceSum[i] / (double)TurnCnt[i]).ToString("0.0")))}  relics {string.Join(" ", Enumerable.Range(st, 6).Select(i => TurnCnt[i] == 0 ? "-" : (RelicSum[i] / (double)TurnCnt[i]).ToString("0.0")))}");
+            Debug.Log($"BOTACT {one} {BotChar} n={N} clear {hist[6] * 100 / N}%  hist {string.Join(" ", hist)}  turns {string.Join(" ", Enumerable.Range(st, 6).Select(i => TurnCnt[i] == 0 ? "-" : (TurnSum[i] / (double)TurnCnt[i]).ToString("0.0")))}  sum {tt:0}  timeout {TimeOut}  faces {string.Join(" ", Enumerable.Range(st, 6).Select(i => TurnCnt[i] == 0 ? "-" : (FaceSum[i] / (double)TurnCnt[i]).ToString("0.0")))}  relics {string.Join(" ", Enumerable.Range(st, 6).Select(i => TurnCnt[i] == 0 ? "-" : (RelicSum[i] / (double)TurnCnt[i]).ToString("0.0")))}  earn {string.Join(" ", Enumerable.Range(st, 6).Select(i => TurnCnt[i] == 0 ? "-" : (EarnSum[i] / (double)TurnCnt[i]).ToString("0.0")))}");
+            Array.Clear(EarnSum, 0, 18);
             Array.Clear(FaceSum, 0, 18); Array.Clear(RelicSum, 0, 18);
             Array.Clear(TurnSum, 0, 18); Array.Clear(TurnCnt, 0, 18);
         }
@@ -310,6 +312,8 @@ public static partial class RulesTest
     }
 
     // 18층 실제 런 측정 (사용자 2026-12-19: 빌드가 막마다 자라고 3막은 빌드로 깨게). noBuild = 상점·유물 없이 시작 구성 그대로
+    static int Earned(State S) => S.scrapKill + S.scrapBoss + S.scrapPerfect;   // 층 돌파 쇠조각(고정 225)을 뺀 층별 벌이
+    static long[] EarnSum = new long[18];
     static bool NoBuild; static long[] FaceSum = new long[18], RelicSum = new long[18], LeftSum = new long[18];
     static void BotFull(int N, bool noBuild)
     {
@@ -431,6 +435,22 @@ public static partial class RulesTest
     }
 
     // 3막: 18층, 보스층 5·11·17, 2·3막 6열, 곡선 1막 불변, 새 몬스터 규칙, 봇이 18층을 예외 없이 끝까지 (승률 아님)
+    // 무한 탑 (사용자 2026-12-19): 18층 뒤로 3막 배치 되풀이, 보스 순환, 세기는 계속 오른다
+    static void EndlessTests()
+    {
+        A(R.Stage(17) == R.STAGES[17] && R.Endless(18) && !R.Endless(17) && R.ActEnd(17), "endless stage access");
+        A(R.Stage(23).boss == "lich" && R.Stage(29).boss == "archmage" && R.Stage(35).boss == "blindking" && R.Stage(41).boss == "lich" && R.Stage(18).boss == null, "endless boss cycle");
+        int prevHp = 0;
+        for (int st = 18; st < 60; st++)
+        {
+            var S = R.NewGame(st); S.stage = st; R.StartStage(S); int n = S.cols.Sum(c => c.Count) + S.reinf.Count;
+            A(n > 0 && S.cols.Count == R.Stage(st).cols, "endless floor builds " + st);
+            int hp = R.Mk("wraith", st, null).hp; if (st % 6 == 0) { A(hp > prevHp, "endless gets harder " + st + " " + hp); prevHp = hp; }
+        }
+        var d = new MetaData(); MetaRules.CommitRun(d, 25, true, 100, "knight");
+        A(d.best == 18 && d.endlessBest == 25 && d.wins == 1 && d.emberOpen, "endless commit keeps best 18, endless best 25");
+    }
+
     static void Acts()
     {
         A(R.STAGES.Length == 18, "18 stages");
@@ -516,7 +536,7 @@ public static partial class RulesTest
         A(string.Join(",", a.dice.Select(x => x.v)) == string.Join(",", b.dice.Select(x => x.v)) && !R.AnyRust(b), "ember 0 ignores rust");
         var h = R.NewGame(3, new Loadout { ember = 6 }); h.hp = 10; R.Rest(h); A(h.hp == Math.Min(h.max, 10 + R.JsRound(h.max * .25)), "ember6 rest 25%");
         var h0 = R.NewGame(3); h0.hp = 1; R.ActBreak(h0, null); A(h0.hp == 1, "act break no heal");
-        var sc = R.NewGame(3, new Loadout { ember = 3 }); sc.scrap = 40; A(R.ScrapSettle(sc) == 52, "ember scrap bonus " + R.ScrapSettle(sc));
+        var sc = R.NewGame(3, new Loadout { ember = 3 }); sc.scrap = 400; A(R.ScrapSettle(sc) == 125, "ember scrap bonus " + R.ScrapSettle(sc));
         var bS = R.NewGame(5, new Loadout { ember = 3 }); var boss = R.Mk("lich", 5, bS); boss.cd = 3; boss.hp = boss.max / 2; R.Kindle(bS, boss);
         A(boss.kindled && boss.cd == 1, "ember3 boss kindles");
         var b2 = R.NewGame(5, new Loadout { ember = 2 }); var boss2 = R.Mk("lich", 5, b2); boss2.cd = 3; boss2.hp = 1; R.Kindle(b2, boss2); A(!boss2.kindled && boss2.cd == 3, "ember2 boss no kindle");
@@ -1060,7 +1080,7 @@ public static partial class RulesTest
         // 방어도 뒤의 피해로 판정: 해골 14, 방어도 3 → 17이면 퍼펙트
         S = One(C(L("skel"))); S.cols[0][0].hp = 2; S.dice = D((5, 0)); R.ResolvePlayer(S); A(S.perfects == 1, "perfect after armor (5-3=2)");
         // 정산: 퍼펙트 쇠조각도 불씨 배수에 들어간다
-        S = R.NewGame(3, new Loadout { ember = 2 }); S.scrap = 50; S.scrapPerfect = 10; A(R.ScrapSettle(S) == 60, "settle includes perfect scrap");
+        S = R.NewGame(3, new Loadout { ember = 2 }); S.scrap = 500; S.scrapPerfect = 10; A(R.ScrapSettle(S) == 144, "settle includes perfect scrap");
 
         // 업적 정의
         var all = AchRules.All; A(all.Count >= 45 && all.Select(a => a.id).Distinct().Count() == all.Count, "ach ids unique " + all.Count);

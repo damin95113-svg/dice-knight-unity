@@ -52,7 +52,7 @@ namespace DiceKnight
         public int scrapKill, scrapFloor, scrapBoss; // 위 합계의 출처별 내역 (결과 화면 정산 줄)
         public int rcStage, rcFloor, rcKill, rcBoss, rcPerfect, rcPerfects, rcEarned;   // 황금마차 영수증: 지난 방문 때의 누계 (Rules.Receipt)
         public int perfects, pchain, pbest, scrapPerfect, pfloor;   // pfloor: 이번 층 퍼펙트 수. 콤보(pchain)는 층마다 0부터 (사용자 2026-12-17) // 퍼펙트 처치(남은 체력과 똑같은 피해) 수 / 지금 콤보 / 최고 콤보 / 퍼펙트 쇠조각 (design/achievements.md)
-        public bool stormUsed;
+        public bool stormUsed, endless;   // endless: 눈먼 왕을 깨고 무한 탑을 오르는 중 (승리는 이미 확정)
         public int keep, carry, loot;          // carry: 모래주머니 이월 방어, loot: 전리품 주머니 다음 턴 주사위
         public int seed, stage, hp, max, turn, rerolls, block, rows, bossCol = -1, kills, charge, curse, reinfEvery, reinfCd;
         public bool seal, dull, defLock, noDef;  // 턴 시작 스냅샷: 리롤 봉인, 페어 무딤 / 다음 턴 방어칸 잠금, 이번 턴 잠김
@@ -115,7 +115,8 @@ namespace DiceKnight
         public static bool ShopFloor(int stage) => stage % 6 == 2 || stage % 6 == 5;   // 상점은 각 막 3층·6층을 깨면 (stage 0부터, 사용자 2026-12-18)
         public const int PerfectCap = 2; public const string PerfectId = "perfect";   // Ev burst t (유물이 아님)   // 퍼펙트 처치 쇠조각 = 지금 콤보 (1, 2, 2, 2, …)
         public static int ScrapFloor(int stage) => JsRound(3.5 * (stage % 6 + 1));   // 막마다 4,7,11,14,18,21 (예전 5×층의 약 70%)
-        public static int ScrapSettle(State S) { int e = S.scrap + S.scrapSpent; return S.ember > 0 ? JsRound(Math.Max(ScrapMin, e) * (1 + .1 * S.ember)) : Math.Max(ScrapMin, e); }   // 번 총량 기준 (상점에서 쓴 것도 정산에 든다)   // 불씨 단계당 +10%
+        public const double SettleRate = .24;   // 런 쇠조각 → 대장간 쇠조각 환산 (사용자 2026-12-19 "다 깨면 200 정도"): 봇 측정 완주 번 총량 약 830 (처치·보스·퍼펙트 ~610 + 층 225) × .24 ≈ 200. 런 안 상점 경제는 그대로
+        public static int ScrapSettle(State S) { int e = JsRound((S.scrap + S.scrapSpent) * SettleRate); return S.ember > 0 ? JsRound(Math.Max(ScrapMin, e) * (1 + .1 * S.ember)) : Math.Max(ScrapMin, e); }   // 번 총량 기준 (상점에서 쓴 것도 정산에 든다)   // 불씨 단계당 +10%
         public const int EmberMax = 6;
         public static readonly int[] FaceCost = { 0, 0, 0, 0, 15, 35, 60 }; // [새길 눈]
         public const int MarkCost = 25, MarkUpCost = 50, BlueprintCost = 40, MaxMarksPerDie = 2;
@@ -182,7 +183,12 @@ namespace DiceKnight
         // 다음 행동이 특수 행동인가 (대기 동그라미 색): 0 없음 / 1 소환 / 2 회복 / 3 방해
         public static int SpecialNext(Mon m) { var T = MON[m.t]; if (T.alt) return m.mode == 1 ? 1 : 0; if (T.summon != null && T.summonLag == 0) return 1; if (m.heal > 0) return 2; if (T.hex || T.bind || T.lockDef || T.tome) return 3; return 0; }
         public static int Act(int stage) => stage / 6;                                    // 0,1,2
-        public static bool ActEnd(int stage) => stage % 6 == 5 && stage < STAGES.Length - 1;
+        public static bool ActEnd(int stage) => stage % 6 == 5;   // 3막 끝은 무한 탑으로 이어 오를 때만 지난다
+        // 무한 탑 (사용자 2026-12-19 "뒤에 무한모드"): 눈먼 왕 뒤로 3막 층 배치를 되풀이, 보스는 리치→대마법사→눈먼 왕 순환. 세기는 HpK/AtkK가 막 수를 따라 계속 오른다
+        public static readonly string[] EndlessBoss = { "lich", "archmage", "blindking" };
+        static readonly StageDef[] ENDLESS = Enumerable.Range(0, 18).Select(i => { var g = STAGES[12 + i % 6]; return new StageDef { cols = g.cols, wide = g.wide, rows = g.rows, budget = g.budget, start = g.start, every = g.every, pool = g.pool, boss = i % 6 == 5 ? EndlessBoss[i / 6] : null }; }).ToArray();
+        public static StageDef Stage(int s) => s < STAGES.Length ? STAGES[s] : ENDLESS[(s - STAGES.Length) % ENDLESS.Length];
+        public static bool Endless(int stage) => stage >= STAGES.Length;
         // 막 톱니 곡선: 1막은 예전 선형 그대로(패리티), 2·3막은 막 첫 층에서 낮아졌다가 완만히 오른다
         public static bool Inflate = true;   // 측정용: false = 묶음 1217b 이전 곡선
         public static double HpK(int s) { int a = s / 6, f = s % 6; return a == 0 ? 1 + .2 * s : Inflate ? 1.3 + .5 * a + .22 * f + Act3Hp * (a / 2) : 1.2 + .4 * a + .12 * f; }
@@ -423,7 +429,7 @@ namespace DiceKnight
         public static int BaseDice(State S) => Ch(S).dice + (Has(S, "fourth") ? 1 : 0) + (Has(S, "shadow") ? 1 : 0) + Boons(S, "boon_die") + (Has(S, "tiny") ? 1 : 0) + (Has(S, "bigdie") ? 1 : 0) + (Has(S, "oath") ? 2 : 0);
         public static int DiceCount(State S) => Math.Min(DiceCap, BaseDice(S) + (Has(S, "brim") && S.charge >= MaxCharge ? 1 : 0) + S.loot + (S.tdie != null ? 1 : 0) + (S.keep > 0 ? 1 : 0) + FxDice(S));
         // 지금 층부터 끝까지 이 몬스터가 나오나 (대응 유물 제안 조건)
-        public static bool PoolAhead(State S, params string[] t) { for (int i = S.stage; i < STAGES.Length; i++) if (STAGES[i].pool.Any(t.Contains)) return true; return false; }
+        public static bool PoolAhead(State S, params string[] t) { for (int i = S.stage; i < Math.Max(STAGES.Length, S.stage + 6); i++) if (Stage(i).pool.Any(t.Contains)) return true; return false; }
         // 유물 제안 전용 난수 (S.seed를 쓰지 않아 굴림 순서가 유물 제안과 무관)
         static double ORnd(State S) { int keep = S.seed; S.seed = S.oseed; double r = Rnd(S); S.oseed = S.seed; S.seed = keep; return r; }
         // 족보 = 같은 눈·연속 눈 족보 (반걸음·망치·행운의 7은 아님)
@@ -508,7 +514,7 @@ namespace DiceKnight
         {
             var ok = Enumerable.Range(0, S.cols.Count).Where(c => CanPlace(S, c, t, init)).ToList();
             if (ok.Count == 0) return -1;
-            var G = STAGES[S.stage];
+            var G = Stage(S.stage);
             if (G.wide > 0 && !Dark(t))   // 성긴 판: 찬 열 수가 wide에 닿았거나 뒷줄형이면 이미 선 열 안으로
             {
                 int filled = S.cols.Count(x => x.Count > 0); var nar = filled >= G.wide || MON[t].back && filled > 0 ? ok.Where(c => S.cols[c].Count > 0).ToList() : ok;
@@ -520,7 +526,7 @@ namespace DiceKnight
 
         public static void StartStage(State S)
         {
-            var G = STAGES[S.stage]; S.pfloor = 0; S.pchain = 0; S.rows = G.rows; S.cols = new List<List<Mon>>(); for (int i = 0; i < G.cols; i++) S.cols.Add(new List<Mon>());
+            var G = Stage(S.stage); S.pfloor = 0; S.pchain = 0; S.rows = G.rows; S.cols = new List<List<Mon>>(); for (int i = 0; i < G.cols; i++) S.cols.Add(new List<Mon>());
             S.bossCol = -1; S.reinf = new List<string>(); S.hold = new bool[G.cols];
             if (G.boss != null) { S.bossCol = G.cols >> 1; S.cols[S.bossCol].Add(Mk(G.boss, S.stage, S)); }
             int b = G.budget, placed = 0;
@@ -1066,7 +1072,7 @@ namespace DiceKnight
             }
             // 위층에서 쉬던 적이 내려온다 (Ev fall)
             for (int c = 0; c < S.cols.Count; c++) if (Held(S, c)) { S.hold[c] = false; if (S.cols[c].Count > 0) { ev.Add(new Ev { k = "fall", c = c }); Spike(S, c, ev); if (Has(S, "timethief") && S.cols[c].Count > 0) { S.cols[c][0].cd++; ev.Add(new Ev { k = "delay", c = c, t = "timethief" }); if (Has(S, "phantom")) Burst(S, "phantom", c, 4, ev, new[] { c }); } } }   // 시간 도둑 (환영 거울 4)
-            if (S.cols.All(c => c.Count == 0)) for (int i = 0, n = STAGES[S.stage].wide > 0 ? 2 : S.cols.Count; i < n; i++) DropReinf(S, ev);
+            if (S.cols.All(c => c.Count == 0)) for (int i = 0, n = Stage(S.stage).wide > 0 ? 2 : S.cols.Count; i < n; i++) DropReinf(S, ev);
             S.carry = Has(S, "sandbag") ? Math.Min(10, S.block / 2) : 0;
             bool clean = attacked && S.hp >= hp0;   // 공격을 받았는데 체력을 잃지 않음
             S.riposte = Has(S, "riposte") && clean ? Math.Min(8, S.block) : 0;   // 역습의 방패

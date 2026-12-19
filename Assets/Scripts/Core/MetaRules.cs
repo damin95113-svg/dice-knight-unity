@@ -15,6 +15,7 @@ namespace DiceKnight
     {
         public int ver;                                         // 0 = 버전 필드 이전 저장. MetaRules.Migrate가 Ver로 올린다
         public int scrap;
+        public int endlessBest;                                 // 무한 탑 최고 층 (19층부터)
         public int[] faces = { 3, 3, 3 };                       // 주사위별 해금 면 수 3..6
         public MarkSave[] marks = NewMarks();                   // 평탄화 [die*6 + face-1]
         public List<string> blueprints = new List<string> { "forge" };
@@ -110,7 +111,7 @@ namespace DiceKnight
         // 승리: 첫 클리어면 불씨가 열리고, 그 캐릭터의 최고 단계 기록·다음 단계 해금
         public static void CommitRun(MetaData d, int floorReached, bool win, int earned, string ch = null, int ember = 0)
         {
-            d.best = Math.Max(d.best, Clamp(floorReached, 0, Rules.STAGES.Length)); if (win) d.wins++; d.runs++; d.lastResult = win ? 2 : 1;
+            d.best = Math.Max(d.best, Clamp(floorReached, 0, Rules.STAGES.Length)); if (floorReached > Rules.STAGES.Length) d.endlessBest = Math.Max(d.endlessBest, floorReached); if (win) d.wins++; d.runs++; d.lastResult = win ? 2 : 1;
             d.scrap = Math.Max(0, d.scrap + Math.Max(0, earned));
             if (!win) return;
             d.emberOpen = true;

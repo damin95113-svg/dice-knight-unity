@@ -38,6 +38,7 @@ namespace DiceKnight
                 ("SHOP_receipt", Receipt()),
                 ("SHOP_wagon", Wagon()),
                 ("B19_over", Over()),
+                ("ENDLESS", Endless()),
                 ("HUB", HubTour()),
                 ("FLOW", Flow()),
             };
@@ -258,6 +259,15 @@ namespace DiceKnight
             if (S == null) yield return NewFloor(7, new[] { 4, 4, 3 }, "knight", 0);
             S.shop = null; S.stage = 2; S.scrap = 60; Meta.SetTip("tip_shop"); Overlays.QaTip = 0; G.hud.Sync(S);
             Qa.Burst("WAGON", 30, 12); yield return G.hud.Shop(S); Overlays.QaTip = -1;
+        }
+
+        // 무한 탑: 눈먼 왕 뒤 선택 카드 → 무한 23층(보스 메아리) 등장 → 무한 탑 결과 화면
+        static IEnumerator Endless()
+        {
+            yield return NewFloor(3, new[] { 6, 6, 6 }, "knight", 17);
+            Qa.Burst("END_pick", 10, 8); bool go = false; yield return G.AskEndless(b => go = b); Debug.Log("QA endless pick " + go);
+            yield return NewFloor(3, new[] { 6, 6, 6 }, "knight", 23); S.endless = true; yield return Wait(.5f); yield return Qa.ShotWait("END_floor");
+            S.hp = 0; G.board.Sync(S); G.hud.Sync(S); Qa.Burst("END_over", 14, 10); yield return G.hud.GameOver(S, true);
         }
 
         static IEnumerator Over()

@@ -46,8 +46,8 @@ namespace DiceKnight
         public static readonly string[] FloorNames = { "지하 입구", "해골 회랑", "룬 공방", "저주의 예배당", "화약고", "리치의 옥좌",
             "검은 탑 문턱", "궁수의 계단", "봉인의 서고", "마녀의 부엌", "굶주린 감방", "검은 서의 방",
             "심연의 문", "망령 회랑", "사슬 감옥", "룬 기사단 묘", "꺼진 연회장", "눈먼 왕의 옥좌" };
-        public static string FloorTag(int stage) => (Theme.Rusted ? "녹슨 탑 " : "") + (stage / 6 + 1) + "막 " + (stage % 6 + 1) + "/6층";
-        public static string FloorName(int stage) => FloorNames[Mathf.Clamp(stage, 0, FloorNames.Length - 1)];
+        public static string FloorTag(int stage) => Rules.Endless(stage) ? "무한 탑 " + (stage + 1) + "층" : (Theme.Rusted ? "녹슨 탑 " : "") + (stage / 6 + 1) + "막 " + (stage % 6 + 1) + "/6층";
+        public static string FloorName(int stage) => Rules.Endless(stage) ? (stage % 6 == 5 ? Rules.MON[Rules.Stage(stage).boss].name + "의 메아리" : "끝없는 탑") : FloorNames[Mathf.Clamp(stage, 0, FloorNames.Length - 1)];
         const int O = 70;
 
         Overlays ov; State S; bool hub;

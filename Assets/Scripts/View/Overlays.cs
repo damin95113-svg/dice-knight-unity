@@ -325,9 +325,9 @@ namespace DiceKnight
             Transform[] conf = new Transform[win ? 60 : 0]; var cv = new Vector3[conf.Length];
             for (int i = 0; i < conf.Length; i++) { conf[i] = Ui.Rect(root, Vector2.one * .09f, i % 3 == 0 ? Pal.Ivory : Pal.Gold, B + 30, new Vector3(UnityEngine.Random.Range(-9.6f, 9.6f), UnityEngine.Random.Range(5.5f, 12f), 0), "c").transform; cv[i] = new Vector3(UnityEngine.Random.Range(1.2f, 2.6f), UnityEngine.Random.Range(-1f, 1f), UnityEngine.Random.Range(-200f, 200f)); }
             yield return Tw.Wait(.5f);
-            var ttl = Letters(root, win ? Rules.MON[Rules.STAGES[Rules.STAGES.Length - 1].boss].name + " 격파!" : "쓰러졌다…", win ? 1.26f : .9f, win ? Pal.Gold : Pal.Ink, 2.5f, B + 12);
+            var ttl = Letters(root, s.endless ? "무한 탑 " + (s.stage + 1) + "층" : win ? Rules.MON[Rules.STAGES[Rules.STAGES.Length - 1].boss].name + " 격파!" : "쓰러졌다…", win ? 1.26f : .9f, win ? Pal.Gold : Pal.Ink, 2.5f, B + 12);
             yield return Stamp(ttl, win ? .06f : .05f, win ? 1.6f : 1f, win);
-            string line = (s.ember > 0 ? "불씨 " + s.ember + " · " : "") + (win ? "체력 " + s.hp + "/" + s.max + " · 유물 " + s.relics.Count + "개 · 총 " + turns + "턴" : (s.stage + 1) + "층 " + turns + "턴 · 유물 " + s.relics.Count + "개 · 처치 " + s.kills);
+            string line = (s.ember > 0 ? "불씨 " + s.ember + " · " : "") + (s.endless ? "눈먼 왕 격파 후 " + (s.stage + 1 - Rules.STAGES.Length) + "층 더 · 총 " + turns + "턴 · 처치 " + s.kills : win ? "체력 " + s.hp + "/" + s.max + " · 유물 " + s.relics.Count + "개 · 총 " + turns + "턴" : (s.stage + 1) + "층 " + turns + "턴 · 유물 " + s.relics.Count + "개 · 처치 " + s.kills);
             Gfx.TextS(root, line, .34f, Pal.Ink, B + 12, new Vector3(0, 1.45f, 0));
             // 정산
             // 출처별로 런 중에 센 값을 그대로 쓴다. 출처가 없는 나머지(디버그로 넣은 값 등)는 처치 줄에 붙인다
@@ -337,7 +337,8 @@ namespace DiceKnight
             if (f > 0) rows.Add(new[] { "층 돌파", f.ToString(), flo.ToString() });
             if (bos > 0) rows.Add(new[] { "보스", (bos / Rules.ScrapBoss).ToString(), bos.ToString() });
             if (pf > 0) rows.Add(new[] { "퍼펙트 (최고 콤보 " + s.pbest + ")", s.perfects.ToString(), pf.ToString() });   // 남은 체력과 똑같은 피해로 처치
-            if (sum < Rules.ScrapMin) rows.Add(new[] { "대장장이의 외상", "-1", Rules.ScrapMin + "로 올림" });
+            rows.Add(new[] { "대장간 환산 (합 " + sum + ")", "-1", "×" + Mathf.RoundToInt((float)Rules.SettleRate * 100) + "%" });
+            if (Rules.JsRound(sum * Rules.SettleRate) < Rules.ScrapMin) rows.Add(new[] { "대장장이의 외상", "-1", Rules.ScrapMin + "로 올림" });
             if (s.ember > 0) rows.Add(new[] { "불씨 " + s.ember + "단계", "-1", "+" + (s.ember * 10) + "%" });
             var tms = new TextMesh[rows.Count];
             float rowY0 = rows.Count > 4 ? .75f : .55f, rowStep = rows.Count > 4 ? .46f : .55f;   // 줄이 많으면 촘촘히 (합계 줄 -2.35와 겹치지 않게)

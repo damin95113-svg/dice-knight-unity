@@ -93,7 +93,7 @@ namespace DiceKnight
         State committed;
         public void CommitRun(bool win)
         {
-            if (S == null || committed == S) return; committed = S; lastWin = win;
+            if (S == null || committed == S) return; win |= S.endless; committed = S; lastWin = win;   // 무한 탑에서 쓰러지거나 나가도 눈먼 왕 승리로 정산
             pendingSettle = Rules.ScrapSettle(S); Meta.CommitRun(S, Stats, win, pendingSettle);   // 업적 평생 기록·해금도 같은 저장에
         }
         // 안전망: 결과 화면 없이 끝난 경로가 있어도 정산은 한 번 된다
@@ -130,11 +130,27 @@ namespace DiceKnight
             for (; ; )
             {
                 yield return Floor();
-                if (S.hp <= 0) { CommitRun(false); phase = Phase.Over; yield return hud.GameOver(S, false); yield break; }
-                if (S.stage == Rules.STAGES.Length - 1) { CommitRun(true); phase = Phase.Over; yield return hud.GameOver(S, true); yield break; }
+                if (S.hp <= 0) { CommitRun(false); phase = Phase.Over; yield return hud.GameOver(S, S.endless); yield break; }
+                if (S.stage == Rules.STAGES.Length - 1)
+                {
+                    bool go = false; yield return AskEndless(b => go = b);
+                    if (!go) { CommitRun(true); phase = Phase.Over; yield return hud.GameOver(S, true); yield break; }
+                    S.endless = true; lastWin = true;
+                }
                 yield return BetweenFloors();
             }
         }
+
+        public IEnumerator AskEndless(System.Action<bool> done)
+        {
+            string id = null; yield return hud.PickRelic(new List<RelicDef>(EndlessOffer), false, x => id = x, Rules.MON[Rules.STAGES[Rules.STAGES.Length - 1].boss].name + " 격파!", "끝없는 탑을 오를까? 승리는 이미 기록된다");
+            done(id == EndlessOffer[0].id);   // Esc = 내려간다
+        }
+        static readonly RelicDef[] EndlessOffer =
+        {
+            new RelicDef { id = "boon_endless", name = "끝없는 탑", desc = "계속 오른다. 3막 층이 되풀이되고 막마다 몬스터가 더 세진다. 쓰러져도 승리와 쇠조각은 남는다", color = 0xff8a3d },
+            new RelicDef { id = "boon_home", name = "탑을 내려간다", desc = "여기서 런을 마치고 정산한 뒤 대장간으로 돌아간다", color = 0xeac481 },
+        };
 
         // 층 사이: 막 끝이면 막 보상 3택 1, 3층·6층이면 상점 (유물·주사위·회복 구매, 리롤, 대장장이 눈 강화 — Hud.Shop/ShopView)
         public IEnumerator BetweenFloors()

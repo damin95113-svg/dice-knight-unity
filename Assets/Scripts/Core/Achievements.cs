@@ -93,7 +93,7 @@ namespace DiceKnight
             A("flawless", "무결", "한 층을 피해 없이 돌파한다", c => c.r != null && c.r.flawless);
             A("flawless_boss", "털끝 하나 못 건드려", "보스 층을 피해 없이 돌파한다", c => c.r != null && c.r.flawlessBoss);
             A("phoenix", "잿더미에서", "불사조 깃털로 되살아난다", c => c.r != null && c.r.revived);
-            A("close_win", "아슬아슬", "체력 5 이하로 눈먼 왕을 쓰러뜨린다", c => c.RunWon(s => s.hp <= 5));
+            A("close_win", "아슬아슬", "체력 5 이하로 눈먼 왕을 쓰러뜨린다", c => c.RunWon(s => s.hp <= 5 && !s.endless));
             N("skills_50", "단련된 기술", "스킬 누적 50번", c => c.Skills, 50);
 
             G = "정복";
@@ -172,7 +172,7 @@ namespace DiceKnight
         public static void FloorClear(State S, RunStats r)
         {
             if (S == null || r == null || r.floorHurt || S.hp <= 0) return;
-            r.flawless = true; if (Rules.STAGES[S.stage].boss != null) r.flawlessBoss = true;
+            r.flawless = true; if (Rules.Stage(S.stage).boss != null) r.flawlessBoss = true;
         }
 
         // 런 정산: 평생 기록에 합친다 (MetaRules.CommitRun 다음, 같은 저장 안에서)
