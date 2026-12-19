@@ -754,6 +754,10 @@ namespace DiceKnight
                     case "freeze": freeze = true; break;
                     case "extra": Sfx("charge_chime", 1.1f, .8f); yield return Banner("추가 행동!", "퍼펙트 — 적 턴을 건너뛴다", Pal.Gold, .2f, .6f, .2f); break;   // 퍼펙트 추가 행동 (Rules.PerfectExtraTurn)
                     case "drop": tail.Add(e); break;
+                    case "rally": Sfx("armor_clank", .8f); yield return Banner("근위대, 앞으로!", "눈먼 왕이 뒤로 물러났다 — 근위대를 모두 쓰러뜨려라", Pal.Gold, .2f, .7f, .2f); break;   // 눈먼 왕 (Rules.Rally): 근위대는 Settle이 세운다
+                    case "groggy": Sfx("charge_chime", .9f, .8f); yield return Banner("왕이 비틀거린다!", e.v + "턴 동안 공격 기회", Pal.Red, .2f, .7f, .2f); break;
+                    case "phase2": Sfx("armor_clank", .6f); yield return Banner("눈먼 왕의 분노", "2페이즈 — 폭탄과 룬 보호막", Pal.Red, .2f, .8f, .2f); break;
+                    case "kingrune": { var kv = Front(e.c); if (kv) { Popup(kv.Center + new Vector3(0, .6f, 0), "룬 보호막 " + e.v, Pal.Violet, .32f); Ring(kv.Center, Pal.Violet, .3f, 1.4f, .3f); } } break;
                     case "fall": break;                                  // Settle이 내려앉힌다
                     case "spike": after.Add(e); break;
                     case "mend": yield return MendBeat(e.v); break;

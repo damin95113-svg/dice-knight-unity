@@ -530,9 +530,19 @@ public static partial class RulesTest
         // 대마법사: 행동마다 봉인↔무딤
         foreach (var col in S.cols) col.Clear(); var am = R.Mk("archmage", 11, S); S.cols[2].Add(am); R.StartTurn(S); A(S.seal && !S.dull, "tome starts sealed");
         am.cd = 1; R.ResolveEnemies(S); R.StartTurn(S); A(!S.seal && S.dull, "tome flips to dull");
-        // 눈먼 왕: 금지된 눈이 섞이면 빗나감
-        foreach (var col in S.cols) col.Clear(); var bk = R.Mk("blindking", 17, S); S.cols[2].Add(bk); S.dice = new List<Die> { new Die { v = bk.ban, at = 2 } };
-        A(R.ProjDmg(S, 2) == 0, "banned pip misses");
+        // 눈먼 왕: 근위대 5명 → 다 잡으면 2턴 비틀거림 → 다시 근위대 / 절반 아래면 2페이즈 (폭탄 2턴마다 2, 룬 3턴마다)
+        var KS = R.NewGame(1); KS.stage = 17; R.StartStage(KS); KS.reinf.Clear(); var kg = R.King(KS); int kc = KS.bossCol;
+        A(kg != null && kg.mode == 0 && R.Held(KS, kc) && R.GuardsLeft(KS) == 5, "king hides behind 5 guards " + R.GuardsLeft(KS));
+        A(KS.cols.Where((col, i) => i != kc).All(col => col.Count > 0 && col[0].Def.kguard && col[0].atk == R.KingGuardAtk && col[0].cd == 1), "guards in front, atk 5, spears up");
+        KS.dice = new List<Die> { new Die { v = 6, at = kc }, new Die { v = 6, at = kc } }; A(R.ProjDmg(KS, kc) == 0, "hidden king takes no damage"); KS.dice.Clear();
+        foreach (var col in KS.cols) col.RemoveAll(m => m.Def.kguard); KS.block = 0; KS.hp = KS.max = 9999;
+        R.ResolveEnemies(KS); A(kg.mode == 1 && !R.Held(KS, kc), "all guards down -> king staggers in front");
+        R.ResolveEnemies(KS); A(kg.mode == 1 && KS.hp == 9999, "staggered king does not act");
+        R.ResolveEnemies(KS); A(kg.mode == 0 && R.Held(KS, kc) && R.GuardsLeft(KS) == 5, "stagger ends -> guards return " + R.GuardsLeft(KS));
+        foreach (var col in KS.cols) col.RemoveAll(m => m.Def.kguard || m.noScrap); R.ResolveEnemies(KS); kg.hp = kg.max / 2; R.ResolveEnemies(KS); R.ResolveEnemies(KS);
+        A(kg.mode == 2 && !R.Held(KS, kc) && R.GuardsLeft(KS) == 0, "half hp -> phase 2 in front");
+        R.ResolveEnemies(KS); R.ResolveEnemies(KS); A(KS.cols.Sum(col => col.Count(m => m.t == "bomb")) == 2, "phase 2: two bombs every 2 turns");
+        R.ResolveEnemies(KS); A(kg.rune > 0, "phase 2: rune shield every 3 turns");
         // 막간
         var T = R.NewGame(1); T.hp = 5; R.ActBreak(T, "boon_heart"); A(T.max == R.CHARS["knight"].hp + 20 && T.hp == 5 && !T.relics.Contains("boon_heart"), "act break no heal, boon outside relics " + T.max);
         R.ActBreak(T, "boon_die"); R.StartTurn(T); A(T.dice.Count == 4, "bone die adds a die");
@@ -993,6 +1003,7 @@ public static partial class RulesTest
         // 성긴 판: 시작 찬 열 ≤ wide, 증원 내내 ≤ wide (흑마법 열 제외)
         for (int st = 6; st < 18; st++) for (int seed = 1; seed <= 30; seed++)
             {
+                if (R.STAGES[st].boss != null && R.MON[R.STAGES[st].boss].royal) continue;   // 눈먼 왕 단계는 근위대가 다섯 열을 채운다
                 S = R.NewGame(seed); S.stage = st; R.StartStage(S); int w = R.STAGES[st].wide;
                 A(S.cols.Count(c => c.Count > 0) <= w, $"sparse start {seed}/{st}");
                 for (int t = 0; t < 40; t++)

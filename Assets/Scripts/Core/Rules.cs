@@ -17,6 +17,7 @@ namespace DiceKnight
         public bool ranged, lockDef, tome, ban, alt; public int dodge, guard, grow, maxFace, summonMax, summonLag;   // summonLag: 소환을 공격과 떼어 n턴 늦게 (첫 소환 every+n턴째, 그 뒤 every턴마다)
         // 묶음 1217b: 도발(다른 열 주사위 피해 절반) / 천상 보호막(첫 피해 무효) / 깨지는 갑옷 / 행동하면 가장 큰 주사위 잠금
         public bool taunt, divine, brittle, bind;
+        public bool royal, kguard;   // 눈먼 왕(근위대 보스) / 왕의 근위대 (사용자 2026-12-20)
         public bool gold;   // 황금 고블린: 맞을 때마다 쇠조각을 떨구고, 한 번 행동하면 쇠조각을 훔쳐 달아난다 (사용자 2026-12-19)
         public int barb;   // 가시: 주사위 공격에 맞을 때마다 플레이어에게 이만큼 되찌른다, 방어로 먼저 막힌다 (사용자 2026-12-20)
     }
@@ -157,7 +158,13 @@ namespace DiceKnight
             M(new MonDef { id = "jailer", name = "사슬 간수", hp = 6, atk = 3, every = 3, cost = 4, back = true, lockDef = true, desc = "행동하면 다음 턴 방어칸이 잠긴다." });
             M(new MonDef { id = "runeknight", name = "룬 기사", hp = 15, atk = 7, every = 3, cost = 7, rune = true, armor = 2, desc = "룬 보호막 + 방어도 2. 맞는 눈을 넣고 크게 쳐야 한다." });
             M(new MonDef { id = "archmage", name = "검은 서의 대마법사", hp = 120, atk = 11, every = 3, summon = "archer", summonMax = 2, tome = true, boss = true, cost = 0, desc = "보스. 행동할 때마다 책장이 넘어가 봉인(리롤 불가)과 무딤(페어 −0.5)이 바뀐다. 해골 궁수를 부른다." });
-            M(new MonDef { id = "blindking", name = "눈먼 왕", hp = 125, atk = 12, every = 3, ban = true, boss = true, cost = 0, desc = "보스. 금지된 눈이 섞인 공격은 닿지 않는다. 체력이 절반 아래면 더 빨라지고 매 턴 눈이 바뀐다." });
+            M(new MonDef { id = "blindking", name = "눈먼 왕", hp = 125, atk = 12, every = 3, royal = true, boss = true, cost = 0, desc = "보스. 1페이즈: 뒤 칸으로 물러나 근위대 5명을 앞세우고(손댈 수 없음) 3턴마다 특수 몹을 부른다. 근위대를 모두 쓰러뜨리면 2턴 동안 비틀거린다(공격 기회). 체력이 절반 아래면 2페이즈: 앞에서 싸우며 2턴마다 폭탄벌레 2마리, 3턴마다 룬 보호막." });
+            // 왕의 근위대: 눈먼 왕 1페이즈에 다섯 열 앞에 선다. 나오자마자 창을 세우고 다음 적 턴에 공격 (공격력 5 고정), 저마다 특수 기믹
+            M(new MonDef { id = "kg_shield", name = "근위 방패병", hp = 12, atk = 5, every = 3, cost = 0, kguard = true, armor = 1, guard = 2, desc = "왕의 근위대. 방어도 1, 양옆 열 앞줄 방어도 +2." });
+            M(new MonDef { id = "kg_rune", name = "근위 룬창병", hp = 12, atk = 5, every = 3, cost = 0, kguard = true, rune = true, desc = "왕의 근위대. 룬 보호막: 표시된 눈이 그 열에 있어야 피해가 들어간다." });
+            M(new MonDef { id = "kg_shade", name = "근위 그림자창", hp = 9, atk = 5, every = 3, cost = 0, kguard = true, dodge = 3, desc = "왕의 근위대. 주사위 3개 이상이 놓인 공격은 피한다." });
+            M(new MonDef { id = "kg_wraith", name = "근위 망령창", hp = 9, atk = 5, every = 3, cost = 0, kguard = true, maxFace = 4, desc = "왕의 근위대. 5·6의 눈이 섞인 공격은 통과한다." });
+            M(new MonDef { id = "kg_holy", name = "근위 성기사", hp = 10, atk = 5, every = 3, cost = 0, kguard = true, divine = true, desc = "왕의 근위대. 천상의 보호막: 첫 피해 한 번 무효." });
             M(new MonDef { id = "bomb", name = "폭탄벌레", hp = 8, atk = 14, every = 4, boom = true, cost = 4, desc = "4턴 뒤 크게 터지고 사라진다. 터지기 전에 잡거나 막자." });
             M(new MonDef { id = "thief", name = "자물쇠 도둑", hp = 9, atk = 2, every = 3, cost = 4, back = true, bind = true, desc = "행동하면 다음 턴 가장 큰 주사위가 잠긴다." });
             M(new MonDef { id = "brute", name = "도발꾼 트롤", hp = 18, atk = 3, every = 3, cost = 5, taunt = true, desc = "도발: 다른 열의 주사위 피해가 절반." });
@@ -558,6 +565,7 @@ namespace DiceKnight
             S.bossCol = -1; S.reinf = new List<string>(); S.hold = new bool[G.cols];
             if (G.boss != null) { S.bossCol = G.cols >> 1; S.cols[S.bossCol].Add(Mk(G.boss, S.stage, S)); }
             int b = G.budget, placed = 0;
+            if (G.boss != null && MON[G.boss].royal) { b = 0; Rally(S, null); }   // 눈먼 왕: 일반 몹 대신 근위대 5명, 증원은 왕이 직접 부른다
             for (; ; )
             {
                 bool front = placed < G.start && (G.wide > 0 ? S.cols.Count(c => c.Count > 0) < G.wide : S.cols.Where((c, i) => i != S.bossCol && c.Count == 0).Any());
@@ -1090,6 +1098,7 @@ namespace DiceKnight
                     {
                     var m = col[r]; if (r > 0 && !MON[m.t].ranged) continue;
                     if (m.sc > 0 && --m.sc <= 0) { m.sc = m.every; Summon(S, MON[m.t], c, ev); }   // 리치: 소환은 공격과 따로, summonLag턴 늦게
+                    if (MON[m.t].royal && m.mode != 2) continue;   // 눈먼 왕: 1페이즈(숨음·비틀거림)엔 KingTurn만
                     if (--m.cd > 0) continue; m.cd = m.every; var T = MON[m.t];
                     if (confuse) { ev.Add(new Ev { k = "confuse", c = c }); phCols.Add(c); if (r == 0 && m.atk > 0 && Has(S, "phantom")) phq.Add((c, m.atk)); continue; }   // 혼란: 이번 행동을 건너뛰고 대기가 처음부터 (환영 거울: 자기 공격력만큼)
                     if (T.gold) { int st = Math.Min(Math.Max(0, S.scrap), GoldSteal(S.stage)); S.scrap -= st; S.scrapGold -= st; ev.Add(new Ev { k = "steal", c = c, v = st }); if (col.Count > 0 && col[0] == m) { col.RemoveAt(0); ev.Add(new Ev { k = "flee", c = c }); } break; }   // 황금 고블린: 훔쳐 달아난다
@@ -1118,11 +1127,12 @@ namespace DiceKnight
                 // 구울: 이번 턴 안 맞았으면 공격 +grow (최대 3번). 행동 뒤라 다음 턴 표시값 = 실제값
                 for (int c = 0; c < S.cols.Count; c++) if (S.cols[c].Count > 0) { var g = S.cols[c][0]; int gr = MON[g.t].grow; if (gr > 0 && !g.hurt && g.grown < 3) { g.grown++; g.atk += gr; ev.Add(new Ev { k = "grow", c = c, v = gr }); } }
                 foreach (var col in S.cols) foreach (var x in col) { x.hurt = false; if (x.rage && x.cd != x.every) x.ban = RuneRoll(S); }   // 분노한 왕은 행동 안 한 턴에도 눈을 바꾼다
+                KingTurn(S, ev);
                 if (--S.reinfCd <= 0) { S.reinfCd = S.reinfEvery; DropReinf(S, ev); }
                 GoldSpawn(S, ev);
             }
             // 위층에서 쉬던 적이 내려온다 (Ev fall). 추가 행동으로 건너뛴 적 턴엔 내려오기·빈 판 증원도 없다
-            if (!skip) for (int c = 0; c < S.cols.Count; c++) if (Held(S, c)) { S.hold[c] = false; if (S.cols[c].Count > 0) { ev.Add(new Ev { k = "fall", c = c }); Spike(S, c, ev); if (Has(S, "timethief") && S.cols[c].Count > 0) { S.cols[c][0].cd++; ev.Add(new Ev { k = "delay", c = c, t = "timethief" }); if (Has(S, "phantom")) Burst(S, "phantom", c, 4, ev, new[] { c }); } } }   // 시간 도둑 (환영 거울 4)
+            if (!skip) for (int c = 0; c < S.cols.Count; c++) if (RawHeld(S, c)) { S.hold[c] = false; if (S.cols[c].Count > 0) { ev.Add(new Ev { k = "fall", c = c }); Spike(S, c, ev); if (Has(S, "timethief") && S.cols[c].Count > 0) { S.cols[c][0].cd++; ev.Add(new Ev { k = "delay", c = c, t = "timethief" }); if (Has(S, "phantom")) Burst(S, "phantom", c, 4, ev, new[] { c }); } } }   // 시간 도둑 (환영 거울 4)
             if (!skip && S.cols.All(c => c.Count == 0)) for (int i = 0, n = Stage(S.stage).wide > 0 ? 2 : S.cols.Count; i < n; i++) DropReinf(S, ev);
             S.carry = Has(S, "sandbag") ? Math.Min(10, S.block / 2) : 0;
             bool clean = attacked && S.hp >= hp0;   // 공격을 받았는데 체력을 잃지 않음
@@ -1135,7 +1145,57 @@ namespace DiceKnight
             return ev;
         }
 
-        public static bool Held(State S, int c) => S.hold != null && c < S.hold.Length && S.hold[c];
+        public static bool Held(State S, int c) => RawHeld(S, c) || KingHidden(S, c);
+        static bool RawHeld(State S, int c) => S.hold != null && c < S.hold.Length && S.hold[c];
+
+        // ═══ 눈먼 왕 (사용자 2026-12-20) ═══
+        // Mon.mode 0 = 근위대 뒤에 숨음(앞 타일 빈 채로 한 칸 뒤, 피해 안 받음) / 1 = 비틀거림(앞으로 나와 grown턴 동안 행동 안 함) / 2 = 2페이즈(앞에서 싸움)
+        // Mon.grown = 숨은 동안 행동 카운터 · 비틀거림 남은 턴 · 2페이즈 경과 턴
+        public static readonly string[] KingGuards = { "kg_rune", "kg_shade", "kg_shield", "kg_holy", "kg_wraith" };   // 보스 열을 뺀 다섯 열, 왼쪽부터
+        public static readonly string[] KingCalls = { "runeknight", "wraith", "shade", "jailer", "paladin", "warden" };   // 숨은 왕이 부르는 특수 몹
+        public const int KingGuardAtk = 5, KingGroggy = 2, KingCallEvery = 3, KingCallMax = 3, KingBombEvery = 2, KingBombs = 2, KingBombMax = 4, KingRuneEvery = 3;
+        public static Mon King(State S) => S.bossCol >= 0 && S.bossCol < S.cols.Count ? S.cols[S.bossCol].FirstOrDefault(m => MON[m.t].royal) : null;
+        public static bool KingHidden(State S, int c) { if (c != S.bossCol || c < 0 || c >= S.cols.Count || S.cols[c].Count == 0) return false; var k = S.cols[c][0]; return MON[k.t].royal && k.mode == 0; }
+        public static int GuardsLeft(State S) => S.cols.Sum(col => col.Count(m => MON[m.t].kguard));
+        // 근위대 5명이 앞으로: 보스 열 밖 다섯 열 맨 앞에 끼어든다 (열이 꽉 찼으면 그 열은 건너뜀). 나오자마자 창을 세운다 (대기 1)
+        public static void Rally(State S, List<Ev> ev)
+        {
+            var k = King(S); if (k == null) return; k.mode = 0; k.grown = 0; k.cd = k.every;
+            int gi = 0;
+            for (int c = 0; c < S.cols.Count; c++)
+            {
+                if (c == S.bossCol) continue; var t = KingGuards[gi++ % KingGuards.Length]; var col = S.cols[c]; if (col.Count >= S.rows) continue;
+                var g = Mk(t, S.stage, S); g.atk = KingGuardAtk; g.cd = 1; g.noScrap = true; col.Insert(0, g); if (S.hold != null && c < S.hold.Length) S.hold[c] = false;
+            }
+            ev?.Add(new Ev { k = "rally", c = S.bossCol });
+        }
+        // 적 행동 뒤 왕의 차례 (얼림·추가 행동 턴엔 안 온다)
+        static void KingTurn(State S, List<Ev> ev)
+        {
+            var k = King(S); if (k == null) return; int src = S.bossCol;
+            if (k.mode == 0)
+            {
+                if (GuardsLeft(S) == 0) { k.mode = 1; k.grown = KingGroggy; k.cd = k.every; ev.Add(new Ev { k = "groggy", c = src, v = KingGroggy }); return; }
+                if (++k.grown % KingCallEvery == 0 && S.cols.Sum(col => col.Count(m => m.noScrap && KingCalls.Contains(m.t))) < KingCallMax)
+                {
+                    var t = PickR(S, KingCalls); int o2 = SlotFor(S, t, false);
+                    if (o2 >= 0) { var sm = Mk(t, S.stage, S); sm.noScrap = true; S.cols[o2].Add(sm); ev.Add(new Ev { k = "summon", c = o2, v = src, t = t }); }
+                }
+            }
+            else if (k.mode == 1)
+            {
+                if (--k.grown > 0) return;
+                if (k.hp * 2 <= k.max) { k.mode = 2; k.grown = 0; k.cd = k.every; ev.Add(new Ev { k = "phase2", c = src }); }
+                else Rally(S, ev);
+            }
+            else
+            {
+                k.grown++;
+                if (k.grown % KingBombEvery == 0) for (int i = 0; i < KingBombs && S.cols.Sum(col => col.Count(m => m.t == "bomb")) < KingBombMax; i++)
+                    { int o2 = SlotFor(S, "bomb", false); if (o2 < 0) break; var bm = Mk("bomb", S.stage, S); bm.noScrap = true; S.cols[o2].Add(bm); ev.Add(new Ev { k = "summon", c = o2, v = src, t = "bomb" }); }
+                if (k.grown % KingRuneEvery == 0 && k.rune == 0) { k.rune = RuneRoll(S); ev.Add(new Ev { k = "kingrune", c = src, v = k.rune }); }
+            }
+        }
         static void SetHold(State S, int c) { if (S.hold == null || S.hold.Length < S.cols.Count) Array.Resize(ref S.hold, S.cols.Count); S.hold[c] = true; }
 
         public static bool Cleared(State S) => S.reinf.Count == 0 && S.cols.All(c => c.Count == 0);

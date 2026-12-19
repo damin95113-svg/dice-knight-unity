@@ -50,6 +50,8 @@ namespace DiceKnight
         static readonly System.Collections.Generic.Dictionary<string, (string art, Color tint)> Stand = new System.Collections.Generic.Dictionary<string, (string, Color)>
         {
             ["warlock"] = ("hexer", new Color(.55f, .35f, .9f)), ["witch"] = ("priest", new Color(.75f, .3f, .7f)), ["wraith"] = ("bat", new Color(.7f, .9f, 1f, .8f)),
+            // 왕의 근위대: 원래 몹 그림을 금빛으로 (전용 그림 전 임시)
+            ["kg_shield"] = ("warden", new Color(1f, .84f, .45f)), ["kg_rune"] = ("runeknight", new Color(1f, .84f, .45f)), ["kg_shade"] = ("shade", new Color(1f, .84f, .45f)), ["kg_wraith"] = ("wraith", new Color(1f, .84f, .45f)), ["kg_holy"] = ("paladin", new Color(1f, .84f, .45f)),
             ["rat"] = ("imp", new Color(.66f, .56f, .46f)), ["briar"] = ("ironclad", new Color(.55f, .85f, .45f)),   // 3막 쥐떼·가시 기사: 전용 그림 전 임시 (사용자 2026-12-20)
         };
         public static string ArtOf(string t) => Gfx.Art("mon_" + t) == null && Stand.ContainsKey(t) ? Stand[t].art : t;
@@ -62,11 +64,13 @@ namespace DiceKnight
             string a = ArtOf(t); sIdle = Gfx.Art("mon_" + a); sBlink = Gfx.Art("mon_" + a + "_blink") ?? sIdle; sWind = Gfx.Art("mon_" + a + "_wind") ?? sIdle;
             var one = Gfx.Strip("mon_" + t + "_idle"); bool still = one != null && one.Length == 1;   // 새 캐스트 스틸(1프레임): 모션 스트립이 들어오면 자동으로 대체
             float ck = still || Gfx.Strip("mon_" + t + "_shock") != null ? CastK : 1;   // 새 캐스트(1.5배 셀)는 2/3로, 예전 스트립은 그대로
-            fIdle = Gfx.Strip("mon_" + t + "_idle", true, ck);
-            if (fIdle != null) { fWind = Gfx.Strip("mon_" + t + "_wind", true, ck) ?? fIdle; fHit = Gfx.Strip("mon_" + t + "_hit", true, ck); fShock = Gfx.Strip("mon_" + t + "_shock", true, ck); fDead = Gfx.Strip("mon_" + t + "_dead", true, ck); sIdle = fIdle[0]; }
+            string st = t; bool borrow = false;   // 대체 그림 몹(근위대 등)은 원래 몹의 모션 스트립을 빌린다 (틴트 유지)
+            if (Gfx.Strip("mon_" + t + "_idle") == null && a != t && Gfx.Strip("mon_" + a + "_idle") != null) { st = a; borrow = true; one = Gfx.Strip("mon_" + a + "_idle"); still = one.Length == 1; ck = still || Gfx.Strip("mon_" + a + "_shock") != null ? CastK : 1; }
+            fIdle = Gfx.Strip("mon_" + st + "_idle", true, ck);
+            if (fIdle != null) { fWind = Gfx.Strip("mon_" + st + "_wind", true, ck) ?? fIdle; fHit = Gfx.Strip("mon_" + st + "_hit", true, ck); fShock = Gfx.Strip("mon_" + st + "_shock", true, ck); fDead = Gfx.Strip("mon_" + st + "_dead", true, ck); sIdle = fIdle[0]; }
             glow = Gfx.GlowSpr(pivot, Pal.Red, 1.6f, 20); glow.color = new Color(1, 1, 1, 0);
             aura = Gfx.GlowSpr(pivot, Color.white, 1.6f, 19); aura.sharedMaterial = Gfx.Additive(); aura.color = new Color(1, 1, 1, 0);
-            baseTint = a == t || fIdle != null ? Color.white : Stand[t].tint;   // 자기 그림(스틸이나 픽셀 스트립)이 있으면 대체 틴트 없음
+            baseTint = a == t || fIdle != null && !borrow ? Color.white : Stand[t].tint;   // 자기 그림(스틸이나 픽셀 스트립)이 있으면 대체 틴트 없음
             spr = Gfx.Spr(pivot, sIdle, baseTint, 22, Vector3.zero, "body");
             tintSpr = Gfx.Spr(pivot, sIdle, new Color(1, 1, 1, 0), 23, Vector3.zero, "tint");
             flash = Gfx.Spr(pivot, sIdle, new Color(1, 1, 1, 0), 24, Vector3.zero, "flash"); flash.sharedMaterial = Gfx.Additive();
