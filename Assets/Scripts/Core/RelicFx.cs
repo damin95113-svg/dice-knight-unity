@@ -75,7 +75,7 @@ namespace DiceKnight
             if (Has(S, "perfect10") && sum == 10) cm += 1;
             if (Has(S, "ascending") && cols.Count >= 2) { var ss = cols.Select(k => ValsAt(S, k).Sum()).ToList(); bool up = true; for (int i = 1; i < ss.Count; i++) if (ss[i] <= ss[i - 1]) up = false; if (up) cm += .3; }
             if (Has(S, "dicecount")) flat += 2 * n;
-            if (Has(S, "overcharge") && ChargeNow(S) >= MaxCharge) cm += .3;
+            if (Has(S, "overcharge") && ChargeNow(S) >= ChargeCap(S)) cm += .3;
             if (Has(S, "spellecho") && SkillTurn(S)) cm += .5;
             if (Has(S, "alarm") && front != null && front.cd == 1 && front.atk > 0) cm += .5;
             if (Has(S, "blitz") && S.turn == 1) cm += .5;
@@ -126,7 +126,7 @@ namespace DiceKnight
         static void FxStageStart(State S)
         {
             foreach (var k in new[] { "tempered#", "scars", "mirage#", "secondwind#", "stall#", "rerollbank#", "tumble#", "deepbreath#", "pilgrim#", "refund#" }) SetRV(S, k, 0);
-            if (Has(S, "quickcharge") && S.charge < MaxCharge) S.charge++;
+            if (Has(S, "quickcharge") && S.charge < ChargeCap(S)) S.charge++;
             if (Has(S, "snooze")) { var fr = Fronts(S).Where(m => !MON[m.t].boss).ToList(); if (fr.Count > 0) fr.OrderBy(m => m.cd).First().cd += 2; }
         }
 
@@ -164,7 +164,7 @@ namespace DiceKnight
             if (Has(S, "pilgrim") && defN > 0 && !S.noDef && Hand(ComboAt(S, Def).tag) && RV(S, "pilgrim#") < 6) { int h = Heal(S, Math.Min(2, 6 - RV(S, "pilgrim#")), false, ev); AddRV(S, "pilgrim#", h); Flash(ev, "pilgrim"); }
             if (Has(S, "firstcontact") || Has(S, "dazzle")) Delays(S, ev, ev0);
             int kills = S.kills - k0;
-            if (Has(S, "refund") && S.skillOn != null && kills >= 2 && S.charge < MaxCharge && RV(S, "refund#") < 2) { S.charge++; AddRV(S, "refund#", 1); Flash(ev, "refund"); ev.Add(new Ev { k = "charge" }); }
+            if (Has(S, "refund") && S.skillOn != null && kills >= 2 && S.charge < ChargeCap(S) && RV(S, "refund#") < 2) { S.charge++; AddRV(S, "refund#", 1); Flash(ev, "refund"); ev.Add(new Ev { k = "charge" }); }
             if (Has(S, "tripleroll")) SetRV(S, "tripleroll>", tripled ? 1 : 0);
             if (Has(S, "stance")) SetRV(S, "stance>", 2 * defN);
             if (Has(S, "bunker")) SetRV(S, "bunker#", defN >= 3 ? 1 : 0);

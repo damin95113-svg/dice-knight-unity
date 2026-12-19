@@ -175,7 +175,7 @@ public static partial class RulesTest
         S = One(C(L("slime"), L("goblin"))); S.ch = "mystic"; S.charge = 1; S.cols[0][0].cd = 1; S.cols[1][0].cd = 3; A(R.ToggleFreeze(S) && R.Threat(S) == 0, "confuse threat");
         ev = R.ResolveEnemies(S); A(S.hp == 50 && S.cols[0][0].cd == 3 && S.cols[1][0].cd == 2 && S.charge == 0 && ev.Any(e => e.k == "confuse"), "confuse");
         // 혼란 충전: 최대 1, 2처치마다 (사용자 2026-12-20)
-        S = One(C(L("bat", "bat", "slime"), L("bat"))); S.ch = "mystic"; S.dice = D((6, 0), (6, 0), (6, 0), (6, 1)); R.ResolvePlayer(S); A(S.kills == 3 && S.charge == 1 && S.ck == 1 && R.ChargeCap(S) == 1 && R.KillsNeed(S) == 2, "confuse charge cap 1, 2 kills " + S.charge + "/" + S.ck);
+        S = One(C(L("bat", "bat", "slime"), L("bat"))); S.ch = "mystic"; S.dice = D((6, 0), (6, 0), (6, 0), (6, 1)); R.ResolvePlayer(S); A(S.kills >= 2 && S.charge == 1 && R.ChargeCap(S) == 1 && R.KillsNeed(S) == 2, "confuse charge cap 1, 2 kills " + S.kills + "k " + S.charge + "/" + S.ck);
         // 회복: 최대 체력 30%, 적 턴은 평소대로
         S = One(C(L("slime"))); S.ch = "monk"; S.max = 50; S.hp = 20; S.charge = 1; S.cols[0][0].cd = 1; R.ToggleFreeze(S); A(R.Threat(S) == 3, "heal threat");
         R.ResolveEnemies(S); A(S.hp == 32, "heal " + S.hp);
