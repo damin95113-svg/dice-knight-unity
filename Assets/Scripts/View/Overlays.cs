@@ -61,6 +61,16 @@ namespace DiceKnight
             if (!cover) wroot.gameObject.SetActive(false);
         }
 
+        // ───────────────────────── 검은 페이드 (출정 로딩, 사용자 2026-12-20) ─────────────────────────
+        SpriteRenderer fadeSr;
+        public IEnumerator Fade(bool cover, float dur)
+        {
+            if (!fadeSr) { var g = Gfx.Go("fade", transform); g.transform.position = new Vector3(0, 0, Layout.ZTut - 1);   /* 카메라(z -10) 바로 앞: 모든 것 위, near clip 안 */ fadeSr = Gfx.Spr(g.transform, Gfx.Pixel(), Color.black, 300, default, "black"); fadeSr.transform.localScale = new Vector3(40, 24, 1); }
+            fadeSr.gameObject.SetActive(true); float a0 = cover ? 0 : 1, a1 = cover ? 1 : 0;
+            for (float t = 0; t < dur; t += Time.unscaledDeltaTime) { fadeSr.color = new Color(0, 0, 0, Mathf.Lerp(a0, a1, Ease.InOutQuad(t / dur))); yield return null; }
+            fadeSr.color = new Color(0, 0, 0, a1); if (!cover) fadeSr.gameObject.SetActive(false);
+        }
+
         // ───────────────────────── 타이틀 (B01) ─────────────────────────
         public IEnumerator Title()
         {

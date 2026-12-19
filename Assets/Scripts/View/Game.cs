@@ -111,8 +111,12 @@ namespace DiceKnight
             if (Tutorial.HubPending) StartCoroutine(tut.HubIntro(hub));
             bool go = false; yield return hub.Run(d => go = d);
             hub.Show(false); hub.gameObject.SetActive(false); ShowBattle(true); sfx.PlayMusic("battle");
+            yield return hud.Fade(true, DepartFadeIn);   // 출정: 검은 화면으로 페이드 → 런 시작 → 페이드 아웃 (사용자 2026-12-20, 합계 약 2초)
         }
+            StartCoroutine(DepartReveal());   // 런(층 보드·시작 유물)이 검은 화면 뒤에서 시작되고, 잠시 뒤 걷힌다
 
+        const float DepartFadeIn = .6f, DepartHold = .8f, DepartFadeOut = .6f;
+        IEnumerator DepartReveal() { yield return new WaitForSecondsRealtime(DepartHold); yield return hud.Fade(false, DepartFadeOut); }
         public void ShowBattle(bool on) { board.gameObject.SetActive(on); dice.gameObject.SetActive(on); }
 
         // 한 판: 시작 유물(고유 유물 캐릭터는 생략) → 층 반복 → 승리/패배
