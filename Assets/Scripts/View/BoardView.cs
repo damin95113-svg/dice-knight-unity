@@ -636,6 +636,13 @@ namespace DiceKnight
                 case "bounce":   // 도탄: 남은 피해가 옆 열 앞 적에게 튄다
                     { RelicProc("ricochet"); var a = MonsterPos(c); StartCoroutine(Fly(a, MonsterPos(e.v), Pal.Ivory, .3f, .4f, .18f)); Popup(a + new Vector3(0, .8f, 0), "도탄!", Pal.Ivory, .3f); Sfx("armor_clank", 1.5f); return .18f; }
                 case "relic": RelicProc(e.t); return .05f;
+                case "coin":   // 황금 고블린이 떨군 쇠조각 (b = 1: 처치 보너스)
+                    {
+                        var cp = MonsterPos(c) + new Vector3(0, .2f, 0); var chip = new Vector3(Layout.ScrapChip.x, Layout.ScrapChip.y, 0); int n = Mathf.Min(e.v, 6);
+                        Popup(cp + new Vector3(-.45f, e.b > 0 ? 1.0f : .7f, 0), "+" + e.v + " 쇠조각", Pal.Gold, e.b > 0 ? .4f : .3f); Burst(cp, Pal.Gold, 6 + 2 * n, 1.6f, .1f, .5f, 2.5f, true);
+                        for (int k = 0; k < n; k++) StartCoroutine(Fly(cp + new Vector3(Random.Range(-.25f, .25f), Random.Range(-.1f, .2f), 0), chip, Pal.Gold, .35f + .05f * k, .5f, .16f));
+                        Sfx("charge_chime", e.b > 0 ? 1.5f : 1.8f, .55f); return 0;
+                    }
                 case "loot":
                     RelicProc("loot"); Popup(new Vector3(Layout.Tray.x, Layout.Tray.y + 1.4f, 0), "전리품! 다음 턴 주사위 +1", Pal.Gold, .3f); Sfx("charge_chime", 1.2f); return 0;
                 case "charge":
@@ -731,7 +738,7 @@ namespace DiceKnight
         IEnumerator TileBounce(int c, int r) { var tr = tiles[c][r].transform; var b = tr.localPosition; yield return Tw.Run(.2f, null, k => tr.localPosition = b + new Vector3(0, -.04f * Mathf.Sin(k * 3.14f), 0), tr); if (tr) tr.localPosition = b; }
 
         // ═══ 적 턴 B14~B16 ═══
-        class EGroup { public int c; public List<Ev> evs = new List<Ev>(); public bool hasHit, hasBoom, hasHeal, hasHex, hasSummon; public Ev hit; }
+        class EGroup { public int c; public List<Ev> evs = new List<Ev>(); public bool hasHit, hasBoom, hasHeal, hasHex, hasSummon, hasSteal; public Ev hit, steal; }
 
         public IEnumerator PlayEnemies(State S, List<Ev> ev)
         {
@@ -753,7 +760,7 @@ namespace DiceKnight
                     case "blood": break;
                     case "confuse": ConfuseFx(e.c); break;
                     case "ice": { var iv = Front(e.c); if (iv) { Popup(iv.Center + new Vector3(0, .6f, 0), "얼어붙음", Pal.Blue, .3f); Ring(iv.Center, Pal.Blue, .3f, 1.4f, .3f); } } break;   // 서리 주사위
-                    case "heal": case "hit": cur = new EGroup { c = e.c }; groups.Add(cur); Add(cur, e); break;
+                    case "heal": case "hit": case "steal": cur = new EGroup { c = e.c }; groups.Add(cur); Add(cur, e); break;
                     default: if (cur == null) { cur = new EGroup { c = e.c }; groups.Add(cur); } Add(cur, e); break;
                 }
             }
@@ -796,12 +803,13 @@ namespace DiceKnight
             Ring(hp, Pal.Green, .3f, 2f, .35f); Burst(hp, Pal.Green, 14, 1.4f, .15f, .6f, -1f, true); Popup(hp + new Vector3(0, .45f, 0), "+" + h, Pal.Green, .5f);
             yield return Tw.Wait(.45f);
         }
-        static void Add(EGroup g, Ev e) { g.evs.Add(e); switch (e.k) { case "hit": g.hasHit = true; g.hit = e; break; case "boom": g.hasBoom = true; break; case "heal": g.hasHeal = true; break; case "hex": g.hasHex = true; break; case "summon": g.hasSummon = true; break; } }
+        static void Add(EGroup g, Ev e) { g.evs.Add(e); switch (e.k) { case "hit": g.hasHit = true; g.hit = e; break; case "boom": g.hasBoom = true; break; case "heal": g.hasHeal = true; break; case "hex": g.hasHex = true; break; case "summon": g.hasSummon = true; break; case "steal": g.hasSteal = true; g.steal = e; break; } }
 
         IEnumerator EnemyBeat(EGroup g, float delay)
         {
             yield return Tw.Wait(delay); int c = g.c; var v = Front(c); if (!v) yield break;
             var home = v.transform.localPosition; bool light = g.hasHex && !g.hasBoom; float reach = light ? .5f : 1f;
+            if (g.hasSteal) { yield return StealBeat(v, c, g.steal); yield break; }
             v.armed = true; v.hurtJit = 1; Sfx("enemy_windup");
             if (g.hasBoom)
             { // 폭탄: 부풀기 + 깜빡임 → 폭발
@@ -881,6 +889,17 @@ namespace DiceKnight
                 if (v >= 10) Game.I.Shake(.12f, .28f); else Game.I.Shake(.06f, .16f);
             }
         }
+        // 황금 고블린: 쇠조각을 빨아들이고 옆으로 내달려 사라진다 (Ev steal v = 훔친 양, 뒤따르는 flee)
+        IEnumerator StealBeat(MonsterView v, int c, Ev e)
+        {
+            var chip = new Vector3(Layout.ScrapChip.x, Layout.ScrapChip.y, 0); var ctr = v.Center; L[c].Remove(v); v.ui.gameObject.SetActive(false);
+            if (e.v > 0) { Popup(chip + new Vector3(0, .45f, 0), "-" + e.v, Pal.Red, .36f); for (int k = 0; k < Mathf.Min(e.v, 8); k++) StartCoroutine(Fly(chip, ctr + new Vector3(Random.Range(-.2f, .2f), 0, 0), Pal.Gold, .3f + .04f * k, .6f, .16f)); Sfx("soul_collect", 1.3f, .6f); }
+            Popup(ctr + new Vector3(0, .75f, 0), e.v > 0 ? "쇠조각 " + e.v + "개 훔쳐 달아났다!" : "달아났다!", Pal.Gold, .34f);
+            yield return Tw.Wait(.35f); if (!v) yield break;
+            var home = v.transform.localPosition; float dir = c < cols / 2f ? -1 : 1; Sfx("enemy_lunge", 1.4f);
+            yield return Tw.Run(.45f, Ease.InCubic, k => { if (v) { v.transform.localPosition = home + new Vector3(dir * 7f * k, .25f * Mathf.Sin(k * 18f) * (1 - k), 0); v.fx.localScale = new Vector3(1 + .15f * k, 1 - .1f * k, 1); } }, v);
+            if (v) { Dust(v.transform.position); v.Poof(); }
+        }
         IEnumerator BoomBeat(MonsterView v, int c, Vector3 tgt, EGroup g)
         {
             var ctr = v.Center; L[c].Remove(v); Sfx("bomb_boom"); Game.I.Shake(.12f, .28f);
@@ -926,7 +945,8 @@ namespace DiceKnight
             if (!nv) yield break; nv.gameObject.SetActive(true); nv.ui.gameObject.SetActive(false); var from = new Vector3(home.x, Layout.DropStartY, home.z); nv.fx.localScale = new Vector3(.9f, 1.15f, 1);
             yield return Tw.Run(.28f, Ease.InQuad, k => { if (nv) nv.transform.localPosition = Vector3.LerpUnclamped(from, home, k); }, nv);
             if (!nv) yield break; nv.transform.localPosition = home; nv.fx.localScale = Vector3.one; nv.ui.gameObject.SetActive(true); StartCoroutine(nv.Land()); Dust(nv.transform.position);
-            Sfx("drop_thud"); Game.I.Shake(.03f, .1f); if (row == 0) StartCoroutine(TileBounce(c, 0)); Popup(nv.Center + new Vector3(0, .6f, 0), "증원", Pal.Red, .34f);
+            Sfx("drop_thud"); Game.I.Shake(.03f, .1f); if (row == 0) StartCoroutine(TileBounce(c, 0));
+            if (e.t == "goldgob") { Popup(nv.Center + new Vector3(0, .8f, 0), "황금 고블린!", Pal.Gold, .44f); Ring(nv.Center, Pal.Gold, .3f, 2.2f, .4f); Burst(nv.Center, Pal.Gold, 16, 1.8f, .12f, .6f, 1.5f, true); Sfx("charge_chime", 1.3f); } else Popup(nv.Center + new Vector3(0, .6f, 0), "증원", Pal.Red, .34f);
             if (nv.m.cd == 1 || e.t == "imp") { Sfx("warn_tick"); }
         }
         IEnumerator FreezeBeat()

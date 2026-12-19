@@ -69,6 +69,15 @@ public static partial class RulesTest
         for (int t = 1; t <= 12; t++) { int sk0 = L1.cols.Sum(c => c.Count(x => x.t == "skel")); var ev = R.ResolveEnemies(L1); bool hit = ev.Any(e => e.k == "hit" && e.t == "lich"); bool sum = L1.cols.Sum(c => c.Count(x => x.t == "skel")) > sk0; if (hit || sum) acts.Add(t + (hit ? "A" : "") + (sum ? "S" : "")); }
         A(string.Join(",", acts) == "3A,6S,9A,12S", "lich alternates " + string.Join(",", acts));
         A(R.SpecialNext(R.Mk("priest", 0, null)) == 2 && R.SpecialNext(R.Mk("hexer", 0, null)) == 3 && R.SpecialNext(R.Mk("orc", 0, null)) == 0 && R.SpecialNext(R.Mk("archmage", 11, null)) == 1, "special next kinds");
+        // 황금 고블린 (사용자 2026-12-19): 맞을 때마다 2, 처치 보너스, 한 번 행동하면 훔쳐 달아남, 2막부터 4%
+        { var G = One(C(L("goldgob"), L())); G.stage = 6; G.scrap = 20; A(R.SpecialNext(G.cols[0][0]) == 4, "gold special color");
+          G.dice = D((3, 0)); R.ResolvePlayer(G); A(G.scrap == 20 + R.GoldHit && G.cols[0].Count == 1, "gold hit drops " + G.scrap);
+          var gev = R.ResolveEnemies(G); A(G.cols[0].Count == 0 && gev.Any(e => e.k == "steal" && e.v == R.GoldSteal(6)) && gev.Any(e => e.k == "flee") && G.scrap == 20 + R.GoldHit - R.GoldSteal(6) && G.scrapGold == R.GoldHit - R.GoldSteal(6), "gold steals and flees " + G.scrap);
+          var G2 = One(C(L("goldgob"))); G2.stage = 6; G2.cols[0][0].hp = 1; G2.dice = D((3, 0)); R.ResolvePlayer(G2); A(G2.cols[0].Count == 0 && G2.scrap == R.GoldHit + R.ScrapKill + R.GoldBonus(6), "gold kill bonus " + G2.scrap);
+          var G3 = One(C(L("goldgob"))); G3.stage = 12; G3.scrap = 2; R.ResolveEnemies(G3); A(G3.scrap == 0 && R.GoldSteal(12) == 9, "gold steal capped by wallet");
+          var Sp = One(C(L("slime"), L())); Sp.goldTurn = 1; Sp.turn = 1; R.ResolveEnemies(Sp); A(Sp.cols[1].Count == 1 && Sp.cols[1][0].t == "goldgob" && Sp.goldTurn == 0, "gold spawns in empty front tile");
+          int a1 = 0, a2 = 0; for (int sd = 0; sd < 3000; sd++) { var Q = R.NewGame(sd); if (Q.goldTurn > 0) a1++; Q.stage = 7; R.StartStage(Q); if (Q.goldTurn > 0) a2++; }
+          A(a1 == 0 && a2 > 3000 * .02 && a2 < 3000 * .06, "gold only act 2+, ~4% (" + a2 + "/3000)"); }
         // 황금마차 영수증: 줄 합 = 지난 방문 뒤 번 쇠조각, 상점을 열면 0부터, 산 것은 번 것이 아니다
         { var Rc = R.NewGame(11, R.RunLoadout("knight")); Rc.stage = 2; Rc.scrapKill += 7; Rc.scrap += 7; Rc.scrapBoss += R.ScrapBoss; Rc.scrap += R.ScrapBoss; Rc.perfects += 2; Rc.scrapPerfect += 3; Rc.scrap += 3; R.PayFloor(Rc);
           var rl = R.Receipt(Rc); A(rl.Count == 4 && rl.Sum(x => x.v) == R.Gained(Rc) && R.Gained(Rc) == 7 + R.ScrapBoss + 3 + R.ScrapFloor(2) && R.ReceiptFloors(Rc) == "1~3층", "receipt sums " + string.Join(",", rl.Select(x => x.name + x.v)));

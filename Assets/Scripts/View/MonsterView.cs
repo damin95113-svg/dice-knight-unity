@@ -265,7 +265,7 @@ namespace DiceKnight
         public void Punch() { badgePunch = .2f; StartCoroutine(Tw.Run(.2f, Ease.OutBack, k => cdT.localScale = Vector3.one * Mathf.LerpUnclamped(1.25f, 1, k), this)); }
         public void HpDropped() { trailHold = .4f; }
 
-        public static Color SpecialCol(int sp) => sp == 1 ? Pal.Violet : sp == 2 ? Pal.Green : Color.Lerp(Pal.Violet, Pal.Red, .55f);   // 소환 보라 · 회복 초록 · 방해 자홍
+        public static Color SpecialCol(int sp) => sp == 1 ? Pal.Violet : sp == 2 ? Pal.Green : sp == 4 ? Pal.Gold : Color.Lerp(Pal.Violet, Pal.Red, .55f);   // 소환 보라 · 회복 초록 · 방해 자홍 · 도주(황금 고블린) 금색
         void BadgeColors(float pulse)
         {
             bool fr = Game.I && Game.I.S != null && Game.I.S.freeze && Rules.Ch(Game.I.S).skill == "freeze" && blend > .5f;

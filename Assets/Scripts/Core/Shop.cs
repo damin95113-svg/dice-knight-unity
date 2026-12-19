@@ -55,10 +55,11 @@ namespace DiceKnight
             int k = S.scrapKill - S.rcKill; Add("처치", k + "마리 × " + ScrapKill, k);
             int bs = S.scrapBoss - S.rcBoss; Add("보스", bs / ScrapBoss + "마리 × " + ScrapBoss, bs);
             Add("퍼펙트", (S.perfects - S.rcPerfects) + "번", S.scrapPerfect - S.rcPerfect);
+            int gg = S.scrapGold - S.rcGold; if (gg != 0) L.Add(new RcLine { name = "황금 고블린", detail = gg > 0 ? "떨군 것" : "도둑맞음", v = gg });   // 음수일 수 있다
             Add("기타", "", Gained(S) - L.Sum(x => x.v));   // 디버그 F6 등
             return L;
         }
-        static void MarkReceipt(State S) { S.rcStage = S.stage + 1; S.rcFloor = S.scrapFloor; S.rcKill = S.scrapKill; S.rcBoss = S.scrapBoss; S.rcPerfect = S.scrapPerfect; S.rcPerfects = S.perfects; S.rcEarned = S.scrap + S.scrapSpent; }
+        static void MarkReceipt(State S) { S.rcStage = S.stage + 1; S.rcFloor = S.scrapFloor; S.rcKill = S.scrapKill; S.rcBoss = S.scrapBoss; S.rcPerfect = S.scrapPerfect; S.rcPerfects = S.perfects; S.rcGold = S.scrapGold; S.rcEarned = S.scrap + S.scrapSpent; }
 
         public static bool CanBuy(State S, int i) => S.shop != null && i >= 0 && i < S.shop.Count && !S.shop[i].sold && S.scrap >= S.shop[i].price && !(S.shop[i].kind == "potion" && S.hp >= S.max);
         // 유물 칸이 가득이면 drop(버릴 유물)을 함께 준다. 실패하면 아무것도 바뀌지 않는다

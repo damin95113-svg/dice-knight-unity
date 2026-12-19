@@ -349,10 +349,10 @@ namespace DiceKnight
                 {
                     float k = (t - tLine0 - i * .18f) / .15f; if (k < 0) continue;
                     if (!rows[i].go.activeSelf) { rows[i].go.SetActive(true); if (t < tEnd) Ui.Snd("scrap_tally", 1 + .06f * i, .7f); printed++; }
-                    Gfx.SetText(rows[i].val, "+" + Mathf.RoundToInt(rows[i].v * Mathf.Clamp01(k)));
+                    Gfx.SetText(rows[i].val, (rows[i].v < 0 ? "" : "+") + Mathf.RoundToInt(rows[i].v * Mathf.Clamp01(k)));   // 황금 고블린 도둑맞음은 음수
                 }
                 if (t >= tSep) sepGo.SetActive(true);
-                if (t >= tTot) { totGo.SetActive(true); Gfx.SetText(totV, "+" + Mathf.RoundToInt(gained * Ease.OutCubic(Mathf.Clamp01((t - tTot) / .35f)))); }
+                if (t >= tTot) { totGo.SetActive(true); Gfx.SetText(totV, (gained < 0 ? "" : "+") + Mathf.RoundToInt(gained * Ease.OutCubic(Mathf.Clamp01((t - tTot) / .35f)))); }
                 if (t >= tSpark && !sparked) { sparked = true; Ui.Snd("scrap_get"); var from = root.InverseTransformPoint(totV.transform.position); for (int s = 0; s < Mathf.Clamp(gained / 4, 4, 10); s++) StartCoroutine(Spark(root, from, B + 8, s)); }
                 if (t >= tStamp && !stamped) { stamped = true; stamp.gameObject.SetActive(true); Ui.Snd("title_stamp"); }
                 if (stamped) stamp.localScale = Vector3.one * Mathf.Lerp(1.7f, 1f, Ease.OutCubic(Mathf.Clamp01((t - tStamp) / .15f)));
