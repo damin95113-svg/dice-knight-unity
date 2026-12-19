@@ -7,7 +7,7 @@ namespace DiceKnight
     {
         SpriteRenderer[] torch, torchGlow, dust; float[] dph; Vector3[] dbase;
         SpriteRenderer top, wall; static Backdrop I; float rustK, rustTo;
-        static readonly Color TopN = Gfx.Hex(0x5a2458), TopR = Gfx.Hex(0x4a2418), WallN = new Color(1, 1, 1, .5f), WallR = new Color(1f, .62f, .45f, .55f);
+        static readonly Color TopN = Gfx.Hex(0x5a2458, .45f), TopR = Gfx.Hex(0x4a2418, .45f), WallN = new Color(1, 1, 1, .5f), WallR = new Color(1f, .62f, .45f, .55f);
         // 녹슨 탑 (불씨 단계): 광원·벽돌은 녹빛, 횃불은 푸른 녹(파티나), 티끌은 쇳가루
         public static void Retint(bool rusted) { if (I != null) I.rustTo = rusted ? 1 : 0; }
 
@@ -15,7 +15,7 @@ namespace DiceKnight
         {
             var root = Gfx.Go("Backdrop", world, new Vector3(0, 0, Layout.ZBack)); var bd = root.AddComponent<Backdrop>(); I = bd;
             // 상단 광원: 화면 위 중앙, 반경 9u (지름 18)
-            var top = bd.top = Gfx.Spr(root.transform, Gfx.Glow(), Gfx.Hex(0x5a2458), -100, new Vector3(0, 5.4f, 0), "topLight"); top.transform.localScale = new Vector3(18, 18, 1);
+            var top = bd.top = Gfx.Spr(root.transform, Gfx.Glow(), TopN, -49, new Vector3(0, 5.4f, 0), "topLight"); top.transform.localScale = new Vector3(18, 18, 1); // 비네팅(-50) 위에 약하게 (사용자 2026-12-19)
             // 벽돌 (한 장짜리 절차 텍스처)
             var wall = bd.wall = Gfx.Spr(root.transform, BrickSprite(), new Color(1, 1, 1, .5f), -99, Vector3.zero, "wall");
             // 기둥·아치 그림자
