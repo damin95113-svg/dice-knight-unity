@@ -761,6 +761,7 @@ namespace DiceKnight
                     case "confuse": ConfuseFx(e.c); break;
                     case "ice": { var iv = Front(e.c); if (iv) { Popup(iv.Center + new Vector3(0, .6f, 0), "얼어붙음", Pal.Blue, .3f); Ring(iv.Center, Pal.Blue, .3f, 1.4f, .3f); } } break;   // 서리 주사위
                     case "heal": case "hit": case "steal": cur = new EGroup { c = e.c }; groups.Add(cur); Add(cur, e); break;
+                    case "summon": { var sg = cur != null && cur.c == e.v ? cur : groups.Find(x => x.c == e.v && !x.hasHit); if (sg == null) { sg = new EGroup { c = e.v }; groups.Add(sg); } Add(sg, e); } break;   // 소환은 시전자(e.v 열) 묶음으로 — 예전엔 앞 열 몬스터 묶음에 붙거나 빈 열이면 건너뛰어 리치가 소환하는 게 안 보였다
                     default: if (cur == null) { cur = new EGroup { c = e.c }; groups.Add(cur); } Add(cur, e); break;
                 }
             }
@@ -824,7 +825,7 @@ namespace DiceKnight
             }
             dangerBoost[c] = .32f;
             if (g.hasHeal) { yield return HealBeat(v, g); yield break; }
-            if (!g.hasBoom)
+            if (!g.hasBoom && (g.hasHit || !g.hasSummon))   // 소환만 하는 차례는 돌진하지 않는다
             {
                 Sfx("enemy_lunge"); StartCoroutine(Tw.Run(.1f, null, k => v.fx.localScale = new Vector3(Mathf.Lerp(.92f, 1.1f, k), Mathf.Lerp(1.1f, .92f, k), 1), v));
                 yield return Tw.Run(.1f, Ease.InCubic, k => v.transform.localPosition = home + new Vector3(0, .18f - (.18f + .55f * reach) * k, 0), v);

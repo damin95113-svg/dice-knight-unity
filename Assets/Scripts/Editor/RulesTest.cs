@@ -68,6 +68,7 @@ public static partial class RulesTest
         var acts = new List<string>();
         for (int t = 1; t <= 12; t++) { int sk0 = L1.cols.Sum(c => c.Count(x => x.t == "skel")); var ev = R.ResolveEnemies(L1); bool hit = ev.Any(e => e.k == "hit" && e.t == "lich"); bool sum = L1.cols.Sum(c => c.Count(x => x.t == "skel")) > sk0; if (hit || sum) acts.Add(t + (hit ? "A" : "") + (sum ? "S" : "")); }
         A(string.Join(",", acts) == "3A,6S,9A,12S", "lich alternates " + string.Join(",", acts));
+        var L2 = One(C(L(), L("lich"), L())); L2.hp = L2.max = 999; var sev = new List<Ev>(); for (int t = 1; t <= 6; t++) sev.AddRange(R.ResolveEnemies(L2)); var sum2 = sev.Where(e => e.k == "summon").ToList(); A(sum2.Count == 1 && sum2[0].v == 1 && sum2[0].c != 1, "summon ev names caster column (lich summon visible)");
         A(R.SpecialNext(R.Mk("priest", 0, null)) == 2 && R.SpecialNext(R.Mk("hexer", 0, null)) == 3 && R.SpecialNext(R.Mk("orc", 0, null)) == 0 && R.SpecialNext(R.Mk("archmage", 11, null)) == 1, "special next kinds");
         // 황금 고블린 (사용자 2026-12-19): 맞을 때마다 2, 처치 보너스, 한 번 행동하면 훔쳐 달아남, 2막부터 4%
         { var G = One(C(L("goldgob"), L())); G.stage = 6; G.scrap = 20; A(R.SpecialNext(G.cols[0][0]) == 4, "gold special color");
