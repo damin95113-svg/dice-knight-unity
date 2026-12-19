@@ -44,20 +44,25 @@ public static partial class RulesTest
         var S = R.NewGame(7, R.RunLoadout("knight")); A(S.faces.SequenceEqual(new[] { 3, 3, 3 }) && S.marks.All(m => m.All(x => x == null)), "run starts 1-2-3");
         int fp = R.ScrapFloor(0);   // 1층 돌파 4
         S.scrap = 100; int f0 = S.scrapFloor; var sh = R.OpenShop(S);
-        A(sh.Count == 5 && sh.Count(x => x.kind == "relic") == 3 && sh.Count(x => x.kind == "die") == 1 && sh.Count(x => x.kind == "potion") == 1, "shop 5 goods");
+        A(sh.Count == 6 && sh.Count(x => x.kind == "relic") == 3 && sh.Count(x => x.kind == "die") == 1 && sh[4].kind == "charge" && sh.Count(x => x.kind == "potion") == 1, "shop 6 goods");
         A(S.scrapFloor == f0 + fp && S.scrap == 100 + fp, "floor scrap paid at shop");
         A(R.OpenShop(S) == sh && S.scrapFloor == f0 + fp, "open shop idempotent");
         A(sh.Where(x => x.kind == "relic").All(x => x.price == R.RelicPrice[R.Rarity(x.id)]), "no gift: first shop relics full price");
         int sc = S.scrap, nr = S.relics.Count, p0 = sh[0].price; A(R.Buy(S, 0) && S.relics.Count == nr + 1 && S.scrap == sc - p0 && sh[0].sold && S.shopBought, "relic buy pays price");
         A(!R.Buy(S, 0), "sold twice refused");
-        var before = sh.Select(x => x.id).ToList(); sc = S.scrap; A(R.RerollShop(S) && S.scrap == sc - R.ShopReroll && sh[0].sold && sh[0].id == before[0] && sh[4].id == "potion" && sh[3].id != before[3], "reroll refreshes unsold only");
+        var before = sh.Select(x => x.id).ToList(); sc = S.scrap; A(R.RerollShop(S) && S.scrap == sc - R.ShopReroll && sh[0].sold && sh[0].id == before[0] && sh[4].id == "charge" && sh[5].id == "potion" && sh[3].id != before[3], "reroll refreshes unsold only");
         A(sh.Where(x => x.kind == "relic" && !x.sold).All(x => !S.relics.Contains(x.id)), "reroll no owned");
         S.hp = S.max; int pi = sh.FindIndex(x => x.kind == "potion"); A(!R.CanBuy(S, pi), "potion refused at full hp");
         S.hp = 1; sc = S.scrap; A(R.Buy(S, pi) && S.hp == 1 + R.PotionAmt(S) && S.scrap == sc - R.PotionPrice, "potion heals");
+        // 스킬 충전 +1칸: 10 고정, 가득이면 못 산다, 팔림 없이 여러 번
+        int ci = sh.FindIndex(x => x.kind == "charge"); S.charge = R.ChargeCap(S) - 1; sc = S.scrap;
+        A(sh[ci].price == R.ChargePrice && R.Buy(S, ci) && S.charge == R.ChargeCap(S) && S.scrap == sc - 10 && !sh[ci].sold, "charge buy +1 for 10");
+        sc = S.scrap; A(!R.CanBuy(S, ci) && !R.Buy(S, ci) && S.charge == R.ChargeCap(S) && S.scrap == sc, "charge refused when full");
+        S.charge = 0; int sv = S.scrap; S.scrap = 9; A(!R.Buy(S, ci) && S.charge == 0 && S.scrap == 9, "charge refused without scrap"); S.scrap = sv;
         int hp = S.hp; A(!R.LeaveShop(S) && S.hp == hp && S.shop == null, "bought → no rest");
         R.NextStage(S); A(S.scrapFloor == f0 + fp && S.stage == 1, "next stage does not pay twice");
         var T = R.NewGame(8, R.RunLoadout("knight")); R.OpenShop(T); T.hp = 1; A(!R.LeaveShop(T) && T.hp == 1, "leave never rests");
-        T.scrap = 0; R.OpenShop(T); A(!R.CanRerollShop(T) && !R.RerollShop(T) && Enumerable.Range(0, 5).All(i => !R.CanBuy(T, i) || T.shop[i].price == 0), "broke");
+        T.scrap = 0; R.OpenShop(T); A(!R.CanRerollShop(T) && !R.RerollShop(T) && Enumerable.Range(0, T.shop.Count).All(i => !R.CanBuy(T, i) || T.shop[i].price == 0), "broke");
         R.LeaveShop(T); T.scrap = 42; A(R.CarveRunCost(T, 0) == 8 && R.CarveRun(T, 0) && R.CarveRun(T, 0) && R.CarveRunCost(T, 0) == -1 && (T.stage = 6) == 6 && R.CarveRun(T, 0) && T.faces[0] == 6 && T.scrap == 0 && R.CarveRunCost(T, 0) == -1 && !R.CarveRun(T, 0), "carve 4-5 in act 1, 6 from act 2 = 8+14+20");
         A(T.scrapSpent >= 42 && R.ScrapSettle(T) == Math.Max(R.ScrapMin, R.JsRound((T.scrap + T.scrapSpent) * R.SettleRate)), "settle counts spent");
         var U = R.NewGame(9, R.RunLoadout("knight")); U.scrap = 8; R.OpenShop(U); U.hp = 1; R.CarveRun(U, 1); A(U.faces[1] == 4 && !R.LeaveShop(U) && U.hp == 1, "carving forfeits rest");

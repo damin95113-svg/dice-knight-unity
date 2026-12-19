@@ -1,5 +1,5 @@
 // 매 층 뒤 황금마차 상점 (대장장이가 안에 있다) + 런 한정 눈 강화 (사용자 2026-12-18, design/decisions.md 16 뒤집음)
-// 매 층을 깨면 황금마차가 온다 (Rules.ShopFloor): 유물 3 + 임시 주사위 1 + 회복 물약 1. 리롤 10.
+// 매 층을 깨면 황금마차가 온다 (Rules.ShopFloor): 유물 3 + 임시 주사위 1 + 스킬 충전 1 + 회복 물약 1. 리롤 10.
 // 대장장이를 누르면 눈 강화: 이번 런 주사위에 4→5→6 눈을 새긴다. 런이 끝나면 1·2·3으로 돌아간다.
 using System;
 using System.Collections.Generic;
@@ -7,14 +7,14 @@ using System.Linq;
 
 namespace DiceKnight
 {
-    // kind: "relic" | "die" | "potion". id: 유물 id / 임시 주사위 종류 / "potion"
+    // kind: "relic" | "die" | "charge" | "potion". id: 유물 id / 임시 주사위 종류 / "charge" / "potion"
     public class ShopItem { public string kind, id; public int price; public bool sold; }
 
     public static partial class Rules
     {
         public const int ShopReroll = 10, PotionPrice = 8;
         public static readonly int[] RelicPrice = { 12, 20, 32 };          // 일반/희귀/전설 (1막), 막마다 +ActMarkup
-        public const int DiePrice = 10, ActMarkup = 4;
+        public const int DiePrice = 10, ActMarkup = 4, ChargePrice = 10;   // 스킬 충전 +1칸: 막 무관 고정 (사용자 2026-12-20)
         public static double PotionPct = .25;                               // 물약: 최대 체력의 25%
         public static readonly int[] RunFaces = { 3, 3, 3 };                // 런 시작 눈 (1·2·3)
         public static readonly int[] RunFaceCost = { 0, 0, 0, 0, 8, 14, 20 }; // [새길 눈] 런 한정 강화 값
@@ -28,6 +28,7 @@ namespace DiceKnight
             int up = ActMarkup * Math.Min(Act(S.stage), 2);
             if (it.kind == "relic") return RelicPrice[Math.Max(0, Math.Min(2, Rarity(it.id)))] + up;
             if (it.kind == "die") return DiePrice + up;
+            if (it.kind == "charge") return ChargePrice;
             return PotionPrice;
         }
 
@@ -38,6 +39,7 @@ namespace DiceKnight
             S.shopBought = false; S.shopRerolls = 0; S.shop = new List<ShopItem>(); MarkReceipt(S);
             foreach (var r in Offer(S)) S.shop.Add(new ShopItem { kind = "relic", id = r.id });
             S.shop.Add(new ShopItem { kind = "die", id = DieOffer(S) });
+            S.shop.Add(new ShopItem { kind = "charge", id = "charge" });
             S.shop.Add(new ShopItem { kind = "potion", id = "potion" });
             Reprice(S); return S.shop;
         }
@@ -61,7 +63,7 @@ namespace DiceKnight
         }
         static void MarkReceipt(State S) { S.rcStage = S.stage + 1; S.rcFloor = S.scrapFloor; S.rcKill = S.scrapKill; S.rcBoss = S.scrapBoss; S.rcPerfect = S.scrapPerfect; S.rcPerfects = S.perfects; S.rcGold = S.scrapGold; S.rcEarned = S.scrap + S.scrapSpent; }
 
-        public static bool CanBuy(State S, int i) => S.shop != null && i >= 0 && i < S.shop.Count && !S.shop[i].sold && S.scrap >= S.shop[i].price && !(S.shop[i].kind == "potion" && S.hp >= S.max);
+        public static bool CanBuy(State S, int i) => S.shop != null && i >= 0 && i < S.shop.Count && !S.shop[i].sold && S.scrap >= S.shop[i].price && !(S.shop[i].kind == "potion" && S.hp >= S.max) && !(S.shop[i].kind == "charge" && S.charge >= ChargeCap(S));
         // 유물 칸이 가득이면 drop(버릴 유물)을 함께 준다. 실패하면 아무것도 바뀌지 않는다
         public static bool NeedsDrop(State S, int i) => S.shop != null && i >= 0 && i < S.shop.Count && S.shop[i].kind == "relic" && RelicFull(S);
         public static bool Buy(State S, int i, string drop = null)
@@ -69,12 +71,13 @@ namespace DiceKnight
             if (!CanBuy(S, i)) return false; var it = S.shop[i];
             if (it.kind == "relic") { if (RelicFull(S)) { if (drop == null || !SwapRelic(S, drop, it.id)) return false; } else PickRelic(S, it.id); }
             else if (it.kind == "die") TakeDie(S, it.id);
+            else if (it.kind == "charge") S.charge++;   // CanBuy가 ChargeCap을 지킨다
             else S.hp = Math.Min(S.max, S.hp + PotionAmt(S));
-            S.scrap -= it.price; S.scrapSpent += it.price; it.sold = true; if (it.price > 0) S.shopBought = true; Reprice(S); return true;
+            S.scrap -= it.price; S.scrapSpent += it.price; it.sold = it.kind != "charge"; if (it.price > 0) S.shopBought = true; Reprice(S); return true;   // 충전은 팔림 없이 가득 찰 때까지
         }
 
-        public static bool CanRerollShop(State S) => S.shop != null && S.scrap >= ShopReroll && S.shop.Any(x => !x.sold && x.kind != "potion");
-        // 리롤: 안 팔린 유물·임시 주사위 칸만 새로 (팔린 칸은 빈 채로, 물약은 그대로)
+        public static bool CanRerollShop(State S) => S.shop != null && S.scrap >= ShopReroll && S.shop.Any(x => !x.sold && (x.kind == "relic" || x.kind == "die"));
+        // 리롤: 안 팔린 유물·임시 주사위 칸만 새로 (팔린 칸은 빈 채로, 충전·물약은 그대로)
         public static bool RerollShop(State S)
         {
             if (!CanRerollShop(S)) return false;
