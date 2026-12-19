@@ -140,7 +140,7 @@ namespace DiceKnight
             Ui.Rect(bBag.root, new Vector2(.26f, .2f), Pal.Ink, O + 4, new Vector3(0, -.05f, 0)); Ui.Rect(bBag.root, new Vector2(.12f, .05f), Pal.Ink, O + 4, new Vector3(0, .1f, 0)); Ui.Rect(bBag.root, new Vector2(.04f, .1f), Pal.Ink, O + 4, new Vector3(-.06f, .06f, 0)); Ui.Rect(bBag.root, new Vector2(.04f, .1f), Pal.Ink, O + 4, new Vector3(.06f, .06f, 0));
             AddHot(Layout.BagBtn, Vector2.one * .56f, "가방 [Tab]", "", "유물 목록, 콤보표, 전투 기록을 한 창에서 본다.");
             AddHot(Layout.SoundBtn, Vector2.one * .56f, "소리", "켜기 / 끄기", "효과음을 끄거나 켠다.", false);
-            AddHot(Layout.HelpBtn, Vector2.one * .56f, "규칙 [F1]", "", "조작법과 콤보표, 맵 규칙을 본다.", false);
+            AddHot(Layout.HelpBtn, Vector2.one * .56f, "규칙·족보 [F1]", "", "조작법과 족보(콤보) 배수표, 맵 규칙을 본다.", false);
             AddHot(Layout.CodexBtn, Vector2.one * .56f, "도감", "", "몬스터와 유물 목록을 본다.", false);
         }
         void BuildAch()   // 대장간에서만 보이는 업적 버튼 (이름 칩과 쇠조각 칩 사이)
@@ -265,6 +265,7 @@ namespace DiceKnight
             Ui.TexRect(rBack, Layout.TraySize, true, Ui.Parch, o + 4, new Vector3(c.x, c.y, 0), "felt");
             Ui.Rect(rBack, new Vector2(Layout.TraySize.x, .08f), new Color(.24f, .16f, .1f, .45f), o + 5, new Vector3(c.x, c.y + Layout.TraySize.y / 2 - .04f, 0), "ledge");
             for (int i = 0; i < 4; i++) Ui.Disc(rBack, .1f, Pal.Line, o + 6, new Vector3(c.x + (i % 2 * 2 - 1) * 3.4f, c.y + (i / 2 * 2 - 1) * 1.25f, 0), "stud");
+            Gfx.Text(rBack, "클릭 고정 · 끌어 놓기 · 우클릭 방어칸 · Q 모두 되돌리기 · F1 족보", .17f, Ui.InkMute, o + 6, new Vector3(c.x, c.y - Layout.TraySize.y / 2 + .14f, 0));   // 조작 안내 (빠진 설명 보충)
         }
 
         void BuildPlayer()
@@ -437,6 +438,12 @@ namespace DiceKnight
             return desc;
         }
         public static Color SkillColor(string sk) => sk == "heal" ? Pal.Green : sk == "bolt" ? Pal.Gold : sk == "aim" ? Pal.Red : sk == "confuse" ? Pal.Violet : sk == "joker" ? Pal.Ivory : Pal.Blue;
+        // 족보 한 줄 (공격칸 툴팁·트레이 안내). 배수는 Overlays.Help와 같은 곱
+        public static string ComboLine(State S)
+        {
+            var ch = Rules.CHARS[S != null ? S.ch : "knight"]; double pair = ch.pair * (S != null && Rules.Has(S, "mirror") ? 1.5 : 1), tri = ch.triple * (S != null && Rules.Has(S, "crown") ? 1.5 : 1);
+            return "같은 칸 안 족보: 페어 ×" + Ui.Num(pair) + " · 트리플 ×" + Ui.Num(tri) + (Rules.StraightOn ? " · 스트레이트(연속 3) ×" + Ui.Num(Rules.StraightMult) : "") + " · 투페어 ×" + Ui.Num(Rules.TwoPairMult) + " · 풀하우스 ×" + Ui.Num(Rules.FullMult) + " · 포카드 ×" + Ui.Num(Rules.FourMult) + ". 전체 표는 F1.";
+        }
         public static string SkillDesc(string sk) => sk == "joker" ? "처치 3번마다 결정 1개. 누르면 바로 조커 주사위 하나를 가져온다: 족보에서는 아무 눈, 합은 굴린 눈. 칸에 놓아 쓸 때까지 다음 턴에도 남는다."
             : sk == "aim" ? "처치 3번마다 결정 1개. 켜 두고 턴을 끝내면 이번 턴 공격칸에 혼자 놓인 주사위는 피해 ×2, 방어도·천상 보호막·금지 눈·통과를 무시한다."
             : sk == "bolt" ? "처치 3번마다 결정 1개. 켜 두고 턴을 끝내면 트리플이 없어도 폭풍이 일어난다. 트리플까지 서면 폭풍이 한 번 더."
@@ -519,6 +526,12 @@ namespace DiceKnight
                 boardT += dt;
                 if ((m - lastM).sqrMagnitude > 1e-4f || boardT > .25f) { boardT = 0; lastM = m; if (!Game.I.board.HoverInfo(new Vector3(m.x, m.y, 0), out bT, out bS, out bD, out bA)) bT = null; }
                 if (bT != null) { key = bT; t = bT; s = bS; d = bD; a = bA; let = Ui.First(bT); tint = Pal.Gold; }
+            }
+            if (key == null && best == null && !hub && Game.I != null && Game.I.board != null && Game.I.S != null)   // 빈 칸 설명: 공격칸·방어칸 (빠진 설명 보충)
+            {
+                int at = Game.I.board.SlotAt(new Vector3(m.x, m.y, 0));
+                if (at == Rules.Def) { key = "slot_def"; t = "방어칸"; s = "이번 적 턴의 피해를 먼저 막는다"; d = "놓은 주사위 눈의 합이 방어가 된다. 같은 칸 안에서 족보가 서면 방어도 배수로 늘어난다. 우클릭으로 트레이와 방어칸을 오간다. 방어는 적 턴이 끝나면 사라진다."; a = null; let = "방"; tint = Pal.Blue; }
+                else if (at >= 0 && m.y < -1.25f) { key = "slot_atk"; t = "공격칸"; s = "이 열 맨 앞 적을 친다"; d = "놓은 주사위 눈의 합만큼 피해. " + ComboLine(Game.I.S) + " 숫자키로 고른 칸에 놓고, Q는 모두 트레이로 되돌린다."; a = null; let = "공"; tint = Pal.Gold; }
             }
             if (key == null) { noHover += dt; if (noHover > .3f && tipKey != null) { tipKey = null; cardG.gameObject.SetActive(false); } return; }
             noHover = 0;

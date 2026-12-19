@@ -100,6 +100,7 @@ namespace DiceKnight
                 s.chip = Gfx.Panel(s.root, new Vector2(.7f, .34f), Pal.Blue, 6, cp, 8, "chip");
                 s.num = Gfx.Text(s.root, "", .3f, Pal.Pip, 7, cp);
                 s.tag = Gfx.Text(s.root, "", .2f, Pal.Blue, 7, cp + new Vector3(.4f, 0), TextAnchor.MiddleLeft);
+                s.label = Gfx.Text(s.root, "방어", .26f, Pal.Blue, 7, Vector3.zero);   // 공격칸의 "공격"처럼 빈 방어칸에 이름 (빠진 설명 보충)
             }
             return s;
         }
@@ -241,7 +242,7 @@ namespace DiceKnight
         void SyncDef(State S)
         {
             if (defSlot == null) return; var p = Rules.PowerAt(S, Rules.Def); bool has = false; foreach (var d in S.dice) if (d.at == Rules.Def) has = true;
-            defSlot.chip.gameObject.SetActive(has); defSlot.num.gameObject.SetActive(has); defSlot.tag.gameObject.SetActive(has);
+            defSlot.chip.gameObject.SetActive(has); defSlot.num.gameObject.SetActive(has); defSlot.tag.gameObject.SetActive(has); if (defSlot.label) defSlot.label.gameObject.SetActive(!has);
             Gfx.SetText(defSlot.num, p.val.ToString()); Gfx.SetText(defSlot.tag, p.tag != "" ? "×" + (p.mult % 1 == 0 ? ((int)p.mult).ToString() : p.mult.ToString("0.##")) : "");
         }
 

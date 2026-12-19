@@ -289,6 +289,10 @@ namespace DiceKnight
             if (g.phase != Phase.Input || scripted || tipBusy || g.S != s) yield break;
             yield return Tw.Wait(.3f);
             int nc = s.cols.Count; Vector2 tile = new Vector2(1.4f, 1.4f);
+            if (!Flag("tip_def") && Rules.Threat(s) > 0)   // 받을 공격이 처음 생긴 턴: 방어칸 안내 (튜토리얼을 건너뛴 사람용, 빠진 설명 보충)
+            { SetFlag("tip_def"); yield return TipShow("붉은 칩이 **받을 공격**. 왼쪽 **방어칸**에 주사위를 놓으면 그만큼 막는다 (족보도 통한다)", R(Layout.DefSlot, Layout.DefSlotSize), false); yield break; }
+            if (!Flag("tip_help") && s.turn >= 2)   // 둘째 턴: 족보표·조작키 위치
+            { SetFlag("tip_help"); yield return TipShow("족보 배수표와 조작키는 **?** 버튼 (**F1**). 빈 칸에 마우스를 올려도 설명이 뜬다", R(Layout.HelpBtn, new Vector2(.6f, .6f)), false); yield break; }
             if (!Flag("tip_freeze") && s.charge >= 1 && Rules.Threat(s) > 0)
             { SetFlag("tip_freeze"); var sk = Rules.Ch(s).skill; yield return TipShow("**" + Rules.SkillName(sk) + "** — " + (sk == "joker" ? "" : "켜고 턴을 끝내면 ") + (sk == "confuse" ? "공격하려던 적이 넘어간다" : sk == "heal" ? "체력을 30% 회복한다" : sk == "joker" ? "누르면 조커 주사위를 바로 가져온다 (족보에서 아무 눈)" : sk == "aim" ? "혼자 놓인 주사위가 ×2, 방어를 무시한다" : sk == "bolt" ? "트리플 없이도 폭풍이 친다" : "적 턴이 통째로 멈춘다"), R(Layout.FreezeBtn, Layout.BtnSize), true); yield break; }
             for (int pass = 0; pass < 6; pass++)
@@ -343,7 +347,7 @@ namespace DiceKnight
             while (Time.time - t0 < 5) { if (g.phase != Phase.Input || g.S.turn != turn || scripted) { returnWatch = false; yield break; } yield return null; }
             returnWatch = false; if (tipBusy || Flag("tip_return")) yield break;
             for (int i = 0; i < g.S.dice.Count; i++) if (g.S.dice[i].at != Rules.Tray)
-                { SetFlag("tip_return"); yield return TipShow("놓은 주사위를 누르면 되돌아온다", R(g.dice.DiePos(i), new Vector2(.7f, .7f)), false); yield break; }
+                { SetFlag("tip_return"); yield return TipShow("놓은 주사위를 누르면 되돌아온다. **Q**는 모두 한꺼번에", R(g.dice.DiePos(i), new Vector2(.7f, .7f)), false); yield break; }
         }
         // 작은 말풍선 4초 (클릭하거나 턴이 끝나면 사라짐). 어둡게·입력 잠금 없음
         IEnumerator TipShow(string text, Rect hi, bool clickDemo)
