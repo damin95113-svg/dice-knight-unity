@@ -174,6 +174,8 @@ public static partial class RulesTest
         // 혼란: 공격하려던 적은 건너뛰고 대기가 처음부터, 나머지는 평소대로
         S = One(C(L("slime"), L("goblin"))); S.ch = "mystic"; S.charge = 1; S.cols[0][0].cd = 1; S.cols[1][0].cd = 3; A(R.ToggleFreeze(S) && R.Threat(S) == 0, "confuse threat");
         ev = R.ResolveEnemies(S); A(S.hp == 50 && S.cols[0][0].cd == 3 && S.cols[1][0].cd == 2 && S.charge == 0 && ev.Any(e => e.k == "confuse"), "confuse");
+        // 혼란 충전: 최대 1, 2처치마다 (사용자 2026-12-20)
+        S = One(C(L("bat", "bat", "slime"), L("bat"))); S.ch = "mystic"; S.dice = D((6, 0), (6, 0), (6, 0), (6, 1)); R.ResolvePlayer(S); A(S.kills == 3 && S.charge == 1 && S.ck == 1 && R.ChargeCap(S) == 1 && R.KillsNeed(S) == 2, "confuse charge cap 1, 2 kills " + S.charge + "/" + S.ck);
         // 회복: 최대 체력 30%, 적 턴은 평소대로
         S = One(C(L("slime"))); S.ch = "monk"; S.max = 50; S.hp = 20; S.charge = 1; S.cols[0][0].cd = 1; R.ToggleFreeze(S); A(R.Threat(S) == 3, "heal threat");
         R.ResolveEnemies(S); A(S.hp == 32, "heal " + S.hp);
@@ -213,7 +215,7 @@ public static partial class RulesTest
         S = One(C(L("split"))); S.dice = D((6, 0), (6, 0), (6, 0)); R.ResolvePlayer(S); A(S.scrap == 1, "scrap split pierce " + S.scrap); // 분열 슬라임 1 + 관통으로 잡은 조각 2마리는 0
         S = One(C(L("orc"))); A(R.ScrapSettle(S) == 15, "scrap min"); S.stage = 0; S.scrap = 0; S.rows = 3; R.NextStage(S); A(S.scrap == 4, "floor scrap 4");
         A(Enumerable.Range(0, 6).Select(R.ScrapFloor).SequenceEqual(new[] { 4, 7, 11, 14, 18, 21 }) && R.ScrapBoss == 28 && R.ScrapKill == 1 && R.PerfectCap == 2, "scrap ~70% integers");
-        A(new[] { 2, 5, 8, 11, 14, 17 }.SequenceEqual(Enumerable.Range(0, 18).Where(R.ShopFloor)), "shop only after floors 3 and 6");
+        A(Enumerable.Range(0, 18).All(R.ShopFloor), "shop after every floor");
         { var DC = One(C(L("orc")), "fourth"); DC.boons.AddRange(new[] { "boon_die", "boon_die", "boon_die" }); R.StartTurn(DC); A(DC.dice.Count > 6, "no dice cap " + DC.dice.Count); }
         for (int seed = 1; seed <= 300; seed++) for (int st = 0; st < R.STAGES.Length; st++)
             {
@@ -1108,6 +1110,22 @@ public static partial class RulesTest
         S = One(C(L("skel"))); S.cols[0][0].hp = 2; S.dice = D((5, 0)); R.ResolvePlayer(S); A(S.perfects == 1, "perfect after armor (5-3=2)");
         // 정산: 퍼펙트 쇠조각도 불씨 배수에 들어간다
         S = R.NewGame(3, new Loadout { ember = 2 }); S.scrap = 500; S.scrapPerfect = 10; A(R.ScrapSettle(S) == 144, "settle includes perfect scrap");
+        // 퍼펙트 추가 행동 (사용자 2026-12-20): 내 턴 퍼펙트 → 적 턴 한 번 건너뜀, 대기·증원 그대로, 추가 턴엔 또 못 얻는다
+        {
+            S = One(C(L("slime"), L("bomb"), L("bat"))); S.cols[1][0].cd = 1; S.cols[2][0].cd = 1; S.reinf = new List<string> { "imp" }; S.reinfCd = 1;
+            S.dice = D((6, 0), (3, 0)); R.Preview(S); A(!S.extra && R.Threat(S) == 0, "extra: preview grants nothing on real state, threat 0");
+            R.ResolvePlayer(S); A(S.extra && !S.extraNow, "extra earned by perfect");
+            int hp0 = S.hp; ev = R.ResolveEnemies(S);
+            A(ev.Any(e => e.k == "extra") && !ev.Any(e => e.k == "hit" || e.k == "boom" || e.k == "drop") && S.hp == hp0 && S.cols[1][0].cd == 1 && S.cols[2][0].cd == 1 && S.reinfCd == 1 && S.extraNow && !S.extra, "extra: enemy phase skipped, timers kept");
+            R.StartTurn(S); S.dice = D((4, 1)); R.ResolvePlayer(S); A(S.perfects == 2 && !S.extra, "extra: perfect in extra turn earns no chain " + S.perfects);
+            ev = R.ResolveEnemies(S); A(ev.Any(e => e.k == "hit") && ev.Any(e => e.k == "drop") && !S.extraNow, "extra: next enemy phase is normal");
+            S = One(C(L("slime"), L("bat"))); S.cols[1][0].cd = 1; S.dice = D((6, 0), (4, 0)); R.ResolvePlayer(S); ev = R.ResolveEnemies(S);
+            A(!S.extraNow && ev.Any(e => e.k == "hit"), "extra: overkill turn keeps enemy phase");
+            R.PerfectExtraTurn = false;
+            try { S = One(C(L("slime"), L("bat"))); S.cols[1][0].cd = 1; S.dice = D((6, 0), (3, 0)); R.ResolvePlayer(S); ev = R.ResolveEnemies(S); A(!S.extraNow && ev.Any(e => e.k == "hit"), "extra: flag off = old behaviour"); }
+            finally { R.PerfectExtraTurn = true; }
+            S = One(C(L("slime"))); S.extra = S.extraNow = true; S.stage = 0; R.StartStage(S); A(!S.extra && !S.extraNow, "extra resets per floor");
+        }
 
         // 업적 정의
         var all = AchRules.All; A(all.Count >= 45 && all.Select(a => a.id).Distinct().Count() == all.Count, "ach ids unique " + all.Count);

@@ -306,7 +306,7 @@ namespace DiceKnight
                         SetFlag(key); yield return TipShow(txt, R(Layout.TilePos(c, r, nc), tile), false); yield break;
                     }
             if (!Flag("tip_perfect") && s.perfects > 0)   // 첫 퍼펙트 다음 턴 (design/achievements.md)
-            { SetFlag("tip_perfect"); yield return TipShow("**퍼펙트!** 남은 체력만큼 딱 맞게 치면 피해 절반이 **양옆 적**에게, 콤보마다 쇠조각", R(Hud.PfPanel, Hud.PfSize), false); yield break; }
+            { SetFlag("tip_perfect"); yield return TipShow("**퍼펙트!** 남은 체력만큼 딱 맞게 치면 피해 절반이 **양옆 적**에게, 콤보마다 쇠조각, 그리고 **한 번 더 행동**", R(Hud.PfPanel, Hud.PfSize), false); yield break; }
             if (!Flag("tip_straight") && Rules.StraightOn && HasRun3(s))
             { SetFlag("tip_straight"); yield return TipShow("**연속 눈 셋**을 한 칸에 = 스트레이트 ×2", R(Layout.Tray, new Vector2(4f, 1.2f)), false); }
         }
@@ -335,7 +335,7 @@ namespace DiceKnight
         void OnBlank(int die)
         {
             if (SuppressBlankTip || tipBusy || Flag("tip_blank") || g == null) return;
-            SetFlag("tip_blank"); StartCoroutine(TipShow("빈 면은 넘어간다. 3층·6층 뒤 **황금마차**의 대장장이가 눈을 새겨 준다", R(g.dice.DiePos(die), new Vector2(.95f, .95f)), false));
+            SetFlag("tip_blank"); StartCoroutine(TipShow("빈 면은 넘어간다. 층을 깰 때마다 오는 **황금마차**의 대장장이가 눈을 새겨 준다", R(g.dice.DiePos(die), new Vector2(.95f, .95f)), false));
         }
         IEnumerator ReturnWatch(int turn)
         {

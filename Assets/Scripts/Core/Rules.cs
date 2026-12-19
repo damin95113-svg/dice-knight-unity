@@ -53,6 +53,7 @@ namespace DiceKnight
         public int scrapKill, scrapFloor, scrapBoss; // 위 합계의 출처별 내역 (결과 화면 정산 줄)
         public int rcStage, rcFloor, rcKill, rcBoss, rcPerfect, rcPerfects, rcEarned;   // 황금마차 영수증: 지난 방문 때의 누계 (Rules.Receipt)
         public int perfects, pchain, pbest, scrapPerfect, pfloor;   // pfloor: 이번 층 퍼펙트 수. 콤보(pchain)는 층마다 0부터 (사용자 2026-12-17) // 퍼펙트 처치(남은 체력과 똑같은 피해) 수 / 지금 콤보 / 최고 콤보 / 퍼펙트 쇠조각 (design/achievements.md)
+        public bool extra, extraNow;   // 퍼펙트 추가 행동: 이번 턴에 얻음 / 지금이 추가 행동 턴 (또 얻지 못한다)
         public bool stormUsed, endless;   // endless: 눈먼 왕을 깨고 무한 탑을 오르는 중 (승리는 이미 확정)
         public int keep, carry, loot;          // carry: 모래주머니 이월 방어, loot: 전리품 주머니 다음 턴 주사위
         public int seed, stage, hp, max, turn, rerolls, block, rows, bossCol = -1, kills, charge, curse, reinfEvery, reinfCd;
@@ -102,20 +103,21 @@ namespace DiceKnight
             ["hunter"] = new CharDef { id = "hunter", name = "사냥꾼", line = "한 놈에 한 발.", hp = 20, rerolls = 2, pair = 1.5, triple = 3, skill = "aim", relic = "hmark", cost = 80, color = 0x6fdc8c, desc = "흩기: 열마다 주사위 하나씩 놓아 여러 적을 끊는다" },
             ["storm"] = new CharDef { id = "storm", name = "폭풍술사", line = "셋이 모이면 하늘이 연다.", hp = 20, rerolls = 2, pair = 1.5, triple = 2, storm = true, skill = "bolt", relic = "stormrod", cost = 120, color = 0x6cc4ff, desc = "폭풍: 어느 칸이든 트리플이면 턴당 1회, 모든 앞줄에 전체 주사위 합의 절반" },
             // 기본 캐릭터 (처음부터 보유): 리롤 3회, 빙결 대신 다른 스킬
-            ["mystic"] = new CharDef { id = "mystic", name = "환술사", line = "방금 뭘 하려고 했더라?", hp = 20, rerolls = 3, pair = 1.5, triple = 3, skill = "confuse", relic = "phantom", cost = 0, color = 0xc9a7ff, desc = "리롤 3회. 스킬 혼란: 이번 적 턴에 공격하려던 적이 넘어가고 대기가 처음부터" },
+            ["mystic"] = new CharDef { id = "mystic", name = "환술사", line = "방금 뭘 하려고 했더라?", hp = 20, rerolls = 3, pair = 1.5, triple = 3, skill = "confuse", relic = "phantom", cost = 0, color = 0xc9a7ff, desc = "리롤 3회. 스킬 혼란(최대 1회, 2처치마다 충전): 이번 적 턴에 공격하려던 적이 넘어가고 대기가 처음부터" },
             ["monk"] = new CharDef { id = "monk", name = "수도사", line = "숨을 고르면 상처도 닫힌다.", hp = 20, rerolls = 3, pair = 1.5, triple = 3, skill = "heal", relic = "beads", cost = 0, color = 0xff8fb1, desc = "리롤 3회. 스킬 회복: 적 턴이 오기 전 최대 체력의 30% 회복" },
         };
         public static readonly string[] CharOrder = { "knight", "mystic", "monk", "gambler", "hunter", "storm" };
         public static string SkillName(string skill) => skill == "confuse" ? "혼란" : skill == "heal" ? "회복" : skill == "joker" ? "조커" : skill == "aim" ? "조준" : skill == "bolt" ? "낙뢰" : "빙결";
         // 스킬이 이번 턴에 켜져 있나 (장전 중 미리보기 포함). design/characters-uniques.md 2-1
         public static bool SkillLive(State S, string k) => S.skillOn == k || S.freeze && Ch(S).skill == k;
+        public static bool PerfectExtraTurn = true;   // 퍼펙트 추가 행동: 내 턴에 퍼펙트가 나면 다음 적 턴을 한 번 건너뛴다 (사용자 2026-12-20, 연달아 안 됨)
         public static bool PerfectSplash = true;   // 퍼펙트 파편 on/off (옛 유물 테스트는 끄고 측정)
         public static bool UniqueOn = true;   // 측정·옛 테스트용: false면 사냥꾼의 표식 말고는 고유 유물 없이 시작 (웹판 패리티)
         public static int HealAmt(State S) => JsRound(S.max * .3);
         public static CharDef Ch(State S) => CHARS[S.ch];
         // 쇠조각 (§2)
         public const int ScrapKill = 1, ScrapBoss = 28, ScrapMin = 15;   // 쇠조각 약 30% 감소, 정수 (사용자 2026-12-18): 보스 40→28, 층 돌파 3.5×층, 퍼펙트 최대 2
-        public static bool ShopFloor(int stage) => stage % 6 == 2 || stage % 6 == 5;   // 상점은 각 막 3층·6층을 깨면 (stage 0부터, 사용자 2026-12-18)
+        public static bool ShopFloor(int stage) => true;   // 상점은 매 층을 깨면 (사용자 2026-12-20, 예전 각 막 3층·6층)
         public const int PerfectCap = 2; public const string PerfectId = "perfect";   // Ev burst t (유물이 아님)   // 퍼펙트 처치 쇠조각 = 지금 콤보 (1, 2, 2, 2, …)
         public static int ScrapFloor(int stage) => JsRound(3.5 * (stage % 6 + 1));   // 막마다 4,7,11,14,18,21 (예전 5×층의 약 70%)
         public const double SettleRate = .24;   // 런 쇠조각 → 대장간 쇠조각 환산 (사용자 2026-12-19 "다 깨면 200 정도"): 봇 측정 완주 번 총량 약 830 (처치·보스·퍼펙트 ~610 + 층 225) × .24 ≈ 200. 런 안 상점 경제는 그대로
@@ -437,7 +439,7 @@ namespace DiceKnight
         public const int DiceCap = 99;   // 한 턴 주사위 상한 없음 (사용자 2026-12-18). 채우는 순서: 기본 → 유물 주사위 → 임시 → 쌈지 → 그림자
         // 늘 가지고 시작하는 주사위 수 (제안 조건용: 쌍갈래·겹쌍·식탁·쌍둥이 번개, 상한이면 주사위 유물 제외)
         public static int BaseDice(State S) => Ch(S).dice + (Has(S, "fourth") ? 1 : 0) + (Has(S, "shadow") ? 1 : 0) + Boons(S, "boon_die") + (Has(S, "tiny") ? 1 : 0) + (Has(S, "bigdie") ? 1 : 0) + (Has(S, "oath") ? 2 : 0);
-        public static int DiceCount(State S) => Math.Min(DiceCap, BaseDice(S) + (Has(S, "brim") && S.charge >= MaxCharge ? 1 : 0) + S.loot + (S.tdie != null ? 1 : 0) + (S.keep > 0 ? 1 : 0) + FxDice(S));
+        public static int DiceCount(State S) => Math.Min(DiceCap, BaseDice(S) + (Has(S, "brim") && S.charge >= ChargeCap(S) ? 1 : 0) + S.loot + (S.tdie != null ? 1 : 0) + (S.keep > 0 ? 1 : 0) + FxDice(S));
         // 지금 층부터 끝까지 이 몬스터가 나오나 (대응 유물 제안 조건)
         public static bool PoolAhead(State S, params string[] t) { for (int i = S.stage; i < Math.Max(STAGES.Length, S.stage + 6); i++) if (Stage(i).pool.Any(t.Contains)) return true; return false; }
         // 유물 제안 전용 난수 (S.seed를 쓰지 않아 굴림 순서가 유물 제안과 무관)
@@ -537,7 +539,7 @@ namespace DiceKnight
 
         public static void StartStage(State S)
         {
-            var G = Stage(S.stage); S.pfloor = 0; S.pchain = 0; S.rows = G.rows; S.cols = new List<List<Mon>>(); for (int i = 0; i < G.cols; i++) S.cols.Add(new List<Mon>());
+            var G = Stage(S.stage); S.pfloor = 0; S.pchain = 0; S.extra = S.extraNow = false; S.rows = G.rows; S.cols = new List<List<Mon>>(); for (int i = 0; i < G.cols; i++) S.cols.Add(new List<Mon>());
             S.bossCol = -1; S.reinf = new List<string>(); S.hold = new bool[G.cols];
             if (G.boss != null) { S.bossCol = G.cols >> 1; S.cols[S.bossCol].Add(Mk(G.boss, S.stage, S)); }
             int b = G.budget, placed = 0;
@@ -565,7 +567,7 @@ namespace DiceKnight
         public static void StartTurn(State S)
         {
             S.turn++; S.stormUsed = false; S.flipUsed = S.bloodUsed = S.tossUsed = S.pinUsed = false; S.rolled = 0; S.skillOn = null; S.guardNow = S.guard; S.guard = false;
-            int n = Math.Min(DiceCap, Ch(S).dice + (Has(S, "fourth") ? 1 : 0) + (Has(S, "brim") && S.charge >= MaxCharge ? 1 : 0) + Boons(S, "boon_die") + S.loot + (Has(S, "oath") ? 2 : 0) + FxDice(S)); S.loot = 0;
+            int n = Math.Min(DiceCap, Ch(S).dice + (Has(S, "fourth") ? 1 : 0) + (Has(S, "brim") && S.charge >= ChargeCap(S) ? 1 : 0) + Boons(S, "boon_die") + S.loot + (Has(S, "oath") ? 2 : 0) + FxDice(S)); S.loot = 0;
             S.dice = new List<Die>();
             for (int i = 0; i < n; i++) { if (i < S.curse) S.dice.Add(new Die { v = Has(S, "chains") ? 6 : 1, locked = true, curse = true }); else { var d = new Die { bonus = i >= Ch(S).dice }; RollDie(S, i, d); S.dice.Add(d); } }   // 풀린 사슬: 저주 = 6
             if (S.stash != null) { int si = 0; for (int i = 0; i < S.dice.Count && si < S.stash.Count; i++) { var d = S.dice[i]; if (d.curse || d.bonus) continue; d.v = S.stash[si++]; d.locked = true; d.mark = d.v <= FacesOf(S, i) ? MarkOf(S, i, d.v - 1) : null; Rerust(S, i, d); if (d.rusty) d.mark = null; } S.stash = null; }   // 판돈 주머니: 남긴 눈이 기본 주사위로 돌아온다 (굴림은 그대로 소비해 순서 유지)
@@ -786,7 +788,7 @@ namespace DiceKnight
             else if (d.kind != null) Src(null, DieName(d.kind), DieDesc(d.kind) + " · 남은 " + S.tturns + "턴");
             else if (i >= Ch(S).dice)
             {   // 기본 풀 뒤의 추가 주사위: StartTurn이 더한 순서 (전리품은 이미 0이라 이름을 못 붙인다)
-                var src = new List<string>(); if (Has(S, "fourth")) src.Add("fourth"); if (Has(S, "brim") && S.charge >= MaxCharge) src.Add("brim");
+                var src = new List<string>(); if (Has(S, "fourth")) src.Add("fourth"); if (Has(S, "brim") && S.charge >= ChargeCap(S)) src.Add("brim");
                 for (int k = 0; k < Boons(S, "boon_die"); k++) src.Add("boon_die");
                 int j = i - Ch(S).dice; var id = j < src.Count ? src[j] : null; var rd = id != null ? RelicOrBoon(id) : null;
                 Src(id, rd != null ? rd.name : "추가 주사위", rd?.desc);
@@ -882,11 +884,14 @@ namespace DiceKnight
         }
         // 처치 공통: 스킬 충전(사냥 나팔은 층마다 첫 충전 2킬), 흡혈, 연쇄 번개 큐
         // 다음 충전까지 필요한 처치 수 (사냥 나팔: 층마다 첫 충전은 2)
-        public static int KillsNeed(State S) => Has(S, "horn") && !S.hornDone ? 2 : KillsPerCharge;
+        public static int KillsNeed(State S) => Has(S, "horn") && !S.hornDone ? KillsPer(S) - 1 : KillsPer(S);
+        // 캐릭터별 충전: 환술사 혼란은 최대 1, 2처치마다 (사용자 2026-12-20)
+        public static int ChargeCap(State S) => Ch(S).skill == "confuse" ? 1 : MaxCharge;
+        public static int KillsPer(State S) => Ch(S).skill == "confuse" ? 2 : KillsPerCharge;
         static void OnKill(State S, int c, List<Ev> ev)
         {
             S.kills++; S.ck++; int need = KillsNeed(S);
-            if (S.ck >= need) { S.ck = 0; if (need != KillsPerCharge) { S.hornDone = true; ev.Add(new Ev { k = "relic", t = "horn" }); } if (S.charge < MaxCharge) { S.charge++; ev.Add(new Ev { k = "charge" }); } }
+            if (S.ck >= need) { S.ck = 0; if (need != KillsPer(S)) { S.hornDone = true; ev.Add(new Ev { k = "relic", t = "horn" }); } if (S.charge < ChargeCap(S)) { S.charge++; ev.Add(new Ev { k = "charge" }); } }
             if (Has(S, "fang")) Heal(S, 3, false, null);
             if (S.hydraQ != null) S.hydraQ.Add(c);
         }
@@ -934,7 +939,7 @@ namespace DiceKnight
         public static List<Ev> ResolvePlayer(State S)
         {
             var ev = new List<Ev>(); S.aoeKill = false; ArmSkill(S, ev); SetRV(S, "vamp#", 0); SetRV(S, "rage#", 0); SetRV(S, "shock#", 0); S.fxQ = Has(S, "firecracker") ? new List<int>() : null;
-            var dp = PowerAt(S, Def); S.block += dp.val + BonusBlock(S); int k0 = S.kills;
+            var dp = PowerAt(S, Def); S.block += dp.val + BonusBlock(S); int k0 = S.kills, pf0 = S.perfects;
             if (Has(S, "beads") && Hand(dp.tag) && dp.val > 0) { Heal(S, 2, true, ev); ev.Add(new Ev { k = "relic", t = "beads" }); }   // 백팔 염주: 방어칸 족보
             int usedJ = S.dice.Count(d => d.kind == "joker" && d.at != Tray); if (usedJ > 0) S.jokers = Math.Max(0, S.jokers - usedJ);   // 조커 주사위: 칸에 놓아 쓴 것만 사라진다
             if (S.tdie != null && S.dice.Any(d => d.kind == S.tdie && !d.perm && d.at != Tray) && --S.tturns <= 0) S.tdie = null;   // 임시 주사위: 칸에 놓아 쓴 턴에만 1회 소모 (사용자 2026-12-17)
@@ -992,16 +997,17 @@ namespace DiceKnight
             if (S.phGlass) { S.phGlass = false; Burst(S, "phantom", -1, 4, ev, AllCols(S)); }   // 환영 거울 + 모래시계: 층 첫 공격 때 늦춘 적마다 4
             if (Has(S, "bash") && defSum > 0 && !(S.skillOn == "freeze" || S.skillOn == "confuse"))                                         // 방패 밀치기: 이번 적 턴에 공격할 앞 적
                 Burst(S, "bash", -1, defSum, ev, AllCols(S).Where(c => S.cols[c].Count > 0 && !Held(S, c) && !IceAt(S, c) && S.cols[c][0].cd == 1 && S.cols[c][0].atk > 0).ToList(), true);
-            if (Has(S, "coil") && tripled && S.charge < MaxCharge) { S.charge++; ev.Add(new Ev { k = "relic", t = "coil" }); ev.Add(new Ev { k = "charge" }); }   // 충전 코일
+            if (Has(S, "coil") && tripled && S.charge < ChargeCap(S)) { S.charge++; ev.Add(new Ev { k = "relic", t = "coil" }); ev.Add(new Ev { k = "charge" }); }   // 충전 코일
             if (Has(S, "growcrown") && bigCols > 0 && S.crownUp < 1) { S.crownUp = Math.Min(1, Math.Round(S.crownUp + .2 * bigCols, 2)); ev.Add(new Ev { k = "relic", t = "growcrown" }); }   // 자라는 왕관 (다음 공격부터)
             if (S.hydraQ != null) { while (S.hydraQ.Count > 0 && S.chainLeft > 0) { int c = S.hydraQ[0]; S.hydraQ.RemoveAt(0); int n = BounceTo(S, c); if (n < 0) continue; S.chainLeft--; Burst(S, "hydra", c, 5, ev, new[] { n }); } S.hydraQ = null; }   // 연쇄 번개
             if (Has(S, "beads") && S.healPool > 0) { int v = S.healPool; S.healPool = 0; S.beadsFiring = S.pure = true; Burst(S, "beads", -1, v, ev, AllCols(S), true); S.beadsFiring = S.pure = false; }   // 백팔 염주 파동 (방어도 무시)
-            if (Has(S, "stormrod") && S.aoeKill && S.skillOn == null && S.rodUsed < 2 && S.charge < MaxCharge) { S.rodUsed++; S.charge++; ev.Add(new Ev { k = "relic", t = "stormrod" }); ev.Add(new Ev { k = "charge" }); }   // 뇌운의 홀 환급
+            if (Has(S, "stormrod") && S.aoeKill && S.skillOn == null && S.rodUsed < 2 && S.charge < ChargeCap(S)) { S.rodUsed++; S.charge++; ev.Add(new Ev { k = "relic", t = "stormrod" }); ev.Add(new Ev { k = "charge" }); }   // 뇌운의 홀 환급
             // 퍼펙트 파편: 양옆 열 앞 적에게 절반 (유물 피해 취급, 파편으로 또 퍼펙트가 나면 이어서 터진다. 절반씩 줄어 끝난다)
             for (int guard = 0; S.splashQ.Count > 0 && guard < 40; guard++) { var (sc, sv) = S.splashQ[0]; S.splashQ.RemoveAt(0); Burst(S, PerfectId, sc, sv, ev, new[] { sc - 1, sc + 1 }); }
             S.splashQ = null;
             FxAfterPlayer(S, ev, powers, atkCols, k0, tripled, 0);
             if (Has(S, "loot") && S.kills - k0 >= 2) { S.loot = 1; ev.Add(new Ev { k = "loot" }); }
+            S.extra = PerfectExtraTurn && !S.extraNow && S.perfects > pf0;   // 적 턴 퍼펙트(가시·패리)는 세지 않는다
             return ev;
         }
         static int BounceTo(State S, int c) { foreach (int n in new[] { c + 1, c - 1 }) if (n >= 0 && n < S.cols.Count && S.cols[n].Count > 0 && !Held(S, n)) return n; return -1; }
@@ -1051,9 +1057,11 @@ namespace DiceKnight
             var ev = new List<Ev>(); ArmSkill(S, ev); string on = S.skillOn; bool confuse = on == "confuse";
             var phq = new List<(int c, int v)>(); var phCols = new HashSet<int>();   // 환영 거울: 적 행동 루프 뒤에 처리
             int hp0 = S.hp; bool attacked = false;
+            bool skip = S.extra; S.extra = false; S.extraNow = skip;   // 퍼펙트 추가 행동: 적 행동·대기·소환·증원 주기 그대로, 위층 적 내려오기만
+            if (skip) { ev.Add(new Ev { k = "extra" }); if (on == "freeze" || on == "confuse") S.charge = Math.Min(ChargeCap(S), S.charge + 1); on = null; }   // 건너뛴 적 턴에 건 스킬은 충전 환급
             if (on != null && Has(S, "eye")) Burst(S, "eye", -1, 6, ev, AllCols(S), true);   // 폭풍의 눈
             if (on == "freeze") ev.Add(new Ev { k = "freeze" });
-            else
+            else if (!skip)
             {
                 for (int c = 0; c < S.cols.Count; c++)
                 {
@@ -1102,7 +1110,7 @@ namespace DiceKnight
             S.riposte = Has(S, "riposte") && clean ? Math.Min(8, S.block) : 0;   // 역습의 방패
             S.guard = Has(S, "kshield") && clean;                                 // 기사의 방패: 다음 턴 반격
             if (Has(S, "bandage") && clean && S.bandHeal < 6 && S.hp < S.max) { int h = Math.Min(Math.Min(2, 6 - S.bandHeal), S.max - S.hp); S.hp += h; S.bandHeal += h; if (Has(S, "beads")) S.healPool += h; ev.Add(new Ev { k = "mend", v = h }); ev.Add(new Ev { k = "relic", t = "bandage" }); }   // 붕대
-            FxAfterEnemies(S, ev, attacked, Math.Max(0, hp0 - S.hp), clean, 0);
+            if (!skip) FxAfterEnemies(S, ev, attacked, Math.Max(0, hp0 - S.hp), clean, 0);
             S.siege = 0; S.skillOn = null;
             if (S.hp <= 0 && Has(S, "phoenix") && !S.phoenixUsed) { S.phoenixUsed = true; int h = JsRound(S.max * .5); S.hp = h; ev.Add(new Ev { k = "revive", v = h }); }   // 불사조 깃털
             return ev;

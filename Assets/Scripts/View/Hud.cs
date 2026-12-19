@@ -46,7 +46,7 @@ namespace DiceKnight
         public static readonly string[] FloorNames = { "지하 입구", "해골 회랑", "룬 공방", "저주의 예배당", "화약고", "리치의 옥좌",
             "검은 탑 문턱", "궁수의 계단", "봉인의 서고", "마녀의 부엌", "굶주린 감방", "검은 서의 방",
             "심연의 문", "망령 회랑", "사슬 감옥", "룬 기사단 묘", "꺼진 연회장", "눈먼 왕의 옥좌" };
-        public static string FloorTag(int stage) => Rules.Endless(stage) ? "무한 탑 " + (stage + 1) + "층" : (Theme.Rusted ? "녹슨 탑 " : "") + (stage / 6 + 1) + "막 " + (stage % 6 + 1) + "/6층";
+        public static string FloorTag(int stage) => Rules.Endless(stage) ? "무한 탑 " + (stage + 1) + "층" : (stage / 6 + 1) + "막 " + (stage % 6 + 1) + "층";   // 왼쪽 칩은 막·층만, 이름은 가운데 (사용자 2026-12-20)
         public static string FloorName(int stage) => Rules.Endless(stage) ? (stage % 6 == 5 ? Rules.MON[Rules.Stage(stage).boss].name + "의 메아리" : "끝없는 탑") : FloorNames[Mathf.Clamp(stage, 0, FloorNames.Length - 1)];
         const int O = 70;
 
@@ -61,8 +61,7 @@ namespace DiceKnight
 
         // top bar
         TextMesh floorTxt, turnA, turnOld, scrapTxt; Ui.Box scrapBox; Transform scrapIcon;
-        readonly SpriteRenderer[] rArt = new SpriteRenderer[5], rDisc = new SpriteRenderer[5]; readonly TextMesh[] rLet = new TextMesh[5]; readonly string[] rId = new string[5]; readonly Hot[] rHot = new Hot[5];
-        TextMesh rMore; readonly SpriteRenderer[] rPipOn = new SpriteRenderer[3], rPipOff = new SpriteRenderer[3];
+        TextMesh stageTxt;
         readonly TextMesh[] phTxt = new TextMesh[4]; SpriteRenderer phHl; float hlX; int phIdx = -2; bool enemyPh;
         const float PhStep = .84f;   // 단계 칸 간격: 돌 테두리(안쪽 .09u) 안에 4칸이 들어가게
         SpriteRenderer soundSlash;
@@ -109,32 +108,18 @@ namespace DiceKnight
         {
             Ui.Rect(rTop, Layout.TopBarSize, new Color(.13f, .11f, .095f, .92f), O - 2, new Vector3(0, 5.0f, 0), "bar");
             Ui.Rect(rTop, new Vector2(19.2f, .025f), Pal.Line, O - 1, new Vector3(0, 4.6f, 0), "barline");
-            Ui.Box b; floorTxt = Chip(rTop, Layout.FloorChip, new Vector2(3.2f, Layout.ChipH), FloorTag(0) + " · " + FloorName(0), .28f, Pal.Gold, out b);
+            Ui.Box b; floorTxt = Chip(rTop, Layout.FloorChip, new Vector2(3.2f, Layout.ChipH), FloorTag(0), .28f, Pal.Gold, out b);
             Chip(rBattle, Layout.TurnChip, new Vector2(1.4f, Layout.ChipH), "", .3f, Pal.Ink, out b);
             turnA = Gfx.TextS(rBattle, "1턴", .32f, Pal.Ink, O + 3, Layout.TurnChip); turnOld = Gfx.TextS(rBattle, "", .32f, Pal.Mute, O + 3, Layout.TurnChip);
             Ui.Set(turnOld, ""); turnOld.color = new Color(1, 1, 1, 0);
             scrapTxt = Chip(rTop, Layout.ScrapChip, new Vector2(1.5f, Layout.ChipH), "0", .32f, Pal.Ember, out scrapBox);
             scrapTxt.transform.localPosition = new Vector3(Layout.ScrapChip.x + .22f, Layout.ScrapChip.y, 0);
             scrapIcon = Ui.Diamond(rTop, .2f, Pal.Ember, O + 3, new Vector3(Layout.ScrapChip.x - .45f, Layout.ScrapChip.y, 0)).transform;
-            AddHot(Layout.ScrapChip, new Vector2(1.5f, .56f), "쇠조각", "이번 런 보유량", "3층·6층을 깨면 오는 황금마차에서 물건을 사고, 이번 런 주사위에 눈을 새기는 데 쓴다.", false);
+            AddHot(Layout.ScrapChip, new Vector2(1.5f, .56f), "쇠조각", "이번 런 보유량", "층을 깰 때마다 오는 황금마차에서 물건을 사고, 이번 런 주사위에 눈을 새기는 데 쓴다.", false);
 
-            // 증원 대기열
+            // 스테이지 이름 (예전 증원 대기열 자리, 사용자 2026-12-20: 증원 정보는 뺀다)
             var q = Layout.ReinfQueue; Ui.Skin(Ui.MakeBox(rBattle, Layout.ReinfQueueSize, Ui.WoodDark, Ui.Stone, O, q), false);
-            Gfx.Text(rBattle, "증원", .2f, Pal.Mute, O + 3, new Vector3(q.x - 2.12f, q.y, 0));
-            for (int i = 0; i < 5; i++)
-            {
-                var c = new Vector3(q.x - 1.6f + i * .6f, q.y, 0);
-                rDisc[i] = Ui.Disc(rBattle, .46f, Pal.Gold, O + 3, c); rLet[i] = Gfx.Text(rBattle, "", .3f, Pal.Pip, O + 4, c);
-                rArt[i] = Gfx.Spr(rBattle, null, Color.white, O + 4, c, "art");
-                rHot[i] = AddHot(new Vector2(c.x, c.y), Vector2.one * .55f, "", "", ""); rHot[i].on = false;
-            }
-            rMore = Gfx.TextS(rBattle, "", .28f, Pal.Ink, O + 4, new Vector3(q.x + 1.4f, q.y, 0));
-            for (int i = 0; i < 3; i++)
-            {
-                var c = new Vector3(q.x + 1.8f + i * .19f, q.y, 0);
-                rPipOff[i] = Ui.Ring(rBattle, .15f, Pal.Line, O + 3, c); rPipOn[i] = Ui.Disc(rBattle, .11f, Pal.Ivory, O + 4, c);
-            }
-            AddHot(new Vector2(q.x + 2.05f, q.y), new Vector2(.7f, .5f), "증원 주기", "점이 줄어들면 증원", "남은 몬스터는 정해진 턴마다 1마리씩 위에서 떨어진다. 점이 다 사라지면 이번 적 턴에 한 마리가 내려온다.");
+            stageTxt = Gfx.TextS(rBattle, FloorName(0), .3f, Pal.Gold, O + 3, new Vector3(q.x, q.y, 0));
 
             // 단계 리본
             var pr = Layout.PhaseRibbon; Ui.Skin(Ui.MakeBox(rBattle, Layout.PhaseRibbonSize, Ui.WoodDark, Ui.Stone, O, pr), false);
@@ -182,7 +167,7 @@ namespace DiceKnight
             float y0 = c.y - PfSize.y / 2 + .2f;
             for (int i = 0; i < PfMax; i++) { pfBar[i] = Ui.Rect(rBattle, new Vector2(1.2f, .13f), Pal.Gold, O + 4, new Vector3(c.x, y0 + i * .19f, 0), "pf"); pfBar[i].enabled = false; }
             pfMore = Gfx.TextS(rBattle, "", .2f, Pal.Gold, O + 4, new Vector3(c.x, y0 + PfMax * .19f + .02f, 0));
-            AddHot(c, PfSize, "퍼펙트 스택", "콤보 스택", "적의 남은 체력과 똑같은 피해로 처치하면 퍼펙트. 피해의 절반이 양옆 적에게 튀고, 이어진 퍼펙트가 금 막대로 쌓인다. 주사위로 넘치게 잡으면 끊기고, 층을 넘어가면 0부터 새로 쌓인다. 퍼펙트마다 쇠조각 = 콤보(최대 2).");
+            AddHot(c, PfSize, "퍼펙트 스택", "콤보 스택", "적의 남은 체력과 똑같은 피해로 처치하면 퍼펙트. 피해의 절반이 양옆 적에게 튀고, 이어진 퍼펙트가 금 막대로 쌓인다. 주사위로 넘치게 잡으면 끊기고, 층을 넘어가면 0부터 새로 쌓인다. 퍼펙트마다 쇠조각 = 콤보(최대 2). 내 턴에 퍼펙트가 나면 적 턴을 건너뛰고 한 번 더 행동 (추가 행동 턴에선 또 얻지 못한다).");
         }
         void TickPerfect(float dt)
         {
@@ -356,10 +341,11 @@ namespace DiceKnight
         public IEnumerator Title() => ov.Title();
         public IEnumerator PickRelic(List<RelicDef> offer, bool canRest, Action<string> done, string title = null, string sub = null, Action<string> onDiscard = null) => ov.PickRelic(offer, canRest, done, title, sub, onDiscard);
         public IEnumerator GameOver(State s, bool win) => ov.GameOver(s, win, totalTurns);
-        // 3층·6층 뒤 황금마차: 열기(층 쇠조각 지급) → 사기·리롤·눈 강화 → 떠나기. 끝나면 S.shop = null
+        // 매 층 뒤 황금마차: 열기(층 쇠조각 지급) → 사기·리롤·눈 강화 → 떠나기. 끝나면 S.shop = null
         public IEnumerator Shop(State S) => ov.Shop(S);
         public IEnumerator Receipt(State S) => ov.Receipt(S);   // QA용 (평소엔 Shop 안에서)
         public IEnumerator Wipe(bool cover, bool ember = false) => ov.Wipe(cover, ember);
+        public IEnumerator Fade(bool cover, float dur) => ov.Fade(cover, dur);   // 검은 화면 페이드 (출정)
 
         public IEnumerator TurnBanner(State s)
         {
@@ -383,27 +369,10 @@ namespace DiceKnight
         {
             S = s; tipDirty = true; if (s == null) return; var ch = Rules.Ch(s);
             var g = Game.I; if (g != null) { if (g.phase == Phase.Busy && g.endRequested) enemyPh = true; if (g.phase == Phase.Input || !g.endRequested) enemyPh = false; }
-            if (!hub) Ui.Set(floorTxt, Ui.Fit(FloorTag(s.stage) + " · " + FloorName(s.stage), .28f, 3.0f));
+            if (!hub) Ui.Set(floorTxt, Ui.Fit(FloorTag(s.stage), .28f, 3.0f));
             SetScrap(s.scrap);
             if (!bannerAnim) Ui.Set(turnA, s.turn + "턴");
-            // 증원
-            for (int i = 0; i < 5; i++)
-            {
-                string id = i < s.reinf.Count ? s.reinf[i] : null; var h = rHot[i]; h.on = id != null;
-                if (rId[i] != id)
-                {
-                    rId[i] = id; bool has = id != null; rDisc[i].enabled = false; rLet[i].gameObject.SetActive(false); rArt[i].enabled = false;
-                    if (has)
-                    {
-                        var sp = Gfx.Art("mon_" + MonsterView.ArtOf(id));
-                        if (sp != null) { rArt[i].sprite = sp; rArt[i].enabled = true; var b = sp.bounds.size; rArt[i].transform.localScale = Vector3.one * (.5f / Mathf.Max(b.x, b.y)); }
-                        else { rDisc[i].enabled = true; rDisc[i].color = Ui.MonColor(id); rLet[i].gameObject.SetActive(true); Gfx.SetText(rLet[i], Ui.First(Rules.MON[id].name)); }
-                    }
-                }
-                if (id != null) { var m = Rules.Mk(id, s.stage, null); h.t = Rules.MON[id].name + (i == 0 ? " (다음 증원)" : " (증원 대기)"); h.s = Ui.StatLine(m); h.d = Rules.MON[id].desc; h.art = id; h.letter = Ui.First(Rules.MON[id].name); h.tint = Ui.MonColor(id); }
-            }
-            Ui.Set(rMore, s.reinf.Count > 5 ? "+" + (s.reinf.Count - 5) : "");
-            for (int i = 0; i < 3; i++) { bool vis = i < s.reinfEvery; rPipOff[i].enabled = vis; rPipOn[i].enabled = vis && i < s.reinfCd; }
+            Ui.Set(stageTxt, Ui.Fit(FloorName(s.stage), .3f, Layout.ReinfQueueSize.x - .4f));
             // 유물
             relicCount = s.relics.Count;
             for (int i = 0; i < Rules.MaxRelics; i++)
@@ -445,13 +414,13 @@ namespace DiceKnight
             int slots = Mathf.Max(s.rerolls, ch.rerolls + (Rules.Has(s, "weight") ? 1 : 0));
             for (int i = 0; i < 3; i++) { rrOn[i].enabled = i < s.rerolls && !s.seal; } rrSeal.enabled = s.seal;
             { bool toss = Rules.TossNext(s), blood = !toss && Rules.BloodNext(s); Ui.Set(rrTag, toss ? "공짜" : blood ? "체력 3" : ""); rrTag.color = toss ? Pal.Green : Pal.Red; }
-            var skc = SkillColor(ch.skill); for (int i = 0; i < 3; i++) { fzOn[i].enabled = i < s.charge; fzOn[i].color = skc; fzKill[i].enabled = s.charge < Rules.MaxCharge && i < s.ck; }
+            var skc = SkillColor(ch.skill); int cap = Rules.ChargeCap(s), need = Rules.KillsNeed(s); for (int i = 0; i < 3; i++) { fzOn[i].enabled = i < s.charge; fzOn[i].color = skc; fzKill[i].enabled = s.charge < cap && i < s.ck; fzOff[i].enabled = i < cap; fzOff[3 + i].enabled = i < need; }   // 환술사는 결정 1칸·처치 2칸
             string skn = Rules.SkillName(ch.skill);
             bFreeze.face = s.freeze ? skc : Color.Lerp(Ui.Wood, skc, .38f); foreach (var o in fzOff) o.color = Color.Lerp(bFreeze.face, Pal.Abyss, .5f); fzLab.color = s.freeze ? Pal.Pip : Pal.Ink; Ui.Set(fzLab, s.freeze ? skn + " 중" : skn);   // 스킬마다 패널 색 (사용자 2026-12-19), 빈 칸 표시는 패널보다 어둡게
             int left = 0; foreach (var d in s.dice) if (d.at == Rules.Tray) left++;
             Ui.Set(endHint, left > 0 ? "주사위 " + left + "개 남음" : "준비 완료");
             hotRr.s = s.seal ? "봉인됨 · 건 적을 쓰러뜨리면 풀린다" : "남은 횟수 " + s.rerolls + "/" + slots; hotFz.t = skn + " [F]"; hotFz.d = SkillDesc(ch.skill);
-            hotFz.s = "결정 " + s.charge + "/" + Rules.MaxCharge + " · 처치 " + s.ck + "/" + Rules.KillsNeed(s) + (s.freeze ? " · 켜짐" : "");
+            hotFz.s = "결정 " + s.charge + "/" + Rules.ChargeCap(s) + " · 처치 " + s.ck + "/" + Rules.KillsNeed(s) + (s.freeze ? " · 켜짐" : "");
             hotEnd.s = left > 0 ? "놓지 않은 주사위 " + left + "개" : "모든 주사위를 놓았다";
         }
         public static string RelicDescNow(State s, string id) => RelicDesc(s, id, Rules.Relic(id).desc);

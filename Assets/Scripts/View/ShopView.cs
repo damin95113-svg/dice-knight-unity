@@ -1,4 +1,4 @@
-// 3층·6층 뒤 황금마차 (사용자 2026-12-18, 이름·선물 제거 같은 날): 물건 5개(유물 3 · 임시 주사위 1 · 물약 1) · 리롤 10 · 대장장이 클릭 = 눈 강화(이번 런 한정) · 첫 방문 안내창.
+// 매 층 뒤 황금마차 (사용자 2026-12-18, 이름·선물 제거 같은 날): 물건 5개(유물 3 · 임시 주사위 1 · 물약 1) · 리롤 10 · 대장장이 클릭 = 눈 강화(이번 런 한정) · 첫 방문 안내창.
 // Overlays의 partial: active·NewRoot·DiscardStep·CardIn을 같이 쓴다. 규칙은 Core/Shop.cs (Rules.OpenShop/Buy/RerollShop/LeaveShop/CarveRun).
 using System.Collections;
 using System.Collections.Generic;
@@ -378,7 +378,7 @@ namespace DiceKnight
         {
             active++; var root = NewRoot("shopTip"); const int B = 180; bool ok = false;
             Ui.Rect(root, new Vector2(20, 12), A(Layout.Dim, .5f), B);
-            var lines = new List<string> { "물건은 쇠조각으로 산다 (유물은 이제 여기서만)", "리롤 " + Rules.ShopReroll + ": 안 팔린 물건을 새로", "대장장이를 누르면 눈 강화 (이번 런 한정)", "황금마차는 각 막 3층·6층을 깨면 온다" };
+            var lines = new List<string> { "물건은 쇠조각으로 산다 (유물은 이제 여기서만)", "리롤 " + Rules.ShopReroll + ": 안 팔린 물건을 새로", "대장장이를 누르면 눈 강화 (이번 런 한정)", "황금마차는 층을 깰 때마다 온다" };
             float h = 2.4f + lines.Count * .6f, top = h / 2;
             var panel = Gfx.Go("panel", root).transform;
             Ui.MakeBox(panel, new Vector2(9.4f, h), Pal.Panel, Pal.Gold, B + 1);
