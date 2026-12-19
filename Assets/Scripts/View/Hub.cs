@@ -545,7 +545,7 @@ namespace DiceKnight
             RefreshBig();   // 펀치는 안 함: 빠르게 넘기면 캐릭터마다 다른 배율이 덮여 쓰인다
             var ct = comboTx.transform; var ctt = comboTitle.transform; Vector3 a = ct.localPosition, b = ctt.localPosition;
             yield return Tw.Run(.1f, null, k => { ct.localPosition = a + new Vector3(0, k * .2f, 0); ctt.localPosition = b + new Vector3(0, k * .2f, 0); });
-            RefreshChars(); RefreshCombo(); RefreshAct();
+            RefreshChars(); RefreshCombo(); RefreshAct(); RefreshAscend();
             yield return Tw.Run(.1f, null, k => { ct.localPosition = a - new Vector3(0, (1 - k) * .2f, 0); ctt.localPosition = b - new Vector3(0, (1 - k) * .2f, 0); });
             ct.localPosition = a; ctt.localPosition = b; Say(HoverLine(40 + c));
         }
@@ -683,20 +683,20 @@ namespace DiceKnight
         // ══════════ 승천 (불씨 단계) — 대장간 없이 따로 고른다 (사용자 2026-12-19) ══════════
         // 눈먼 왕을 처음 쓰러뜨리면 열림 연출 뒤 오른쪽 위 패널이 나타난다. 녹은 고르지 않고 자동 (MetaRules.AutoRust)
         static readonly string[] AscRules = { "", "1번 주사위의 3이 녹슨다 (나오면 0)", "3번 주사위의 3도 녹슨다", "보스가 체력 절반에서 곧바로 움직인다", "막 사이 회복이 절반", "2번 주사위의 3도 녹슨다", "층 사이 휴식 회복 25%" };
-        static readonly Vector2 AscPos = new Vector2(6.6f, 1.75f), AscSize = new Vector2(5.2f, 3.3f);
+        static readonly Vector2 AscPos = new Vector2(6.6f, 2.15f), AscSize = new Vector2(5.2f, 4.1f);
         Transform ascRoot; TextMesh ascLv, ascHead, ascTx; Btn[] ascBtn = new Btn[2]; Ui.Box ascBox;
         void BuildAscend()
         {
             ascRoot = Gfx.Go("ascend", transform, new Vector3(AscPos.x, AscPos.y, 0)).transform;
             ascBox = Ui.MakeBox(ascRoot, AscSize, TealFace, Theme.Patina, 2, default, true, "ascBox");
-            ascHead = Gfx.TextS(ascRoot, "", .26f, Pal.Gold, 14, new Vector3(-2.35f, 1.35f, 0), TextAnchor.MiddleLeft);
+            ascHead = Gfx.TextS(ascRoot, "", .26f, Pal.Gold, 14, new Vector3(-2.35f, 1.75f, 0), TextAnchor.MiddleLeft);
             for (int s = 0; s < 2; s++)
             {
-                int dir = s == 0 ? -1 : 1; var b = ascBtn[s] = new Btn(ascRoot, new Vector2(dir * 1.5f, .72f), new Vector2(.7f, .7f), Pal.Panel, Pal.Gold, 20, "ascArrow");
+                int dir = s == 0 ? -1 : 1; var b = ascBtn[s] = new Btn(ascRoot, new Vector2(dir * 1.5f, 1.12f), new Vector2(.7f, .7f), Pal.Panel, Pal.Gold, 20, "ascArrow");
                 b.center = AscPos + b.center; b.enabled = () => !busy; b.click = () => StepAscend(dir); b.Label(dir < 0 ? "◀" : "▶", .3f, Pal.Gold, default);   // center는 월드 좌표 (히트 테스트)
             }
-            ascLv = Gfx.TextS(ascRoot, "", .42f, Pal.Ember, 14, new Vector3(0, .72f, 0));
-            ascTx = Gfx.Text(ascRoot, "", .22f, Pal.Ink, 14, new Vector3(-2.35f, .22f, 0), TextAnchor.UpperLeft);
+            ascLv = Gfx.TextS(ascRoot, "", .42f, Pal.Ember, 14, new Vector3(0, 1.12f, 0));
+            ascTx = Gfx.Text(ascRoot, "", .22f, Pal.Ink, 14, new Vector3(-2.35f, .62f, 0), TextAnchor.UpperLeft);
         }
         void RefreshAscend()
         {
@@ -705,7 +705,7 @@ namespace DiceKnight
             int L = Meta.RunEmber, max = Meta.EmberUnlocked(); var def = Rules.CHARS[Cur];
             Ui.Set(ascHead, "승천 · 불씨   " + def.name + " 최고 " + Meta.EmberBest() + " / 열림 " + max);
             Ui.Set(ascLv, L <= 0 ? "끔" : L + "단계"); ascLv.color = L <= 0 ? Pal.Mute : Pal.Ember;
-            var sb = new System.Text.StringBuilder(L <= 0 ? "평소 난이도. ▶로 불씨를 지핀다 (W/S)." : "쇠조각 +" + L * 10 + "% · " + (L < Rules.EmberMax ? "깨면 " + (L + 1) + "단계가 열린다" : "마지막 단계"));
+            var sb = new System.Text.StringBuilder(L <= 0 ? "평소 난이도. ▶로 불씨를 지핀다 (W/S)." : "쇠조각 +" + L * 10 + "% · " + (L == Rules.EmberMax ? "마지막 단계" : L == max ? "깨면 " + (L + 1) + "단계가 열린다" : ""));
             for (int i = 1; i <= L; i++) sb.Append("\n" + i + ". " + AscRules[i]);
             Ui.Set(ascTx, sb.ToString()); ascTx.color = L <= 0 ? Pal.Mute : Pal.Ink;
             ascBox.SetEdge(L <= 0 ? Pal.Line : Theme.Patina);
@@ -717,7 +717,7 @@ namespace DiceKnight
             int L = Meta.RunEmber + dir, max = Meta.EmberUnlocked();
             if (L < 0 || L > max) { Ui.Snd("ui_deny"); ascBtn[dir < 0 ? 0 : 1].Deny(); return; }
             Meta.SetEmber(L); Ui.Snd("hub_select", 1 + L * .05f); RefreshAscend();
-            if (L > 0) Gfx.Burst(new Vector3(AscPos.x, AscPos.y + .72f, -1), L >= 4 ? Theme.Patina : Pal.Ember, 6 + L * 2, 1.6f, .1f, .5f, -1.5f, 60);
+            if (L > 0) Gfx.Burst(new Vector3(AscPos.x, AscPos.y + 1.12f, -1), L >= 4 ? Theme.Patina : Pal.Ember, 6 + L * 2, 1.6f, .1f, .5f, -1.5f, 60);
         }
         // 열림 연출: 화면이 어두워지고 불씨 하나가 피어올라 글자가 뜬 뒤, 불씨가 패널로 날아가 패널이 켜진다
         bool ascIntro;
@@ -728,7 +728,7 @@ namespace DiceKnight
             var glow = Gfx.GlowSpr(root, Pal.Ember, 0f, O + 1, new Vector3(0, .9f, 0)); glow.color = new Color(Pal.Ember.r, Pal.Ember.g, Pal.Ember.b, .55f); var core = Ui.Diamond(root, .5f, Pal.Gold, O + 2, new Vector3(0, .9f, 0)).transform; core.localScale = Vector3.zero;
             var title = Gfx.TextS(root, "승천 해금", 1.0f, Pal.Gold, O + 4, new Vector3(0, -.75f, 0)); title.transform.localScale = Vector3.zero;
             var sub = Gfx.Text(root, "눈먼 왕이 쓰러지고, 꺼진 탑에 불씨가 남았다.\n불씨 단계 1~6 · 단계마다 쇠조각 +10% · 캐릭터마다 따로 오른다", .26f, Pal.Ink, O + 4, new Vector3(0, -1.85f, 0)); sub.color = new Color(1, 1, 1, 0);
-            var hint = Gfx.Text(root, "클릭", .2f, Pal.Mute, O + 4, new Vector3(0, -3.0f, 0)); hint.color = new Color(1, 1, 1, 0);
+            var hint = Gfx.Text(root, "클릭해서 계속", .24f, Pal.Mute, O + 4, new Vector3(0, -2.6f, 0)); sumTx.gameObject.SetActive(false); actBtn.root.gameObject.SetActive(false); hint.color = new Color(1, 1, 1, 0);
             Ui.Snd("forge_whoosh", .7f, .9f);
             yield return Tw.Run(.5f, Ease.OutQuad, k => dim.color = new Color(0, 0, 0, .82f * k), dim);
             yield return Tw.Run(.6f, Ease.OutBack, k => { core.localScale = Vector3.one * k; core.localEulerAngles = new Vector3(0, 0, 45 + 180 * k); glow.transform.localScale = Vector3.one * 5f * k; }, core);
@@ -744,7 +744,7 @@ namespace DiceKnight
             Gfx.Burst(new Vector3(AscPos.x, AscPos.y, -1), Pal.Ember, 30, 3.5f, .12f, .7f, -1.5f, 60); Ui.Snd("scrap_get", .9f, .8f);
             Destroy(root.gameObject);
             yield return Tw.Run(.35f, Ease.OutBack, k => ascRoot.localScale = Vector3.one * k, ascRoot);
-            Meta.SetFlag("ascendSeen"); busy = false;
+            sumTx.gameObject.SetActive(true); actBtn.root.gameObject.SetActive(true); Meta.SetFlag("ascendSeen"); busy = false;
         }
 
         // ══════════ 튜토리얼 훅 ══════════

@@ -339,16 +339,18 @@ namespace DiceKnight
         static IEnumerator Ascend()
         {
             var hub = G.hub; G.ShowBattle(false); hub.gameObject.SetActive(true);
-            Meta.D.emberOpen = true; MetaRules.Rec(Meta.D, Meta.D.selectedChar, true).unlocked = 3; Meta.SetFlag("ascendSeen", false);
+            Meta.D.emberOpen = true; MetaRules.Rec(Meta.D, Meta.D.selectedChar, true).unlocked = 6; Meta.SetFlag("ascendSeen", false);
             bool go = false; Qa.Burst("ASC_intro", 40, 4); G.StartCoroutine(hub.Run(d => go = d));
             while (!Meta.Flag("ascendSeen")) yield return null; yield return Wait(.6f); yield return Qa.ShotWait("ASC_panel0");
             hub.StepAscend(1); hub.StepAscend(1); yield return Wait(.5f); yield return Qa.ShotWait("ASC_panel2");
-            hub.StepAscend(1); hub.StepAscend(1); yield return Wait(.5f); yield return Qa.ShotWait("ASC_panel_max");
+            hub.StepAscend(1); hub.StepAscend(1); hub.StepAscend(1); hub.StepAscend(1); yield return Wait(.5f); yield return Qa.ShotWait("ASC_panel_max");
+            hub.ClickChar(System.Array.IndexOf(Rules.CharOrder, "mystic")); yield return Wait(.6f); yield return Qa.ShotWait("ASC_switch");   // 환술사는 1단계만 열림
+            hub.ClickChar(0); yield return Wait(.4f);
             hub.PressDepart(); while (!go) yield return null; hub.Show(false); hub.gameObject.SetActive(false);
             var lo = Rules.RunLoadout(Meta.D.selectedChar); lo.ember = Meta.RunEmber; lo.rust = MetaRules.AutoRust(lo.ember); Debug.Log("QA ascend ember " + lo.ember);
             G.S = Rules.NewGame(5, lo); Theme.SetRusted(S.ember > 0); G.ShowBattle(true); G.phase = Phase.Busy; G.hud.Sync(S); G.board.Build(S); G.dice.Sync(S);
             yield return G.board.FloorIntro(S); yield return G.dice.RollAll(S, All(), true); G.AfterChange(); yield return Wait(.5f); yield return Qa.ShotWait("ASC_floor");
-            Theme.SetRusted(false); Meta.SetEmber(0);
+            Theme.SetRusted(false); Meta.SetEmber(0); Meta.D.emberOpen = false; Meta.D.ember.Clear(); Meta.SetFlag("ascendSeen", false);   // 뒤 비트(HUB·FLOW)에 새지 않게
         }
 
         static IEnumerator HubTour()
