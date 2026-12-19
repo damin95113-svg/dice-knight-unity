@@ -173,12 +173,13 @@ namespace DiceKnight
             new StageDef { cols = 6, wide = 4, rows = 4, budget = 26, start = 5, every = 2, pool = new[] { "imp", "hexer", "orc", "bomb", "archer", "shade", "warden", "ghoul", "brute", "ironclad" } },
             new StageDef { cols = 6, wide = 4, rows = 4, budget = 30, start = 6, every = 2, pool = new[] { "imp", "rune", "hexer", "orc", "bomb", "archer", "shade", "warden", "ghoul", "paladin", "thief" } },
             new StageDef { cols = 6, wide = 4, rows = 4, budget = 20, start = 5, every = 2, pool = new[] { "imp", "skel", "shade", "warden", "ghoul", "orc", "brute" }, boss = "archmage" },
-            new StageDef { cols = 6, wide = 3, rows = 4, budget = 20, start = 4, every = 3, pool = new[] { "goblin", "imp", "skel", "archer", "shade", "wraith" } },
-            new StageDef { cols = 6, wide = 3, rows = 4, budget = 20, start = 4, every = 3, pool = new[] { "imp", "skel", "split", "archer", "warden", "wraith", "jailer", "paladin", "thief" } },
-            new StageDef { cols = 6, wide = 4, rows = 4, budget = 26, start = 5, every = 2, pool = new[] { "goblin", "imp", "priest", "archer", "warden", "ghoul", "wraith", "jailer", "runeknight", "ironclad", "brute" } },
-            new StageDef { cols = 6, wide = 4, rows = 4, budget = 28, start = 5, every = 2, pool = new[] { "imp", "hexer", "orc", "bomb", "shade", "ghoul", "wraith", "jailer", "runeknight", "paladin", "thief" } },
-            new StageDef { cols = 6, wide = 4, rows = 4, budget = 32, start = 6, every = 2, pool = new[] { "imp", "orc", "bomb", "archer", "shade", "warden", "ghoul", "wraith", "jailer", "runeknight", "brute", "ironclad" } },
-            new StageDef { cols = 6, wide = 4, rows = 4, budget = 22, start = 5, every = 2, pool = new[] { "imp", "shade", "ghoul", "wraith", "runeknight", "orc", "paladin" }, boss = "blindking" },
+            // 3막 2026-12-19 (사용자 "빌드 다 쌓였을 때라 3막이 젤 쉬움"): 채우기 몹(고블린·해골·분열·궁수)을 빼고 층마다 빌드를 시험하는 기믹 몹을 둘 이상 섞는다 — 회피(그림자·망령), 보호막(수호병·룬), 갑옷(철갑), 도발(트롤), 잠금(간수·도둑), 성장(구울)
+            new StageDef { cols = 6, wide = 4, rows = 4, budget = 24, start = 5, every = 3, pool = new[] { "imp", "shade", "wraith", "paladin", "ghoul", "orc" } },
+            new StageDef { cols = 6, wide = 4, rows = 4, budget = 24, start = 5, every = 3, pool = new[] { "imp", "warden", "ironclad", "wraith", "jailer", "paladin", "thief" } },
+            new StageDef { cols = 6, wide = 4, rows = 4, budget = 30, start = 6, every = 2, pool = new[] { "imp", "priest", "warden", "ghoul", "wraith", "jailer", "runeknight", "ironclad", "brute" } },
+            new StageDef { cols = 6, wide = 4, rows = 4, budget = 32, start = 6, every = 2, pool = new[] { "imp", "hexer", "orc", "bomb", "shade", "ghoul", "wraith", "jailer", "runeknight", "paladin", "thief" } },
+            new StageDef { cols = 6, wide = 4, rows = 4, budget = 34, start = 6, every = 2, pool = new[] { "imp", "orc", "bomb", "shade", "warden", "ghoul", "wraith", "jailer", "runeknight", "brute", "ironclad" } },
+            new StageDef { cols = 6, wide = 4, rows = 4, budget = 24, start = 5, every = 2, pool = new[] { "imp", "shade", "ghoul", "wraith", "runeknight", "orc", "paladin" }, boss = "blindking" },
         };
         // 다음 행동이 특수 행동인가 (대기 동그라미 색): 0 없음 / 1 소환 / 2 회복 / 3 방해
         public static int SpecialNext(Mon m) { var T = MON[m.t]; if (T.alt) return m.mode == 1 ? 1 : 0; if (T.summon != null && T.summonLag == 0) return 1; if (m.heal > 0) return 2; if (T.hex || T.bind || T.lockDef || T.tome) return 3; return 0; }
@@ -193,7 +194,7 @@ namespace DiceKnight
         public static bool Inflate = true;   // 측정용: false = 묶음 1217b 이전 곡선
         public static double HpK(int s) { int a = s / 6, f = s % 6; return a == 0 ? 1 + .2 * s : Inflate ? 1.3 + .5 * a + .22 * f + Act3Hp * (a / 2) : 1.2 + .4 * a + .12 * f; }
         public static double AtkK(int s) { int a = s / 6, f = s % 6; return a == 0 ? 1 + .15 * s : Inflate ? 1.15 + .35 * a + .12 * f + (Act3Atk + Act3AtkF * f) * (a / 2) : 1.1 + .3 * a + .08 * f; }
-        public static double Act3Hp = .2, Act3Atk = .55, Act3AtkF = .08, BossHp23 = .75;   // 3막 추가 (사용자 2026-12-19 "3막은 훨씬 어렵지만 빌드로 깨게"). 2·3막 보스는 체력 ×.75, 3막 공격 추가는 보스 제외(눈먼 왕 한 방이 15체력 캐릭터를 넘지 않게) — 보스 층이 봇 기준 28턴으로 막 시간의 3분의 1이었다
+        public static double Act3Hp = .5, Act3Atk = .55, Act3AtkF = .08, BossHp23 = .75;   // 3막 추가 (사용자 2026-12-19 "3막은 훨씬 어렵지만 빌드로 깨게"). 2·3막 보스는 체력 ×.75, 3막 공격 추가는 보스 제외(눈먼 왕 한 방이 15체력 캐릭터를 넘지 않게) — 보스 층이 봇 기준 28턴으로 막 시간의 3분의 1이었다
 
         public static readonly string[] MAP_RULES =
         {

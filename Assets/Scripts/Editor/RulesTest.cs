@@ -26,6 +26,7 @@ public static partial class RulesTest
             R.UniqueOn = Environment.GetEnvironmentVariable("DK_NOUNIQUE") != "1";   // 고유 유물 없이 측정 (옛 시작 유물 제안)
             var sw = Environment.GetEnvironmentVariable("DK_SWEEP");
             var rl = Environment.GetEnvironmentVariable("DK_RELICS");   // 예: DK_RELICS="none,allin,ricochet" — 시작 유물을 고정해 하나씩 잰다
+            if (Environment.GetEnvironmentVariable("DK_SPAWN") == "1") Spawns();
             if (!string.IsNullOrEmpty(Environment.GetEnvironmentVariable("DK_ACT"))) BotAct(Environment.GetEnvironmentVariable("DK_ACT"), n);
             else if (Environment.GetEnvironmentVariable("DK_FULL") == "1") { BotFull(n, false); BotFull(n, true); }   // 18층 실제 런 (1·2·3 시작 + 상점) / 빌드 없이 대조
             else if (Environment.GetEnvironmentVariable("DK_ALL") == "1") Bot18(200);
@@ -278,7 +279,7 @@ public static partial class RulesTest
             if (!R.Cleared(S)) { R.ResolveEnemies(S); if (S.hp <= 0) return Init != null ? S.stage % 6 : S.stage; }
             if (R.Cleared(S))
             {
-                TurnSum[S.stage] += S.turn; TurnCnt[S.stage]++; EarnSum[S.stage] += Earned(S) - earn0; FaceSum[S.stage] += S.faces.Sum(); RelicSum[S.stage] += S.relics.Count;
+                TurnSum[S.stage] += S.turn; TurnCnt[S.stage]++; EarnSum[S.stage] += Earned(S) - earn0; FaceSum[S.stage] += S.faces.Sum(); RelicSum[S.stage] += S.relics.Count; HpPct[S.stage] += S.hp * 100 / Math.Max(1, S.max);
                 if (!all && S.stage == 5) return 6;
                 if (Init != null && S.stage % 6 == 5) return 6;   // 막 하나만 (BotAct)
                 if (S.stage == R.STAGES.Length - 1) return 18;
@@ -292,6 +293,22 @@ public static partial class RulesTest
         return Init != null ? S.stage % 6 : S.stage;
     }
 
+    // 층별 적 구성 (3막 밸런스 2026-12-19): 200시드 평균 마릿수·총 체력·최대 한 방 (보스 제외 일반 적)
+    static void Spawns()
+    {
+        for (int st = 6; st < 30; st++)
+        {
+            double n = 0, hp = 0; int top = 0;
+            for (int sd = 1; sd <= 200; sd++)
+            {
+                var S = R.NewGame(sd * 7919); S.stage = st; R.StartStage(S);
+                var all = S.cols.SelectMany(c => c).Where(m => !R.MON[m.t].boss).Concat(S.reinf.Select(t => R.Mk(t, st, S))).ToList();
+                n += all.Count; hp += all.Sum(m => m.hp); if (all.Count > 0) top = Math.Max(top, all.Max(m => m.atk));
+            }
+            Debug.Log($"SPAWN stage {st} mons {n / 200:0.0} hp {hp / 200:0} maxatk {top}");
+        }
+    }
+
     // 막 하나를 빌드 단계별로 (사용자 2026-12-19 밸런스). DK_ACT="12:555:2,12:666:5" = 시작 층:눈:유물 수(고유 제외, 막간 보상은 막 수만큼)
     static Func<int, State> Init; static int TimeOut;
     static void BotAct(string spec, int N)
@@ -303,8 +320,8 @@ public static partial class RulesTest
             Init = seed => { var S = R.NewGame(seed, new Loadout { ch = BotChar, faces = fc }); for (int a = 0; a < st / 6; a++) R.ActBreak(S, R.BOONS[a % 3].id); S.stage = st; for (int k = 0; k < nr; k++) { var o = R.Offer(S); if (o.Count > 0 && !R.RelicFull(S)) R.PickRelic(S, o[0].id); } S.hp = S.max; R.StartStage(S); return S; };
             TimeOut = 0; var hist = new int[7]; for (int s = 1; s <= N; s++) hist[Play(s * 7919, true)]++;
             double tt = Enumerable.Range(st, 6).Sum(i => TurnCnt[i] == 0 ? 0 : TurnSum[i] / (double)TurnCnt[i]);
-            Debug.Log($"BOTACT {one} {BotChar} n={N} clear {hist[6] * 100 / N}%  hist {string.Join(" ", hist)}  turns {string.Join(" ", Enumerable.Range(st, 6).Select(i => TurnCnt[i] == 0 ? "-" : (TurnSum[i] / (double)TurnCnt[i]).ToString("0.0")))}  sum {tt:0}  timeout {TimeOut}  faces {string.Join(" ", Enumerable.Range(st, 6).Select(i => TurnCnt[i] == 0 ? "-" : (FaceSum[i] / (double)TurnCnt[i]).ToString("0.0")))}  relics {string.Join(" ", Enumerable.Range(st, 6).Select(i => TurnCnt[i] == 0 ? "-" : (RelicSum[i] / (double)TurnCnt[i]).ToString("0.0")))}  earn {string.Join(" ", Enumerable.Range(st, 6).Select(i => TurnCnt[i] == 0 ? "-" : (EarnSum[i] / (double)TurnCnt[i]).ToString("0.0")))}");
-            Array.Clear(EarnSum, 0, 18);
+            Debug.Log($"BOTACT {one} {BotChar} n={N} clear {hist[6] * 100 / N}%  hist {string.Join(" ", hist)}  turns {string.Join(" ", Enumerable.Range(st, 6).Select(i => TurnCnt[i] == 0 ? "-" : (TurnSum[i] / (double)TurnCnt[i]).ToString("0.0")))}  sum {tt:0}  timeout {TimeOut}  faces {string.Join(" ", Enumerable.Range(st, 6).Select(i => TurnCnt[i] == 0 ? "-" : (FaceSum[i] / (double)TurnCnt[i]).ToString("0.0")))}  relics {string.Join(" ", Enumerable.Range(st, 6).Select(i => TurnCnt[i] == 0 ? "-" : (RelicSum[i] / (double)TurnCnt[i]).ToString("0.0")))}  earn {string.Join(" ", Enumerable.Range(st, 6).Select(i => TurnCnt[i] == 0 ? "-" : (EarnSum[i] / (double)TurnCnt[i]).ToString("0.0")))}  hp% {string.Join(" ", Enumerable.Range(st, 6).Select(i => TurnCnt[i] == 0 ? "-" : (HpPct[i] / (double)TurnCnt[i]).ToString("0")))}");
+            Array.Clear(EarnSum, 0, 18); Array.Clear(HpPct, 0, 18);
             Array.Clear(FaceSum, 0, 18); Array.Clear(RelicSum, 0, 18);
             Array.Clear(TurnSum, 0, 18); Array.Clear(TurnCnt, 0, 18);
         }
@@ -313,7 +330,7 @@ public static partial class RulesTest
 
     // 18층 실제 런 측정 (사용자 2026-12-19: 빌드가 막마다 자라고 3막은 빌드로 깨게). noBuild = 상점·유물 없이 시작 구성 그대로
     static int Earned(State S) => S.scrapKill + S.scrapBoss + S.scrapPerfect;   // 층 돌파 쇠조각(고정 225)을 뺀 층별 벌이
-    static long[] EarnSum = new long[18];
+    static long[] EarnSum = new long[18]; static long[] HpPct = new long[18];   // 층을 깬 순간 남은 체력 %
     static bool NoBuild; static long[] FaceSum = new long[18], RelicSum = new long[18], LeftSum = new long[18];
     static void BotFull(int N, bool noBuild)
     {
