@@ -108,7 +108,7 @@ namespace DiceKnight
         {
             Ui.Rect(rTop, Layout.TopBarSize, new Color(.13f, .11f, .095f, .92f), O - 2, new Vector3(0, 5.0f, 0), "bar");
             Ui.Rect(rTop, new Vector2(19.2f, .025f), Pal.Line, O - 1, new Vector3(0, 4.6f, 0), "barline");
-            Ui.Box b; floorTxt = Chip(rTop, Layout.FloorChip, new Vector2(3.2f, Layout.ChipH), FloorTag(0), .28f, Pal.Gold, out b);
+            Ui.Box b; floorTxt = Chip(rTop, Layout.FloorChip, new Vector2(3.2f, Layout.ChipH), FloorTag(0), .34f, Pal.Gold, out b);
             Chip(rBattle, Layout.TurnChip, new Vector2(1.4f, Layout.ChipH), "", .3f, Pal.Ink, out b);
             turnA = Gfx.TextS(rBattle, "1턴", .32f, Pal.Ink, O + 3, Layout.TurnChip); turnOld = Gfx.TextS(rBattle, "", .32f, Pal.Mute, O + 3, Layout.TurnChip);
             Ui.Set(turnOld, ""); turnOld.color = new Color(1, 1, 1, 0);
@@ -119,7 +119,7 @@ namespace DiceKnight
 
             // 스테이지 이름 (예전 증원 대기열 자리, 사용자 2026-12-20: 증원 정보는 뺀다)
             var q = Layout.ReinfQueue; Ui.Skin(Ui.MakeBox(rBattle, Layout.ReinfQueueSize, Ui.WoodDark, Ui.Stone, O, q), false);
-            stageTxt = Gfx.TextS(rBattle, FloorName(0), .3f, Pal.Gold, O + 3, new Vector3(q.x, q.y, 0));
+            stageTxt = Gfx.TextS(rBattle, FloorName(0), .36f, Pal.Gold, O + 3, new Vector3(q.x, q.y, 0));
 
             // 단계 리본
             var pr = Layout.PhaseRibbon; Ui.Skin(Ui.MakeBox(rBattle, Layout.PhaseRibbonSize, Ui.WoodDark, Ui.Stone, O, pr), false);
@@ -369,10 +369,10 @@ namespace DiceKnight
         {
             S = s; tipDirty = true; if (s == null) return; var ch = Rules.Ch(s);
             var g = Game.I; if (g != null) { if (g.phase == Phase.Busy && g.endRequested) enemyPh = true; if (g.phase == Phase.Input || !g.endRequested) enemyPh = false; }
-            if (!hub) Ui.Set(floorTxt, Ui.Fit(FloorTag(s.stage), .28f, 3.0f));
+            if (!hub) Ui.Set(floorTxt, Ui.Fit(FloorTag(s.stage), .34f, 3.0f));
             SetScrap(s.scrap);
             if (!bannerAnim) Ui.Set(turnA, s.turn + "턴");
-            Ui.Set(stageTxt, Ui.Fit(FloorName(s.stage), .3f, Layout.ReinfQueueSize.x - .4f));
+            Ui.Set(stageTxt, Ui.Fit(FloorName(s.stage), .36f, Layout.ReinfQueueSize.x - .4f));
             // 유물
             relicCount = s.relics.Count;
             for (int i = 0; i < Rules.MaxRelics; i++)
