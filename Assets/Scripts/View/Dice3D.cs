@@ -509,7 +509,7 @@ namespace DiceKnight
         }
         void UpdateHandLabel()
         {
-            if (handLabel == null) handLabel = Gfx.TextS(transform, "", .3f, new Color(1f, .88f, .25f), 62, Vector3.zero);
+            if (handLabel == null) handLabel = Gfx.Text(transform, "", .3f, Ui.InkAccent, 62, Vector3.zero);   // 양피지 트레이 위 (사용자 시안 2026-12-19)
             bool on = handTag != "" && hand.Count > 0 && inputEnabled && !dragActive; handLabel.gameObject.SetActive(on); if (!on) return;
             float x = 0; foreach (var d in hand) x += d.pos.x; x /= hand.Count;
             if (!ReferenceEquals(handShown, handTag)) { handShown = handTag; Gfx.SetText(handLabel, handTag); }   // TextMesh.text 읽기는 매번 새 문자열이라 마지막 값을 캐시
@@ -779,7 +779,7 @@ namespace DiceKnight
         void SyncSpotNums()
         {
             var S = Game.I ? Game.I.S : null; bool on = S != null && inputEnabled && (Game.I.board.selAt != -99 || MouseSlot() != -99);
-            if (spotNum == null) { spotNum = new TextMesh[9]; for (int k = 0; k < 9; k++) { spotNum[k] = Gfx.TextS(transform, (k + 1).ToString(), .26f, Pal.Gold, 60, Vector3.zero); } }
+            if (spotNum == null) { spotNum = new TextMesh[9]; for (int k = 0; k < 9; k++) { spotNum[k] = Gfx.Text(transform, (k + 1).ToString(), .26f, Ui.InkAccent, 60, Vector3.zero); } }   // 양피지 트레이 위라 진한 잉크
             for (int k = 0; k < 9; k++)
             {
                 int i = on ? DieAtSpot(k + 1) : -1; spotNum[k].gameObject.SetActive(i >= 0);

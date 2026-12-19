@@ -78,6 +78,7 @@ namespace DiceKnight
         public class Box
         {
             public Transform t; public SpriteRenderer shadow, edge, fill; public Vector2 size; public float bw = .03f; public bool stone = true;
+            public Sprite skin;   // 면 질감 (나무·양피지, Ui.Skin). null이면 단색
             // 강조색 바꾸기: 돌 틀이면 반만, 얇은 선 판이면 그대로
             public void SetEdge(Color c) => edge.color = stone && Mathf.Min(size.x, size.y) >= PlainBelow ? EdgeTint(c) : c;
             public void Resize(Vector2 s)
@@ -87,7 +88,7 @@ namespace DiceKnight
                 {
                     var sp = Cut(Mathf.Min(s.x, s.y) < 1f); shadow.sprite = edge.sprite = fill.sprite = sp; edge.drawMode = SpriteDrawMode.Sliced;
                     shadow.size = edge.size = s; fill.size = s - new Vector2(bw * 2, bw * 2);
-                    Under(edge, fill); return;   // 테두리가 면 아래 (면이 bw만큼 안쪽)
+                    Under(edge, fill); SkinFill(); return;   // 테두리가 면 아래 (면이 bw만큼 안쪽)
                 }
                 Under(fill, edge); edge.drawMode = SpriteDrawMode.Tiled;   // 돌 틀은 면 위
                 bool big = Mathf.Min(s.x, s.y) >= MidFrameMin;
@@ -95,8 +96,9 @@ namespace DiceKnight
                 var fr = Frame(big); float o = ((big ? MidOver : ThinOver) + 2) * Gfx.Texel;
                 edge.sprite = fr; edge.size = s + new Vector2(o * 2, o * 2);
                 shadow.sprite = Cut(Mathf.Min(s.x, s.y) < 1f); shadow.size = s + new Vector2(4 * Gfx.Texel, 4 * Gfx.Texel);
-                fill.sprite = Gfx.Pixel(); fill.size = s;
+                fill.sprite = Gfx.Pixel(); fill.size = s; SkinFill();
             }
+            void SkinFill() { if (!skin) return; var sz = fill.size; fill.sprite = skin; fill.drawMode = SpriteDrawMode.Tiled; fill.size = sz; }
         }
         // 돌 테두리 9-slice (Art/ui/frame_*.png, ArtConcepts/ui_gemini/frames.py 가 만든다). 두께 통일: 전부 얇은 틀, 큰 오버레이 패널만 중간 틀.
         // a가 b 아래가 되게 두 렌더러의 order를 맞바꾼다 (MakeBox의 order+1/+2 두 칸 안에서)
@@ -117,6 +119,20 @@ namespace DiceKnight
         // 패널 면은 Pal.Panel 보다 진하고 채도 있는 남보라 (사용자 2026-12-19 "좀 더 색깔있고 어둡게")
         public static readonly Color PanelFace = Gfx.Hex(0x221a3e);
         public static Color Face(Color c) => c == Pal.Gold ? GoldFace : c == Pal.Panel ? PanelFace : c;
+        // 전투 화면 재질 (사용자 시안 2026-12-19): 나무 판자·양피지. 질감은 흰 바탕 결이라 색은 곱해서 입힌다 (tools/art/ui_castle.py)
+        public static readonly Color Wood = Gfx.Hex(0x7a5233), WoodDark = Gfx.Hex(0x4a3222), Parch = Gfx.Hex(0xe9d6ae), Slate = Gfx.Hex(0x2f2c30), Stone = Gfx.Hex(0x8c8478);   // Stone = 돌 틀 색 (보라 Pal.Line 대신)
+        public static readonly Color InkDark = Gfx.Hex(0x3b2818), InkMute = Gfx.Hex(0x7d6247), InkAccent = Gfx.Hex(0x9a4a1c);
+        static Sprite woodTex, parchTex;
+        public static Sprite Tex(bool parch)
+        {
+            if (parch ? parchTex : woodTex) return parch ? parchTex : woodTex;
+            var tex = Resources.Load<Texture2D>(parch ? "Art/ui/tex_parch" : "Art/ui/tex_wood"); if (!tex) return null; tex.filterMode = FilterMode.Point;
+            var s = Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(.5f, .5f), Gfx.PxPPU, 0, SpriteMeshType.FullRect);
+            return parch ? parchTex = s : woodTex = s;
+        }
+        public static Box Skin(Box b, bool parch) { b.skin = Tex(parch); b.Resize(b.size); return b; }
+        public static SpriteRenderer TexRect(Transform p, Vector2 size, bool parch, Color c, int order, Vector3 pos = default, string name = "tex")
+        { var s = Gfx.Spr(p, Tex(parch) ?? Gfx.Pixel(), c, order, pos, name); s.drawMode = SpriteDrawMode.Tiled; s.size = size; return s; }
         // order, order+1, order+2 를 쓴다. 안쪽 내용은 order+3 이상.
         public static Box MakeBox(Transform parent, Vector2 size, Color fill, Color edge, int order, Vector3 pos = default, bool shadow = true, string name = "box", float bw = .03f, bool stone = true)
         {
