@@ -7,7 +7,7 @@ namespace DiceKnight
     {
         SpriteRenderer[] torch, torchGlow, dust; float[] dph; Vector3[] dbase;
         SpriteRenderer top, wall; static Backdrop I; float rustK, rustTo;
-        static readonly Color TopN = new Color(1f, .62f, .3f, .18f), TopR = new Color(.75f, .3f, .15f, .22f), WallN = Color.white, WallR = new Color(1f, .7f, .55f);
+        static readonly Color TopN = Gfx.Hex(0x5a2458), TopR = Gfx.Hex(0x4a2418), WallN = new Color(1, 1, 1, .5f), WallR = new Color(1f, .62f, .45f, .55f);
         // 녹슨 탑 (불씨 단계): 광원·벽돌은 녹빛, 횃불은 푸른 녹(파티나), 티끌은 쇳가루
         public static void Retint(bool rusted) { if (I != null) I.rustTo = rusted ? 1 : 0; }
 
@@ -15,34 +15,35 @@ namespace DiceKnight
         {
             var root = Gfx.Go("Backdrop", world, new Vector3(0, 0, Layout.ZBack)); var bd = root.AddComponent<Backdrop>(); I = bd;
             // 상단 광원: 화면 위 중앙, 반경 9u (지름 18)
-                        // 성벽 (사용자 시안 2026-12-19: 돌벽·깃발·기둥·창살문, tools/art/ui_castle.py). 없으면 예전 절차 벽돌
-            var tex = Resources.Load<Texture2D>("Art/ui/bg_castle"); if (tex) tex.filterMode = FilterMode.Point;
-            var wall = bd.wall = Gfx.Spr(root.transform, tex ? Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(.5f, .5f), tex.width / 19.2f, 0, SpriteMeshType.FullRect) : BrickSprite(), WallN, -99, Vector3.zero, "wall");
-            // 횃불 빛 번짐 (벽 위에 더한다)
-            var top = bd.top = Gfx.Spr(root.transform, Gfx.Glow(), TopN, -98, new Vector3(0, 3.2f, 0), "topLight"); top.transform.localScale = new Vector3(16, 9, 1); top.sharedMaterial = Gfx.Additive();
+            var top = bd.top = Gfx.Spr(root.transform, Gfx.Glow(), Gfx.Hex(0x5a2458), -100, new Vector3(0, 5.4f, 0), "topLight"); top.transform.localScale = new Vector3(18, 18, 1);
+            // 벽돌 (한 장짜리 절차 텍스처)
+            var wall = bd.wall = Gfx.Spr(root.transform, BrickSprite(), new Color(1, 1, 1, .5f), -99, Vector3.zero, "wall");
+            // 기둥·아치 그림자
+            for (int i = -1; i <= 1; i += 2) { var pil = Gfx.Panel(root.transform, new Vector2(.7f, 11f), Gfx.Hex(0x0f0d22, .55f), -98, new Vector3(i * 5.0f, 0, 0), 6, "pillar"); var cap = Gfx.Panel(root.transform, new Vector2(1.0f, .3f), Gfx.Hex(0x1d1a33, .6f), -97, new Vector3(i * 5.0f, 3.3f, 0), 4, "cap"); }
             // 횃불 두 개
             bd.torch = new SpriteRenderer[2]; bd.torchGlow = new SpriteRenderer[2];
             for (int i = 0; i < 2; i++)
             {
-                float x = i == 0 ? -4.9f : 4.9f; var g = Gfx.Go("torch", root.transform, new Vector3(x, 2.65f, 0)).transform;   // 받침은 배경 그림에 있다
+                float x = i == 0 ? -4.9f : 4.9f; var g = Gfx.Go("torch", root.transform, new Vector3(x, 2.9f, 0)).transform;
+                Gfx.Panel(g, new Vector2(.12f, .5f), Gfx.Hex(0x2a2038), -96, new Vector3(0, -.25f, 0), 3); Gfx.Panel(g, new Vector2(.34f, .1f), Gfx.Hex(0x3a2f4f), -96, new Vector3(0, 0, 0), 3);
                 bd.torchGlow[i] = Gfx.GlowSpr(g, Pal.Ember, 3.2f, -95, new Vector3(0, .35f, 0)); bd.torch[i] = Gfx.GlowSpr(g, Pal.Ember, .38f, -94, new Vector3(0, .25f, 0));
             }
             // 티끌
             bd.dust = new SpriteRenderer[14]; bd.dph = new float[14]; bd.dbase = new Vector3[14];
             for (int i = 0; i < 14; i++) { var d = Gfx.Spr(root.transform, Gfx.Disc(), new Color(.75f, .7f, .95f, .22f), -93, Vector3.zero, "dust"); d.transform.localScale = Vector3.one * Random.Range(.04f, .09f); bd.dust[i] = d; bd.dph[i] = Random.value * 60; bd.dbase[i] = new Vector3(Random.Range(-9f, 9f), Random.Range(-5f, 5f), 0); }
             // 비네트
-            var vg = Gfx.Spr(root.transform, VignetteSprite(), new Color(1, 1, 1, .7f), -50, Vector3.zero, "vignette"); vg.transform.localScale = new Vector3(19.2f, 19.2f, 1);   // 스프라이트가 1 x 144/256u 라 두 축 모두 19.2배 = 19.2 x 10.8
+            var vg = Gfx.Spr(root.transform, VignetteSprite(), Color.white, -50, Vector3.zero, "vignette"); vg.transform.localScale = new Vector3(19.2f, 19.2f, 1);   // 스프라이트가 1 x 144/256u 라 두 축 모두 19.2배 = 19.2 x 10.8
         }
 
         void Update()
         {
             float t = Time.time;
             if (rustK != rustTo) { rustK = Mathf.MoveTowards(rustK, rustTo, Time.unscaledDeltaTime * 1.5f); top.color = Color.Lerp(TopN, TopR, rustK); wall.color = Color.Lerp(WallN, WallR, rustK); }
-            Color tc = Color.Lerp(new Color(1, .72f, .3f), new Color(.55f, 1f, .78f), rustK), dc = Color.Lerp(new Color(1f, .8f, .55f), new Color(.95f, .55f, .35f), rustK);
+            Color tc = Color.Lerp(new Color(1, .42f, .62f), new Color(.55f, 1f, .78f), rustK), dc = Color.Lerp(new Color(.95f, .6f, .85f), new Color(.95f, .55f, .35f), rustK);
             for (int i = 0; i < 2; i++)
             {
                 float f = .8f + .2f * Mathf.PerlinNoise(t * 6 + i * 10, 0) + .08f * Mathf.Sin(t * 13 + i * 2);
-                torchGlow[i].color = new Color(1, .55f, .25f, .22f * f); torch[i].color = new Color(tc.r, tc.g, tc.b, .85f * f); torch[i].transform.localScale = new Vector3(.3f, .38f * f, 1);
+                torchGlow[i].color = new Color(1, .45f, .7f, .16f * f); torch[i].color = new Color(tc.r, tc.g, tc.b, .55f * f); torch[i].transform.localScale = new Vector3(.3f, .38f * f, 1);
             }
             for (int i = 0; i < dust.Length; i++)
             {
