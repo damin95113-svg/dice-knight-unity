@@ -749,6 +749,7 @@ namespace DiceKnight
                 switch (e.k)
                 {
                     case "freeze": freeze = true; break;
+                    case "extra": Sfx("charge_chime", 1.1f, .8f); yield return Banner("추가 행동!", "퍼펙트 — 적 턴을 건너뛴다", Pal.Gold, .2f, .6f, .2f); break;   // 퍼펙트 추가 행동 (Rules.PerfectExtraTurn)
                     case "drop": tail.Add(e); break;
                     case "fall": break;                                  // Settle이 내려앉힌다
                     case "spike": after.Add(e); break;
