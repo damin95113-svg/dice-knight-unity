@@ -1,0 +1,53 @@
+using System.Linq;
+using UnityEngine;
+
+namespace DiceKnight
+{
+    // 디버그 키 (사용자 2026-12-20): P 유물 고르기 창 · I 주사위 6면 모두 해금 · U 리롤 가득. F5~F8과 같은 조건(입력 단계)에서만
+    public class DebugKeys : MonoBehaviour
+    {
+        public static bool Open;
+        Game g; string q = ""; Vector2 scroll; Font font;
+
+        // Game.Update에서 F5~F8 앞에 부른다. true면 창이 열려 있으니 나머지 입력을 막는다
+        public static bool Tick(Game g)
+        {
+            var k = g.GetComponent<DebugKeys>(); if (!k) k = g.gameObject.AddComponent<DebugKeys>(); k.g = g;
+            if (Open)
+            {
+                if (Input.GetKeyDown(KeyCode.Escape) || (Input.GetKeyDown(KeyCode.P) && GUIUtility.keyboardControl == 0)) Open = false;   // 검색칸에 p를 칠 땐 닫지 않는다
+                g.dice.InputEnabled = false; return true;   // 창 뒤 주사위 클릭 막기
+            }
+            var S = g.S;
+            if (Input.GetKeyDown(KeyCode.P)) { Open = true; g.dice.InputEnabled = false; return true; }
+            if (Input.GetKeyDown(KeyCode.I)) { for (int i = 0; i < S.faces.Length; i++) S.faces[i] = 6; g.hud.Sync(S); g.board.Sync(S); g.hud.Log("[디버그] 주사위 6면 모두 해금"); }
+            if (Input.GetKeyDown(KeyCode.U)) { S.rerolls = Rules.MaxRerolls(S); g.hud.Sync(S); g.hud.Log("[디버그] 리롤 가득 (" + S.rerolls + ")"); }
+            return false;
+        }
+
+        void OnGUI()
+        {
+            if (!Open || g == null || g.S == null) return;
+            if (!font) font = Resources.Load<Font>("Fonts/NotoSansKR-Regular");
+            if (font) GUI.skin.font = font;
+            var S = g.S;
+            GUILayout.BeginArea(new Rect(20, 20, 460, Screen.height - 40), GUI.skin.box);
+            GUILayout.Label("[디버그] 유물 (클릭: 추가 / 가진 것 클릭: 제거) · 보유 " + S.relics.Count + " · Esc/P 닫기");
+            q = GUILayout.TextField(q);
+            scroll = GUILayout.BeginScrollView(scroll);
+            foreach (var r in Rules.RELICS.Concat(Rules.UNIQUE))
+            {
+                if (q.Length > 0 && !(r.name.Contains(q) || r.id.Contains(q) || (r.tag ?? "").Contains(q) || r.desc.Contains(q))) continue;
+                bool has = Rules.Has(S, r.id);
+                if (GUILayout.Button((has ? "● " : "○ ") + r.name + "  [" + r.tag + "] " + r.desc, GUILayout.ExpandWidth(true)))
+                {
+                    // shortcut: 제거는 목록에서만 뺀다 (성배의 최대 체력 +15는 되돌리지 않음)
+                    if (has) S.relics.Remove(r.id); else Rules.PickRelic(S, r.id);   // 획득은 게임과 같은 경로
+                    g.hud.Sync(S); g.board.Sync(S); g.hud.Log("[디버그] 유물 " + (has ? "제거 " : "추가 ") + r.name);
+                }
+            }
+            GUILayout.EndScrollView();
+            GUILayout.EndArea();
+        }
+    }
+}

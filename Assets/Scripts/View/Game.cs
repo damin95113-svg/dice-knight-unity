@@ -49,6 +49,7 @@ namespace DiceKnight
             if (dice) dice.InputEnabled = phase == Phase.Input && !hud.Modal;
             if (phase != Phase.Input || tut.BlocksKeys || hud.Modal) return;
             if (Input.GetKeyDown(KeyCode.Escape)) { StartCoroutine(hud.GetComponent<Overlays>().Pause(Leave)); return; }   // Esc 메뉴 (사용자 2026-12-19)
+            if (DebugKeys.Tick(this)) return;   // 디버그 P 유물 창 · I 6면 해금 · U 리롤 가득 (사용자 2026-12-20)
             // 디버그 키 (사용자 2026-12-17): F5 방 클리어 · F6 런 쇠조각 +100 · F7 체력 가득 · F8 스킬 충전 가득
             if (Input.GetKeyDown(KeyCode.F5)) { DebugClear(); return; }
             if (Input.GetKeyDown(KeyCode.F6)) { S.scrap += 100; hud.Sync(S); hud.Log("[디버그] 쇠조각 +100 (이번 런 " + S.scrap + ")"); }   // 런 지갑 (상점용)
