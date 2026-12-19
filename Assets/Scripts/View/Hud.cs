@@ -96,7 +96,7 @@ namespace DiceKnight
             rBack = Gfx.Go("back", transform, new Vector3(0, 0, 2.2f)).transform;   // 3D 주사위 뒤 (방어칸 아래)
             BuildTop(); BuildInfo(); BuildCalc(); BuildRelics(); BuildDiceBox(); BuildPlayer(); BuildButtons(); BuildAch(); BuildPerfect();
             ov = gameObject.AddComponent<Overlays>(); ov.Init(this);
-            if (PlayerPrefs.GetInt("dk_mute", 0) == 1) { AudioListener.volume = 0; soundSlash.enabled = true; }
+            soundSlash.enabled = Sfx.Muted;   // 음소거 상태는 Sfx 한 곳에서 (AudioListener.volume도 Sfx가 맞춘다)
         }
 
         TextMesh Chip(Transform p, Vector2 c, Vector2 sz, string s, float fs, Color col, out Ui.Box box)
@@ -147,7 +147,7 @@ namespace DiceKnight
             bSound = IconBtn(Layout.SoundBtn, "sound"); bHelp = IconBtn(Layout.HelpBtn, "help"); bCodex = IconBtn(Layout.CodexBtn, "codex");
             for (int i = 0; i < 3; i++) Ui.Rect(bSound.root, new Vector2(.05f, .1f + i * .09f), Pal.Ink, O + 4, new Vector3(-.12f + i * .1f, -.08f + (.1f + i * .09f) / 2 - .04f, 0));
             soundSlash = Ui.Rect(bSound.root, new Vector2(.4f, .045f), Pal.Red, O + 6, default); soundSlash.transform.localEulerAngles = new Vector3(0, 0, 45); soundSlash.enabled = false;
-            bSound.click = () => { bool m = AudioListener.volume > 0; AudioListener.volume = m ? 0 : 1; soundSlash.enabled = m; PlayerPrefs.SetInt("dk_mute", m ? 1 : 0); if (Game.I && Game.I.sfx) Game.I.sfx.SetMuted(m); };
+            bSound.click = () => { bool m = !Sfx.Muted; if (Game.I && Game.I.sfx) Game.I.sfx.SetMuted(m); soundSlash.enabled = Sfx.Muted; };   // 예전엔 AudioListener.volume과 dk_mute를 따로 들고 있어 어긋날 수 있었다
             Gfx.TextS(bHelp.root, "?", .36f, Pal.Ink, O + 4, default); bHelp.click = () => { OnHelp?.Invoke(); OpenHelp(); };
             for (int i = 0; i < 3; i++) Ui.Rect(bCodex.root, new Vector2(.3f, .06f), Pal.Ink, O + 4, new Vector3(0, .1f - i * .1f, 0));
             bCodex.click = OpenCodex;

@@ -16,10 +16,30 @@ namespace DiceKnight
         {
             get { if (muted < 0) muted = PlayerPrefs.GetInt("dk_mute", 0); return muted == 1; }
         }
+        // 음소거 상태는 여기 한 곳에서만 정한다 (dk_mute + AudioListener.volume + 지금 나는 소리 끊기). Hud 소리 버튼은 이것만 부른다.
         public void SetMuted(bool m)
         {
             muted = m ? 1 : 0; PlayerPrefs.SetInt("dk_mute", muted); PlayerPrefs.Save();
-            if (m) for (int i = 0; i < NV; i++) if (voices != null && voices[i] != null) voices[i].Stop();
+            AudioListener.volume = m ? 0 : 1;
+            if (!m) return;
+            for (int i = 0; i < NV; i++) if (voices != null && voices[i] != null) voices[i].Stop();
+            for (int i = 0; i < 2; i++) if (mus[i] != null) mus[i].volume = 0;   // 다음 Update까지 기다리지 않고 음악도 바로
+        }
+
+        // 웹: 첫 클릭/키 입력 전에는 브라우저가 소리를 막아 두었다가, 첫 클릭 순간 그동안 쌓인 효과음을 한꺼번에 튼다
+        // (타이틀 연출 소리 20개가 갑자기 터짐, 2026-12-19 측정). 첫 입력 전 효과음은 버린다. 음악은 첫 입력 때 시작하면 되니 그대로.
+        static bool heard;
+        static bool Heard
+        {
+            get
+            {
+#if UNITY_WEBGL && !UNITY_EDITOR
+                if (!heard && (Input.anyKey || Input.anyKeyDown)) heard = true;
+                return heard;
+#else
+                return true;
+#endif
+            }
         }
 
         static readonly string[] Names = {
@@ -94,7 +114,7 @@ namespace DiceKnight
                 mus[i] = g.AddComponent<AudioSource>(); mus[i].playOnAwake = false; mus[i].loop = true; mus[i].spatialBlend = 0; mus[i].volume = 0;
             }
         }
-        void Start() { StartCoroutine(Prerender()); }
+        void Start() { AudioListener.volume = Muted ? 0 : 1; StartCoroutine(Prerender()); }   // 에디터는 지난 플레이의 AudioListener.volume이 남을 수 있어 저장값으로 맞춘다
 
         IEnumerator Prerender()
         {
@@ -129,7 +149,7 @@ namespace DiceKnight
 
         public void Play(string cue, float pitch = 1, float vol = 1)
         {
-            if (Muted || string.IsNullOrEmpty(cue)) return;
+            if (Muted || !Heard || string.IsNullOrEmpty(cue)) return;
             cue = Alias(cue);
             if (!Known.Contains(cue))
             {
