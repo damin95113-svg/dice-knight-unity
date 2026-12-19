@@ -92,7 +92,6 @@ namespace DiceKnight
             var sub = Gfx.Text(root, "굴리고 · 놓고 · 쓰러뜨려라", .34f, A(Pal.Mute, 0), B + 12, new Vector3(0, 1.7f, 0));
             var titleGlow = Gfx.Spr(root, Gfx.Glow(), A(Pal.Gold, 0), B + 11, new Vector3(0, 2.75f, 0), "tglow"); titleGlow.transform.localScale = new Vector3(9, 2.6f, 1); titleGlow.sharedMaterial = Gfx.Additive();
             TextMesh rec = Meta.D != null && (Meta.D.best > 0 || Meta.D.wins > 0) ? Gfx.Text(root, "최고 " + Meta.D.best + "층 · 승리 " + Meta.D.wins, .22f, A(Pal.Mute, 0), B + 12, new Vector3(0, -5.1f, 0)) : null;
-            Gfx.Text(root, "빌드 " + Application.version, .2f, A(Pal.Mute, .6f), B + 12, new Vector3(9.4f, -5.3f, 0), TextAnchor.LowerRight, "build");   // 빌드 번호 (BuildTools가 빌드 시각으로 찍음, 사용자 2026-12-19)
             // 버튼
             var start = new Btn(root, new Vector2(0, -4.4f), new Vector2(3.2f, .9f), Pal.Gold, Pal.Dark(Pal.Gold), B + 14, "start"); start.Label("모험 시작", .42f, Pal.Pip, default); start.pulseAmp = .02f; btns.Add(start);
             var bRule = new Btn(root, new Vector2(-3.6f, -4.4f), new Vector2(1.5f, .62f), Pal.Btn, Pal.Line, B + 14, "rules"); bRule.Label("규칙", .3f, Pal.Ink, default); btns.Add(bRule);
