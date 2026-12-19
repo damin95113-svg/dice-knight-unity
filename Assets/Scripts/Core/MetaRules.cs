@@ -128,6 +128,9 @@ namespace DiceKnight
         }
         public static int EmberUnlocked(MetaData d, string ch) => !d.emberOpen ? 0 : Math.Min(Rules.EmberMax, Rec(d, ch)?.unlocked ?? 1);
         public static int EmberBest(MetaData d, string ch) => Rec(d, ch)?.best ?? 0;
+        // 대장간 없이 고르는 승천 (2026-12-19): 런은 1·2·3에서 시작하니 녹은 자동으로 3에 — 1단계 1번, 2단계 3번, 5단계 2번 주사위
+        public static int[] AutoRust(int L) { if (L <= 0) return null; var r = new int[DiceN]; r[0] = 1 << 2; if (L >= 2) r[2] = 1 << 2; if (L >= 5) r[1] = 1 << 2; return r; }
+        public static int RunEmber(MetaData d) => Clamp(d.emberSel, 0, EmberUnlocked(d, d.selectedChar));
         // 0 = 끔. 켜면 지난번 단계(그 캐릭터가 열린 만큼)
         public static void SetEmber(MetaData d, int n)
         {

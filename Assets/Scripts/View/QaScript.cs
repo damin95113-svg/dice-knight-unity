@@ -39,6 +39,7 @@ namespace DiceKnight
                 ("SHOP_wagon", Wagon()),
                 ("B19_over", Over()),
                 ("ENDLESS", Endless()),
+                ("ASCEND", Ascend()),
                 ("HUB", HubTour()),
                 ("FLOW", Flow()),
             };
@@ -332,6 +333,22 @@ namespace DiceKnight
             }
             Mile($"end: battles={battles} hubIntro={sawHubIntro} tutDone={Tutorial.Done} scrap={Meta.D.scrap} faces={string.Join("", Meta.D.faces)}");
             G.StopCoroutine(flow);
+        }
+
+        // 승천: 첫 클리어 뒤 허브 열림 연출 → 단계 고르기 → 녹슨 탑 1층
+        static IEnumerator Ascend()
+        {
+            var hub = G.hub; G.ShowBattle(false); hub.gameObject.SetActive(true);
+            Meta.D.emberOpen = true; MetaRules.Rec(Meta.D, Meta.D.selectedChar, true).unlocked = 3; Meta.SetFlag("ascendSeen", false);
+            bool go = false; Qa.Burst("ASC_intro", 40, 4); G.StartCoroutine(hub.Run(d => go = d));
+            while (!Meta.Flag("ascendSeen")) yield return null; yield return Wait(.6f); yield return Qa.ShotWait("ASC_panel0");
+            hub.StepAscend(1); hub.StepAscend(1); yield return Wait(.5f); yield return Qa.ShotWait("ASC_panel2");
+            hub.StepAscend(1); hub.StepAscend(1); yield return Wait(.5f); yield return Qa.ShotWait("ASC_panel_max");
+            hub.PressDepart(); while (!go) yield return null; hub.Show(false); hub.gameObject.SetActive(false);
+            var lo = Rules.RunLoadout(Meta.D.selectedChar); lo.ember = Meta.RunEmber; lo.rust = MetaRules.AutoRust(lo.ember); Debug.Log("QA ascend ember " + lo.ember);
+            G.S = Rules.NewGame(5, lo); Theme.SetRusted(S.ember > 0); G.ShowBattle(true); G.phase = Phase.Busy; G.hud.Sync(S); G.board.Build(S); G.dice.Sync(S);
+            yield return G.board.FloorIntro(S); yield return G.dice.RollAll(S, All(), true); G.AfterChange(); yield return Wait(.5f); yield return Qa.ShotWait("ASC_floor");
+            Theme.SetRusted(false); Meta.SetEmber(0);
         }
 
         static IEnumerator HubTour()

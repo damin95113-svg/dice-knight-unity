@@ -72,7 +72,7 @@ namespace DiceKnight
                 if (nx != 1) yield return HubVisit();
                 nx = 0;
                 if (!Tutorial.Done) yield return tut.Run(this);
-                else yield return Run(seed != 0 ? seed : System.Environment.TickCount, Rules.RunLoadout(Meta.D.selectedChar));   // 눈은 런마다 1·2·3에서 (3층·6층 뒤 대장장이에서 강화)
+                else { var lo = Rules.RunLoadout(Meta.D.selectedChar); lo.ember = Meta.RunEmber; lo.rust = MetaRules.AutoRust(lo.ember); yield return Run(seed != 0 ? seed : System.Environment.TickCount, lo); }   // 승천(불씨) 단계는 허브 패널에서 고른다   // 눈은 런마다 1·2·3에서 (3층·6층 뒤 대장장이에서 강화)
                 Settle();
             }
         }

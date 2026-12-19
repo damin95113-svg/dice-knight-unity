@@ -117,6 +117,7 @@ namespace DiceKnight
         // ── 불씨 단계 (흑화한 대장장이·녹슨 탑) ──
         public static bool EmberOpen => D.emberOpen;
         public static int EmberSel => D.emberSel;
+        public static int RunEmber => MetaRules.RunEmber(D);
         public static int EmberUnlocked(string ch = null) => MetaRules.EmberUnlocked(D, ch ?? D.selectedChar);
         public static int EmberBest(string ch = null) => MetaRules.EmberBest(D, ch ?? D.selectedChar);
         public static void SetEmber(int n) { MetaRules.SetEmber(D, n); Save(); }
