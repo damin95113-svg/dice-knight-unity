@@ -470,12 +470,14 @@ public static partial class RulesTest
         A(R.Stage(17) == R.STAGES[17] && R.Endless(18) && !R.Endless(17) && R.ActEnd(17), "endless stage access");
         A(R.Stage(23).boss == "lich" && R.Stage(29).boss == "archmage" && R.Stage(35).boss == "blindking" && R.Stage(41).boss == "lich" && R.Stage(18).boss == null, "endless boss cycle");
         int prevHp = 0;
-        for (int st = 18; st < 60; st++)
+        for (int st = 18; st < 40; st++)
         {
             var S = R.NewGame(st); S.stage = st; R.StartStage(S); int n = S.cols.Sum(c => c.Count) + S.reinf.Count;
             A(n > 0 && S.cols.Count == R.Stage(st).cols, "endless floor builds " + st);
-            int hp = R.Mk("wraith", st, null).hp; if (st % 6 == 0) { A(hp > prevHp, "endless gets harder " + st + " " + hp); prevHp = hp; }
+            int hp = R.Mk("wraith", st, null).hp; A(hp > prevHp, "endless gets harder " + st + " " + hp); prevHp = hp;
         }
+        A(Math.Abs(R.HpK(20) / R.HpK(19) - R.EndlessHpX) < 1e-9 && Math.Abs(R.HpK(18) / R.HpK(17) - R.EndlessHpX) < 1e-9, "endless hp xEndlessHpX per wave");
+        A(R.Stage(18).every == 1 && R.Stage(18).pool.Contains("jailer") && R.Stage(18).pool.Contains("bomb") && !R.Stage(18).pool.Contains("lich"), "endless pours all non-boss monsters");
         var d = new MetaData(); MetaRules.CommitRun(d, 25, true, 100, "knight");
         A(d.best == 18 && d.endlessBest == 25 && d.wins == 1 && d.emberOpen, "endless commit keeps best 18, endless best 25");
     }

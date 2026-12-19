@@ -196,14 +196,22 @@ namespace DiceKnight
         public static int SpecialNext(Mon m) { var T = MON[m.t]; if (T.alt) return m.mode == 1 ? 1 : 0; if (T.summon != null && T.summonLag == 0) return 1; if (m.heal > 0) return 2; if (T.hex || T.bind || T.lockDef || T.tome) return 3; if (T.gold) return 4; return 0; }
         public static int Act(int stage) => stage / 6;                                    // 0,1,2
         public static bool ActEnd(int stage) => stage % 6 == 5;   // 3막 끝은 무한 탑으로 이어 오를 때만 지난다
-        // 무한 탑 (사용자 2026-12-19 "뒤에 무한모드"): 눈먼 왕 뒤로 3막 층 배치를 되풀이, 보스는 리치→대마법사→눈먼 왕 순환. 세기는 HpK/AtkK가 막 수를 따라 계속 오른다
+        // 무한 탑 (사용자 2026-12-19 "뒤에 무한모드", 12-20 "계속 쏟아지고 웨이브마다 체력 강화"): 층 = 웨이브. 보스 아닌 모든 몬스터(기믹 포함)가 6열로 매 턴 증원,
+        // 체력은 3막 마지막 층 기준 × EndlessHpX^웨이브. 6웨이브마다 보스(리치→대마법사→눈먼 왕 순환)
         public static readonly string[] EndlessBoss = { "lich", "archmage", "blindking" };
-        static readonly StageDef[] ENDLESS = Enumerable.Range(0, 18).Select(i => { var g = STAGES[12 + i % 6]; return new StageDef { cols = g.cols, wide = g.wide, rows = g.rows, budget = g.budget, start = g.start, every = g.every, pool = g.pool, boss = i % 6 == 5 ? EndlessBoss[i / 6] : null }; }).ToArray();
-        public static StageDef Stage(int s) => s < STAGES.Length ? STAGES[s] : ENDLESS[(s - STAGES.Length) % ENDLESS.Length];
+        public const int EndlessBudget = 36; public const double EndlessHpX = 1.2;   // 처음 요청 1.5배 → 사용자 12-20 "재밌는 밸런스로 점진성 강화"에 맞춰 웨이브마다 ×1.2 (5웨이브 2.5배, 10웨이브 6.2배)
+        static StageDef[] endless;   // MON이 정적 생성자에서 채워진 뒤에 만든다
+        static StageDef[] Endless18()
+        {
+            var pool = MON.Values.Where(d => !d.boss && d.cost > 0).Select(d => d.id).ToArray();
+            return Enumerable.Range(0, 18).Select(i => new StageDef { cols = 6, wide = 6, rows = 4, budget = EndlessBudget, start = 7, every = 1, pool = pool, boss = i % 6 == 5 ? EndlessBoss[i / 6] : null }).ToArray();
+        }
+        public static StageDef Stage(int s) => s < STAGES.Length ? STAGES[s] : (endless ??= Endless18())[(s - STAGES.Length) % 18];
+        public static int Wave(int s) => s - STAGES.Length + 1;   // 무한 19층 = 1웨이브
         public static bool Endless(int stage) => stage >= STAGES.Length;
         // 막 톱니 곡선: 1막은 예전 선형 그대로(패리티), 2·3막은 막 첫 층에서 낮아졌다가 완만히 오른다
         public static bool Inflate = true;   // 측정용: false = 묶음 1217b 이전 곡선
-        public static double HpK(int s) { int a = s / 6, f = s % 6; return a == 0 ? 1 + .2 * s : Inflate ? 1.3 + .5 * a + .22 * f + Act3Hp * (a / 2) : 1.2 + .4 * a + .12 * f; }
+        public static double HpK(int s) { if (Endless(s)) return HpK(STAGES.Length - 1) * Math.Pow(EndlessHpX, Math.Min(Wave(s), 60)); int a = s / 6, f = s % 6; return a == 0 ? 1 + .2 * s : Inflate ? 1.3 + .5 * a + .22 * f + Act3Hp * (a / 2) : 1.2 + .4 * a + .12 * f; }   // 무한: 60웨이브에서 배율 멈춤 (체력 int 넘침 방지)
         public static double AtkK(int s) { int a = s / 6, f = s % 6; return a == 0 ? 1 + .15 * s : Inflate ? 1.15 + .35 * a + .12 * f + (Act3Atk + Act3AtkF * f) * (a / 2) : 1.1 + .3 * a + .08 * f; }
         public static double Act3Hp = .5, Act3Atk = .55, Act3AtkF = .08, BossHp23 = .75;   // 3막 추가 (사용자 2026-12-19 "3막은 훨씬 어렵지만 빌드로 깨게"). 2·3막 보스는 체력 ×.75, 3막 공격 추가는 보스 제외(눈먼 왕 한 방이 15체력 캐릭터를 넘지 않게) — 보스 층이 봇 기준 28턴으로 막 시간의 3분의 1이었다
 

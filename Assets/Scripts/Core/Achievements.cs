@@ -83,6 +83,7 @@ namespace DiceKnight
             N("hit_100", "세 자릿수", "한 번에 피해 100", c => c.MaxHit, 100);
             N("hit_300", "삼백의 일격", "한 번에 피해 300", c => c.MaxHit, 300);
             A("turn_200", "쏟아붓기", "한 턴에 준 피해 합계 200", c => c.r != null && c.r.maxTurnDmg >= 200);
+            A("turn_300", "스파르타", "한 턴에 준 피해 합계 300", c => c.r != null && c.r.maxTurnDmg >= 300);   // 사용자 2026-12-20 "300 이상 넣으면 스파르타"
             A("kill_5", "일망타진", "한 턴에 적 5마리 처치", c => c.r != null && c.r.maxTurnKills >= 5);
             A("overkill_100", "과유불급", "적을 쓰러뜨리고도 피해가 100 넘게 남는다", c => c.r != null && c.r.maxOverkill >= 100);
             A("five", "다섯 쌍둥이", "공격칸에서 파이브카드", c => c.r != null && c.r.five);
