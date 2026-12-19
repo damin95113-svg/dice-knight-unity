@@ -50,6 +50,7 @@ namespace DiceKnight
         static readonly System.Collections.Generic.Dictionary<string, (string art, Color tint)> Stand = new System.Collections.Generic.Dictionary<string, (string, Color)>
         {
             ["warlock"] = ("hexer", new Color(.55f, .35f, .9f)), ["witch"] = ("priest", new Color(.75f, .3f, .7f)), ["wraith"] = ("bat", new Color(.7f, .9f, 1f, .8f)),
+            ["rat"] = ("imp", new Color(.66f, .56f, .46f)), ["briar"] = ("ironclad", new Color(.55f, .85f, .45f)),   // 3막 쥐떼·가시 기사: 전용 그림 전 임시 (사용자 2026-12-20)
         };
         public static string ArtOf(string t) => Gfx.Art("mon_" + t) == null && Stand.ContainsKey(t) ? Stand[t].art : t;
 

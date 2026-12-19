@@ -637,6 +637,8 @@ namespace DiceKnight
                 case "bounce":   // 도탄: 남은 피해가 옆 열 앞 적에게 튄다
                     { RelicProc("ricochet"); var a = MonsterPos(c); StartCoroutine(Fly(a, MonsterPos(e.v), Pal.Ivory, .3f, .4f, .18f)); Popup(a + new Vector3(0, .8f, 0), "도탄!", Pal.Ivory, .3f); Sfx("armor_clank", 1.5f); return .18f; }
                 case "relic": RelicProc(e.t); return .05f;
+                case "barb":   // 가시 기사: 때리면 되찌른다 (v = 체력 피해, b = 방어로 막은 양)
+                    { var bp = MonsterPos(c); Popup(bp + new Vector3(.45f, .9f, 0), e.v > 0 ? "가시 -" + e.v : "가시 막음", e.v > 0 ? Pal.Red : Pal.Ivory, .34f); Burst(bp, Pal.Green, 8, 1.4f, .1f, .4f, 2f, true); Sfx("armor_clank", 1.3f); return 0; }
                 case "coin":   // 황금 고블린이 떨군 쇠조각 (b = 1: 처치 보너스)
                     {
                         var cp = MonsterPos(c) + new Vector3(0, .2f, 0); var chip = new Vector3(Layout.ScrapChip.x, Layout.ScrapChip.y, 0); int n = Mathf.Min(e.v, 6);

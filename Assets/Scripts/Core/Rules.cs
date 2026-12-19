@@ -18,6 +18,7 @@ namespace DiceKnight
         // 묶음 1217b: 도발(다른 열 주사위 피해 절반) / 천상 보호막(첫 피해 무효) / 깨지는 갑옷 / 행동하면 가장 큰 주사위 잠금
         public bool taunt, divine, brittle, bind;
         public bool gold;   // 황금 고블린: 맞을 때마다 쇠조각을 떨구고, 한 번 행동하면 쇠조각을 훔쳐 달아난다 (사용자 2026-12-19)
+        public int barb;   // 가시: 주사위 공격에 맞을 때마다 플레이어에게 이만큼 되찌른다, 방어로 먼저 막힌다 (사용자 2026-12-20)
     }
 
     // 캐릭터 특성 (design/gdd/meta-progression.md §5). relic: 고유 시작 유물(시작 유물 선택 생략), storm: 트리플이면 턴당 1회 모든 앞줄에 전체 주사위 합의 절반
@@ -163,6 +164,9 @@ namespace DiceKnight
             M(new MonDef { id = "paladin", name = "빛의 수호병", hp = 8, atk = 4, every = 3, cost = 4, divine = true, desc = "천상의 보호막: 첫 피해 한 번 무효." });
             M(new MonDef { id = "ironclad", name = "철갑 기사", hp = 12, atk = 5, every = 3, cost = 5, armor = 5, brittle = true, desc = "갑옷 5: 한 번 뚫리면 깨져 0이 된다." });
             M(new MonDef { id = "goldgob", name = "황금 고블린", hp = 12, atk = 0, every = 1, cost = 0, reinfOnly = true, gold = true, desc = "2막부터 드물게 나타난다. 맞을 때마다 쇠조각 2개를 떨구고 잡으면 더 준다. 다음 적 차례에 쇠조각을 훔쳐 달아난다." });
+            // 3막 재밸런스 (사용자 2026-12-20): 속공 잡몹 + 가시 기믹몹
+            M(new MonDef { id = "rat", name = "굶주린 쥐떼", hp = 5, atk = 2, every = 1, cost = 1, desc = "속공: 매 턴 문다. 약하지만 떼로 몰려온다." });
+            M(new MonDef { id = "briar", name = "가시 기사", hp = 11, atk = 4, every = 3, cost = 4, barb = 3, desc = "가시 갑옷: 주사위 공격으로 때릴 때마다 3 피해를 되돌려준다(방어로 막을 수 있다). 한 칸에 몰아 한 번에 잡자." });
             M(new MonDef { id = "lich", name = "리치 왕", hp = 115, atk = 10, every = 3, summon = "skel", alt = true, boss = true, cost = 0, desc = "보스. 3턴마다 행동한다: 공격 → 해골 방패병 소환 → 공격 … 번갈아." });
         }
 
@@ -185,11 +189,12 @@ namespace DiceKnight
             new StageDef { cols = 6, wide = 6, rows = 4, budget = 30, start = 7, every = 2, pool = new[] { "imp", "rune", "hexer", "orc", "bomb", "archer", "shade", "warden", "ghoul", "paladin", "thief" } },
             new StageDef { cols = 6, wide = 4, rows = 4, budget = 20, start = 5, every = 2, pool = new[] { "imp", "skel", "shade", "warden", "ghoul", "orc", "brute" }, boss = "archmage" },
             // 3막 2026-12-19 (사용자 "빌드 다 쌓였을 때라 3막이 젤 쉬움"): 채우기 몹(고블린·해골·분열·궁수)을 빼고 층마다 빌드를 시험하는 기믹 몹을 둘 이상 섞는다 — 회피(그림자·망령), 보호막(수호병·룬), 갑옷(철갑), 도발(트롤), 잠금(간수·도둑), 성장(구울)
-            new StageDef { cols = 6, wide = 6, rows = 4, budget = 24, start = 7, every = 3, pool = new[] { "imp", "shade", "wraith", "paladin", "ghoul", "orc" } },
-            new StageDef { cols = 6, wide = 6, rows = 4, budget = 24, start = 7, every = 3, pool = new[] { "imp", "warden", "ironclad", "wraith", "jailer", "paladin", "thief" } },
-            new StageDef { cols = 6, wide = 6, rows = 4, budget = 30, start = 7, every = 2, pool = new[] { "imp", "priest", "warden", "ghoul", "wraith", "jailer", "runeknight", "ironclad", "brute" } },
-            new StageDef { cols = 6, wide = 6, rows = 4, budget = 32, start = 7, every = 2, pool = new[] { "imp", "hexer", "orc", "bomb", "shade", "ghoul", "wraith", "jailer", "runeknight", "paladin", "thief" } },
-            new StageDef { cols = 6, wide = 6, rows = 4, budget = 34, start = 7, every = 2, pool = new[] { "imp", "orc", "bomb", "shade", "warden", "ghoul", "wraith", "jailer", "runeknight", "brute", "ironclad" } },
+            // 3막 13~17층 (사용자 2026-12-20): 속공 잡몹(쥐떼 1턴·박쥐 2턴·임프)을 풀에 여러 장 넣어 많이 나오게, 14층부터 가시 기사
+            new StageDef { cols = 6, wide = 6, rows = 4, budget = 34, start = 10, every = 2, pool = new[] { "rat", "rat", "rat", "bat", "bat", "imp", "shade", "wraith", "paladin", "ghoul", "orc" } },
+            new StageDef { cols = 6, wide = 6, rows = 4, budget = 36, start = 10, every = 2, pool = new[] { "rat", "rat", "rat", "bat", "bat", "imp", "briar", "briar", "warden", "ironclad", "wraith", "jailer", "paladin", "thief" } },
+            new StageDef { cols = 6, wide = 6, rows = 4, budget = 42, start = 11, every = 1, pool = new[] { "rat", "rat", "rat", "bat", "bat", "imp", "briar", "priest", "warden", "ghoul", "wraith", "jailer", "runeknight", "ironclad", "brute" } },
+            new StageDef { cols = 6, wide = 6, rows = 4, budget = 46, start = 11, every = 1, pool = new[] { "rat", "rat", "rat", "bat", "bat", "imp", "briar", "briar", "hexer", "orc", "bomb", "shade", "ghoul", "wraith", "jailer", "runeknight", "paladin", "thief" } },
+            new StageDef { cols = 6, wide = 6, rows = 4, budget = 50, start = 12, every = 1, pool = new[] { "rat", "rat", "rat", "bat", "bat", "imp", "imp", "briar", "briar", "orc", "bomb", "shade", "warden", "ghoul", "wraith", "jailer", "runeknight", "brute", "ironclad" } },
             new StageDef { cols = 6, wide = 4, rows = 4, budget = 24, start = 5, every = 2, pool = new[] { "imp", "shade", "ghoul", "wraith", "runeknight", "orc", "paladin" }, boss = "blindking" },
         };
         // 다음 행동이 특수 행동인가 (대기 동그라미 색): 0 없음 / 1 소환 / 2 회복 / 3 방해
@@ -214,6 +219,8 @@ namespace DiceKnight
         public static double HpK(int s) { if (Endless(s)) return HpK(STAGES.Length - 1) * Math.Pow(EndlessHpX, Math.Min(Wave(s), 60)); int a = s / 6, f = s % 6; return a == 0 ? 1 + .2 * s : Inflate ? 1.3 + .5 * a + .22 * f + Act3Hp * (a / 2) : 1.2 + .4 * a + .12 * f; }   // 무한: 60웨이브에서 배율 멈춤 (체력 int 넘침 방지)
         public static double AtkK(int s) { int a = s / 6, f = s % 6; return a == 0 ? 1 + .15 * s : Inflate ? 1.15 + .35 * a + .12 * f + (Act3Atk + Act3AtkF * f) * (a / 2) : 1.1 + .3 * a + .08 * f; }
         public static double Act3Hp = .5, Act3Atk = .55, Act3AtkF = .08, BossHp23 = .75;   // 3막 추가 (사용자 2026-12-19 "3막은 훨씬 어렵지만 빌드로 깨게"). 2·3막 보스는 체력 ×.75, 3막 공격 추가는 보스 제외(눈먼 왕 한 방이 15체력 캐릭터를 넘지 않게) — 보스 층이 봇 기준 28턴으로 막 시간의 3분의 1이었다
+        // 3막 층별 배율 (사용자 2026-12-20 "1막보다 어렵게", 기댓값 계산기로 맞춤): 13~17층 일반 몬스터 체력·공격에 곱한다. 보스·18층·무한 모드는 1
+        public static readonly double[] Act3HpX = { 1, 1.5, 1.75, 2, 1.9, 1 }, Act3AtkX = { 1, 1.25, 1.4, 1.5, 1.45, 1 };
 
         public static readonly string[] MAP_RULES =
         {
@@ -467,8 +474,8 @@ namespace DiceKnight
 
         public static Mon Mk(string t, int s, State S)
         {
-            var m = MON[t]; bool b23 = m.boss && Act(s) > 0; double k = HpK(s) * (b23 ? BossHp23 : 1); int hp = m.jinx != null ? m.hp + 2 * Act(s) : JsRound(m.hp * k);   // 흑마법 계열은 막마다 +2만
-            return new Mon { t = t, hp = hp, max = hp, atk = m.jinx != null ? m.atk : JsRound(m.atk * (AtkK(s) - (m.boss ? (Act3Atk + Act3AtkF * (s % 6)) * (Act(s) / 2) : 0))), ban = m.ban ? (S != null ? RuneRoll(S) : 3) : 0, every = m.every, cd = m.every, armor = m.armor, heal = m.heal > 0 ? JsRound(m.heal * k) : 0, rune = m.rune ? (S != null ? RuneRoll(S) : 3) : 0, shield = m.divine, sc = m.summonLag > 0 ? m.every + m.summonLag : 0 };
+            var m = MON[t]; bool b23 = m.boss && Act(s) > 0; bool a3 = !m.boss && s >= 12 && s < STAGES.Length; double k = HpK(s) * (b23 ? BossHp23 : 1) * (a3 ? Act3HpX[s % 6] : 1); int hp = m.jinx != null ? m.hp + 2 * Act(s) : JsRound(m.hp * k);   // 흑마법 계열은 막마다 +2만
+            return new Mon { t = t, hp = hp, max = hp, atk = m.jinx != null ? m.atk : JsRound(m.atk * (AtkK(s) - (m.boss ? (Act3Atk + Act3AtkF * (s % 6)) * (Act(s) / 2) : 0)) * (a3 ? Act3AtkX[s % 6] : 1)), ban = m.ban ? (S != null ? RuneRoll(S) : 3) : 0, every = m.every, cd = m.every, armor = m.armor, heal = m.heal > 0 ? JsRound(m.heal * k) : 0, rune = m.rune ? (S != null ? RuneRoll(S) : 3) : 0, shield = m.divine, sc = m.summonLag > 0 ? m.every + m.summonLag : 0 };
         }
 
         // faces: 주사위별 해금 면 (null = 모두 1~6, 웹판과 같은 수열). 고유 유물은 시작 시 장착
@@ -863,6 +870,7 @@ namespace DiceKnight
                 if (m.shield) { m.shield = false; ev.Add(new Ev { k = "shield", c = c }); if (!ram && !aim) { if (!Has(S, "lightsout")) return 0; d /= 2; Flash(ev, "lightsout"); if (d <= 0) return 0; } }
                 ev.Add(new Ev { k = "dmg", c = c, v = d, b = carry ? 1 : 0 }); m.hurt = true; carry = true;
                 if (MON[m.t].gold) { S.scrap += GoldHit; S.scrapGold += GoldHit; ev.Add(new Ev { k = "coin", c = c, v = GoldHit }); }   // 황금 고블린: 맞을 때마다 떨군다   // b = 1: 관통·여력으로 넘어간 피해 (같은 공격을 두 번 세지 않게)
+                if (dice && MON[m.t].barb > 0) { int bb = Math.Min(S.block, MON[m.t].barb); S.block -= bb; S.hp -= MON[m.t].barb - bb; ev.Add(new Ev { k = "barb", c = c, v = MON[m.t].barb - bb, b = bb }); }   // 가시 기사: 주사위 공격에 맞을 때마다 되찌른다 (방어 먼저)
                 if (dice && !m.met && Has(S, "firstcontact")) { m.met = true; if (!MON[m.t].boss && d < m.hp) { m.cd++; ev.Add(new Ev { k = "delay", c = c, t = "firstcontact" }); } }   // 초면에 실례
                 if (MON[m.t].brittle && m.armor > 0) { m.armor = 0; ev.Add(new Ev { k = "crack", c = c }); }
                 bool fin = false;

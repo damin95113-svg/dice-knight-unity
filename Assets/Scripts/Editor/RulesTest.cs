@@ -84,6 +84,14 @@ public static partial class RulesTest
           var Sp = One(C(L("slime"), L())); Sp.goldTurn = 1; Sp.turn = 1; R.ResolveEnemies(Sp); A(Sp.cols[1].Count == 1 && Sp.cols[1][0].t == "goldgob" && Sp.goldTurn == 0, "gold spawns in empty front tile");
           int a1 = 0, a2 = 0; for (int sd = 0; sd < 3000; sd++) { var Q = R.NewGame(sd); if (Q.goldTurn > 0) a1++; Q.stage = 7; R.StartStage(Q); if (Q.goldTurn > 0) a2++; }
           A(a1 == 0 && a2 > 3000 * .02 && a2 < 3000 * .06, "gold only act 2+, ~4% (" + a2 + "/3000)"); }
+        // 3막 재밸런스 (사용자 2026-12-20): 속공 쥐떼(1턴) · 가시 기사(주사위로 때릴 때마다 3 되찌름, 방어 먼저) · 13~17층 일반 몬스터 층별 배율
+        { var B1 = One(C(L("briar"), L())); B1.dice = D((3, 0)); var bev = R.ResolvePlayer(B1); A(B1.hp == 47 && bev.Any(e => e.k == "barb" && e.v == 3 && e.b == 0) && B1.cols[0].Count == 1, "barb reflects 3 per dice hit " + B1.hp);
+          var B2 = One(C(L("briar"), L("briar"))); B2.block = 4; B2.dice = D((3, 0), (2, 1)); R.ResolvePlayer(B2); A(B2.hp == 48 && B2.block == 0, "barb eats block first, once per hit " + B2.hp + "/" + B2.block);
+          var B3 = One(C(L("briar"), L())); var e3 = new List<Ev>(); R.Hit(B3, 0, 5, false, e3); A(B3.hp == 50 && !e3.Any(e => e.k == "barb") && B3.cols[0][0].hp == 6, "barb ignores non-dice damage");
+          A(R.MON["rat"].every == 1 && R.MON["rat"].cost == 1 && R.MON["briar"].barb == 3, "act3 new mobs");
+          A(R.Mk("rat", 15, null).hp == R.JsRound(5 * (R.HpK(15) * R.Act3HpX[3])) && R.Mk("rat", 15, null).atk == R.JsRound(2 * R.AtkK(15) * R.Act3AtkX[3]) && R.Mk("rat", 12, null).hp == R.JsRound(5 * R.HpK(12)), "act3 floor multipliers on normal mobs");
+          A(R.Mk("slime", 9, null).hp == R.JsRound(9 * R.HpK(9)) && R.Mk("blindking", 17, null).hp == R.JsRound(125 * (R.HpK(17) * R.BossHp23)) && R.Mk("warlock", 15, null).hp == 10 && R.Mk("rat", 18, null).hp == R.JsRound(5 * R.HpK(18)), "act3 multipliers skip acts 1-2, bosses, jinx, endless");
+          A(Enumerable.Range(12, 5).All(i => R.STAGES[i].pool.Contains("rat") && R.STAGES[i].pool.Contains("bat") && R.STAGES[i].pool.Contains("imp")) && Enumerable.Range(13, 4).All(i => R.STAGES[i].pool.Contains("briar")) && !R.STAGES[12].pool.Contains("briar"), "act3 pools: fast trash on 13-17, briar from 14"); }
         // 황금마차 영수증: 줄 합 = 지난 방문 뒤 번 쇠조각, 상점을 열면 0부터, 산 것은 번 것이 아니다
         { var Rc = R.NewGame(11, R.RunLoadout("knight")); Rc.stage = 2; Rc.scrapKill += 7; Rc.scrap += 7; Rc.scrapBoss += R.ScrapBoss; Rc.scrap += R.ScrapBoss; Rc.perfects += 2; Rc.scrapPerfect += 3; Rc.scrap += 3; R.PayFloor(Rc);
           var rl = R.Receipt(Rc); A(rl.Count == 4 && rl.Sum(x => x.v) == R.Gained(Rc) && R.Gained(Rc) == 7 + R.ScrapBoss + 3 + R.ScrapFloor(2) && R.ReceiptFloors(Rc) == "1~3층", "receipt sums " + string.Join(",", rl.Select(x => x.name + x.v)));
