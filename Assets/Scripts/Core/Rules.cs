@@ -867,8 +867,7 @@ namespace DiceKnight
                 if (MON[m.t].brittle && m.armor > 0) { m.armor = 0; ev.Add(new Ev { k = "crack", c = c }); }
                 bool fin = false;
                 if (d < m.hp) { if (!(dice && Has(S, "finisher") && !MON[m.t].boss && m.hp - d <= 4)) { m.hp -= d; Kindle(S, m); return 0; } fin = true; d = m.hp; Flash(ev, "finisher"); }   // 마무리 일격 (퍼펙트 아님)
-                if (d == m.hp && !fin && PerfectSplash && S.splashQ != null && d / 2 > 0) S.splashQ.Add((c, d / 2));   // 퍼펙트: 처치 피해의 절반이 양옆 열 앞 적에게
-                dmg = d - m.hp; m.hp = 0; col.RemoveAt(0); bool exact = dmg == 0 && !fin; Perfect(S, exact, dice, !m.noScrap || MON[m.t].boss);
+                dmg = d - m.hp; m.hp = 0; col.RemoveAt(0); bool exact = dmg == 0 && !fin; Perfect(S, exact, dice, !m.noScrap || MON[m.t].boss, c, d);
                 ev.Add(new Ev { k = "kill", c = c, t = m.t, v = dmg, b = exact ? S.pchain : 0 });   // v = 넘친 피해, b = 퍼펙트 콤보 (0 = 퍼펙트 아님)
                 if (MON[m.t].boss) { S.scrap += ScrapBoss; S.scrapBoss += ScrapBoss; } else if (!m.noScrap) { S.scrap += ScrapKill; S.scrapKill += ScrapKill; }
                 if (MON[m.t].gold) { int gb = GoldBonus(S.stage); S.scrap += gb; S.scrapGold += gb; ev.Add(new Ev { k = "coin", c = c, v = gb, b = 1 }); }   // 처치 보너스 (b = 1)
@@ -884,10 +883,12 @@ namespace DiceKnight
             return 0;
         }
         // 퍼펙트 콤보: 남은 체력과 정확히 같은 피해로 처치하면 콤보 +1, 쇠조각 = min(콤보, PerfectCap). 주사위 공격으로 넘치게 잡으면 콤보가 끊긴다 (유물 피해는 끊지 않는다)
-        static void Perfect(State S, bool exact, bool dice, bool pays = true)   // pays: 쇠조각 없는 적(분열 조각)은 콤보만
+        // 퍼펙트를 기록하는 유일한 곳: 콤보·쇠조각·파편 큐. 추가 행동은 ResolvePlayer 끝에서 이번 턴 perfects 증가분으로 한 번만 정한다
+        static void Perfect(State S, bool exact, bool dice, bool pays, int c, int d)   // pays: 쇠조각 없는 적(분열 조각)은 콤보만
         {
             if (!exact) { if (dice) S.pchain = 0; return; }
             S.perfects++; S.pfloor++; S.pchain++; S.pbest = Math.Max(S.pbest, S.pchain);
+            if (PerfectSplash && S.splashQ != null && d / 2 > 0) S.splashQ.Add((c, d / 2));   // 퍼펙트 파편: 처치 피해의 절반이 양옆 열 앞 적에게 (내 턴에만, 적 턴엔 큐가 null)
             if (!pays) return; int b = Math.Min(S.pchain, PerfectCap); S.scrap += b; S.scrapPerfect += b;
         }
         // 처치 공통: 스킬 충전(사냥 나팔은 층마다 첫 충전 2킬), 흡혈, 연쇄 번개 큐
@@ -1015,7 +1016,9 @@ namespace DiceKnight
             S.splashQ = null;
             FxAfterPlayer(S, ev, powers, atkCols, k0, tripled, 0);
             if (Has(S, "loot") && S.kills - k0 >= 2) { S.loot = 1; ev.Add(new Ev { k = "loot" }); }
-            S.extra = PerfectExtraTurn && !S.extraNow && S.perfects > pf0;   // 적 턴 퍼펙트(가시·패리)는 세지 않는다
+            // 퍼펙트 추가 행동: 파편 연쇄로 퍼펙트가 몇 번 나도 한 번. 적 턴 퍼펙트(가시·패리)는 세지 않는다.
+            // 칠 수 있는 앞 적이 하나도 안 남았으면(층의 마지막 적, 위층 대기만 남음) 주지 않는다 — 보통 적 턴이 증원을 내린다 (사용자 2026-12-20)
+            S.extra = PerfectExtraTurn && !S.extraNow && S.perfects > pf0 && AllCols(S).Any(c => S.cols[c].Count > 0 && !Held(S, c));
             return ev;
         }
         static int BounceTo(State S, int c) { foreach (int n in new[] { c + 1, c - 1 }) if (n >= 0 && n < S.cols.Count && S.cols[n].Count > 0 && !Held(S, n)) return n; return -1; }
@@ -1065,7 +1068,7 @@ namespace DiceKnight
             var ev = new List<Ev>(); ArmSkill(S, ev); string on = S.skillOn; bool confuse = on == "confuse";
             var phq = new List<(int c, int v)>(); var phCols = new HashSet<int>();   // 환영 거울: 적 행동 루프 뒤에 처리
             int hp0 = S.hp; bool attacked = false;
-            bool skip = S.extra; S.extra = false; S.extraNow = skip;   // 퍼펙트 추가 행동: 적 행동·대기·소환·증원 주기 그대로, 위층 적 내려오기만
+            bool skip = S.extra; S.extra = false; S.extraNow = skip;   // 퍼펙트 추가 행동: 적 쪽은 아무것도 안 한다 (공격·대기·소환·증원·위층 내려오기 전부 그대로, 사용자 2026-12-20)
             if (skip) { ev.Add(new Ev { k = "extra" }); if (on == "freeze" || on == "confuse") S.charge = Math.Min(ChargeCap(S), S.charge + 1); on = null; }   // 건너뛴 적 턴에 건 스킬은 충전 환급
             if (on != null && Has(S, "eye")) Burst(S, "eye", -1, 6, ev, AllCols(S), true);   // 폭풍의 눈
             if (on == "freeze") ev.Add(new Ev { k = "freeze" });
@@ -1110,9 +1113,9 @@ namespace DiceKnight
                 if (--S.reinfCd <= 0) { S.reinfCd = S.reinfEvery; DropReinf(S, ev); }
                 GoldSpawn(S, ev);
             }
-            // 위층에서 쉬던 적이 내려온다 (Ev fall)
-            for (int c = 0; c < S.cols.Count; c++) if (Held(S, c)) { S.hold[c] = false; if (S.cols[c].Count > 0) { ev.Add(new Ev { k = "fall", c = c }); Spike(S, c, ev); if (Has(S, "timethief") && S.cols[c].Count > 0) { S.cols[c][0].cd++; ev.Add(new Ev { k = "delay", c = c, t = "timethief" }); if (Has(S, "phantom")) Burst(S, "phantom", c, 4, ev, new[] { c }); } } }   // 시간 도둑 (환영 거울 4)
-            if (S.cols.All(c => c.Count == 0)) for (int i = 0, n = Stage(S.stage).wide > 0 ? 2 : S.cols.Count; i < n; i++) DropReinf(S, ev);
+            // 위층에서 쉬던 적이 내려온다 (Ev fall). 추가 행동으로 건너뛴 적 턴엔 내려오기·빈 판 증원도 없다
+            if (!skip) for (int c = 0; c < S.cols.Count; c++) if (Held(S, c)) { S.hold[c] = false; if (S.cols[c].Count > 0) { ev.Add(new Ev { k = "fall", c = c }); Spike(S, c, ev); if (Has(S, "timethief") && S.cols[c].Count > 0) { S.cols[c][0].cd++; ev.Add(new Ev { k = "delay", c = c, t = "timethief" }); if (Has(S, "phantom")) Burst(S, "phantom", c, 4, ev, new[] { c }); } } }   // 시간 도둑 (환영 거울 4)
+            if (!skip && S.cols.All(c => c.Count == 0)) for (int i = 0, n = Stage(S.stage).wide > 0 ? 2 : S.cols.Count; i < n; i++) DropReinf(S, ev);
             S.carry = Has(S, "sandbag") ? Math.Min(10, S.block / 2) : 0;
             bool clean = attacked && S.hp >= hp0;   // 공격을 받았는데 체력을 잃지 않음
             S.riposte = Has(S, "riposte") && clean ? Math.Min(8, S.block) : 0;   // 역습의 방패

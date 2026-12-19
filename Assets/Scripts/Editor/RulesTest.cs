@@ -1132,6 +1132,21 @@ public static partial class RulesTest
             try { S = One(C(L("slime"), L("bat"))); S.cols[1][0].cd = 1; S.dice = D((6, 0), (3, 0)); R.ResolvePlayer(S); ev = R.ResolveEnemies(S); A(!S.extraNow && ev.Any(e => e.k == "hit"), "extra: flag off = old behaviour"); }
             finally { R.PerfectExtraTurn = true; }
             S = One(C(L("slime"))); S.extra = S.extraNow = true; S.stage = 0; R.StartStage(S); A(!S.extra && !S.extraNow, "extra resets per floor");
+            // 층의 마지막 적을 퍼펙트로 잡으면 추가 행동 없음 (사용자 2026-12-20). 증원이 남아 있으면 보통 적 턴이 내린다
+            S = One(C(L("slime"))); S.dice = D((6, 0), (3, 0)); R.ResolvePlayer(S); A(S.perfects == 1 && !S.extra && R.Cleared(S), "extra: last enemy perfect grants nothing");
+            S = One(C(L("slime"), L())); S.reinf = new List<string> { "imp" }; S.reinfCd = 5; S.dice = D((6, 0), (3, 0)); R.ResolvePlayer(S); A(S.perfects == 1 && !S.extra, "extra: board emptied, reinf pending -> no extra");
+            ev = R.ResolveEnemies(S); A(!ev.Any(e => e.k == "extra") && ev.Any(e => e.k == "drop") && !S.extraNow, "extra: emptied board refills normally");
+            // 건너뛴 적 턴: 적 쪽 상태·내 체력 전부 그대로 (위층 대기도 안 내려온다)
+            S = One(C(L("slime", "bat"), L("bomb"), L("bat"))); S.cols[1][0].cd = 1; S.cols[2][0].cd = 1; S.reinf = new List<string> { "imp" }; S.reinfCd = 1;
+            S.dice = D((6, 0), (3, 0)); R.ResolvePlayer(S); A(S.extra && R.Held(S, 0), "extra: perfect leaves resting enemy above");
+            Func<State, string> xfp = s => s.hp + "|" + s.block + "|" + s.curse + s.bind + s.defLock + "|" + string.Join(",", s.hold) + "|" + s.reinfCd + ":" + string.Join(",", s.reinf) + "|"
+                + string.Join("/", s.cols.Select(col => string.Join(";", col.Select(m => $"{m.t}:{m.hp}:{m.cd}:{m.atk}:{m.every}:{m.mode}:{m.ban}:{m.rune}:{m.shield}:{m.armor}:{m.sc}"))));
+            string xf0 = xfp(S); ev = R.ResolveEnemies(S);
+            A(ev.Count == 1 && ev[0].k == "extra" && xfp(S) == xf0 && S.extraNow, "extra: skipped phase changes nothing " + string.Join(",", ev.Select(e => e.k)) + " " + xf0 + " -> " + xfp(S));
+            // 파편 연쇄 퍼펙트: 퍼펙트 2번, 쇠조각 1+2, 추가 행동·배너는 한 번
+            S = One(C(L("bat"), L("slime"), L("bat"))); S.cols[0][0].hp = 4; S.cols[2][0].hp = 99; S.cols[2][0].max = 99; S.dice = D((6, 1), (3, 1)); var pev = R.ResolvePlayer(S);
+            A(S.perfects == 2 && S.pchain == 2 && S.scrapPerfect == 3 && pev.Count(e => e.k == "kill" && e.b > 0) == 2 && S.extra, "extra: splash-chained double perfect " + S.perfects + "/" + S.scrapPerfect);
+            ev = R.ResolveEnemies(S); A(ev.Count(e => e.k == "extra") == 1 && S.extraNow && !S.extra, "extra: one extra turn for chained perfects");
         }
 
         // 업적 정의
