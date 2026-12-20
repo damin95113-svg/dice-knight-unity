@@ -146,7 +146,7 @@ namespace DiceKnight
             M(new MonDef { id = "rune", name = "룬 골렘", hp = 16, atk = 6, every = 3, rune = true, cost = 5, desc = "룬 보호막: 표시된 눈의 주사위가 그 열에 있어야 피해가 들어간다. 행동할 때마다 룬이 새로 생긴다." });
             M(new MonDef { id = "split", name = "분열 슬라임", hp = 14, atk = 3, every = 3, split = "slimelet", cost = 4, desc = "쓰러지면 꼬마 슬라임 2마리로 갈라져 앞 타일로 떨어진다." });
             M(new MonDef { id = "slimelet", name = "꼬마 슬라임", hp = 5, atk = 2, every = 2, cost = 0, desc = "분열 슬라임의 조각." });
-            M(new MonDef { id = "orc", name = "오크", hp = 24, atk = 11, every = 5, cost = 6, desc = "느리지만 한 방이 크다. 5턴째에 맞춰 방어하자." });
+            M(new MonDef { id = "orc", name = "오크", hp = 42, atk = 11, every = 5, cost = 6, desc = "느리지만 한 방이 크다. 5턴째에 맞춰 방어하자." });
             M(new MonDef { id = "priest", name = "사제", hp = 10, atk = 0, every = 3, heal = 6, cost = 4, back = true, desc = "공격 대신 앞줄 적 전체를 회복한다. 시작할 때는 뒤에 숨는다." });
             M(new MonDef { id = "hexer", name = "저주술사", hp = 11, atk = 2, every = 3, hex = true, cost = 4, back = true, desc = "행동하면 다음 턴 주사위 하나를 1로 저주한다(다시 굴릴 수 없음)." });
             // 흑마법 계열: 예산 밖에서 층마다 1~2마리 끼워 넣는다 (cost 0), 빈 앞 타일에만, 동시에 하나만
@@ -288,7 +288,6 @@ namespace DiceKnight
             RD("twopair", "투페어 반지", 0xd4a5e8, 0, "모으기", "투페어 칸 ×1.5", S => BaseDice(S) >= 4),
             RD("feast", "가득 찬 식탁", 0xe8b46a, 1, "모으기", "풀하우스·포카드·파이브카드 칸 ×1.5", S => BaseDice(S) >= 5),
             RD("pairguard", "짝꿍 방패", 0x8fc0e8, 0, "방어", "족보가 선 공격칸마다 방어 +3"),
-            RD("bulwark", "성벽 문장", 0x7f9bb8, 0, "방어", "방어칸에 족보가 서면 방어 ×1.5"),
             RD("volley", "일제 사격", 0xc9d46a, 0, "흩기", "공격칸 3곳 이상에 나눠 놓으면 칸마다 +3"),
             RD("lonekey", "외톨이 열쇠", 0xb8a0e0, 0, "흩기", "혼자 놓인 주사위는 룬을 무시한다"),
             RD("siege", "포위 진형", 0xa0b070, 1, "흩기", "주사위를 놓은 공격칸 1곳마다 이번 적 턴 적 공격 하나당 피해 −1"),
@@ -314,7 +313,6 @@ namespace DiceKnight
             RD("bash", "방패 밀치기", 0x7090c0, 1, "방어", "이번 턴 공격할 적 모두에게 방어칸 눈 합만큼 피해"),
             RD("gate", "무쇠 성문", 0x707880, 1, "방어", "공격을 전부 막아내면 그 적의 행동 대기 +1 (보스 제외, 같은 적 연속 불가)"),
             RD("bandage", "붕대", 0xf0f0e0, 0, "방어", "공격을 받았는데 체력을 잃지 않은 적 턴마다 체력 2 (층당 6)"),
-            RD("cornerstone", "외로운 방패", 0xa09080, 0, "방어", "방어칸에 주사위가 하나뿐이면 그 눈 ×3 방어"),
             RD("riposte", "역습의 방패", 0x5080e0, 2, "방어", "공격을 막아낸 적 턴 뒤 남은 방어가 다음 턴 첫 공격칸에 더해진다 (최대 8)"),
             RD("ward", "수호 부적", 0xf0e080, 1, "방어", "층마다 처음 받는 공격에서 피해 8을 막는다"),
             RD("overkill", "남은 힘 넘기기", 0xe08040, 1, "처치", "처치하고 남은 피해의 절반이 같은 열 뒤 적에게", S => !Ch(S).pierce),
@@ -360,8 +358,6 @@ namespace DiceKnight
             RD("soloheal", "혼자서도 잘해요", 0x81ea8b, 0, "흩기", "혼자 놓인 주사위로 처치할 때마다 체력 2"),
             RD("spreadguard", "산개 방어", 0x81eac9, 0, "흩기", "주사위를 놓은 공격칸 1곳마다 방어 +2"),
             RD("thickskin", "두꺼운 피부", 0xead681, 1, "방어", "적 공격 하나당 받는 피해 −1"),
-            RD("lastwall", "최후의 벽", 0x81a8ea, 1, "방어", "체력 1/3 이하이면 방어칸 방어 ×2"),
-            RD("turtle", "거북이 등딱지", 0xe881ea, 0, "방어", "공격칸에 주사위를 하나도 놓지 않은 턴 방어칸 방어 ×2"),
             RD("heavysix", "육중한 방패", 0x8481ea, 0, "방어", "방어칸의 6은 9로 친다", S => S.faces.Max() >= 6),
             RD("openguard", "선빵 방어", 0xea81e1, 0, "방어", "층 첫 턴 방어 +10"),
             RD("tempered", "단련된 갑옷", 0xeab781, 1, "방어", "공격받을 때마다 이번 층 매 턴 시작 방어 +1 (최대 +6)"),
@@ -690,7 +686,6 @@ namespace DiceKnight
             Try(n == 4, "포카드", FourMult + fx + big);
             Try(n >= 5, "파이브카드", FiveMult + fx + big);
             if (Has(S, "prism") && vals.Count >= 3 && n == 1) best = new Power { tag = "프리즘", mult = vals.Count + best.mult - 1 };   // 무지개 프리즘: 눈이 모두 다른 칸, 주사위 수만큼 (스트레이트와 더함)
-            if (!atk && best.tag != "" && Has(S, "bulwark")) best.mult += .5;            // 성벽 문장
             if (best.tag == "" && atk && vals.Count == 1 && Has(S, "hammer")) best = new Power { tag = "망치", mult = 2 };
             if (best.tag == "" && vals.Count == 2 && n == 1 && run == 2 && Has(S, "halfstep")) best = new Power { tag = "아주 작은 스트레이트", mult = 1.5 };   // 2개뿐인 칸의 연속 두 눈
             if (atk && vals.Count >= 2 && vals.Sum() == 7 && Has(S, "lucky7")) best = new Power { tag = best.tag == "" ? "행운의 7" : best.tag, mult = best.mult + 1.5 };   // 행운의 7: 족보 배수에 더함
@@ -743,7 +738,6 @@ namespace DiceKnight
             if (atk && n == 1) bse += S.honeUp;                                                    // 숫돌
             if (atk && key2 && at >= 0 && at < S.cols.Count && S.cols[at].Count > 0 && S.cols[at][0].rune > 0) bse += 4; // 열쇠 Lv2: 룬을 깨는 공격 +4
             double cm = 1; int flat = 0;
-            if (!atk && n == 1 && Has(S, "cornerstone")) cm += 2;                               // 외로운 방패
             if (atk)
             {
                 var cols = AtkCols(S);
@@ -758,6 +752,7 @@ namespace DiceKnight
                 if (S.chaseNow != null && at < S.chaseNow.Length && S.chaseNow[at]) flat += 4;                               // 끈질긴 추격
             }
             FxPower(S, at, atk, S.dice.Where(d => d.at == at && !d.rusty).ToList(), c, atk ? AtkCols(S) : AtkCols(S), ref bse, ref cm, ref flat);
+            if (!atk) { c.hand = c.mult = c.cm = 1; c.bse = bse; c.flat = flat; c.val = bse + flat; return c; }   // 방어 = 눈의 합 (족보·배수 없음, 사용자 2026-12-20). 족보 이름은 염주·순례자 조건용으로 남긴다
             c.hand = c.mult; c.bse = bse; c.cm = cm; c.flat = flat; c.mult += cm - 1; c.val = JsRound(bse * c.mult) + flat; return c;   // mult = 칸에 보이는 최종 배수
         }
 
@@ -792,6 +787,7 @@ namespace DiceKnight
             r.lines.Add(string.Join("+", vals) + " = " + sum);
             r.lines.AddRange(pipL); if (p.bse - sum - bseR != 0) r.lines.Add($"+ 각인·보너스 {p.bse - sum - bseR}");
             if (p.bse != sum) r.lines.Add("= " + p.bse);
+            if (at == Def) return r;   // 방어는 배수 없이 눈의 합
             r.lines.Add("배수 " + (p.tag != "" ? p.tag + " " : "기본 ") + N(p.hand - handR));
             r.lines.AddRange(multL); double other = p.cm - 1 - cmR; if (Math.Abs(other) > 1e-6) r.lines.Add($"+ 그 밖 {N(other)}");
             int v = JsRound(p.bse * mult);

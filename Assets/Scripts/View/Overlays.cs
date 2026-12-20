@@ -298,18 +298,18 @@ namespace DiceKnight
             var cards = new List<Btn>();
             for (int i = 0; i < n; i++)
             {
-                var d = Rules.Relic(S.relics[i]); int ii = i;
+                var d = Rules.Relic(S.relics[i]); int ii = i; bool uq = d.rar == 3;   // 고유 유물은 버릴 수 없다
                 var b = new Btn(g, new Vector2((i - (n - 1) / 2f) * 2.3f, -1.45f), new Vector2(2.15f, 3.3f), Pal.Panel, Gfx.Hex(d.color), B + 20, "old");
-                b.hoverLift = .1f; b.enabled = () => live; b.click = () => { if (pick < 0) pick = ii; }; Face(b, d, .6f);
-                Gfx.Text(b.root, "[" + (i + 1) + "]", .2f, Pal.Mute, B + 24, new Vector3(-b.size.x / 2 + .25f, b.size.y / 2 - .3f, 0), TextAnchor.MiddleLeft); cards.Add(b);
+                b.hoverLift = .1f; b.enabled = () => live && !uq; b.click = () => { if (pick < 0) pick = ii; }; Face(b, d, .6f);
+                Gfx.Text(b.root, uq ? "고유 · 버릴 수 없다" : "[" + (i + 1) + "]", .2f, uq ? Pal.Violet : Pal.Mute, B + 24, new Vector3(-b.size.x / 2 + .25f, b.size.y / 2 - .3f, 0), TextAnchor.MiddleLeft); cards.Add(b);
             }
             yield return null; float t0 = Time.unscaledTime; live = true;
             while (pick < 0)
             {
                 if (Input.GetKeyDown(KeyCode.Escape)) { Destroy(g.gameObject); result(null); yield break; }
-                if (Hud.AutoClick >= 0 && Time.unscaledTime - t0 >= Mathf.Max(.6f, Hud.AutoClick)) pick = 0;
+                if (Hud.AutoClick >= 0 && Time.unscaledTime - t0 >= Mathf.Max(.6f, Hud.AutoClick)) pick = S.relics.FindIndex(id => Rules.Rarity(id) < 3);
                 float dt = Time.unscaledDeltaTime; var m = Ui.Mouse(); foreach (var b in cards) b.Tick(m, true, dt);
-                for (int i = 0; i < n; i++) if (Input.GetKeyDown(KeyCode.Alpha1 + i) || Input.GetKeyDown(KeyCode.Keypad1 + i)) pick = i;
+                for (int i = 0; i < n; i++) if ((Input.GetKeyDown(KeyCode.Alpha1 + i) || Input.GetKeyDown(KeyCode.Keypad1 + i)) && Rules.Rarity(S.relics[i]) < 3) pick = i;
                 yield return null;
             }
             live = false; Ui.Snd("ui_click"); var gone = cards[pick]; result(S.relics[pick]);

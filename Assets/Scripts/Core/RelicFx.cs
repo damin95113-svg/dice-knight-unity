@@ -27,8 +27,6 @@ namespace DiceKnight
             var vals = ds.Select(d => d.v).ToList(); int n = vals.Count, sum = vals.Sum();
             if (!atk)
             {
-                if (Has(S, "lastwall") && S.hp * 3 <= S.max) cm += 1;
-                if (Has(S, "turtle") && cols.Count == 0) cm += 1;
                 if (Has(S, "heavysix")) bse += 3 * vals.Count(v => v == 6);
                 return;
             }

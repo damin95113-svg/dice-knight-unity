@@ -530,7 +530,7 @@ namespace DiceKnight
             if (key == null && best == null && !hub && Game.I != null && Game.I.board != null && Game.I.S != null)   // 빈 칸 설명: 공격칸·방어칸 (빠진 설명 보충)
             {
                 int at = Game.I.board.SlotAt(new Vector3(m.x, m.y, 0));
-                if (at == Rules.Def) { key = "slot_def"; t = "방어칸"; s = "이번 적 턴의 피해를 먼저 막는다"; d = "놓은 주사위 눈의 합이 방어가 된다. 같은 칸 안에서 족보가 서면 방어도 배수로 늘어난다. 우클릭으로 트레이와 방어칸을 오간다. 방어는 적 턴이 끝나면 사라진다."; a = null; let = "방"; tint = Pal.Blue; }
+                if (at == Rules.Def) { key = "slot_def"; t = "방어칸"; s = "이번 적 턴의 피해를 먼저 막는다"; d = "놓은 주사위 눈의 합이 그대로 방어가 된다 (족보 배수는 붙지 않는다). 우클릭으로 트레이와 방어칸을 오간다. 방어는 적 턴이 끝나면 사라진다."; a = null; let = "방"; tint = Pal.Blue; }
                 else if (at >= 0 && m.y < -1.25f) { key = "slot_atk"; t = "공격칸"; s = "이 열 맨 앞 적을 친다"; d = "놓은 주사위 눈의 합만큼 피해. " + ComboLine(Game.I.S) + " 숫자키로 고른 칸에 놓고, Q는 모두 트레이로 되돌린다."; a = null; let = "공"; tint = Pal.Gold; }
             }
             if (key == null) { noHover += dt; if (noHover > .3f && tipKey != null) { tipKey = null; cardG.gameObject.SetActive(false); } return; }

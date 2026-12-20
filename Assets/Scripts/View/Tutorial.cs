@@ -215,7 +215,7 @@ namespace DiceKnight
                 // 3턴: 공격 예고와 방어칸
                 case 31: return Step(code, "숫자가 **1** — 이번 턴에 **3**으로 때린다", A, new Vector2(lx0, .1f), H(R(new Vector3(lx0, -1.275f), new Vector2(1.7f, 2.75f))), null, auto: 2f, click: true);
                 case 32: return Step(code, "**방어칸**에 놓으면 막는다", new Vector2(-5.2f, -1.6f), Layout.DefSlot, H(R(Layout.IncomingChip, new Vector2(1.7f, .6f)), R(Layout.DefSlot, Layout.DefSlotSize), DieRects(2)), Drag(2, Rules.Def), (d, at) => at == Rules.Def && S.dice[d].v == 2, cond: () => CountAt(Rules.Def) >= 1);
-                case 33: return Step(code, "방어에도 **페어**가 통한다", new Vector2(-5.2f, -1.6f), Layout.DefSlot, H(R(Layout.DefSlot, Layout.DefSlotSize), DieRects(2)), Drag(2, Rules.Def), (d, at) => at == Rules.Def && S.dice[d].v == 2, cond: () => CountAt(Rules.Def) >= 2);
+                case 33: return Step(code, "하나 더 — 방어는 **눈의 합**만큼", new Vector2(-5.2f, -1.6f), Layout.DefSlot, H(R(Layout.DefSlot, Layout.DefSlotSize), DieRects(2)), Drag(2, Rules.Def), (d, at) => at == Rules.Def && S.dice[d].v == 2, cond: () => CountAt(Rules.Def) >= 2);
                 case 34: return Step(code, "남은 건 공격에", A, Top(0), H(DieRects(3), Lane(0)), Drag(3, 0), (d, at) => at == 0 && S.dice[d].v == 3, cond: () => CountAt(0) >= 1);
                 // 4턴: 트리플 관통
                 case 41: return Step(code, "셋 다 **박쥐**에게", A, Top(2), H(DieRects(-1), Lane(2)), Drag(-1, 2), (d, at) => at == 2, cond: () => CountAt(2) >= 3);
@@ -275,7 +275,7 @@ namespace DiceKnight
             yield return Tw.Wait(.3f);
             int nc = s.cols.Count; Vector2 tile = new Vector2(1.4f, 1.4f);
             if (!Flag("tip_def") && Rules.Threat(s) > 0)   // 받을 공격이 처음 생긴 턴: 방어칸 안내 (튜토리얼을 건너뛴 사람용, 빠진 설명 보충)
-            { SetFlag("tip_def"); yield return TipShow("붉은 칩이 **받을 공격**. 왼쪽 **방어칸**에 주사위를 놓으면 그만큼 막는다 (족보도 통한다)", R(Layout.DefSlot, Layout.DefSlotSize), false); yield break; }
+            { SetFlag("tip_def"); yield return TipShow("붉은 칩이 **받을 공격**. 왼쪽 **방어칸**에 주사위를 놓으면 눈의 합만큼 막는다", R(Layout.DefSlot, Layout.DefSlotSize), false); yield break; }
             if (!Flag("tip_help") && s.turn >= 2)   // 둘째 턴: 족보표·조작키 위치
             { SetFlag("tip_help"); yield return TipShow("족보 배수표와 조작키는 **?** 버튼 (**F1**). 빈 칸에 마우스를 올려도 설명이 뜬다", R(Layout.HelpBtn, new Vector2(.6f, .6f)), false); yield break; }
             if (!Flag("tip_freeze") && s.charge >= 1 && Rules.Threat(s) > 0)

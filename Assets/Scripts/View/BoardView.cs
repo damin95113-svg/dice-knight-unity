@@ -243,7 +243,7 @@ namespace DiceKnight
         {
             if (defSlot == null) return; var p = Rules.PowerAt(S, Rules.Def); bool has = false; foreach (var d in S.dice) if (d.at == Rules.Def) has = true;
             defSlot.chip.gameObject.SetActive(has); defSlot.num.gameObject.SetActive(has); defSlot.tag.gameObject.SetActive(has); if (defSlot.label) defSlot.label.gameObject.SetActive(!has);
-            Gfx.SetText(defSlot.num, p.val.ToString()); Gfx.SetText(defSlot.tag, p.tag != "" ? "×" + (p.mult % 1 == 0 ? ((int)p.mult).ToString() : p.mult.ToString("0.##")) : "");
+            Gfx.SetText(defSlot.num, p.val.ToString()); Gfx.SetText(defSlot.tag, p.tag);   // 방어는 배수 없음: 족보 이름만 (염주·순례자 조건)
         }
 
         void SyncSlot(State S, int c)

@@ -13,16 +13,15 @@ public static partial class RulesTest
     static void Relics180()
     {
         int f0 = fails; State S; List<Ev> ev;
-        // 목록: 180종 (제안 174 + 고유 6), 아이디 중복 없음, 설명·이름 있음
+        // 목록: 176종 (제안 170 + 고유 6; 거북이 등딱지·성벽 문장·외로운 방패·최후의 벽은 방어 배수 삭제로 뺐다 2026-12-20), 아이디 중복 없음, 설명·이름 있음
         var all = R.RELICS.Concat(R.UNIQUE).ToList();
-        A(all.Count == 180 && all.Select(r => r.id).Distinct().Count() == 180 && all.All(r => r.name != "" && r.desc != ""), "180 relics " + all.Count);
-        A(all.Select(r => r.name).Distinct().Count() == 180, "names unique");
+        A(all.Count == 176 && all.Select(r => r.id).Distinct().Count() == 176 && all.All(r => r.name != "" && r.desc != ""), "176 relics " + all.Count);
+        A(all.Select(r => r.name).Distinct().Count() == 176, "names unique");
 
         // 곱적용 정비
         S = Play1(Fat(C(L("orc")), "halfstep", "lucky7"), (3, 0), (4, 0)); A(Lost(S) == 21, "small straight 1.5 + lucky7 1.5 -> 21 " + Lost(S));
         S = Play1(Fat(C(L("orc")), "mirror"), (4, 0), (4, 0)); A(Lost(S) == 16, "mirror pair 1.5+0.5 -> 16 " + Lost(S));
         S = Play1(Fat(C(L("orc")), "crown"), (2, 0), (2, 0), (2, 0)); A(Lost(S) == 21, "crown triple 3+0.5 -> 21 " + Lost(S));
-        S = Play1(Fat(C(L("orc")), "cornerstone"), (5, DF)); A(S.block == 15, "cornerstone x3 " + S.block);
 
         // 모으기
         S = Play1(Fat(C(L("orc")), "bigpair"), (6, 0), (6, 0)); A(Lost(S) == 24, "bigpair 12x2 " + Lost(S));
@@ -62,11 +61,9 @@ public static partial class RulesTest
         // 방어
         S = One(C(L("goblin")), "thickskin"); S.cols[0][0].cd = 1; S.dice = D((1, T0)); R.ResolvePlayer(S); R.ResolveEnemies(S); A(S.hp == 46, "thickskin -1 " + S.hp);
         S = One(C(L("orc")), "ironwill"); S.cols[0][0].cd = 1; S.dice = D((1, T0)); R.ResolvePlayer(S); R.ResolveEnemies(S); A(S.hp == 42, "ironwill cap 8 " + S.hp);
-        S = One(C(L("orc")), "bunker"); S.cols[0][0].cd = 1; S.dice = D((1, DF), (1, DF), (1, DF)); R.ResolvePlayer(S); R.ResolveEnemies(S); A(S.hp == 50, "bunker half 6 <= block 9 " + S.hp);
+        S = One(C(L("orc")), "bunker"); S.cols[0][0].cd = 1; S.dice = D((1, DF), (1, DF), (1, DF)); R.ResolvePlayer(S); R.ResolveEnemies(S); A(S.hp == 47, "bunker half 6 - block 3 " + S.hp);
         S = One(C(L("goblin")), "mirage"); for (int t = 0; t < 2; t++) { S.cols[0][0].cd = 1; S.dice = D((1, T0)); R.ResolvePlayer(S); R.ResolveEnemies(S); R.StartTurn(S); } A(S.hp == 45, "mirage first attack only " + S.hp);
         S = One(C(L("goblin")), "tumble"); for (int t = 0; t < 3; t++) { S.cols[0][0].cd = 1; S.dice = D((1, T0)); R.ResolvePlayer(S); R.ResolveEnemies(S); R.StartTurn(S); } A(S.hp == 40, "tumble every 3rd " + S.hp);
-        S = Play1(Fat(C(L("orc")), "lastwall"), (5, DF)); A(S.block == 5, "lastwall off"); S = Fat(C(L("orc")), "lastwall"); S.hp = 10; Play1(S, (5, DF)); A(S.block == 10, "lastwall x2");
-        S = Play1(Fat(C(L("orc")), "turtle"), (5, DF)); A(S.block == 10, "turtle x2"); S = Play1(Fat(C(L("orc")), "turtle"), (5, DF), (1, 0)); A(S.block == 5, "turtle needs no attack");
         S = Play1(Fat(C(L("orc")), "heavysix"), (6, DF)); A(S.block == 9, "heavysix 9");
         S = One(C(L("orc")), "openguard"); S.turn = 0; R.StartTurn(S); A(S.block == 10, "openguard"); R.StartTurn(S); A(S.block == 0, "openguard first turn only");
         S = One(C(L("goblin")), "tempered"); S.cols[0][0].cd = 1; S.dice = D((1, T0)); R.ResolvePlayer(S); R.ResolveEnemies(S); R.StartTurn(S); A(S.block == 1, "tempered +1 " + S.block);

@@ -22,7 +22,7 @@ public static partial class RulesTest
         int n = int.TryParse(Environment.GetEnvironmentVariable("DK_BOT") ?? "", out var nn) ? nn : 60;
         try
         {
-            if (Environment.GetEnvironmentVariable("DK_NOTEST") != "1") { Parity(); Asserts(); TutorialReplay(); RuneWithinFaces(); DarkMages(); Acts(); NewRelics(); Relics50(); Rarity(); Batch1217b(); MetaTests(); EmberTests(); CharUniques(); AchTests(); Relics180(); ShopTests(); EndlessTests(); AscendTests(); }   // DK_NOTEST=1: 봇 측정만
+            if (Environment.GetEnvironmentVariable("DK_NOTEST") != "1") { int orcHp = R.MON["orc"].hp; A(orcHp == 42, "orc hp 42 " + orcHp); R.MON["orc"].hp = 24; try { Parity(); Asserts(); TutorialReplay(); RuneWithinFaces(); DarkMages(); Acts(); NewRelics(); Relics50(); Rarity(); Batch1217b(); MetaTests(); EmberTests(); CharUniques(); AchTests(); Relics180(); ShopTests(); EndlessTests(); AscendTests(); } finally { R.MON["orc"].hp = orcHp; } }   // 오크 = 옛 체력 24 허수아비로 단위 검사 (실제 게임 42). DK_NOTEST=1: 봇 측정만
             R.UniqueOn = Environment.GetEnvironmentVariable("DK_NOUNIQUE") != "1";   // 고유 유물 없이 측정 (옛 시작 유물 제안)
             var sw = Environment.GetEnvironmentVariable("DK_SWEEP");
             var rl = Environment.GetEnvironmentVariable("DK_RELICS");   // 예: DK_RELICS="none,allin,ricochet" — 시작 유물을 고정해 하나씩 잰다
@@ -146,7 +146,7 @@ public static partial class RulesTest
         var S = One(C(L("orc"), L("orc"))); S.dice = D((3, 0), (3, 0), (5, 1));
         A(R.PowerAt(S, 0).val == 9 && R.PowerAt(S, 0).tag == "페어" && R.PowerAt(S, 1).val == 5, "pair per slot");
         S.dice = D((4, 0), (4, 0), (4, 0)); A(R.PowerAt(S, 0).val == 36, "triple");
-        S = One(C(L("orc"))); S.dice = D((2, DF), (2, DF), (6, T0)); R.ResolvePlayer(S); A(S.block == 6 && S.cols[0][0].hp == 24, "defense pair");
+        S = One(C(L("orc"))); S.dice = D((2, DF), (2, DF), (6, T0)); R.ResolvePlayer(S); A(S.block == 4 && S.cols[0][0].hp == 24, "defense pair is plain sum 4 " + S.block);
         S = One(C(L("slime"))); int hp0 = S.hp; var log = new List<int>(); for (int t = 0; t < 4; t++) { S.block = 0; R.ResolveEnemies(S); log.Add(hp0 - S.hp); }
         A(log.SequenceEqual(new[] { 0, 0, 3, 3 }), "3-turn attack " + string.Join(",", log));
         S = One(C(L("skel"))); S.dice = D((5, 0)); R.ResolvePlayer(S); A(S.cols[0][0].hp == 12, "armor");
@@ -176,7 +176,7 @@ public static partial class RulesTest
         A(S.dice[0].v == 1 && S.dice[0].curse && S.curse == 0, "curse die"); R.Reroll(S); R.Reroll(S); A(S.dice[0].v == 1, "curse fixed");
         // 스트레이트 (D3 예시): [2,3,4]→18, [1,2,3] 방어→12, [3,4]→7, [4,4,4]→36, [2,3,4,4]→26
         S = One(C(L("orc"))); S.dice = D((2, 0), (3, 0), (4, 0)); A(R.PowerAt(S, 0).val == 18 && R.PowerAt(S, 0).tag == "스트레이트", "straight");
-        S.dice = D((1, DF), (2, DF), (3, DF)); A(R.PowerAt(S, DF).val == 12, "straight def");
+        S.dice = D((1, DF), (2, DF), (3, DF)); A(R.PowerAt(S, DF).val == 6, "straight def plain sum");
         S.dice = D((3, 0), (4, 0)); A(R.PowerAt(S, 0).val == 7, "no straight 2");
         S.dice = D((4, 0), (4, 0), (4, 0)); A(R.PowerAt(S, 0).val == 36, "triple over straight");
         S.dice = D((2, 0), (3, 0), (4, 0), (4, 0)); A(R.PowerAt(S, 0).val == 26, "straight 4 dice");
@@ -216,16 +216,16 @@ public static partial class RulesTest
         for (int k = 0; k < 200; k++) { R.StartTurn(S); A(S.dice.All(d => d.v >= 1 && d.v <= 3), "faces 1-3"); }
         for (int k = 0; k < 100; k++) { var m = R.Mk("rune", 0, S); A(m.rune >= 1 && m.rune <= 3, "rune <= minFaces"); }
         A(!Enumerable.Range(0, 40).Any(_ => R.Offer(S).Any(o => o.id == "six")), "no six seal without 6 face");
-        // 각인 예시 (§4): 방패 Lv1 3·3 방어칸 → 18, 벼림 Lv1 2 + 보통 2 공격칸 → 8
+        // 각인 예시 (§4): 방패 Lv1 3·3 방어칸 → 12 (방어는 배수 없음), 벼림 Lv1 2 + 보통 2 공격칸 → 8
         S = One(C(L("orc"))); S.dice = new List<Die> { new Die { v = 3, at = DF, mark = new Mark { type = "shield", lv = 1 } }, new Die { v = 3, at = DF, mark = new Mark { type = "shield", lv = 1 } } };
-        A(R.PowerAt(S, DF).val == 18, "shield " + R.PowerAt(S, DF).val);
+        A(R.PowerAt(S, DF).val == 12, "shield " + R.PowerAt(S, DF).val);
         S.dice = new List<Die> { new Die { v = 2, at = 0, mark = new Mark { type = "forge", lv = 1 } }, new Die { v = 2, at = 0 } }; A(R.PowerAt(S, 0).val == 8, "forge " + R.PowerAt(S, 0).val);
         // 열쇠: 어떤 룬이든 깬다
         S = One(C(L("rune"))); S.cols[0][0].rune = 6; S.dice = new List<Die> { new Die { v = 2, at = 0, mark = new Mark { type = "key", lv = 1 } }, new Die { v = 3, at = 0 } };
         A(R.ProjDmg(S, 0) == 5, "key proj"); R.ResolvePlayer(S); A(S.cols[0][0].hp == 11 && S.cols[0][0].rune == 0, "key breaks rune");
         // 폭풍술사: 방어칸 트리플에도 발동, 턴당 1회, 룬 못 뚫음
         S = One(C(L("orc"), L("orc"), L("rune"))); S.ch = "storm"; S.cols[2][0].rune = 5; S.dice = D((2, DF), (2, DF), (2, DF)); R.ResolvePlayer(S);
-        A(S.block == 12 && S.cols[0][0].hp == 21 && S.cols[1][0].hp == 21 && S.cols[2][0].hp == 16, "storm " + string.Join(",", S.cols.Select(c => c[0].hp)));
+        A(S.block == 6 && S.cols[0][0].hp == 21 && S.cols[1][0].hp == 21 && S.cols[2][0].hp == 16, "storm " + string.Join(",", S.cols.Select(c => c[0].hp)));
         R.ResolvePlayer(S); A(S.cols[0][0].hp == 21, "storm once per turn"); R.StartTurn(S); A(!S.stormUsed, "storm resets");
         // 사냥꾼의 표식: 혼자 놓인 공격 주사위만 +3
         S = R.NewGame(3, new Loadout { ch = "hunter" }); A(S.relics.Contains("hmark") && S.hp == R.CHARS["hunter"].hp, "hunter start");
@@ -577,7 +577,7 @@ public static partial class RulesTest
         R.ResolveEnemies(T); A(T.hp == hp0, "tut t2 no damage " + T.hp);
         Debug.Log($"TUT after t2: L0={st(0)} L1={st(1)} L2={st(2)} reinfCd={T.reinfCd}");
         R.StartTurn(T); DiceKnight.Tutorial.ForceDice(T, 3); A(T.cols[0][0].cd == 1 && R.Threat(T) == 3, "tut t3 slime attacks for 3: " + st(0) + " threat " + R.Threat(T));
-        DiceKnight.Tutorial.ScriptPlace(T, 3); R.ResolvePlayer(T); A(T.block == 6, "tut t3 block 6");
+        DiceKnight.Tutorial.ScriptPlace(T, 3); R.ResolvePlayer(T); A(T.block == 4, "tut t3 block 4 (2+2)");
         R.ResolveEnemies(T); A(T.hp == hp0 && T.cols[0][0].cd == 3, "tut t3 blocked " + T.hp);
         Debug.Log($"TUT after t3: L0={st(0)} L1={st(1)} L2={st(2)} reinfCd={T.reinfCd}");
         R.StartTurn(T); DiceKnight.Tutorial.ForceDice(T, 4); DiceKnight.Tutorial.ScriptPlace(T, 4); A(R.PowerAt(T, 2).val == 27 && T.cols[2].Count == 2, "tut t4 triple 27 on stack");
@@ -723,8 +723,8 @@ public static partial class RulesTest
     }
 
     // 2026-12-17 유물 50종 (design/relics-50.md §3, RELIC_CONTRACT.md). 지표: 기사(페어 ×1.5, 트리플 ×3, 스트레이트 ×2, 투페어 ×2.5, 롱 ×4, 풀하우스 ×5, 포카드 ×6, 파이브 ×10)
-    static readonly string[] NEW50 = { "halfstep", "stairs", "twopair", "feast", "pairguard", "bulwark", "volley", "lonekey", "siege", "domino", "hone", "vanguard", "chase", "tiny", "bigdie", "oath", "flip", "pin", "blood", "toss", "calm", "even", "smallfry", "lucky7", "ace", "wild6", "brand", "chains", "bash", "gate", "bandage", "cornerstone", "riposte", "ward", "overkill", "axe", "hydra", "shard", "twinbolt", "coil", "horn", "eye", "timethief", "growcrown", "ram", "prism", "resonance", "chainrx", "catapult", "phoenix" };
-    static readonly int[] NEW50_RAR = { 0, 1, 0, 1, 0, 0, 0, 0, 1, 1, 1, 1, 0, 2, 2, 2, 0, 1, 0, 1, 0, 0, 0, 0, 1, 2, 0, 0, 1, 1, 0, 0, 2, 1, 1, 1, 2, 1, 1, 1, 0, 0, 0, 2, 1, 2, 2, 2, 0, 2 };
+    static readonly string[] NEW50 = { "halfstep", "stairs", "twopair", "feast", "pairguard", "volley", "lonekey", "siege", "domino", "hone", "vanguard", "chase", "tiny", "bigdie", "oath", "flip", "pin", "blood", "toss", "calm", "even", "smallfry", "lucky7", "ace", "wild6", "brand", "chains", "bash", "gate", "bandage", "riposte", "ward", "overkill", "axe", "hydra", "shard", "twinbolt", "coil", "horn", "eye", "timethief", "growcrown", "ram", "prism", "resonance", "chainrx", "catapult", "phoenix" };   // 성벽 문장·외로운 방패는 방어 배수 삭제로 빠졌다 (2026-12-20)
+    static readonly int[] NEW50_RAR = { 0, 1, 0, 1, 0, 0, 0, 1, 1, 1, 1, 0, 2, 2, 2, 0, 1, 0, 1, 0, 0, 0, 0, 1, 2, 0, 0, 1, 1, 0, 2, 1, 1, 1, 2, 1, 1, 1, 0, 0, 0, 2, 1, 2, 2, 2, 0, 2 };
     // 체력 1000짜리 허수아비 열 (피해량을 hp 차이로 잰다)
     static State Fat(string[][] cols, params string[] relics) { var S = One(cols, relics); foreach (var c in S.cols) foreach (var m in c) m.hp = m.max = 1000; return S; }
     static int Lost(State S, int c = 0, int r = 0) => 1000 - S.cols[c][r].hp;
@@ -741,9 +741,9 @@ public static partial class RulesTest
     {
         State S; List<Ev> ev; int hp0;
         // --- 등록: 50종 id·등급·유효성
-        A(NEW50.Length == 50 && NEW50.Distinct().Count() == 50, "50 distinct ids");
-        for (int i = 0; i < 50; i++) { var d = R.Relic(NEW50[i]); A(d != null && !string.IsNullOrEmpty(d.name) && !string.IsNullOrEmpty(d.desc) && R.Rarity(d.id) == NEW50_RAR[i], "relic def " + NEW50[i]); A(R.Rarity(NEW50[i]) == d.rar, "rar field " + NEW50[i]); }
-        A(NEW50_RAR.Count(x => x == 0) == 21 && NEW50_RAR.Count(x => x == 1) == 18 && NEW50_RAR.Count(x => x == 2) == 11, "rarity table 21/18/11 (주사위 +1 유물은 전설)");
+        A(NEW50.Length == 48 && NEW50.Distinct().Count() == 48, "48 distinct ids");
+        for (int i = 0; i < NEW50.Length; i++) { var d = R.Relic(NEW50[i]); A(d != null && !string.IsNullOrEmpty(d.name) && !string.IsNullOrEmpty(d.desc) && R.Rarity(d.id) == NEW50_RAR[i], "relic def " + NEW50[i]); A(R.Rarity(NEW50[i]) == d.rar, "rar field " + NEW50[i]); }
+        A(NEW50_RAR.Count(x => x == 0) == 19 && NEW50_RAR.Count(x => x == 1) == 18 && NEW50_RAR.Count(x => x == 2) == 11, "rarity table 19/18/11 (주사위 +1 유물은 전설)");
         A(R.RELICS.Select(r => r.id).Distinct().Count() == R.RELICS.Length && R.RELICS.Length >= 79, "relic list unique, >= 79");
         A(R.DiceCap > 6, "DiceCap lifted");
         // --- A. 모으기
@@ -757,7 +757,7 @@ public static partial class RulesTest
         S = Play1(Fat(C(L("orc")), "stairs"), (2, 0), (3, 0), (4, 0)); A(Lost(S) == 23, "stairs 2,3,4 x2.5 -> 23 " + Lost(S));
         S = Play1(Fat(C(L("orc")), "stairs"), (2, 0), (3, 0), (4, 0), (5, 0)); A(Lost(S) == 63, "stairs long x4.5 -> 63 " + Lost(S));
         S = Play1(Fat(C(L("orc"))), (2, 0), (3, 0), (4, 0)); A(Lost(S) == 18, "straight x2 without stairs");
-        S = Fat(C(L("orc")), "stairs"); S.dice = D((1, DF), (2, DF), (3, DF)); A(R.PowerAt(S, DF).val == 15, "stairs on defense");
+        S = Fat(C(L("orc")), "stairs"); S.dice = D((1, DF), (2, DF), (3, DF)); A(R.PowerAt(S, DF).val == 6, "stairs not on defense");
         S = Play1(Fat(C(L("orc")), "twopair"), (2, 0), (2, 0), (5, 0), (5, 0)); A(Lost(S) == 42, "twopair x2.5+0.5 -> 42 " + Lost(S));
         S = Play1(Fat(C(L("orc"))), (2, 0), (2, 0), (5, 0), (5, 0)); A(Lost(S) == 35, "twopair baseline x2.5");
         S = Play1(Fat(C(L("orc")), "feast"), (3, 0), (3, 0), (3, 0), (5, 0), (5, 0)); A(Lost(S) == 105, "feast full house x5.5 -> 105 " + Lost(S));
@@ -767,11 +767,13 @@ public static partial class RulesTest
         S = Play1(Fat(C(L("orc")), "pairguard"), (4, 0), (4, 0)); A(S.block == 3, "pairguard +3 block " + S.block);
         S = Play1(Fat(C(L("orc"), L("orc")), "pairguard"), (4, 0), (4, 0), (2, 1), (2, 1)); A(S.block == 6, "pairguard per slot " + S.block);
         S = Play1(Fat(C(L("orc")), "pairguard"), (3, 0), (4, 0)); A(S.block == 0, "pairguard needs a hand (halfstep-like not)");
-        S = Play1(Fat(C(L("orc")), "pairguard"), (2, DF), (2, DF)); A(S.block == 6, "pairguard only attack slots " + S.block);
-        S = Play1(Fat(C(L("orc")), "bulwark"), (3, DF), (3, DF)); A(S.block == 12, "bulwark def pair x2 -> 12 " + S.block);
-        S = Play1(Fat(C(L("orc")), "bulwark"), (1, DF), (2, DF), (3, DF)); A(S.block == 15, "bulwark def straight x2.5 -> 15 " + S.block);   // ASSUME: +1 applies to any hand on the defense slot
-        S = Play1(Fat(C(L("orc")), "bulwark"), (1, DF), (2, DF)); A(S.block == 3, "bulwark needs a hand");
-        S = Play1(Fat(C(L("orc")), "bulwark"), (3, 0), (3, 0)); A(Lost(S) == 9, "bulwark not on attack slot");
+        S = Play1(Fat(C(L("orc")), "pairguard"), (2, DF), (2, DF)); A(S.block == 4, "pairguard only attack slots " + S.block);
+        // 방어 = 눈의 합 (족보·배수 없음, 2026-12-20)
+        S = Play1(Fat(C(L("orc"))), (3, DF), (3, DF)); A(S.block == 6, "def pair is plain sum 6 " + S.block);
+        S = Play1(Fat(C(L("orc"))), (1, DF), (2, DF), (3, DF)); A(S.block == 6, "def straight is plain sum 6 " + S.block);
+        S = Play1(Fat(C(L("orc"))), (4, DF), (4, DF), (4, DF)); A(S.block == 12 && R.PowerAt(S, DF).mult == 1, "def triple no mult " + S.block);
+        foreach (var gone in new[] { "turtle", "bulwark", "cornerstone", "lastwall" }) A(R.Rarity(gone) == 0 && !R.RELICS.Any(r => r.id == gone), "relic removed " + gone);
+        { var md = new MetaData { st = new AchStats { relics = new List<string> { "turtle", "iron" } } }; AchRules.Clean(md); A(md.st.relics.Count == 1 && md.st.relics[0] == "iron", "old save drops removed relic id"); }
         // --- B. 흩기
         S = Play1(Fat(C(L("orc"), L("orc"), L("orc")), "volley"), (5, 0), (5, 1), (5, 2)); A(Lost(S, 0) == 8 && Lost(S, 1) == 8 && Lost(S, 2) == 8, "volley 3 slots +3 each");
         S = Play1(Fat(C(L("orc"), L("orc"), L("orc")), "volley"), (5, 0), (5, 1)); A(Lost(S, 0) == 5 && Lost(S, 1) == 5, "volley needs 3 slots");
@@ -871,8 +873,6 @@ public static partial class RulesTest
         S = One(C(L("slime")), "bandage"); S.hp = 40; S.cols[0][0].cd = 3; S.block = 9; R.ResolveEnemies(S); A(S.hp == 40, "bandage needs an attack");
         S = One(C(L("slime")), "bandage"); S.hp = 40; S.cols[0][0].cd = 1; S.block = 0; R.ResolveEnemies(S); A(S.hp == 37, "bandage not when hurt");
         S = One(C(L("slime")), "bandage"); S.hp = 49; S.cols[0][0].cd = 1; S.block = 9; R.ResolveEnemies(S); A(S.hp == 50, "bandage capped by max hp");
-        S = Play1(Fat(C(L("orc")), "cornerstone"), (6, DF)); A(S.block == 18, "cornerstone lone def die x3 -> 18 " + S.block);
-        S = Play1(Fat(C(L("orc")), "cornerstone"), (6, DF), (1, DF)); A(S.block == 7, "cornerstone needs exactly one def die");
         S = Play1(Fat(C(L("orc"))), (6, DF)); A(S.block == 6, "no cornerstone baseline");
         S = One(C(L("slime")), "riposte"); S.cols[0][0].cd = 1; S.block = 9; R.ResolveEnemies(S); A(S.riposte == 6, "riposte stores leftover block " + S.riposte);
         S = One(C(L("slime")), "riposte"); S.cols[0][0].cd = 1; S.block = 20; R.ResolveEnemies(S); A(S.riposte == 8, "riposte cap 8 " + S.riposte);
