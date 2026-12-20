@@ -790,6 +790,7 @@ namespace DiceKnight
                 foreach (var e in parry)
                 {
                     if (e.k == "pparry") continue;
+                    if (e.k == "relic") { RelicProc(e.t); continue; }
                     if (e.k == "reflect") { var rv = Front(e.c); if (rv) { Popup(rv.Center + new Vector3(0, .6f, 0), "반격 " + e.v, Pal.Gold, .34f); Ring(rv.Center, Pal.Gold, .3f, 1.4f, .3f); } continue; }
                     float w = React(e, e.c, false, true, false, false); if (w > 0) yield return Tw.Wait(w);
                 }
