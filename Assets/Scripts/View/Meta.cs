@@ -85,6 +85,17 @@ namespace DiceKnight
         public static bool Tip(string id) => Flag(id);
         public static void SetTip(string id) => SetFlag(id);
 
+        // ── 도감: 만난 몬스터. flags의 "seen_"+id로 저장 (스키마·Migrate 변경 없이 기존 세이브는 빈 목록) ──
+        static MetaData seenFor; static readonly HashSet<string> seen = new HashSet<string>();
+        static HashSet<string> SeenSet
+        {
+            get { if (seenFor != D) { seenFor = D; seen.Clear(); foreach (var f in D.flags) if (f.StartsWith("seen_", StringComparison.Ordinal)) seen.Add(f.Substring(5)); } return seen; }
+        }
+        public static bool Seen(string id) => SeenSet.Contains(id);
+        public static void MarkSeen(string id) { if (SeenSet.Add(id)) { D.flags.Add("seen_" + id); Save(); } }   // 새 id일 때만 저장
+        // 보드 위 몬스터 전부 (층 시작·보스·소환·분열 모두). 매 프레임 불러도 새 id가 없으면 할당 없음
+        public static void SeeBoard(State S) { foreach (var c in S.cols) foreach (var m in c) if (m != null) MarkSeen(m.t); }
+
         // ── 조회 ──
         public static int Faces(int die) => D.faces[die];
         public static MarkSave MarkAt(int die, int face) => MetaRules.MarkAt(D, die, face);

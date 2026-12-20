@@ -40,6 +40,7 @@ namespace DiceKnight
                 ("B19_over", Over()),
                 ("ENDLESS", Endless()),
                 ("ASCEND", Ascend()),
+                ("CODEX", Codex()),
                 ("HUB", HubTour()),
                 ("FLOW", Flow()),
             };
@@ -49,7 +50,7 @@ namespace DiceKnight
 
         static IEnumerator Tut()
         {
-            foreach (int code in new[] { 11, 12, 13, 21, 22, 31, 33, 35 })
+            foreach (int code in new[] { 11, 12, 13, 16, 17, 20, 21, 22, 31, 33, 35 })
             {
                 yield return G.tut.QaStep(G, code); yield return Qa.ShotWait("TUT_" + code);
             }
@@ -351,6 +352,19 @@ namespace DiceKnight
             G.S = Rules.NewGame(5, lo); Theme.SetRusted(S.ember > 0); G.ShowBattle(true); G.phase = Phase.Busy; G.hud.Sync(S); G.board.Build(S); G.dice.Sync(S);
             yield return G.board.FloorIntro(S); yield return G.dice.RollAll(S, All(), true); G.AfterChange(); yield return Wait(.5f); yield return Qa.ShotWait("ASC_floor");
             Theme.SetRusted(false); Meta.SetEmber(0); Meta.D.emberOpen = false; Meta.D.ember.Clear(); Meta.SetFlag("ascendSeen", false);   // 뒤 비트(HUB·FLOW)에 새지 않게
+        }
+
+        // 도감 미발견 "?": 절반만 만난 상태로 첫 줄(만남) → 첫 줄을 안 만난 것으로 바꿔 다시
+        static IEnumerator Codex()
+        {
+            G.ShowBattle(false); var ov = G.hud.GetComponent<Overlays>(); var ids = new List<string>(Rules.MON.Keys);
+            for (int pass = 0; pass < 2; pass++)
+            {
+                Meta.ResetForQa(); for (int i = pass; i < ids.Count; i += 2) Meta.MarkSeen(ids[i]);   // pass 0: 첫 몬스터 만남, pass 1: 첫 몬스터 못 만남
+                bool done = false; G.StartCoroutine(Run(ov.Codex(), () => done = true)); yield return Wait(.6f); yield return Qa.ShotWait("CODEX_unseen_" + (pass + 1));
+                while (!done) yield return null;
+            }
+            Meta.ResetForQa(); G.ShowBattle(true);
         }
 
         static IEnumerator HubTour()

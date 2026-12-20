@@ -554,20 +554,20 @@ public static partial class RulesTest
 
     static void TutorialReplay()
     {
-        var S = R.NewGame(1, new Loadout { faces = new[] { 3, 3, 3 } }); S.relics.Clear();
-        Mon M(string t, int cd) { var m = R.Mk(t, 0, null); m.cd = cd; return m; }
-        S.rows = 3; S.bossCol = -1; S.cols = new List<List<Mon>> { new List<Mon> { M("bat", 3), M("slime", 3) }, new List<Mon> { M("slime", 4) }, new List<Mon> { M("goblin", 2), M("bat", 2) } };
-        S.reinf = new List<string> { "imp" }; S.reinfEvery = S.reinfCd = 3; S.block = 0; S.hp = 50;
-        S.dice = D((3, 0), (3, 0), (1, 1)); A(R.PowerAt(S, 0).val == 9, "tut t1 pair 9");
-        R.ResolvePlayer(S); A(S.kills == 1 && S.cols[0][0].t == "slime" && S.cols[1][0].hp == 8, "tut t1 result");
-        R.ResolveEnemies(S); A(S.cols[2][0].cd == 1 && S.reinfCd == 2 && S.hp == 50, "tut t1 enemy");
-        S.block = 0; S.dice = D((2, DF), (2, DF), (3, 1)); R.ResolvePlayer(S); A(S.block == 6 && S.cols[1][0].hp == 5, "tut t2 block 6");
-        R.ResolveEnemies(S); A(S.hp == 50 && S.cols[2][0].cd == 3 && S.reinfCd == 1, "tut t2 blocked " + S.hp);
-        S.block = 0; S.dice = D((3, 2), (3, 2), (3, 2)); A(R.PowerAt(S, 2).val == 27, "tut t3 triple 27");
-        R.ResolvePlayer(S); A(S.cols[2].Count == 0 && S.kills == 3 && S.charge == 1, "tut t3 pierce");
-        R.ResolveEnemies(S);
-        Debug.Log($"TUT after t3: hp={S.hp} cd0={S.cols[0][0].cd} cd1={S.cols[1][0].cd} lane2={string.Join(",", S.cols[2].Select(m => m.t))} (tutorial.md says hp 50, both slimes cd 1)");
-        A(S.hp == 50 && S.cols[0][0].cd == 1 && S.cols[1][0].cd == 1 && S.cols[2].Count == 1 && S.cols[2][0].t == "imp", "tut t3 enemy: hp " + S.hp);
+        // 대본 판 그대로 (DiceKnight.Tutorial): 1턴 가운데 페어 = 퍼펙트 → 추가 행동으로 적 턴 건너뜀 → 2턴 방어 → 3턴 트리플 관통
+        var T = DiceKnight.Tutorial.BuildState(1); int hp0 = T.hp; Func<int, string> st = c => string.Join(",", T.cols[c].Select(m => m.t + m.hp + "/" + m.cd));
+        DiceKnight.Tutorial.ScriptPlace(T, 1); A(R.PowerAt(T, 1).val == 9 && R.ProjPerfect(T, 1), "tut t1 middle pair 9 is perfect");
+        R.ResolvePlayer(T); A(T.perfects == 1 && T.extra && T.cols[1].Count == 0, "tut t1 perfect + extra");
+        R.ResolveEnemies(T); A(T.extraNow && T.hp == hp0 && T.cols[2][0].cd == 1, "tut t1 enemy turn skipped " + T.hp);
+        Debug.Log($"TUT after t1: L0={st(0)} L1={st(1)} L2={st(2)} reinfCd={T.reinfCd}");
+        R.StartTurn(T); DiceKnight.Tutorial.ForceDice(T, 2); DiceKnight.Tutorial.ScriptPlace(T, 2); R.ResolvePlayer(T); A(T.block == 6 && !T.extra, "tut t2 block 6, no second extra");
+        R.ResolveEnemies(T); A(T.hp == hp0 && T.cols[2][0].t == "goblin" && T.cols[2][0].cd == 3, "tut t2 blocked " + T.hp);
+        Debug.Log($"TUT after t2: L0={st(0)} L1={st(1)} L2={st(2)} reinfCd={T.reinfCd}");
+        R.StartTurn(T); DiceKnight.Tutorial.ForceDice(T, 3); DiceKnight.Tutorial.ScriptPlace(T, 3); A(R.PowerAt(T, 2).val == 27, "tut t3 triple 27");
+        R.ResolvePlayer(T); A(T.cols[2].Count == 0, "tut t3 pierce");
+        R.ResolveEnemies(T);
+        Debug.Log($"TUT after t3: hp={T.hp} kills={T.kills} charge={T.charge} L0={st(0)} L1={st(1)} L2={st(2)}");
+        A(T.hp == hp0, "tut t3 no damage " + T.hp);
     }
 
     // 등급: 1막 제안에서 전설은 드물고(목표 5%), 3막에선 늘어난다

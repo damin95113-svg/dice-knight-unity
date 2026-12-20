@@ -47,9 +47,10 @@ namespace DiceKnight
             float ts = resolving && !hud.Modal && Input.GetMouseButton(0) ? 2.5f : 1f;
             if (!Qa.Active && Time.timeScale != ts) Time.timeScale = ts;
             if (dice) dice.InputEnabled = phase == Phase.Input && !hud.Modal;
+            if (S != null && board.gameObject.activeSelf) Meta.SeeBoard(S);   // 도감: 보드에 나온 몬스터 = 만난 몬스터 (튜토리얼 포함)
             if (phase != Phase.Input || tut.BlocksKeys || hud.Modal) return;
-            if (Input.GetKeyDown(KeyCode.Escape)) { StartCoroutine(hud.GetComponent<Overlays>().Pause(Leave)); return; }   // Esc 메뉴 (사용자 2026-12-19)
             if (DebugKeys.Tick(this)) return;   // 디버그 P 유물 창 · I 6면 해금 · U 리롤 가득 (사용자 2026-12-20)
+            if (Input.GetKeyDown(KeyCode.Escape)) { StartCoroutine(hud.GetComponent<Overlays>().Pause(Leave)); return; }   // Esc 메뉴 (사용자 2026-12-19)
             // 디버그 키 (사용자 2026-12-17): F5 방 클리어 · F6 런 쇠조각 +100 · F7 체력 가득 · F8 스킬 충전 가득
             if (Input.GetKeyDown(KeyCode.F5)) { DebugClear(); return; }
             if (Input.GetKeyDown(KeyCode.F6)) { S.scrap += 100; hud.Sync(S); hud.Log("[디버그] 쇠조각 +100 (이번 런 " + S.scrap + ")"); }   // 런 지갑 (상점용)
@@ -117,6 +118,7 @@ namespace DiceKnight
         }
         const float DepartFadeIn = .6f, DepartHold = .8f, DepartFadeOut = .6f;
         IEnumerator DepartReveal() { yield return new WaitForSecondsRealtime(DepartHold); yield return hud.Fade(false, DepartFadeOut); }
+
         public void ShowBattle(bool on) { board.gameObject.SetActive(on); dice.gameObject.SetActive(on); }
 
         // 한 판: 시작 유물(고유 유물 캐릭터는 생략) → 층 반복 → 승리/패배

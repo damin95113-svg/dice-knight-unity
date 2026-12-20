@@ -589,6 +589,7 @@ namespace DiceKnight
         }
 
         // ───────────────────────── 도감 ─────────────────────────
+        static readonly Color Unseen = new Color(.36f, .36f, .4f);   // 도감: 아직 만나지 못한 몬스터 타일
         public IEnumerator Codex()
         {
             active++; var root = NewRoot("codex"); const int B = 130; var btns = new List<Btn>(); closing = false;
@@ -604,23 +605,27 @@ namespace DiceKnight
             void Row(int kind, string id)
             {
                 var g = Gfx.Go("row", root).transform; var sel = Ui.Rect(g, new Vector2(LW, RH - .04f), A(Pal.Gold, .16f), B + 3, new Vector3(LW / 2, -RH / 2, 0)); sel.enabled = false;
-                string name, let; Color tint; Sprite sp = null;
-                if (kind == 1) { var d = Rules.MON[id]; name = d.name; let = Ui.First(name); tint = Ui.MonColor(id); sp = Gfx.Art("mon_" + MonsterView.ArtOf(id)); }
+                string name, let; Color tint; Sprite sp = null; bool hid = kind == 1 && !Meta.Seen(id);
+                if (hid) { name = "???"; let = "?"; tint = Unseen; }
+                else if (kind == 1) { var d = Rules.MON[id]; name = d.name; let = Ui.First(name); tint = Ui.MonColor(id); sp = Gfx.Art("mon_" + MonsterView.ArtOf(id)); }
                 else { var d = Rules.Relic(id); name = d.name; let = Ui.First(name); tint = Gfx.Hex(d.color); }
                 var ic = new Vector3(.35f, -RH / 2, 0);
-                if (PxArt.Icon(g, (kind == 1 ? "mon_" : "relic_") + id, .5f, B + 5, ic) != null) { }
+                if (hid) Ui.LetterTile(g, .46f, tint, let, B + 5, ic);
+                else if (PxArt.Icon(g, (kind == 1 ? "mon_" : "relic_") + id, .5f, B + 5, ic) != null) { }
                 else if (sp != null) { var sr = Gfx.Spr(g, sp, Color.white, B + 5, ic, "ico"); var b = sp.bounds.size; sr.transform.localScale = Vector3.one * (.5f / Mathf.Max(b.x, b.y)); }
                 else Ui.LetterTile(g, .46f, tint, let, B + 5, ic, kind == 1);
-                Gfx.Text(g, Ui.Fit(name, .28f, LW - 1f), .28f, Pal.Ink, B + 5, new Vector3(.8f, -RH / 2, 0), TextAnchor.MiddleLeft);
+                Gfx.Text(g, Ui.Fit(name, .28f, LW - 1f), .28f, hid ? A(Pal.Ink, .5f) : Pal.Ink, B + 5, new Vector3(.8f, -RH / 2, 0), TextAnchor.MiddleLeft);
                 rows.Add((sc.Add(g, LX, y, RH), sel, kind, id)); y += RH;
             }
-            Head("몬스터"); foreach (var id in Rules.MON.Keys) Row(1, id);
+            int seenN = 0; foreach (var id in Rules.MON.Keys) if (Meta.Seen(id)) seenN++;
+            Head($"몬스터 ({seenN}/{Rules.MON.Count})"); foreach (var id in Rules.MON.Keys) Row(1, id);
             y += .15f; Head("유물"); foreach (var r in Rules.RELICS) Row(2, r.id);
             int selI = -1;
             void Select(int i)
             {
                 if (selI >= 0) rows[selI].sel.enabled = false; selI = i; rows[i].sel.enabled = true; var r = rows[i];
-                if (r.kind == 1) { var d = Rules.MON[r.id]; var m = Rules.Mk(r.id, 0, null); card.Show(d.name, Ui.StatLine(m), d.desc, r.id, Ui.MonColor(r.id), Ui.First(d.name)); }
+                if (r.kind == 1 && !Meta.Seen(r.id)) card.Show("???", "", "아직 만나지 못한 몬스터.", null, Unseen, "?");
+                else if (r.kind == 1) { var d = Rules.MON[r.id]; var m = Rules.Mk(r.id, 0, null); card.Show(d.name, Ui.StatLine(m), d.desc, r.id, Ui.MonColor(r.id), Ui.First(d.name)); }
                 else { var d = Rules.Relic(r.id); card.Show(d.name, Ui.RelicSub(d), d.desc, null, Gfx.Hex(d.color), Ui.First(d.name)); }
             }
             Select(0);
