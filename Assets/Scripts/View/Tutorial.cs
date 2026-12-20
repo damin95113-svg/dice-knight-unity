@@ -1,4 +1,4 @@
-// 튜토리얼 연출 (W-tut): 고정 판 3턴 스크립트, 어둡게+꺾쇠+손가락+말풍선, 한 번만 뜨는 팁, 대장간 첫 방문 안내. 규격: design/tutorial.md
+// 튜토리얼 연출 (W-tut): 고정 판 4턴 스크립트, 어둡게+꺾쇠+손가락+말풍선, 한 번만 뜨는 팁, 대장간 첫 방문 안내. 규격: design/tutorial.md
 // 어둡게 = 강조 영역을 뺀 직사각형들로 화면을 덮는다(구멍 뚫기). 그래서 3D 주사위·HUD의 정렬 순서를 건드리지 않는다.
 using System;
 using System.Collections;
@@ -20,8 +20,9 @@ namespace DiceKnight
         public bool SuppressBlankTip => scripted;       // 스크립트 3턴 동안 민면 넘어짐 팁 금지 (tutorial.md §8)
 
         // ── 스크립트 데이터 (RulesTest도 쓴다) ──
-        public static readonly int[][] TurnDice = { new[] { 3, 3, 1 }, new[] { 2, 2, 3 }, new[] { 3, 3, 1 } };
-        static readonly int[] Reroll3 = { 2, 3 };       // 3턴 1차/2차 리롤에서 3번 주사위(인덱스 2)가 나올 눈 (0,1은 고정)
+        public static readonly int[][] TurnDice = { new[] { 3, 3, 1 }, new[] { 3, 2, 2 }, new[] { 2, 2, 3 }, new[] { 3, 3, 3 } };
+        public static readonly int[] Reroll2 = { 3, 1 };   // 2턴: 3을 잠그고 리롤하면 주사위 1·2가 나올 눈 → 페어 9 + 1 = 퍼펙트 둘
+        public const int Turns = 4;   // 대본 턴 수 (1 퍼펙트 · 2 잠금+리롤 · 3 방어 · 4 트리플 관통)
 
         // §2 고정 판. 시작 유물 없음, 체력은 캐릭터 기본
         public static State BuildState(int seed)
@@ -29,10 +30,11 @@ namespace DiceKnight
             var S = Rules.NewGame(seed, new Loadout { faces = new[] { 3, 3, 3 } }); S.relics.Clear(); S.block = 0;   // 대본 판은 유물 없이 (고유 유물은 1층 뒤에 받는다)
             Mon M(string t, int hp, int cd) { var m = Rules.Mk(t, 0, S); m.hp = m.max = hp; m.cd = cd; return m; }
             S.cols = new List<List<Mon>> {
-                new List<Mon> { M("bat", 6, 3), M("slime", 9, 3) },   // 뒤 슬라임은 1턴 위층에서 쉰다 → 4턴째 대기 1
-                new List<Mon> { M("slime", 9, 4) },
-                new List<Mon> { M("goblin", 13, 1), M("bat", 6, 2) } };   // 고블린 대기 1: 1턴 퍼펙트 경직으로 2턴에도 1 (방어 단계)
-            S.rows = 3; S.bossCol = -1; S.reinf = new List<string> { "imp" }; S.reinfEvery = 3; S.reinfCd = 4;   // 경직 턴에도 증원 카운트는 줄어서 4 (옛 건너뛰기 대본과 같은 4턴째 증원) S.freeze = false; S.curse = 0; S.turn = 1;
+                new List<Mon> { M("bat", 6, 3), M("slime", 9, 1) },   // 1턴: 박쥐 6-1-파편 4 = 1. 뒤 슬라임은 3턴에 내려와 바로 공격 (방어 단계)
+                new List<Mon> { M("slime", 9, 4) },                   // 1턴 가운데: 페어 9 = 퍼펙트
+                new List<Mon> { M("goblin", 13, 2), M("bat", 6, 2), M("slime", 9, 3) } };   // 고블린 13-파편 4 = 9 → 2턴 페어 9. 뒤 박쥐+슬라임은 4턴 관통 대상
+            S.rows = 3; S.bossCol = -1; S.reinf = new List<string> { "imp" }; S.reinfEvery = 3; S.reinfCd = 4;   // 경직 턴에도 증원 카운트는 줄어든다 → 4턴 끝에 증원
+            S.freeze = false; S.curse = 0; S.turn = 1;
             ForceDice(S, 1); return S;
         }
         public static void ForceDice(State S, int turn)
@@ -40,12 +42,13 @@ namespace DiceKnight
             var v = TurnDice[turn - 1];
             for (int i = 0; i < S.dice.Count && i < 3; i++) { var d = S.dice[i]; d.v = v[i]; d.mark = null; d.at = Rules.Tray; d.locked = false; }
         }
-        // 스크립트가 바라는 최종 배치 (3턴은 리롤이 끝난 [3,3,3])
+        // 스크립트가 바라는 최종 배치 (2턴은 리롤이 끝난 [3,3,1])
         public static void ScriptPlace(State S, int turn)
         {
             var D = S.dice;
             if (turn == 1) { D[0].at = 1; D[1].at = 1; D[2].at = 0; }   // 가운데 슬라임 9에 페어 9 = 퍼펙트
-            else if (turn == 2) { D[0].at = Rules.Def; D[1].at = Rules.Def; D[2].at = 0; }   // 가운데는 1턴에 비었다
+            else if (turn == 2) { D[1].v = Reroll2[0]; D[2].v = Reroll2[1]; D[0].at = 2; D[1].at = 2; D[2].at = 0; }   // 리롤 뒤 [3,3,1]: 고블린 9에 페어 9, 박쥐 1에 1
+            else if (turn == 3) { D[0].at = Rules.Def; D[1].at = Rules.Def; D[2].at = 0; }
             else { for (int i = 0; i < 3; i++) { D[i].v = 3; D[i].at = 2; } }
         }
 
@@ -101,22 +104,22 @@ namespace DiceKnight
 
         public void BeforeRoll(State s, List<int> idx)
         {
-            if (!scripted || s.turn != 3) return;
-            int v = Reroll3[Mathf.Min(rollCount, 1)]; rollCount++;
-            foreach (int i in idx) { s.dice[i].v = i < 2 ? 3 : v; s.dice[i].mark = null; }
+            if (!scripted || s.turn != 2) return;
+            rollCount++;
+            foreach (int i in idx) { s.dice[i].v = i == 0 ? 3 : Reroll2[Mathf.Min(i, 2) - 1]; s.dice[i].mark = null; }
         }
 
         public void OnChange(State s)
         {
             if (g == null) g = Game.I;
-            if (scripted && s.turn <= 3)
+            if (scripted && s.turn <= Turns)
             {
                 bool ch = false;
                 for (int i = 0; i < s.dice.Count; i++)
                 {
                     var d = s.dice[i]; if (d.at != Rules.Tray || d.curse) continue;
-                    bool want = s.turn == 3 && curCode >= 32 && curCode <= 34 ? i < 2 : s.turn == 3 && curCode == 31 ? d.locked && i < 2 : false;
-                    if (d.locked != want) { d.locked = want; ch = true; if (curCode == 31) lastAct = -99; }
+                    bool want = curCode == 22 ? i == 0 : curCode == 21 ? d.locked && i == 0 : false;   // 2턴: 3(0번)만 잠글 수 있다
+                    if (d.locked != want) { d.locked = want; ch = true; if (curCode == 21) lastAct = -99; }
                 }
                 if (ch) { g.dice.Sync(s); g.hud.Sync(s); }
             }
@@ -141,14 +144,14 @@ namespace DiceKnight
             for (; ; )
             {
                 int turn = S.turn; Coroutine sc = null;
-                if (scripted && turn <= 3) { if (turn > 1) ForceDice(S, turn); rollCount = 0; sc = StartCoroutine(TurnScript(turn)); }
+                if (scripted && turn <= Turns) { if (turn > 1) ForceDice(S, turn); rollCount = 0; sc = StartCoroutine(TurnScript(turn)); }
                 yield return g.Turn();
                 if (sc != null) StopCoroutine(sc);
                 Hide();
                 while (picking) yield return null;
                 if (S.hp <= 0) break;
                 if (Rules.Cleared(S)) { yield return g.board.FloorClear(S); break; }
-                if (!relicDone && turn >= 3)
+                if (!relicDone && turn >= Turns)
                 {
                     if (scripted) { scripted = false; yield return Side("이제 직접! 먼저 **유물**을 하나 고르자", 1.5f, new Vector2(0, 1.5f), new Vector2(0, 0)); }
                     yield return RelicPick();
@@ -181,18 +184,18 @@ namespace DiceKnight
         IEnumerator TurnScript(int turn)
         {
             while (g.phase != Phase.Input) yield return null;
-            int[] codes = turn == 1 ? new[] { 11, 12, 13, 16, 17, 14, 15 } : turn == 2 ? new[] { 20, 21, 22, 23, 24, 25 } : new[] { 31, 32, 33, 34, 35, 36, 37 };
+            int[] codes = turn == 1 ? new[] { 11, 12, 13, 16, 17, 14, 15 } : turn == 2 ? new[] { 20, 21, 22, 23, 24, 25, 26 } : turn == 3 ? new[] { 31, 32, 33, 34, 35 } : new[] { 41, 42, 43 };
             foreach (int c in codes)
             {
                 yield return StepOf(c);
-                if (c == 25) StartCoroutine(BlockWatch());
+                if (c == 35) StartCoroutine(BlockWatch());
             }
             Hide();
         }
 
         IEnumerator StepOf(int code)
         {
-            var A = new Vector2(0, 2.9f); float lx1 = Layout.LaneX(1, 3), lx2 = Layout.LaneX(2, 3);
+            var A = new Vector2(0, 2.9f); float lx0 = Layout.LaneX(0, 3), lx1 = Layout.LaneX(1, 3);
             switch (code)
             {
                 case 11: return Step(code, "주사위를 끌어 **적 아래 칸**에 놓자", A, Top(1), H(DieRects(3), Lane(1)), Drag(3, 1), (d, at) => at == 1 && S.dice[d].v == 3, cond: () => CountAt(1) >= 1);
@@ -203,17 +206,20 @@ namespace DiceKnight
                 case 14: return Step(code, "남은 주사위는 다른 적에게", A, Top(0), H(DieRects(1), Lane(0)), Drag(1, 0), (d, at) => at == 0 && S.dice[d].v == 1, cond: () => CountAt(0) >= 1);
                 case 20: return Step(code, "**퍼펙트**로 앞줄 적이 **경직** — 공격하지 못했다", A, default, H(), null, auto: 2.5f, click: true);
                 case 15: return Step(code, "**턴 종료**를 누르면 공격한다", new Vector2(6f, -1.9f), Layout.EndBtn, H(R(Layout.EndBtn, Layout.EndBtnSize)), ClickAt(Layout.EndBtn), end: true, cond: () => g.endRequested);
-                case 21: return Step(code, "숫자가 **1** — 이번 턴에 **5**로 때린다", A, new Vector2(lx2, .1f), H(R(new Vector3(lx2, -1.275f), new Vector2(1.7f, 2.75f))), null, auto: 2f, click: true);
-                case 22: return Step(code, "**방어칸**에 놓으면 막는다", new Vector2(-5.2f, -1.6f), Layout.DefSlot, H(R(Layout.IncomingChip, new Vector2(1.7f, .6f)), R(Layout.DefSlot, Layout.DefSlotSize), DieRects(2)), Drag(2, Rules.Def), (d, at) => at == Rules.Def && S.dice[d].v == 2, cond: () => CountAt(Rules.Def) >= 1);
-                case 23: return Step(code, "방어에도 **페어**가 통한다", new Vector2(-5.2f, -1.6f), Layout.DefSlot, H(R(Layout.DefSlot, Layout.DefSlotSize), DieRects(2)), Drag(2, Rules.Def), (d, at) => at == Rules.Def && S.dice[d].v == 2, cond: () => CountAt(Rules.Def) >= 2);
-                case 24: return Step(code, "남은 건 공격에", A, Top(0), H(DieRects(3), Lane(0)), Drag(3, 0), (d, at) => at == 0 && S.dice[d].v == 3, cond: () => CountAt(0) >= 1);
-                case 25: return Step(code, null, A, default, H(R(Layout.EndBtn, Layout.EndBtnSize)), ClickAt(Layout.EndBtn), end: true, cond: () => g.endRequested);
-                case 31: return Step(code, "지킬 눈은 **눌러서 고정**. 3 두 개!", A, new Vector2(0, -3f), H(DieRect(0), DieRect(1)), () => { int i = S.dice[0].locked ? 1 : 0; return new PtrCmd { ok = true, click = true, a = g.dice.DiePos(i) }; }, cond: () => S.dice[0].locked && S.dice[1].locked);
-                case 32: return Step(code, "나머지만 **다시 굴리기** (턴마다 2번)", new Vector2(5.6f, -1.9f), Layout.RerollBtn, H(R(Layout.RerollBtn, Layout.BtnSize)), ClickAt(Layout.RerollBtn), reroll: true, cond: () => rollCount >= 1 && g.phase == Phase.Input);
-                case 33: return Step(code, "아깝다…", A, default, H(), null, auto: .8f);
-                case 34: return Step(code, "**한 번 더!**", new Vector2(5.6f, -1.9f), Layout.RerollBtn, H(R(Layout.RerollBtn, Layout.BtnSize)), ClickAt(Layout.RerollBtn), reroll: true, cond: () => rollCount >= 2 && g.phase == Phase.Input);
-                case 35: return Step(code, "셋 다 **고블린**에게", A, Top(2), H(DieRects(-1), Lane(2)), Drag(-1, 2), (d, at) => at == 2, cond: () => CountAt(2) >= 3);
-                case 36: return Step(code, "**트리플 ×3** — 남는 피해는 뒤까지 **관통**", A, Top(2), H(Lane(2)), null, auto: 1.8f, click: true);
+                // 2턴: 잠금 + 리롤 → 퍼펙트 둘
+                case 21: return Step(code, "지킬 눈은 **눌러서 잠금** — **3**을 눌러 보자", A, new Vector2(0, -3f), H(DieRect(0)), () => new PtrCmd { ok = true, click = true, a = g.dice.DiePos(0) }, cond: () => S.dice[0].locked);
+                case 22: return Step(code, "나머지만 **다시 굴리기** (턴마다 2번)", new Vector2(5.6f, -1.9f), Layout.RerollBtn, H(R(Layout.RerollBtn, Layout.BtnSize)), ClickAt(Layout.RerollBtn), reroll: true, cond: () => rollCount >= 1 && g.phase == Phase.Input);
+                case 23: return Step(code, "**3**과 **1**! **퍼펙트**를 두 번 낼 수 있다", A, default, H(DieRects(-1), Lane(0), Lane(2)), null, auto: 2f, click: true);
+                case 24: return Step(code, "**3** 둘을 **고블린**에게 — 페어 **9** = 체력 **9**", A, Top(2), H(DieRects(3), Lane(2)), Drag(3, 2), (d, at) => at == 2 && S.dice[d].v == 3, cond: () => CountAt(2) >= 2);
+                case 25: return Step(code, "**1**은 체력 **1**인 **박쥐**에게", A, Top(0), H(DieRects(1), Lane(0)), Drag(1, 0), (d, at) => at == 0 && S.dice[d].v == 1, cond: () => CountAt(0) >= 1);
+                // 3턴: 공격 예고와 방어칸
+                case 31: return Step(code, "숫자가 **1** — 이번 턴에 **3**으로 때린다", A, new Vector2(lx0, .1f), H(R(new Vector3(lx0, -1.275f), new Vector2(1.7f, 2.75f))), null, auto: 2f, click: true);
+                case 32: return Step(code, "**방어칸**에 놓으면 막는다", new Vector2(-5.2f, -1.6f), Layout.DefSlot, H(R(Layout.IncomingChip, new Vector2(1.7f, .6f)), R(Layout.DefSlot, Layout.DefSlotSize), DieRects(2)), Drag(2, Rules.Def), (d, at) => at == Rules.Def && S.dice[d].v == 2, cond: () => CountAt(Rules.Def) >= 1);
+                case 33: return Step(code, "방어에도 **페어**가 통한다", new Vector2(-5.2f, -1.6f), Layout.DefSlot, H(R(Layout.DefSlot, Layout.DefSlotSize), DieRects(2)), Drag(2, Rules.Def), (d, at) => at == Rules.Def && S.dice[d].v == 2, cond: () => CountAt(Rules.Def) >= 2);
+                case 34: return Step(code, "남은 건 공격에", A, Top(0), H(DieRects(3), Lane(0)), Drag(3, 0), (d, at) => at == 0 && S.dice[d].v == 3, cond: () => CountAt(0) >= 1);
+                // 4턴: 트리플 관통
+                case 41: return Step(code, "셋 다 **박쥐**에게", A, Top(2), H(DieRects(-1), Lane(2)), Drag(-1, 2), (d, at) => at == 2, cond: () => CountAt(2) >= 3);
+                case 42: return Step(code, "**트리플 ×3** — 남는 피해는 뒤까지 **관통**", A, Top(2), H(Lane(2)), null, auto: 1.8f, click: true);
                 default: return Step(code, null, A, default, H(R(Layout.EndBtn, Layout.EndBtnSize)), ClickAt(Layout.EndBtn), end: true, cond: () => g.endRequested);
             }
         }
@@ -251,7 +257,7 @@ namespace DiceKnight
         IEnumerator BlockWatch()
         {
             float t0 = Time.time;
-            while (Time.time - t0 < 6 && !(S.cols[2].Count > 0 && S.cols[2][0].t == "goblin" && S.cols[2][0].cd >= 3)) yield return null;
+            while (Time.time - t0 < 6 && !(S.cols[0].Count > 0 && S.cols[0][0].t == "slime" && S.cols[0][0].cd >= 3)) yield return null;   // 3턴 슬라임이 공격하면 대기가 3으로
             yield return Tw.Wait(1.0f); OnBlock();
         }
 
@@ -393,13 +399,13 @@ namespace DiceKnight
             ForceDice(s, turn); var D = s.dice;
             if (code == 12) D[0].at = 1;
             if (code == 13 || code == 14 || code == 16 || code == 17) { D[0].at = 1; D[1].at = 1; }
-            if (code == 23) D[0].at = Rules.Def;
-            if (code == 24) { D[0].at = Rules.Def; D[1].at = Rules.Def; }
-            if (code >= 32)
-            {
-                D[0].locked = D[1].locked = true; D[2].v = code <= 32 ? 1 : code <= 34 ? 2 : 3;
-                rollCount = code <= 32 ? 0 : code <= 34 ? 1 : 2; s.rerolls = 2 - rollCount;
-            }
+            rollCount = 0;
+            if (code == 22) D[0].locked = true;
+            if (code >= 23 && code <= 26) { D[1].v = Reroll2[0]; D[2].v = Reroll2[1]; rollCount = 1; s.rerolls--; }
+            if (code >= 25 && code <= 26) { D[0].at = 2; D[1].at = 2; }
+            if (code == 26) D[2].at = 0;
+            if (code == 33) D[0].at = Rules.Def;
+            if (code == 34) { D[0].at = Rules.Def; D[1].at = Rules.Def; }
             g.S = s; scripted = true; stepsDone = 0;
             g.phase = Phase.Busy; g.board.Build(s); g.hud.Sync(s); g.board.Sync(s);
             var all = new List<int>(); for (int i = 0; i < D.Count; i++) all.Add(i);

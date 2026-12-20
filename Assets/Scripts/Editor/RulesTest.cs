@@ -562,20 +562,29 @@ public static partial class RulesTest
 
     static void TutorialReplay()
     {
-        // 대본 판 그대로 (DiceKnight.Tutorial): 1턴 가운데 페어 = 퍼펙트 → 앞줄 경직 (증원 카운트는 줄어든다) → 2턴 방어 → 3턴 트리플 관통
+        // 대본 판 그대로 (DiceKnight.Tutorial): 1턴 가운데 페어 퍼펙트 → 경직 · 2턴 3 잠금 + 리롤 [3,1] → 퍼펙트 둘 · 3턴 방어 · 4턴 트리플 관통
         var T = DiceKnight.Tutorial.BuildState(1); int hp0 = T.hp; Func<int, string> st = c => string.Join(",", T.cols[c].Select(m => m.t + m.hp + "/" + m.cd));
         DiceKnight.Tutorial.ScriptPlace(T, 1); A(R.PowerAt(T, 1).val == 9 && R.ProjPerfect(T, 1), "tut t1 middle pair 9 is perfect");
         R.ResolvePlayer(T); A(T.perfects == 1 && T.stun && T.cols[1].Count == 0, "tut t1 perfect + stun");
-        var tev = R.ResolveEnemies(T); A(tev.Any(e => e.k == "stun") && T.hp == hp0 && T.cols[2][0].cd == 1 && T.reinfCd == 3, "tut t1 front stunned " + T.hp + " reinfCd " + T.reinfCd);
-        Debug.Log($"TUT after t1: L0={st(0)} L1={st(1)} L2={st(2)} reinfCd={T.reinfCd}");
-        R.StartTurn(T); DiceKnight.Tutorial.ForceDice(T, 2); DiceKnight.Tutorial.ScriptPlace(T, 2); R.ResolvePlayer(T); A(T.block == 6 && !T.stun, "tut t2 block 6, no stun");
-        R.ResolveEnemies(T); A(T.hp == hp0 && T.cols[2][0].t == "goblin" && T.cols[2][0].cd == 3, "tut t2 blocked " + T.hp);
+        var tev = R.ResolveEnemies(T); A(tev.Any(e => e.k == "stun") && T.hp == hp0, "tut t1 front stunned " + T.hp);
+        A(T.cols[0][0].t == "bat" && T.cols[0][0].hp == 1 && T.cols[2][0].t == "goblin" && T.cols[2][0].hp == 9, "tut t1 leaves bat 1 / goblin 9: " + st(0) + " | " + st(2));
+        // 2턴: 3을 잠그고 리롤 → 풀린 주사위가 3과 1 (Tutorial.BeforeRoll과 같은 값)
+        R.StartTurn(T); DiceKnight.Tutorial.ForceDice(T, 2); T.dice[0].locked = true;
+        var rr = R.Reroll(T); A(rr != null && rr.SequenceEqual(new[] { 1, 2 }), "tut t2 reroll frees dice 1,2");
+        DiceKnight.Tutorial.ScriptPlace(T, 2); A(string.Join(",", T.dice.Select(d => d.v)) == "3,3,1", "tut t2 dice after reroll 3,3,1");
+        A(R.ProjPerfect(T, 2) && R.ProjPerfect(T, 0), "tut t2 both placements perfect");
+        R.ResolvePlayer(T); A(T.perfects == 3 && T.cols[0][0].t == "slime" && T.cols[2][0].t == "bat", "tut t2 two perfects " + T.perfects);
+        R.ResolveEnemies(T); A(T.hp == hp0, "tut t2 no damage " + T.hp);
         Debug.Log($"TUT after t2: L0={st(0)} L1={st(1)} L2={st(2)} reinfCd={T.reinfCd}");
-        R.StartTurn(T); DiceKnight.Tutorial.ForceDice(T, 3); DiceKnight.Tutorial.ScriptPlace(T, 3); A(R.PowerAt(T, 2).val == 27, "tut t3 triple 27");
-        R.ResolvePlayer(T); A(T.cols[2].Count == 0, "tut t3 pierce");
+        R.StartTurn(T); DiceKnight.Tutorial.ForceDice(T, 3); A(T.cols[0][0].cd == 1 && R.Threat(T) == 3, "tut t3 slime attacks for 3: " + st(0) + " threat " + R.Threat(T));
+        DiceKnight.Tutorial.ScriptPlace(T, 3); R.ResolvePlayer(T); A(T.block == 6, "tut t3 block 6");
+        R.ResolveEnemies(T); A(T.hp == hp0 && T.cols[0][0].cd == 3, "tut t3 blocked " + T.hp);
+        Debug.Log($"TUT after t3: L0={st(0)} L1={st(1)} L2={st(2)} reinfCd={T.reinfCd}");
+        R.StartTurn(T); DiceKnight.Tutorial.ForceDice(T, 4); DiceKnight.Tutorial.ScriptPlace(T, 4); A(R.PowerAt(T, 2).val == 27 && T.cols[2].Count == 2, "tut t4 triple 27 on stack");
+        R.ResolvePlayer(T); A(T.cols[2].Count == 0, "tut t4 pierce");
         R.ResolveEnemies(T);
-        Debug.Log($"TUT after t3: hp={T.hp} kills={T.kills} charge={T.charge} L0={st(0)} L1={st(1)} L2={st(2)}");
-        A(T.hp == hp0, "tut t3 no damage " + T.hp);
+        Debug.Log($"TUT after t4: hp={T.hp} kills={T.kills} charge={T.charge} L0={st(0)} L1={st(1)} L2={st(2)}");
+        A(T.hp == hp0, "tut t4 no damage " + T.hp);
     }
 
     // 등급: 1막 제안에서 전설은 드물고(목표 5%), 3막에선 늘어난다
