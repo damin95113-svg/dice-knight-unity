@@ -31,8 +31,8 @@ namespace DiceKnight
             S.cols = new List<List<Mon>> {
                 new List<Mon> { M("bat", 6, 3), M("slime", 9, 3) },   // 뒤 슬라임은 1턴 위층에서 쉰다 → 4턴째 대기 1
                 new List<Mon> { M("slime", 9, 4) },
-                new List<Mon> { M("goblin", 13, 1), M("bat", 6, 2) } };   // 고블린 대기 1: 1턴 퍼펙트 추가 행동으로 적 턴을 건너뛰어 2턴에도 1 (방어 단계)
-            S.rows = 3; S.bossCol = -1; S.reinf = new List<string> { "imp" }; S.reinfEvery = S.reinfCd = 3; S.freeze = false; S.curse = 0; S.turn = 1;
+                new List<Mon> { M("goblin", 13, 1), M("bat", 6, 2) } };   // 고블린 대기 1: 1턴 퍼펙트 경직으로 2턴에도 1 (방어 단계)
+            S.rows = 3; S.bossCol = -1; S.reinf = new List<string> { "imp" }; S.reinfEvery = 3; S.reinfCd = 4;   // 경직 턴에도 증원 카운트는 줄어서 4 (옛 건너뛰기 대본과 같은 4턴째 증원) S.freeze = false; S.curse = 0; S.turn = 1;
             ForceDice(S, 1); return S;
         }
         public static void ForceDice(State S, int turn)
@@ -199,9 +199,9 @@ namespace DiceKnight
                 case 12: return Step(code, "같은 눈을 **같은 칸**에 하나 더!", A, Top(1), H(DieRects(3), Lane(1)), Drag(3, 1), (d, at) => at == 1 && S.dice[d].v == 3, cond: () => CountAt(1) >= 2);
                 case 13: return Step(code, "**페어 ×1.5** — 합 6이 9가 됐다", A, new Vector2(lx1, -1.2f), H(R(new Vector3(lx1 - .2f, Layout.ProjChipY), new Vector2(1.3f, .55f))), null, auto: 1.5f, click: true);
                 case 16: SetFlag("tip_perfect"); return Step(code, "체력 **9**에 딱 **9** = **퍼펙트!**", A, Top(1), H(Lane(1)), null, auto: 2f, click: true);
-                case 17: return Step(code, "**쇠조각** + 양옆에 **파편** + **한 번 더** 행동", A, Top(1), H(Lane(0), Lane(1), Lane(2)), null, auto: 2.5f, click: true);
+                case 17: return Step(code, "**쇠조각** + 양옆에 **파편** + 앞줄 적 **경직**", A, Top(1), H(Lane(0), Lane(1), Lane(2)), null, auto: 2.5f, click: true);
                 case 14: return Step(code, "남은 주사위는 다른 적에게", A, Top(0), H(DieRects(1), Lane(0)), Drag(1, 0), (d, at) => at == 0 && S.dice[d].v == 1, cond: () => CountAt(0) >= 1);
-                case 20: return Step(code, "**퍼펙트**로 적 턴을 건너뛰었다 — **한 번 더!**", A, default, H(), null, auto: 2.5f, click: true);
+                case 20: return Step(code, "**퍼펙트**로 앞줄 적이 **경직** — 공격하지 못했다", A, default, H(), null, auto: 2.5f, click: true);
                 case 15: return Step(code, "**턴 종료**를 누르면 공격한다", new Vector2(6f, -1.9f), Layout.EndBtn, H(R(Layout.EndBtn, Layout.EndBtnSize)), ClickAt(Layout.EndBtn), end: true, cond: () => g.endRequested);
                 case 21: return Step(code, "숫자가 **1** — 이번 턴에 **5**로 때린다", A, new Vector2(lx2, .1f), H(R(new Vector3(lx2, -1.275f), new Vector2(1.7f, 2.75f))), null, auto: 2f, click: true);
                 case 22: return Step(code, "**방어칸**에 놓으면 막는다", new Vector2(-5.2f, -1.6f), Layout.DefSlot, H(R(Layout.IncomingChip, new Vector2(1.7f, .6f)), R(Layout.DefSlot, Layout.DefSlotSize), DieRects(2)), Drag(2, Rules.Def), (d, at) => at == Rules.Def && S.dice[d].v == 2, cond: () => CountAt(Rules.Def) >= 1);
@@ -289,7 +289,7 @@ namespace DiceKnight
                         SetFlag(key); yield return TipShow(txt, R(Layout.TilePos(c, r, nc), tile), false); yield break;
                     }
             if (!Flag("tip_perfect") && s.perfects > 0)   // 첫 퍼펙트 다음 턴 (design/achievements.md)
-            { SetFlag("tip_perfect"); yield return TipShow("**퍼펙트!** 남은 체력만큼 딱 맞게 치면 피해 절반이 **양옆 적**에게, 콤보마다 쇠조각, 그리고 **한 번 더 행동**", R(Hud.PfPanel, Hud.PfSize), false); yield break; }
+            { SetFlag("tip_perfect"); yield return TipShow("**퍼펙트!** 남은 체력만큼 딱 맞게 치면 피해 절반이 **양옆 적**에게, 콤보마다 쇠조각, 그리고 다음 적 턴에 앞줄 적 **1턴 경직**", R(Hud.PfPanel, Hud.PfSize), false); yield break; }
             if (!Flag("tip_straight") && Rules.StraightOn && HasRun3(s))
             { SetFlag("tip_straight"); yield return TipShow("**연속 눈 셋**을 한 칸에 = 스트레이트 ×2", R(Layout.Tray, new Vector2(4f, 1.2f)), false); }
         }

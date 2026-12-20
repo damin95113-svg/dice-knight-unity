@@ -167,7 +167,7 @@ namespace DiceKnight
             float y0 = c.y - PfSize.y / 2 + .2f;
             for (int i = 0; i < PfMax; i++) { pfBar[i] = Ui.Rect(rBattle, new Vector2(1.2f, .13f), Pal.Gold, O + 4, new Vector3(c.x, y0 + i * .19f, 0), "pf"); pfBar[i].enabled = false; }
             pfMore = Gfx.TextS(rBattle, "", .2f, Pal.Gold, O + 4, new Vector3(c.x, y0 + PfMax * .19f + .02f, 0));
-            AddHot(c, PfSize, "퍼펙트 스택", "콤보 스택", "적의 남은 체력과 똑같은 피해로 처치하면 퍼펙트 (또는 주사위 눈의 합이 남은 체력과 같을 때). 피해의 절반이 양옆 적에게 튀고, 이어진 퍼펙트가 금 막대로 쌓인다. 주사위로 넘치게 잡으면 끊기고, 층을 넘어가면 0부터 새로 쌓인다. 퍼펙트마다 쇠조각 = 콤보(최대 2). 내 턴에 퍼펙트가 나면 적 턴을 건너뛰고 한 번 더 행동 (추가 행동 턴에선 또 얻지 못한다).");
+            AddHot(c, PfSize, "퍼펙트 스택", "콤보 스택", "적의 남은 체력과 똑같은 피해로 처치하면 퍼펙트 (또는 주사위 눈의 합이 남은 체력과 같을 때). 피해의 절반이 양옆 적에게 튀고, 이어진 퍼펙트가 금 막대로 쌓인다. 주사위로 넘치게 잡으면 끊기고, 층을 넘어가면 0부터 새로 쌓인다. 퍼펙트마다 쇠조각 = 콤보(최대 2). 내 턴에 퍼펙트가 나면 다음 적 턴에 앞줄 적이 1턴 경직 (공격도 대기도 멈춘다).");
         }
         void TickPerfect(float dt)
         {

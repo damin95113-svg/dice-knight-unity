@@ -55,7 +55,7 @@ namespace DiceKnight
         public int scrapKill, scrapFloor, scrapBoss; // 위 합계의 출처별 내역 (결과 화면 정산 줄)
         public int rcStage, rcFloor, rcKill, rcBoss, rcPerfect, rcPerfects, rcEarned;   // 황금마차 영수증: 지난 방문 때의 누계 (Rules.Receipt)
         public int perfects, pchain, pbest, scrapPerfect, pfloor;   // pfloor: 이번 층 퍼펙트 수. 콤보(pchain)는 층마다 0부터 (사용자 2026-12-17) // 퍼펙트 처치(남은 체력과 똑같은 피해) 수 / 지금 콤보 / 최고 콤보 / 퍼펙트 쇠조각 (design/achievements.md)
-        public bool extra, extraNow;   // 퍼펙트 추가 행동: 이번 턴에 얻음 / 지금이 추가 행동 턴 (또 얻지 못한다)
+        public bool stun;   // 퍼펙트 경직: 이번 내 턴에 퍼펙트 → 다음 적 턴에 앞줄 적이 1턴 경직
         public bool stormUsed, endless;   // endless: 눈먼 왕을 깨고 무한 탑을 오르는 중 (승리는 이미 확정)
         public int keep, carry, loot;          // carry: 모래주머니 이월 방어, loot: 전리품 주머니 다음 턴 주사위
         public int seed, stage, hp, max, turn, rerolls, block, rows, bossCol = -1, kills, charge, curse, reinfEvery, reinfCd;
@@ -112,7 +112,7 @@ namespace DiceKnight
         public static string SkillName(string skill) => skill == "confuse" ? "혼란" : skill == "heal" ? "회복" : skill == "joker" ? "조커" : skill == "aim" ? "조준" : skill == "bolt" ? "낙뢰" : "빙결";
         // 스킬이 이번 턴에 켜져 있나 (장전 중 미리보기 포함). design/characters-uniques.md 2-1
         public static bool SkillLive(State S, string k) => S.skillOn == k || S.freeze && Ch(S).skill == k;
-        public static bool PerfectExtraTurn = true;   // 퍼펙트 추가 행동: 내 턴에 퍼펙트가 나면 다음 적 턴을 한 번 건너뛴다 (사용자 2026-12-20, 연달아 안 됨)
+        public static bool PerfectStun = true;   // 퍼펙트 경직: 내 턴에 퍼펙트가 나면 다음 적 턴에 그때 앞줄인 적이 행동·대기 없이 쉰다 (사용자 2026-12-20, 위층·증원은 그대로)
         public const bool PerfectPipSum = true;   // 눈 합 퍼펙트: 주사위 눈의 순수 합 == 남은 체력이어도 퍼펙트 (사용자 2026-12-20)
         public static bool PerfectSplash = true;   // 퍼펙트 파편 on/off (옛 유물 테스트는 끄고 측정)
         public static bool UniqueOn = true;   // 측정·옛 테스트용: false면 사냥꾼의 표식 말고는 고유 유물 없이 시작 (웹판 패리티)
@@ -563,7 +563,7 @@ namespace DiceKnight
 
         public static void StartStage(State S)
         {
-            var G = Stage(S.stage); S.pfloor = 0; S.pchain = 0; S.extra = S.extraNow = false; S.rows = G.rows; S.cols = new List<List<Mon>>(); for (int i = 0; i < G.cols; i++) S.cols.Add(new List<Mon>());
+            var G = Stage(S.stage); S.pfloor = 0; S.pchain = 0; S.stun = false; S.rows = G.rows; S.cols = new List<List<Mon>>(); for (int i = 0; i < G.cols; i++) S.cols.Add(new List<Mon>());
             S.bossCol = -1; S.reinf = new List<string>(); S.hold = new bool[G.cols];
             if (G.boss != null) { S.bossCol = G.cols >> 1; S.cols[S.bossCol].Add(Mk(G.boss, S.stage, S)); }
             int b = G.budget, placed = 0;
@@ -903,7 +903,7 @@ namespace DiceKnight
             return 0;
         }
         // 퍼펙트 콤보: 남은 체력과 정확히 같은 피해(또는 주사위 눈의 합)로 처치하면 콤보 +1, 쇠조각 = min(콤보, PerfectCap). 주사위 공격으로 넘치게 잡으면 콤보가 끊긴다 (유물 피해는 끊지 않는다)
-        // 퍼펙트를 기록하는 유일한 곳: 콤보·쇠조각·파편 큐. 추가 행동은 ResolvePlayer 끝에서 이번 턴 perfects 증가분으로 한 번만 정한다
+        // 퍼펙트를 기록하는 유일한 곳: 콤보·쇠조각·파편 큐. 경직은 ResolvePlayer 끝에서 이번 턴 perfects 증가분으로 한 번만 정한다
         static void Perfect(State S, bool exact, bool dice, bool pays, int c, int d)   // pays: 쇠조각 없는 적(분열 조각)은 콤보만
         {
             if (!exact) { if (dice) S.pchain = 0; return; }
@@ -1036,9 +1036,8 @@ namespace DiceKnight
             S.splashQ = null;
             FxAfterPlayer(S, ev, powers, atkCols, k0, tripled, 0);
             if (Has(S, "loot") && S.kills - k0 >= 2) { S.loot = 1; ev.Add(new Ev { k = "loot" }); }
-            // 퍼펙트 추가 행동: 파편 연쇄로 퍼펙트가 몇 번 나도 한 번. 적 턴 퍼펙트(가시·패리)는 세지 않는다.
-            // 칠 수 있는 앞 적이 하나도 안 남았으면(층의 마지막 적, 위층 대기만 남음) 주지 않는다 — 보통 적 턴이 증원을 내린다 (사용자 2026-12-20)
-            S.extra = PerfectExtraTurn && !S.extraNow && S.perfects > pf0 && AllCols(S).Any(c => S.cols[c].Count > 0 && !Held(S, c));
+            // 퍼펙트 경직: 파편 연쇄로 퍼펙트가 몇 번 나도 한 번. 적 턴 퍼펙트(가시·패리)는 세지 않는다. 앞 적이 없으면 적 턴에서 아무 일도 없다
+            S.stun = PerfectStun && S.perfects > pf0;
             return ev;
         }
         static int BounceTo(State S, int c) { foreach (int n in new[] { c + 1, c - 1 }) if (n >= 0 && n < S.cols.Count && S.cols[n].Count > 0 && !Held(S, n)) return n; return -1; }
@@ -1088,11 +1087,11 @@ namespace DiceKnight
             var ev = new List<Ev>(); ArmSkill(S, ev); string on = S.skillOn; bool confuse = on == "confuse";
             var phq = new List<(int c, int v)>(); var phCols = new HashSet<int>();   // 환영 거울: 적 행동 루프 뒤에 처리
             int hp0 = S.hp; bool attacked = false;
-            bool skip = S.extra; S.extra = false; S.extraNow = skip;   // 퍼펙트 추가 행동: 적 쪽은 아무것도 안 한다 (공격·대기·소환·증원·위층 내려오기 전부 그대로, 사용자 2026-12-20)
-            if (skip) { ev.Add(new Ev { k = "extra" }); if (on == "freeze" || on == "confuse") S.charge = Math.Min(ChargeCap(S), S.charge + 1); on = null; }   // 건너뛴 적 턴에 건 스킬은 충전 환급
+            // 퍼펙트 경직: 적 턴 시작 때 앞줄인 적만 (이번 턴에 내려오는 적·뒷줄은 그대로 행동). Ev stun c = 열마다
+            var stunned = new HashSet<int>(); if (S.stun) { S.stun = false; if (on != "freeze") for (int c = 0; c < S.cols.Count; c++) if (S.cols[c].Count > 0 && !Held(S, c)) { stunned.Add(c); ev.Add(new Ev { k = "stun", c = c }); } }
             if (on != null && Has(S, "eye")) Burst(S, "eye", -1, 6, ev, AllCols(S), true);   // 폭풍의 눈
             if (on == "freeze") ev.Add(new Ev { k = "freeze" });
-            else if (!skip)
+            else
             {
                 for (int c = 0; c < S.cols.Count; c++)
                 {
@@ -1101,6 +1100,7 @@ namespace DiceKnight
                     for (int r = 0; r < col.Count; r++)   // 앞줄 + 뒷줄 궁수
                     {
                     var m = col[r]; if (r > 0 && !MON[m.t].ranged) continue;
+                    if (r == 0 && stunned.Contains(c)) continue;   // 경직: 공격·대기·소환 타이머 전부 멈춤
                     if (m.sc > 0 && --m.sc <= 0) { m.sc = m.every; Summon(S, MON[m.t], c, ev); }   // 리치: 소환은 공격과 따로, summonLag턴 늦게
                     if (MON[m.t].royal && m.mode != 2) continue;   // 눈먼 왕: 1페이즈(숨음·비틀거림)엔 KingTurn만
                     if (--m.cd > 0) continue; m.cd = m.every; var T = MON[m.t];
@@ -1131,19 +1131,19 @@ namespace DiceKnight
                 // 구울: 이번 턴 안 맞았으면 공격 +grow (최대 3번). 행동 뒤라 다음 턴 표시값 = 실제값
                 for (int c = 0; c < S.cols.Count; c++) if (S.cols[c].Count > 0) { var g = S.cols[c][0]; int gr = MON[g.t].grow; if (gr > 0 && !g.hurt && g.grown < 3) { g.grown++; g.atk += gr; ev.Add(new Ev { k = "grow", c = c, v = gr }); } }
                 foreach (var col in S.cols) foreach (var x in col) { x.hurt = false; if (x.rage && x.cd != x.every) x.ban = RuneRoll(S); }   // 분노한 왕은 행동 안 한 턴에도 눈을 바꾼다
-                KingTurn(S, ev);
+                if (!stunned.Contains(S.bossCol)) KingTurn(S, ev);   // 앞에 나온 왕이 경직이면 왕의 차례도 쉰다 (숨은 왕은 Held라 경직 안 됨)
                 if (--S.reinfCd <= 0) { S.reinfCd = S.reinfEvery; DropReinf(S, ev); }
                 GoldSpawn(S, ev);
             }
-            // 위층에서 쉬던 적이 내려온다 (Ev fall). 추가 행동으로 건너뛴 적 턴엔 내려오기·빈 판 증원도 없다
-            if (!skip) for (int c = 0; c < S.cols.Count; c++) if (RawHeld(S, c)) { S.hold[c] = false; if (S.cols[c].Count > 0) { ev.Add(new Ev { k = "fall", c = c }); Spike(S, c, ev); if (Has(S, "timethief") && S.cols[c].Count > 0) { S.cols[c][0].cd++; ev.Add(new Ev { k = "delay", c = c, t = "timethief" }); if (Has(S, "phantom")) Burst(S, "phantom", c, 4, ev, new[] { c }); } } }   // 시간 도둑 (환영 거울 4)
-            if (!skip && S.cols.All(c => c.Count == 0)) for (int i = 0, n = Stage(S.stage).wide > 0 ? 2 : S.cols.Count; i < n; i++) DropReinf(S, ev);
+            // 위층에서 쉬던 적이 내려온다 (Ev fall)
+            for (int c = 0; c < S.cols.Count; c++) if (RawHeld(S, c)) { S.hold[c] = false; if (S.cols[c].Count > 0) { ev.Add(new Ev { k = "fall", c = c }); Spike(S, c, ev); if (Has(S, "timethief") && S.cols[c].Count > 0) { S.cols[c][0].cd++; ev.Add(new Ev { k = "delay", c = c, t = "timethief" }); if (Has(S, "phantom")) Burst(S, "phantom", c, 4, ev, new[] { c }); } } }   // 시간 도둑 (환영 거울 4)
+            if (S.cols.All(c => c.Count == 0)) for (int i = 0, n = Stage(S.stage).wide > 0 ? 2 : S.cols.Count; i < n; i++) DropReinf(S, ev);
             S.carry = Has(S, "sandbag") ? Math.Min(10, S.block / 2) : 0;
             bool clean = attacked && S.hp >= hp0;   // 공격을 받았는데 체력을 잃지 않음
             S.riposte = Has(S, "riposte") && clean ? Math.Min(8, S.block) : 0;   // 역습의 방패
             S.guard = Has(S, "kshield") && clean;                                 // 기사의 방패: 다음 턴 반격
             if (Has(S, "bandage") && clean && S.bandHeal < 6 && S.hp < S.max) { int h = Math.Min(Math.Min(2, 6 - S.bandHeal), S.max - S.hp); S.hp += h; S.bandHeal += h; if (Has(S, "beads")) S.healPool += h; ev.Add(new Ev { k = "mend", v = h }); ev.Add(new Ev { k = "relic", t = "bandage" }); }   // 붕대
-            if (!skip) FxAfterEnemies(S, ev, attacked, Math.Max(0, hp0 - S.hp), clean, 0);
+            FxAfterEnemies(S, ev, attacked, Math.Max(0, hp0 - S.hp), clean, 0);
             S.siege = 0; S.skillOn = null;
             if (S.hp <= 0 && Has(S, "phoenix") && !S.phoenixUsed) { S.phoenixUsed = true; int h = JsRound(S.max * .5); S.hp = h; ev.Add(new Ev { k = "revive", v = h }); }   // 불사조 깃털
             return ev;
@@ -1173,7 +1173,7 @@ namespace DiceKnight
             }
             ev?.Add(new Ev { k = "rally", c = S.bossCol });
         }
-        // 적 행동 뒤 왕의 차례 (얼림·추가 행동 턴엔 안 온다)
+        // 적 행동 뒤 왕의 차례 (빙결 턴·앞에 나온 왕이 경직이면 안 온다)
         static void KingTurn(State S, List<Ev> ev)
         {
             var k = King(S); if (k == null) return; int src = S.bossCol;
