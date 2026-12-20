@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace DiceKnight
 {
-    // 디버그 키 (사용자 2026-12-20): P 유물 고르기 창 · I 주사위 6면 모두 해금 · U 리롤 가득. F5~F8과 같은 조건(입력 단계)에서만
+    // 디버그 키 (사용자 2026-12-20): P 유물 고르기 창 · I 주사위 6면 모두 해금 · U 리롤 가득 · O 층 스킵. 오른쪽 빈칸에 워터마크로 키 목록. F5~F8과 같은 조건(입력 단계)에서만
     public class DebugKeys : MonoBehaviour
     {
         public static bool Open;
@@ -22,14 +22,27 @@ namespace DiceKnight
             if (Input.GetKeyDown(KeyCode.P)) { Open = true; g.dice.InputEnabled = false; return true; }
             if (Input.GetKeyDown(KeyCode.I)) { Rules.SyncFaces(S); S.faceStart = 6; for (int i = 0; i < S.faces.Length; i++) S.faces[i] = 6; g.hud.Sync(S); g.board.Sync(S); g.hud.Log("[디버그] 주사위 6면 모두 해금"); }
             if (Input.GetKeyDown(KeyCode.U)) { S.rerolls = Rules.MaxRerolls(S); g.hud.Sync(S); g.hud.Log("[디버그] 리롤 가득 (" + S.rerolls + ")"); }
+            if (Input.GetKeyDown(KeyCode.O)) { typeof(Game).GetMethod("DebugClear", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).Invoke(g, null); g.hud.Log("[디버그] 층 스킵"); }   // F5와 같은 경로: 보드를 비우고 턴을 끝내 보통 층 클리어(보상·상점) 흐름으로
             return false;
+        }
+
+        const string Mark = "디버그\nF5 방 클리어\nF6 쇠조각 +100\nF7 체력 가득\nF8 스킬 충전\nP 유물 고르기\nI 주사위 6면\nU 리롤 가득\nO 층 스킵";
+        GUIStyle markSt;
+        // 워터마크: 보드와 오른쪽 유물 칸 사이 빈자리에 흐리게. Label은 클릭을 먹지 않는다
+        void DrawMark()
+        {
+            if (g.phase != Phase.Input || g.hud.Modal || g.tut.BlocksKeys || !g.board.gameObject.activeSelf) return;
+            if (markSt == null) markSt = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.UpperRight, wordWrap = false };
+            markSt.fontSize = Mathf.RoundToInt(Screen.height / 48f); markSt.normal.textColor = new Color(1, 1, 1, .22f);
+            GUI.Label(new Rect(Screen.width * .64f, Screen.height * .12f, Screen.width * .28f, Screen.height * .32f), Mark, markSt);
         }
 
         void OnGUI()
         {
-            if (!Open || g == null || g.S == null) return;
+            if (g == null || g.S == null) return;
             if (!font) font = Resources.Load<Font>("Fonts/NotoSansKR-Regular");
             if (font) GUI.skin.font = font;
+            if (!Open) { DrawMark(); return; }
             var S = g.S;
             GUILayout.BeginArea(new Rect(20, 20, 460, Screen.height - 40), GUI.skin.box);
             GUILayout.Label("[디버그] 유물 (클릭: 추가 / 가진 것 클릭: 제거) · 보유 " + S.relics.Count + " · Esc/P 닫기");
