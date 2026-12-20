@@ -189,11 +189,12 @@ namespace DiceKnight
             // 2막 검은 탑 (stage 6–11), 3막 눈먼 궁정 (12–17): 전 층 6열(wide 열만 동시에 선다). 난이도는 새 종류와 곡선(HpK/AtkK)이 만든다
             // 2026-12-19 예산 축소 (2막 24,24,30,32,40,26 → 18,18,24,26,30,20 / 3막 → 20,20,26,28,32,22): 2막 중반~3막 보스가 25분 걸려 늘어짐 (사용자)
             // 2026-12-19 일반층 6열 채움 (사용자 "2막부터 열에 몹들이 다 비어있음", 난이도 상승 감수 선택): 2·3막 일반층 wide 6, start 7(예산이 먼저 바닥나 몬스터가 모두 시작부터 선다). 보스층·예산·증원은 그대로. 봇 2막 클리어 47→21%
-            new StageDef { cols = 6, wide = 6, rows = 4, budget = 18, start = 7, every = 3, pool = new[] { "goblin", "imp", "skel", "rune", "archer" } },
-            new StageDef { cols = 6, wide = 6, rows = 4, budget = 18, start = 7, every = 3, pool = new[] { "goblin", "imp", "skel", "split", "archer", "shade", "ironclad" } },
-            new StageDef { cols = 6, wide = 6, rows = 4, budget = 24, start = 7, every = 2, pool = new[] { "goblin", "imp", "skel", "rune", "priest", "archer", "shade", "warden", "paladin" } },
-            new StageDef { cols = 6, wide = 6, rows = 4, budget = 26, start = 7, every = 2, pool = new[] { "imp", "hexer", "orc", "bomb", "archer", "shade", "warden", "ghoul", "brute", "ironclad" } },
-            new StageDef { cols = 6, wide = 6, rows = 4, budget = 30, start = 7, every = 2, pool = new[] { "imp", "rune", "hexer", "orc", "bomb", "archer", "shade", "warden", "ghoul", "paladin", "thief" } },
+            // 2026-12-20 2막 일반층 젠량 상향 (사용자 "2막 일반층 젠량 똑같은거 같은데"): 박쥐 2장 + 예산 28/30/36/44/52, start 10~13 → 층당 11~17마리. 기댓값 계산기(4주사위, 유물 1.45배 가정) 필요 스펙 18/18/22/31/32% — 1막(11~46%)과 3막(유물 1.9배 13~50%) 사이
+            new StageDef { cols = 6, wide = 6, rows = 4, budget = 28, start = 10, every = 3, pool = new[] { "bat", "bat", "goblin", "imp", "skel", "rune", "archer" } },
+            new StageDef { cols = 6, wide = 6, rows = 4, budget = 30, start = 10, every = 3, pool = new[] { "bat", "bat", "goblin", "imp", "skel", "split", "archer", "shade", "ironclad" } },
+            new StageDef { cols = 6, wide = 6, rows = 4, budget = 36, start = 11, every = 2, pool = new[] { "bat", "bat", "goblin", "imp", "skel", "rune", "priest", "archer", "shade", "warden", "paladin" } },
+            new StageDef { cols = 6, wide = 6, rows = 4, budget = 44, start = 12, every = 2, pool = new[] { "bat", "bat", "imp", "hexer", "orc", "bomb", "archer", "shade", "warden", "ghoul", "brute", "ironclad" } },
+            new StageDef { cols = 6, wide = 6, rows = 4, budget = 52, start = 13, every = 2, pool = new[] { "bat", "bat", "imp", "rune", "hexer", "orc", "bomb", "archer", "shade", "warden", "ghoul", "paladin", "thief" } },
             new StageDef { cols = 6, wide = 4, rows = 4, budget = 20, start = 5, every = 2, pool = new[] { "imp", "skel", "shade", "warden", "ghoul", "orc", "brute" }, boss = "archmage" },
             // 3막 2026-12-19 (사용자 "빌드 다 쌓였을 때라 3막이 젤 쉬움"): 채우기 몹(고블린·해골·분열·궁수)을 빼고 층마다 빌드를 시험하는 기믹 몹을 둘 이상 섞는다 — 회피(그림자·망령), 보호막(수호병·룬), 갑옷(철갑), 도발(트롤), 잠금(간수·도둑), 성장(구울)
             // 3막 13~17층 (사용자 2026-12-20): 속공 잡몹(쥐떼 1턴·박쥐 2턴·임프)을 풀에 여러 장 넣어 많이 나오게, 14층부터 가시 기사
