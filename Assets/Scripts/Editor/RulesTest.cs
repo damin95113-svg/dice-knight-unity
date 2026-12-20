@@ -1134,6 +1134,16 @@ public static partial class RulesTest
         S = One(C(L("bat"), L("bat"), L("bat"), L("bat"))); S.pchain = 5; S.dice = D((6, 0)); R.ResolvePlayer(S); A(S.scrapPerfect == R.PerfectCap && S.pchain == 6, "perfect bonus capped " + S.scrapPerfect);
         // 방어도 뒤의 피해로 판정: 해골 14, 방어도 3 → 17이면 퍼펙트
         S = One(C(L("skel"))); S.cols[0][0].hp = 2; S.dice = D((5, 0)); R.ResolvePlayer(S); A(S.perfects == 1, "perfect after armor (5-3=2)");
+        // 눈 합 퍼펙트 (사용자 2026-12-20): 눈의 순수 합 == 남은 체력이면 배수로 넘쳐도 퍼펙트, 파편은 체력 기준
+        S = One(C(L("bat"), L("bat"), L("bat"))); int bhp = S.cols[1][0].hp; S.pchain = 1; S.dice = D((bhp / 2, 1), (bhp - bhp / 2, 1));
+        A(R.PowerAt(S, 1).val > bhp, "pip: pair overshoots hp " + R.PowerAt(S, 1).val + "/" + bhp);
+        A(R.ProjPerfect(S, 1) && R.ProjSplash(S, 0) == bhp / 2, "pip: preview perfect + splash");
+        ev = R.ResolvePlayer(S);
+        A(S.perfects == 1 && S.pchain == 2 && S.cols[1].Count == 0 && ev.Any(e => e.k == "kill" && e.b == 2) && ev.Any(e => e.k == "burst" && e.t == R.PerfectId && e.v == bhp / 2), "pip: perfect, chain kept, splash = hp/2");
+        S = One(C(L("bat"))); S.pchain = 2; S.dice = D((bhp / 2 + 1, 0), (bhp - bhp / 2, 0)); R.ResolvePlayer(S);
+        A(S.cols[0].Count == 0 && S.perfects == 0 && S.pchain == 0, "pip: sum != hp overkill breaks chain");
+        S = One(C(L("skel"))); S.cols[0][0].hp = 5; S.dice = D((2, 0), (3, 0)); A(!R.ProjPerfect(S, 0), "pip: preview no perfect when armor blocks kill"); R.ResolvePlayer(S);
+        A(S.cols[0].Count == 1 && S.perfects == 0, "pip: armor stops kill -> not perfect");
         // 정산: 퍼펙트 쇠조각도 불씨 배수에 들어간다
         S = R.NewGame(3, new Loadout { ember = 2 }); S.scrap = 500; S.scrapPerfect = 10; A(R.ScrapSettle(S) == 144, "settle includes perfect scrap");
         // 퍼펙트 추가 행동 (사용자 2026-12-20): 내 턴 퍼펙트 → 적 턴 한 번 건너뜀, 대기·증원 그대로, 추가 턴엔 또 못 얻는다

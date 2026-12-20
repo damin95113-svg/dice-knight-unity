@@ -113,6 +113,7 @@ namespace DiceKnight
         // 스킬이 이번 턴에 켜져 있나 (장전 중 미리보기 포함). design/characters-uniques.md 2-1
         public static bool SkillLive(State S, string k) => S.skillOn == k || S.freeze && Ch(S).skill == k;
         public static bool PerfectExtraTurn = true;   // 퍼펙트 추가 행동: 내 턴에 퍼펙트가 나면 다음 적 턴을 한 번 건너뛴다 (사용자 2026-12-20, 연달아 안 됨)
+        public const bool PerfectPipSum = true;   // 눈 합 퍼펙트: 주사위 눈의 순수 합 == 남은 체력이어도 퍼펙트 (사용자 2026-12-20)
         public static bool PerfectSplash = true;   // 퍼펙트 파편 on/off (옛 유물 테스트는 끄고 측정)
         public static bool UniqueOn = true;   // 측정·옛 테스트용: false면 사냥꾼의 표식 말고는 고유 유물 없이 시작 (웹판 패리티)
         public static int HealAmt(State S) => JsRound(S.max * .3);
@@ -877,6 +878,7 @@ namespace DiceKnight
                 int d = Math.Max(0, hitDmg - (aim || snipe || S.pure ? 0 : ArmorAt(S, c, m)));
                 if (d == 0) { ev.Add(new Ev { k = "armor", c = c }); return 0; }
                 if (m.shield) { m.shield = false; ev.Add(new Ev { k = "shield", c = c }); if (!ram && !aim) { if (!Has(S, "lightsout")) return 0; d /= 2; Flash(ev, "lightsout"); if (d <= 0) return 0; } }
+                bool first = !carry;   // 눈 합 퍼펙트는 이 공격이 처음 맞힌 적만
                 ev.Add(new Ev { k = "dmg", c = c, v = d, b = carry ? 1 : 0 }); m.hurt = true; carry = true;
                 if (MON[m.t].gold) { S.scrap += GoldHit; S.scrapGold += GoldHit; ev.Add(new Ev { k = "coin", c = c, v = GoldHit }); }   // 황금 고블린: 맞을 때마다 떨군다   // b = 1: 관통·여력으로 넘어간 피해 (같은 공격을 두 번 세지 않게)
                 if (dice && MON[m.t].barb > 0) { int bb = Math.Min(S.block, MON[m.t].barb); S.block -= bb; S.hp -= MON[m.t].barb - bb; ev.Add(new Ev { k = "barb", c = c, v = MON[m.t].barb - bb, b = bb }); }   // 가시 기사: 주사위 공격에 맞을 때마다 되찌른다 (방어 먼저)
@@ -884,7 +886,8 @@ namespace DiceKnight
                 if (MON[m.t].brittle && m.armor > 0) { m.armor = 0; ev.Add(new Ev { k = "crack", c = c }); }
                 bool fin = false;
                 if (d < m.hp) { if (!(dice && Has(S, "finisher") && !MON[m.t].boss && m.hp - d <= 4)) { m.hp -= d; Kindle(S, m); return 0; } fin = true; d = m.hp; Flash(ev, "finisher"); }   // 마무리 일격 (퍼펙트 아님)
-                dmg = d - m.hp; m.hp = 0; col.RemoveAt(0); bool exact = dmg == 0 && !fin; Perfect(S, exact, dice, !m.noScrap || MON[m.t].boss, c, d);
+                int hp0 = m.hp; bool pip = PerfectPipSum && dice && first && vals.Sum() == hp0;   // 눈 합 퍼펙트: 배수·유물·방어 전 눈 합 == 남은 체력이면 넘쳐도 퍼펙트
+                dmg = d - m.hp; m.hp = 0; col.RemoveAt(0); bool exact = (dmg == 0 || pip) && !fin; Perfect(S, exact, dice, !m.noScrap || MON[m.t].boss, c, hp0);   // 파편은 남은 체력 기준 (넘친 배수로 커지지 않게)
                 ev.Add(new Ev { k = "kill", c = c, t = m.t, v = dmg, b = exact ? S.pchain : 0 });   // v = 넘친 피해, b = 퍼펙트 콤보 (0 = 퍼펙트 아님)
                 if (MON[m.t].boss) { S.scrap += ScrapBoss; S.scrapBoss += ScrapBoss; } else if (!m.noScrap) { S.scrap += ScrapKill; S.scrapKill += ScrapKill; }
                 if (MON[m.t].gold) { int gb = GoldBonus(S.stage); S.scrap += gb; S.scrapGold += gb; ev.Add(new Ev { k = "coin", c = c, v = gb, b = 1 }); }   // 처치 보너스 (b = 1)
@@ -899,7 +902,7 @@ namespace DiceKnight
             }
             return 0;
         }
-        // 퍼펙트 콤보: 남은 체력과 정확히 같은 피해로 처치하면 콤보 +1, 쇠조각 = min(콤보, PerfectCap). 주사위 공격으로 넘치게 잡으면 콤보가 끊긴다 (유물 피해는 끊지 않는다)
+        // 퍼펙트 콤보: 남은 체력과 정확히 같은 피해(또는 주사위 눈의 합)로 처치하면 콤보 +1, 쇠조각 = min(콤보, PerfectCap). 주사위 공격으로 넘치게 잡으면 콤보가 끊긴다 (유물 피해는 끊지 않는다)
         // 퍼펙트를 기록하는 유일한 곳: 콤보·쇠조각·파편 큐. 추가 행동은 ResolvePlayer 끝에서 이번 턴 perfects 증가분으로 한 번만 정한다
         static void Perfect(State S, bool exact, bool dice, bool pays, int c, int d)   // pays: 쇠조각 없는 적(분열 조각)은 콤보만
         {
