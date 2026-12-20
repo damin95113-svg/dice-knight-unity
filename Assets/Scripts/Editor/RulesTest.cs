@@ -22,7 +22,7 @@ public static partial class RulesTest
         int n = int.TryParse(Environment.GetEnvironmentVariable("DK_BOT") ?? "", out var nn) ? nn : 60;
         try
         {
-            if (Environment.GetEnvironmentVariable("DK_NOTEST") != "1") { int orcHp = R.MON["orc"].hp; A(orcHp == 42, "orc hp 42 " + orcHp); R.MON["orc"].hp = 24; try { Parity(); Asserts(); TutorialReplay(); RuneWithinFaces(); DarkMages(); Acts(); NewRelics(); Relics50(); Rarity(); Batch1217b(); MetaTests(); EmberTests(); CharUniques(); AchTests(); Relics180(); ShopTests(); EndlessTests(); AscendTests(); } finally { R.MON["orc"].hp = orcHp; } }   // 오크 = 옛 체력 24 허수아비로 단위 검사 (실제 게임 42). DK_NOTEST=1: 봇 측정만
+            if (Environment.GetEnvironmentVariable("DK_NOTEST") != "1") { int orcHp = R.MON["orc"].hp; A(orcHp == 42, "orc hp 42 " + orcHp); R.MON["orc"].hp = 24; var atkX = (double[])R.ActAtkX.Clone(); for (int i = 0; i < 3; i++) R.ActAtkX[i] = 1; try { Parity(); Asserts(); TutorialReplay(); RuneWithinFaces(); DarkMages(); Acts(); NewRelics(); Relics50(); Rarity(); Batch1217b(); MetaTests(); EmberTests(); CharUniques(); AchTests(); Relics180(); ShopTests(); EndlessTests(); AscendTests(); } finally { R.MON["orc"].hp = orcHp; for (int i = 0; i < 3; i++) R.ActAtkX[i] = atkX[i]; } ActAtk(); }   // 오크 = 옛 체력 24 허수아비, 막별 공격 배수 1로 단위 검사 (실제 게임: 오크 42, ActAtkX). ActAtk가 실제 배수를 잰다. DK_NOTEST=1: 봇 측정만
             R.UniqueOn = Environment.GetEnvironmentVariable("DK_NOUNIQUE") != "1";   // 고유 유물 없이 측정 (옛 시작 유물 제안)
             var sw = Environment.GetEnvironmentVariable("DK_SWEEP");
             var rl = Environment.GetEnvironmentVariable("DK_RELICS");   // 예: DK_RELICS="none,allin,ricochet" — 시작 유물을 고정해 하나씩 잰다
@@ -108,11 +108,27 @@ public static partial class RulesTest
         Debug.Log("shop done, fails=" + fails);
     }
 
+    // 막별 적 공격 배수 (방어 = 눈의 합, 2026-12-21): 배수 1일 때와 비교, 공격 1 이상은 1 아래로 안 내려간다
+    static void ActAtk()
+    {
+        var ax = (double[])R.ActAtkX.Clone(); var probe = new[] { ("slime", 0), ("orc", 0), ("goblin", 0), ("orc", 6), ("skel", 6), ("orc", 12), ("rat", 12), ("bat", 13), ("lich", 5), ("archmage", 11), ("blindking", 17) };
+        var before = new int[probe.Length]; for (int i = 0; i < 3; i++) R.ActAtkX[i] = 1;
+        try { for (int i = 0; i < probe.Length; i++) before[i] = R.Mk(probe[i].Item1, probe[i].Item2, null).atk; } finally { for (int i = 0; i < 3; i++) R.ActAtkX[i] = ax[i]; }
+        var line = new List<string>();
+        for (int i = 0; i < probe.Length; i++)
+        {
+            var (t, st) = probe[i]; int now = R.Mk(t, st, null).atk; line.Add($"{t}@{st + 1}층 {before[i]}→{now}");
+            if (R.MON[t].jinx == null) A(now == Math.Max(before[i] >= 1 ? 1 : 0, R.JsRound(before[i] * ax[R.Act(st)])) || Math.Abs(now - before[i] * ax[R.Act(st)]) <= 1, "act atk x " + t + "@" + st + " " + before[i] + "->" + now);
+        }
+        A(R.Mk("orc", 0, null).atk < R.MON["orc"].atk && R.Mk("orc", 6, null).atk < R.JsRound(R.MON["orc"].atk * R.AtkK(6)) && R.Mk("orc", 12, null).atk >= 1, "act atk lowers each act");
+        Debug.Log("ACT ATK " + string.Join(" · ", line));
+    }
+
     static void Parity()
     {
         var o = new List<string>(); int[] web = { 18, 28, 40, 50, 64, 46 }, mine = R.STAGES.Select(g => g.budget).ToArray();
         R.DarkOn = false; for (int i = 0; i < 6; i++) R.STAGES[i].budget = web[i];   // 웹판 예산·리치 체력으로 대조
-        int lich = R.MON["lich"].hp; R.MON["lich"].hp = 150;
+        int lich = R.MON["lich"].hp; R.MON["lich"].hp = 150; var ax = (double[])R.ActAtkX.Clone(); for (int i = 0; i < 3; i++) R.ActAtkX[i] = 1;   // 웹판엔 막별 공격 배수가 없다
         try {
         for (int seed = 1; seed <= 40; seed++)
         {
@@ -124,7 +140,7 @@ public static partial class RulesTest
                 o.Add($"s{seed}/{st} " + string.Join("|", S.cols.Select(c => string.Join(",", c.Select(m => $"{m.t}:{m.hp}:{m.atk}:{m.cd}:{m.rune}")))) + " R " + string.Join(",", S.reinf) + " D " + string.Concat(S.dice.Select(d => d.v)));
             }
         }
-        } finally { R.DarkOn = true; for (int i = 0; i < 6; i++) R.STAGES[i].budget = mine[i]; R.MON["lich"].hp = lich; }
+        } finally { R.DarkOn = true; for (int i = 0; i < 6; i++) R.STAGES[i].budget = mine[i]; R.MON["lich"].hp = lich; for (int i = 0; i < 3; i++) R.ActAtkX[i] = ax[i]; }
         var T = R.NewGame(1); T.relics.Clear(); T.dice = new List<Die> { new Die { v = 3, at = 0 }, new Die { v = 3, at = 0 }, new Die { v = 1, at = 0 } }; o.Add("round " + R.PowerAt(T, 0).val);
         var js = File.ReadAllLines("tools/parity_js.txt");
         int bad = 0; for (int i = 0; i < Math.Max(js.Length, o.Count); i++) { var a = i < js.Length ? js[i] : "<none>"; var b = i < o.Count ? o[i] : "<none>"; if (a != b && bad++ < 3) Debug.LogError($"PARITY line {i}\n js: {a}\n cs: {b}"); }
