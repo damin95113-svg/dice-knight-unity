@@ -194,8 +194,9 @@ public static partial class RulesTest
         // 혼란: 공격하려던 적은 건너뛰고 대기가 처음부터, 나머지는 평소대로
         S = One(C(L("slime"), L("goblin"))); S.ch = "mystic"; S.charge = 1; S.cols[0][0].cd = 1; S.cols[1][0].cd = 3; A(R.ToggleFreeze(S) && R.Threat(S) == 0, "confuse threat");
         ev = R.ResolveEnemies(S); A(S.hp == 50 && S.cols[0][0].cd == 3 && S.cols[1][0].cd == 2 && S.charge == 0 && ev.Any(e => e.k == "confuse"), "confuse");
-        // 혼란 충전: 최대 1, 2처치마다 (사용자 2026-12-20)
-        S = One(C(L("bat", "bat", "slime"), L("bat"))); S.ch = "mystic"; S.dice = D((6, 0), (6, 0), (6, 0), (6, 1)); R.ResolvePlayer(S); A(S.kills >= 2 && S.charge == 1 && R.ChargeCap(S) == 1 && R.KillsNeed(S) == 2, "confuse charge cap 1, 2 kills " + S.kills + "k " + S.charge + "/" + S.ck);
+        // 모든 스킬 충전: 최대 1, 3처치마다 1 (사용자 2026-12-20)
+        S = One(C(L("bat"))); S.ch = "mystic"; S.ck = 2; S.dice = D((6, 0)); R.ResolvePlayer(S); A(S.charge == 1 && S.ck == 0 && R.ChargeCap(S) == 1 && R.KillsNeed(S) == 3, "3rd kill recharges to 1 " + S.charge + "/" + S.ck);
+        S = One(C(L("bat"), L("bat"), L("bat"))); S.dice = D((6, 0), (6, 1), (6, 2)); R.ResolvePlayer(S); A(S.kills == 3 && S.charge == 1, "3 kills -> 1 charge " + S.charge); S = One(C(L("bat"))); S.charge = 1; S.ck = 2; S.dice = D((6, 0)); R.ResolvePlayer(S); A(S.charge == 1, "charge never above 1 " + S.charge);
         // 회복: 최대 체력 30%, 적 턴은 평소대로
         S = One(C(L("slime"))); S.ch = "monk"; S.max = 50; S.hp = 20; S.charge = 1; S.cols[0][0].cd = 1; R.ToggleFreeze(S); A(R.Threat(S) == 3, "heal threat");
         R.ResolveEnemies(S); A(S.hp == 32, "heal " + S.hp);
@@ -203,7 +204,7 @@ public static partial class RulesTest
         S = One(C(L("orc")), "shadow"); R.StartTurn(S); A(S.dice.Count == 4 && S.dice[3].shadow && S.dice[3].bonus && S.dice[3].v == S.dice.Take(3).Min(d => d.v), "shadow");
         S.dice[0].at = 0; R.Reroll(S); A(S.dice[3].v == S.dice.Take(3).Min(d => d.v), "shadow reroll");
         S = One(C(L("orc")), "pouch"); S.dice = D((5, T0), (2, T0), (1, 0)); R.ResolvePlayer(S); R.StartTurn(S); A(S.dice.Count == 4 && S.dice[3].v == 5 && S.dice[3].locked && S.dice[3].bonus, "pouch");
-        S = One(C(L("orc")), "brim"); S.charge = 3; R.StartTurn(S); A(S.dice.Count == 4 && S.dice[3].bonus, "brim"); S.charge = 2; R.StartTurn(S); A(S.dice.Count == 3, "brim off");
+        S = One(C(L("orc")), "brim"); S.charge = 1; R.StartTurn(S); A(S.dice.Count == 4 && S.dice[3].bonus, "brim"); S.charge = 0; R.StartTurn(S); A(S.dice.Count == 3, "brim off");
         S = One(C(L("orc")), "joker"); S.dice = D((1, 0), (4, 0), (4, 0)); A(R.PowerAt(S, 0).tag == "트리플" && R.PowerAt(S, 0).val == 27, "joker");
         S = One(C(L("bat", "goblin")), "ladder"); S.dice = D((2, 0), (3, 0), (4, 0)); R.ResolvePlayer(S); A(S.cols[0].Count == 1 && S.cols[0][0].hp == 1, "ladder pierce " + S.cols[0][0].hp);
         S = One(C(L("orc"), L("orc"), L("orc")), "fork"); S.dice = D((1, 1), (1, 1), (2, 1), (2, 1)); R.ResolvePlayer(S); A(S.cols[1][0].hp == 9 && S.cols[0][0].hp == 17 && S.cols[2][0].hp == 17, "fork " + string.Join(",", S.cols.Select(c => c[0].hp)));

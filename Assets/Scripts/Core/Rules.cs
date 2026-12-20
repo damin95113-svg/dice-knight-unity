@@ -97,7 +97,7 @@ namespace DiceKnight
     public static partial class Rules
     {
         public const int Tray = -1, Def = -2;
-        public const int MaxRelics = 6, KillsPerCharge = 3, MaxCharge = 3, MaxPerSlot = 5;   // 칸당 주사위 (Dice3D가 막는다)
+        public const int MaxRelics = 6, KillsPerCharge = 3, MaxCharge = 1, MaxPerSlot = 5;   // 칸당 주사위 (Dice3D가 막는다)
         // 캐릭터 (허브에서 해금). 수치·목록은 design/gdd/meta-progression.md 기준으로 채운다. knight = 웹판 기본 캐릭터.
         public static readonly Dictionary<string, CharDef> CHARS = new Dictionary<string, CharDef>
         {
@@ -106,7 +106,7 @@ namespace DiceKnight
             ["hunter"] = new CharDef { id = "hunter", name = "사냥꾼", line = "한 놈에 한 발.", hp = 20, rerolls = 2, pair = 1.5, triple = 3, skill = "aim", relic = "hmark", cost = 80, color = 0x6fdc8c, desc = "흩기: 열마다 주사위 하나씩 놓아 여러 적을 끊는다" },
             ["storm"] = new CharDef { id = "storm", name = "폭풍술사", line = "셋이 모이면 하늘이 연다.", hp = 20, rerolls = 2, pair = 1.5, triple = 2, storm = true, skill = "bolt", relic = "stormrod", cost = 120, color = 0x6cc4ff, desc = "폭풍: 어느 칸이든 트리플이면 턴당 1회, 모든 앞줄에 전체 주사위 합의 절반" },
             // 기본 캐릭터 (처음부터 보유): 리롤 3회, 빙결 대신 다른 스킬
-            ["mystic"] = new CharDef { id = "mystic", name = "환술사", line = "방금 뭘 하려고 했더라?", hp = 20, rerolls = 3, pair = 1.5, triple = 3, skill = "confuse", relic = "phantom", cost = 0, color = 0xc9a7ff, desc = "리롤 3회. 스킬 혼란(최대 1회, 2처치마다 충전): 이번 적 턴에 공격하려던 적이 넘어가고 대기가 처음부터" },
+            ["mystic"] = new CharDef { id = "mystic", name = "환술사", line = "방금 뭘 하려고 했더라?", hp = 20, rerolls = 3, pair = 1.5, triple = 3, skill = "confuse", relic = "phantom", cost = 0, color = 0xc9a7ff, desc = "리롤 3회. 스킬 혼란(최대 1회, 3처치마다 충전): 이번 적 턴에 공격하려던 적이 넘어가고 대기가 처음부터" },
             ["monk"] = new CharDef { id = "monk", name = "수도사", line = "숨을 고르면 상처도 닫힌다.", hp = 20, rerolls = 3, pair = 1.5, triple = 3, skill = "heal", relic = "beads", cost = 0, color = 0xff8fb1, desc = "리롤 3회. 스킬 회복: 적 턴이 오기 전 최대 체력의 30% 회복" },
         };
         public static readonly string[] CharOrder = { "knight", "mystic", "monk", "gambler", "hunter", "storm" };
@@ -919,9 +919,9 @@ namespace DiceKnight
         // 처치 공통: 스킬 충전(사냥 나팔은 층마다 첫 충전 2킬), 흡혈, 연쇄 번개 큐
         // 다음 충전까지 필요한 처치 수 (사냥 나팔: 층마다 첫 충전은 2)
         public static int KillsNeed(State S) => Has(S, "horn") && !S.hornDone ? KillsPer(S) - 1 : KillsPer(S);
-        // 캐릭터별 충전: 환술사 혼란은 최대 1, 2처치마다 (사용자 2026-12-20)
-        public static int ChargeCap(State S) => Ch(S).skill == "confuse" ? 1 : MaxCharge;
-        public static int KillsPer(State S) => Ch(S).skill == "confuse" ? 2 : KillsPerCharge;
+        // 모든 스킬: 최대 1충전, 3처치마다 1 (사용자 2026-12-20)
+        public static int ChargeCap(State S) => MaxCharge;
+        public static int KillsPer(State S) => KillsPerCharge;
         static void OnKill(State S, int c, List<Ev> ev)
         {
             S.kills++; S.ck++; int need = KillsNeed(S);

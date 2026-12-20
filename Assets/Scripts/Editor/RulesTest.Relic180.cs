@@ -116,7 +116,7 @@ public static partial class RulesTest
         S = Play1(Fat(C(L("orc")), "dicecount"), (2, 0), (3, 0)); A(Lost(S) == 9, "dicecount +2 per die");
 
         // 스킬
-        S = Fat(C(L("orc")), "overcharge"); S.charge = 3; S.dice = D((5, 0)); A(R.PowerAt(S, 0).val == 7, "overcharge x1.3"); R.ToggleFreeze(S); A(R.PowerAt(S, 0).val == 5, "overcharge off when spending");
+        S = Fat(C(L("orc")), "overcharge"); S.charge = 1; S.dice = D((5, 0)); A(R.PowerAt(S, 0).val == 7, "overcharge x1.3"); R.ToggleFreeze(S); A(R.PowerAt(S, 0).val == 5, "overcharge off when spending");
         S = Fat(C(L("orc")), "spellecho"); Arm(S); S.dice = D((4, 0)); A(R.PowerAt(S, 0).val == 6, "spellecho preview"); R.ResolvePlayer(S); A(Lost(S) == 6, "spellecho x1.5");
         S = One(C(L("orc")), "spellward"); Arm(S); S.dice = D((1, T0)); A(R.BlockPreview(S) == 8, "spellward preview"); R.ResolvePlayer(S); A(S.block == 8, "spellward block");
         S = One(C(L("orc")), "meditate"); S.hp = 40; Arm(S); Play1(S, (1, T0)); A(S.hp == 44, "meditate");
