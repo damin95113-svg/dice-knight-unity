@@ -13,7 +13,7 @@ namespace DiceKnight
     public static partial class Rules
     {
         public const int ShopReroll = 10, PotionPrice = 8;
-        public static readonly int[] RelicPrice = { 20, 28, 40 };          // 일반/희귀/전설 (1막, 사용자 2026-12-20 일반 20부터 +8 상향), 막마다 +ActMarkup
+        public static readonly int[] RelicPrice = { 12, 20, 32 };          // 일반/희귀/전설 (1막, 사용자 2026-12-21 12/20/32 복구), 막마다 +ActMarkup
         public const int DiePrice = 10, ActMarkup = 4, ChargePrice = 10;   // 스킬 충전 +1칸: 막 무관 고정 (사용자 2026-12-20)
         public static double PotionPct = .25;                               // 물약: 최대 체력의 25%
         public static readonly int[] RunFaces = { 3, 3, 3 };                // 런 시작 눈 (1·2·3)

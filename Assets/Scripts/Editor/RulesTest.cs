@@ -22,7 +22,7 @@ public static partial class RulesTest
         int n = int.TryParse(Environment.GetEnvironmentVariable("DK_BOT") ?? "", out var nn) ? nn : 60;
         try
         {
-            if (Environment.GetEnvironmentVariable("DK_NOTEST") != "1") { int orcHp = R.MON["orc"].hp; A(orcHp == 42, "orc hp 42 " + orcHp); R.MON["orc"].hp = 24; var atkX = (double[])R.ActAtkX.Clone(); for (int i = 0; i < 3; i++) R.ActAtkX[i] = 1; try { Parity(); Asserts(); TutorialReplay(); RuneWithinFaces(); DarkMages(); Acts(); NewRelics(); Relics50(); Rarity(); Batch1217b(); MetaTests(); EmberTests(); CharUniques(); AchTests(); Relics180(); ShopTests(); EndlessTests(); AscendTests(); } finally { R.MON["orc"].hp = orcHp; for (int i = 0; i < 3; i++) R.ActAtkX[i] = atkX[i]; } ActAtk(); }   // 오크 = 옛 체력 24 허수아비, 막별 공격 배수 1로 단위 검사 (실제 게임: 오크 42, ActAtkX). ActAtk가 실제 배수를 잰다. DK_NOTEST=1: 봇 측정만
+            if (Environment.GetEnvironmentVariable("DK_NOTEST") != "1") { int orcHp = R.MON["orc"].hp; A(orcHp == 36, "orc hp 36 " + orcHp); R.MON["orc"].hp = 24; var atkX = (double[])R.ActAtkX.Clone(); for (int i = 0; i < 3; i++) R.ActAtkX[i] = 1; try { Parity(); Asserts(); TutorialReplay(); RuneWithinFaces(); DarkMages(); Acts(); NewRelics(); Relics50(); Rarity(); Batch1217b(); MetaTests(); EmberTests(); CharUniques(); AchTests(); Relics180(); ShopTests(); EndlessTests(); AscendTests(); } finally { R.MON["orc"].hp = orcHp; for (int i = 0; i < 3; i++) R.ActAtkX[i] = atkX[i]; } ActAtk(); }   // 오크 = 옛 체력 24 허수아비, 막별 공격 배수 1로 단위 검사 (실제 게임: 오크 36, ActAtkX). ActAtk가 실제 배수를 잰다. DK_NOTEST=1: 봇 측정만
             R.UniqueOn = Environment.GetEnvironmentVariable("DK_NOUNIQUE") != "1";   // 고유 유물 없이 측정 (옛 시작 유물 제안)
             var sw = Environment.GetEnvironmentVariable("DK_SWEEP");
             var rl = Environment.GetEnvironmentVariable("DK_RELICS");   // 예: DK_RELICS="none,allin,ricochet" — 시작 유물을 고정해 하나씩 잰다
@@ -128,7 +128,7 @@ public static partial class RulesTest
     {
         var o = new List<string>(); int[] web = { 18, 28, 40, 50, 64, 46 }, mine = R.STAGES.Select(g => g.budget).ToArray();
         R.DarkOn = false; for (int i = 0; i < 6; i++) R.STAGES[i].budget = web[i];   // 웹판 예산·리치 체력으로 대조
-        int lich = R.MON["lich"].hp; R.MON["lich"].hp = 150; var ax = (double[])R.ActAtkX.Clone(); for (int i = 0; i < 3; i++) R.ActAtkX[i] = 1;   // 웹판엔 막별 공격 배수가 없다
+        int lich = R.MON["lich"].hp; R.MON["lich"].hp = 150; var ax = (double[])R.ActAtkX.Clone(); for (int i = 0; i < 3; i++) R.ActAtkX[i] = 1; var hpF = R.Act1HpF; R.Act1HpF = .2;   // 웹판엔 막별 공격 배수가 없고 1막 체력 곡선은 층당 +20%
         try {
         for (int seed = 1; seed <= 40; seed++)
         {
@@ -140,7 +140,7 @@ public static partial class RulesTest
                 o.Add($"s{seed}/{st} " + string.Join("|", S.cols.Select(c => string.Join(",", c.Select(m => $"{m.t}:{m.hp}:{m.atk}:{m.cd}:{m.rune}")))) + " R " + string.Join(",", S.reinf) + " D " + string.Concat(S.dice.Select(d => d.v)));
             }
         }
-        } finally { R.DarkOn = true; for (int i = 0; i < 6; i++) R.STAGES[i].budget = mine[i]; R.MON["lich"].hp = lich; for (int i = 0; i < 3; i++) R.ActAtkX[i] = ax[i]; }
+        } finally { R.DarkOn = true; for (int i = 0; i < 6; i++) R.STAGES[i].budget = mine[i]; R.MON["lich"].hp = lich; for (int i = 0; i < 3; i++) R.ActAtkX[i] = ax[i]; R.Act1HpF = hpF; }
         var T = R.NewGame(1); T.relics.Clear(); T.dice = new List<Die> { new Die { v = 3, at = 0 }, new Die { v = 3, at = 0 }, new Die { v = 1, at = 0 } }; o.Add("round " + R.PowerAt(T, 0).val);
         var js = File.ReadAllLines("tools/parity_js.txt");
         int bad = 0; for (int i = 0; i < Math.Max(js.Length, o.Count); i++) { var a = i < js.Length ? js[i] : "<none>"; var b = i < o.Count ? o[i] : "<none>"; if (a != b && bad++ < 3) Debug.LogError($"PARITY line {i}\n js: {a}\n cs: {b}"); }
@@ -527,8 +527,8 @@ public static partial class RulesTest
             var G = R.STAGES[st]; A((G.boss != null) == (st % 6 == 5), "boss floor " + st); if (st >= 6) A(G.cols == 6, "6 cols " + st);
             A(G.pool.All(t => R.MON[t].cost > 0), "no cost-0 in pool " + st);
         }
-        for (int s = 0; s < 6; s++) { A(Math.Abs(R.HpK(s) - (1 + .2 * s)) < 1e-9 && Math.Abs(R.AtkK(s) - (1 + .15 * s)) < 1e-9, "act1 curve " + s); }
-        A(R.HpK(6) < R.HpK(5) && R.HpK(17) > R.HpK(11), "act saw curve");
+        for (int s = 0; s < 6; s++) { A(Math.Abs(R.HpK(s) - (1 + .1 * s)) < 1e-9 && Math.Abs(R.AtkK(s) - (1 + .15 * s)) < 1e-9, "act1 curve " + s); }
+        A(R.HpK(17) > R.HpK(11), "act curve rises");   // 1막 +10% 곡선(2026-12-21)부터 2막 첫 층이 1막 끝보다 높다: 톱니 검사 뺌
         { var C = R.NewGame(1); A(R.RelicCap(C) == 4, "relic cap act1 4"); C.stage = 6; A(R.RelicCap(C) == 5, "relic cap act2 5"); C.stage = 12; A(R.RelicCap(C) == 6 && R.RelicCap(C) == R.MaxRelics, "relic cap act3 6"); }
         A(R.STAGES[11].boss == "archmage" && R.STAGES[17].boss == "blindking", "act bosses");
         A(R.Mk("archmage", 11, null).hp > R.Mk("lich", 5, null).hp && R.Mk("blindking", 17, null).hp > R.Mk("archmage", 11, null).hp, "bosses get stronger");
