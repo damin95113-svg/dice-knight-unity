@@ -746,15 +746,15 @@ namespace DiceKnight
         public IEnumerator PlayEnemies(State S, List<Ev> ev)
         {
             st = S; if (L == null) yield break;
-            var groups = new List<EGroup>(); var tail = new List<Ev>(); var after = new List<Ev>(); EGroup cur = null; bool freeze = false, stunBan = false;
+            var groups = new List<EGroup>(); var tail = new List<Ev>(); var after = new List<Ev>(); EGroup cur = null; bool freeze = false;
+            List<Ev> parry = null; bool inParry = false;   // 퍼펙트 패링 (Rules.PerfectParry): pparry ~ pparryend 는 공격 연출 뒤에 따로
             foreach (var e in ev)
             {
+                if (e.k == "pparry") { inParry = true; parry = new List<Ev> { e }; continue; }
+                if (inParry) { if (e.k == "pparryend") inParry = false; else parry.Add(e); continue; }
                 switch (e.k)
                 {
                     case "freeze": freeze = true; break;
-                    case "stun":   // 퍼펙트 경직 (Rules.PerfectStun): 첫 열에서 배너 한 번, 열마다 팝업
-                        if (!stunBan) { stunBan = true; Sfx("charge_chime", 1.1f, .8f); yield return Banner("경직!", "퍼펙트 — 앞줄 적 1턴 경직", Pal.Gold, .2f, .6f, .2f); }
-                        { var sv = Front(e.c); if (sv) { Popup(sv.Center + new Vector3(0, .6f, 0), "경직", Pal.Gold, .3f); Ring(sv.Center, Pal.Gold, .3f, 1.4f, .3f); } } break;
                     case "drop": tail.Add(e); break;
                     case "rally": Sfx("armor_clank", .8f); yield return Banner("근위대, 앞으로!", "눈먼 왕이 뒤로 물러났다 — 근위대를 모두 쓰러뜨려라", Pal.Gold, .2f, .7f, .2f); break;   // 눈먼 왕 (Rules.Rally): 근위대는 Settle이 세운다
                     case "groggy": Sfx("charge_chime", .9f, .8f); yield return Banner("왕이 비틀거린다!", e.v + "턴 동안 공격 기회", Pal.Red, .2f, .7f, .2f); break;
@@ -782,6 +782,17 @@ namespace DiceKnight
                 pend = 0; float step = Mathf.Min(.35f, groups.Count > 1 ? 1.4f / (groups.Count - 1) : .35f); int gi = 0;
                 foreach (var g in groups) { pend++; StartCoroutine(Counted(EnemyBeat(g, gi++ * step), () => pend--)); }
                 while (pend > 0) yield return null;
+                yield return Settle();
+            }
+            if (parry != null)   // 퍼펙트 패링: 배너 → 공격한 적마다 되받아친 피해
+            {
+                Sfx("block_clang", 1.2f); Sfx("charge_chime", 1.1f, .8f); yield return Banner("패링!", "막은 " + parry[0].v + " 만큼 되받아친다", Pal.Gold, .2f, .55f, .2f);
+                foreach (var e in parry)
+                {
+                    if (e.k == "pparry") continue;
+                    if (e.k == "reflect") { var rv = Front(e.c); if (rv) { Popup(rv.Center + new Vector3(0, .6f, 0), "반격 " + e.v, Pal.Gold, .34f); Ring(rv.Center, Pal.Gold, .3f, 1.4f, .3f); } continue; }
+                    float w = React(e, e.c, false, true, false, false); if (w > 0) yield return Tw.Wait(w);
+                }
                 yield return Settle();
             }
             // 증원 낙하 B13

@@ -578,11 +578,11 @@ public static partial class RulesTest
 
     static void TutorialReplay()
     {
-        // 대본 판 그대로 (DiceKnight.Tutorial): 1턴 가운데 페어 퍼펙트 → 경직 · 2턴 3 잠금 + 리롤 [3,1] → 퍼펙트 둘 · 3턴 방어 · 4턴 트리플 관통
+        // 대본 판 그대로 (DiceKnight.Tutorial): 1턴 가운데 페어 퍼펙트 · 2턴 3 잠금 + 리롤 [3,1] → 퍼펙트 둘 · 3턴 방어 · 4턴 트리플 관통
         var T = DiceKnight.Tutorial.BuildState(1); int hp0 = T.hp; Func<int, string> st = c => string.Join(",", T.cols[c].Select(m => m.t + m.hp + "/" + m.cd));
         DiceKnight.Tutorial.ScriptPlace(T, 1); A(R.PowerAt(T, 1).val == 9 && R.ProjPerfect(T, 1), "tut t1 middle pair 9 is perfect");
-        R.ResolvePlayer(T); A(T.perfects == 1 && T.stun && T.cols[1].Count == 0, "tut t1 perfect + stun");
-        var tev = R.ResolveEnemies(T); A(tev.Any(e => e.k == "stun") && T.hp == hp0, "tut t1 front stunned " + T.hp);
+        R.ResolvePlayer(T); A(T.perfects == 1 && T.cols[1].Count == 0, "tut t1 perfect");
+        R.ResolveEnemies(T); A(T.hp == hp0 && T.cols[2][0].cd == 2, "tut t1 no damage, goblin waits " + T.hp + " " + st(2));
         A(T.cols[0][0].t == "bat" && T.cols[0][0].hp == 1 && T.cols[2][0].t == "goblin" && T.cols[2][0].hp == 9, "tut t1 leaves bat 1 / goblin 9: " + st(0) + " | " + st(2));
         // 2턴: 3을 잠그고 리롤 → 풀린 주사위가 3과 1 (Tutorial.BeforeRoll과 같은 값)
         R.StartTurn(T); DiceKnight.Tutorial.ForceDice(T, 2); T.dice[0].locked = true;
@@ -1181,36 +1181,27 @@ public static partial class RulesTest
         A(S.cols[0].Count == 1 && S.perfects == 0, "pip: armor stops kill -> not perfect");
         // 정산: 퍼펙트 쇠조각도 불씨 배수에 들어간다
         S = R.NewGame(3, new Loadout { ember = 2 }); S.scrap = 500; S.scrapPerfect = 10; A(R.ScrapSettle(S) == 144, "settle includes perfect scrap");
-        // 퍼펙트 경직 (사용자 2026-12-20): 내 턴 퍼펙트 → 다음 적 턴에 그때 앞줄인 적만 1턴 경직. 위층 내려오기·증원·뒷줄은 그대로
+        // 퍼펙트는 쇠조각 + 파편만 (경직 없음, 사용자 2026-12-21): 퍼펙트를 내도 다음 적 턴 공격은 그대로
         {
-            Func<List<Ev>, string> stuns = es => string.Join(",", es.Where(e => e.k == "stun").Select(e => e.c));
-            S = One(C(L("slime"), L("bomb"), L("bat"))); S.cols[1][0].cd = 1; S.cols[2][0].cd = 1; S.reinf = new List<string> { "imp" }; S.reinfCd = 1;
-            S.dice = D((6, 0), (3, 0)); R.Preview(S); A(!S.stun && R.Threat(S) == 0, "stun: preview leaves real state, threat excludes stunned front " + R.Threat(S));
-            R.ResolvePlayer(S); A(S.stun, "stun earned by perfect");
+            S = One(C(L("slime"), L("bat"))); S.cols[1][0].cd = 1; S.dice = D((6, 0), (3, 0)); R.ResolvePlayer(S); A(S.perfects == 1, "no stun: perfect made");
+            int hp0 = S.hp; ev = R.ResolveEnemies(S); A(ev.Any(e => e.k == "hit" && e.c == 1) && S.hp < hp0 && !ev.Any(e => e.k == "stun"), "no stun: next enemy still attacks " + S.hp + "/" + hp0);
+        }
+        // 퍼펙트 패링 (사용자 2026-12-21): 적 턴 공격 합 == 방어 → 피해 0, 공격한 앞 적마다 자기 공격만큼 되맞는다
+        {
+            Func<int, State> P = blk => { var T = One(C(L("bat"), L("slime"))); foreach (var (c, atk) in new[] { (0, 4), (1, 3) }) { var m = T.cols[c][0]; m.atk = atk; m.cd = 1; m.hp = m.max = 50; m.armor = 0; m.shield = false; m.rune = 0; } T.block = blk; T.dice = new List<Die>(); return T; };
+            S = P(7); A(R.Preview(S).parry, "parry: preview flags exact block");
             int hp0 = S.hp; ev = R.ResolveEnemies(S);
-            A(stuns(ev) == "1,2" && !ev.Any(e => e.k == "hit" || e.k == "boom") && S.hp == hp0 && S.cols[1][0].cd == 1 && S.cols[2][0].cd == 1 && !S.stun, "stun: front enemies skip, timers kept " + stuns(ev));
-            A(ev.Any(e => e.k == "drop") && S.reinfCd == S.reinfEvery, "stun: reinforcements still drop");
-            S.dice = new List<Die>(); R.ResolvePlayer(S); A(!S.stun, "stun: no perfect -> none");
-            ev = R.ResolveEnemies(S); A(stuns(ev) == "" && ev.Any(e => e.k == "hit"), "stun: next enemy phase is normal");
-            S = One(C(L("slime"), L("bat"))); S.cols[1][0].cd = 1; S.dice = D((6, 0), (4, 0)); R.ResolvePlayer(S); ev = R.ResolveEnemies(S);
-            A(!ev.Any(e => e.k == "stun") && ev.Any(e => e.k == "hit"), "stun: overkill turn = no stun");
-            R.PerfectStun = false;
-            try { S = One(C(L("slime"), L("bat"))); S.cols[1][0].cd = 1; S.dice = D((6, 0), (3, 0)); R.ResolvePlayer(S); ev = R.ResolveEnemies(S); A(!S.stun && !ev.Any(e => e.k == "stun") && ev.Any(e => e.k == "hit"), "stun: flag off = no stun"); }
-            finally { R.PerfectStun = true; }
-            S = One(C(L("slime"))); S.stun = true; S.stage = 0; R.StartStage(S); A(!S.stun, "stun resets per floor");
-            // 뒷줄 궁수는 그대로 쏜다, 쓰러진 열의 위층 적은 내려온다 (경직 아님)
-            S = One(C(L("slime", "bat"), L("bat", "archer"))); S.cols[0][1].cd = 1; S.cols[1][0].cd = 1; S.cols[1][1].cd = 1;
-            S.dice = D((6, 0), (3, 0)); R.ResolvePlayer(S); A(S.stun && R.Held(S, 0), "stun: perfect leaves resting enemy above");
-            ev = R.ResolveEnemies(S);
-            A(stuns(ev) == "1" && S.cols[1][0].cd == 1 && ev.Any(e => e.k == "hit" && e.c == 1 && e.t == "archer") && ev.Any(e => e.k == "fall" && e.c == 0) && !R.Held(S, 0), "stun: back archer shoots, rest descends " + string.Join(",", ev.Select(e => e.k + e.c)));
-            S.dice = new List<Die>(); R.ResolvePlayer(S); ev = R.ResolveEnemies(S); A(ev.Any(e => e.k == "hit" && e.c == 0), "stun: descended enemy acts next phase");
-            // 앞 적이 다 쓰러졌으면 경직할 적이 없고 증원은 보통대로
-            S = One(C(L("slime"), L())); S.reinf = new List<string> { "imp" }; S.reinfCd = 5; S.dice = D((6, 0), (3, 0)); R.ResolvePlayer(S); A(S.perfects == 1 && S.stun, "stun: board emptied by perfect");
-            ev = R.ResolveEnemies(S); A(!ev.Any(e => e.k == "stun") && ev.Any(e => e.k == "drop"), "stun: emptied board refills normally");
-            // 파편 연쇄 퍼펙트: 퍼펙트 2번, 쇠조각 1+2, 경직은 한 번
-            S = One(C(L("bat"), L("slime"), L("bat"))); S.cols[0][0].hp = 4; S.cols[2][0].hp = 99; S.cols[2][0].max = 99; S.cols[2][0].cd = 1; S.dice = D((6, 1), (3, 1)); var pev = R.ResolvePlayer(S);
-            A(S.perfects == 2 && S.pchain == 2 && S.scrapPerfect == 3 && pev.Count(e => e.k == "kill" && e.b > 0) == 2 && S.stun, "stun: splash-chained double perfect " + S.perfects + "/" + S.scrapPerfect);
-            hp0 = S.hp; ev = R.ResolveEnemies(S); A(stuns(ev) == "2" && S.hp == hp0 && S.cols[2][0].cd == 1 && !S.stun, "stun: once for chained perfects " + stuns(ev));
+            A(S.hp == hp0 && S.block == 0 && ev.Count(e => e.k == "pparry" && e.v == 7) == 1 && S.cols[0][0].hp == 46 && S.cols[1][0].hp == 47, "parry: exact -> 0 damage, each attacker takes its atk " + S.cols[0][0].hp + "/" + S.cols[1][0].hp);
+            S = P(8); A(!R.Preview(S).parry, "parry: preview off when over"); hp0 = S.hp; ev = R.ResolveEnemies(S);
+            A(!ev.Any(e => e.k == "pparry") && S.hp == hp0 && S.cols[0][0].hp == 50 && S.cols[1][0].hp == 50, "parry: block 1 over -> no parry");
+            S = P(6); hp0 = S.hp; ev = R.ResolveEnemies(S); A(!ev.Any(e => e.k == "pparry") && S.hp == hp0 - 1 && S.cols[0][0].hp == 50, "parry: block 1 under -> no parry, 1 damage");
+            S = P(0); ev = R.ResolveEnemies(S); A(!ev.Any(e => e.k == "pparry"), "parry: no block -> none");
+            // 반사로 쓰러뜨리면 보통 처치 (퍼펙트·콤보 없음, 콤보도 끊지 않음)
+            S = P(7); S.cols[0][0].hp = 4; S.pchain = 1; int k0 = S.kills, sc0 = S.scrap; ev = R.ResolveEnemies(S);
+            A(S.cols[0].Count == 0 && S.kills == k0 + 1 && S.perfects == 0 && S.pchain == 1 && ev.Any(e => e.k == "kill" && e.b == 0) && S.scrap > sc0, "parry: reflect kill = normal kill, not perfect " + S.perfects + "/" + S.pchain);
+            R.PerfectParry = false;
+            try { S = P(7); ev = R.ResolveEnemies(S); A(!ev.Any(e => e.k == "pparry") && S.cols[0][0].hp == 50, "parry: flag off"); }
+            finally { R.PerfectParry = true; }
         }
 
         // 업적 정의

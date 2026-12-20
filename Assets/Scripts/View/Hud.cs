@@ -167,7 +167,7 @@ namespace DiceKnight
             float y0 = c.y - PfSize.y / 2 + .2f;
             for (int i = 0; i < PfMax; i++) { pfBar[i] = Ui.Rect(rBattle, new Vector2(1.2f, .13f), Pal.Gold, O + 4, new Vector3(c.x, y0 + i * .19f, 0), "pf"); pfBar[i].enabled = false; }
             pfMore = Gfx.TextS(rBattle, "", .2f, Pal.Gold, O + 4, new Vector3(c.x, y0 + PfMax * .19f + .02f, 0));
-            AddHot(c, PfSize, "퍼펙트 스택", "콤보 스택", "적의 남은 체력과 똑같은 피해로 처치하면 퍼펙트 (또는 주사위 눈의 합이 남은 체력과 같을 때). 피해의 절반이 양옆 적에게 튀고, 이어진 퍼펙트가 금 막대로 쌓인다. 주사위로 넘치게 잡으면 끊기고, 층을 넘어가면 0부터 새로 쌓인다. 퍼펙트마다 쇠조각 = 콤보(최대 2). 내 턴에 퍼펙트가 나면 다음 적 턴에 앞줄 적이 1턴 경직 (공격도 대기도 멈춘다).");
+            AddHot(c, PfSize, "퍼펙트 스택", "콤보 스택", "적의 남은 체력과 똑같은 피해로 처치하면 퍼펙트 (또는 주사위 눈의 합이 남은 체력과 같을 때). 피해의 절반이 양옆 적에게 튀고, 이어진 퍼펙트가 금 막대로 쌓인다. 주사위로 넘치게 잡으면 끊기고, 층을 넘어가면 0부터 새로 쌓인다. 퍼펙트마다 쇠조각 = 콤보(최대 2).");
         }
         void TickPerfect(float dt)
         {
@@ -404,10 +404,11 @@ namespace DiceKnight
             Ui.Set(pName, ch.name); Ui.Set(pHp, s.hp + "/" + s.max);
             hpMax = Mathf.Max(1, s.max); if (dispHp <= 0 || dispHp > s.max) dispHp = s.hp;
             int th = Rules.Threat(s), bp = Game.I != null && Game.I.phase == Phase.Input ? Rules.BlockPreview(s) : s.block; lossHp = Mathf.Clamp(th - bp, 0, Mathf.Max(0, s.hp));   // 방어칸·양손 방패·남은 숨까지 (미리보기 = 결과)
-            Ui.Set(blockT, "방어 " + bp);
+            bool parry = Game.I != null && Game.I.phase == Phase.Input && Rules.Preview(s).parry;   // 퍼펙트 패링: 방어 == 받을 공격 (미리보기 = 결과)
+            Ui.Set(blockT, "방어 " + bp); blockT.color = parry ? Pal.Gold : Pal.Blue; blockB.SetEdge(parry ? Pal.Gold : Pal.Blue);
             bool safe = bp >= th;
-            Ui.Set(incT, safe ? "안전" : "받을 " + th); incT.color = safe ? Pal.Blue : Pal.Red; incB.SetEdge(safe ? Pal.Blue : Pal.Red);
-            hotInc.s = safe ? "방어가 충분하다" : "방어 " + bp + " 로 " + (th - bp) + " 피해를 입는다";
+            Ui.Set(incT, parry ? "패링 가능" : safe ? "안전" : "받을 " + th); var ic = parry ? Pal.Gold : safe ? Pal.Blue : Pal.Red; incT.color = ic; incB.SetEdge(ic);
+            hotInc.s = parry ? "방어 " + bp + " = 받을 " + th + " · 피해 0, 막은 만큼 되받아친다" : safe ? "방어가 충분하다" : "방어 " + bp + " 로 " + (th - bp) + " 피해를 입는다";
             var deb = new List<string>(); if (s.curse > 0) deb.Add("저주 " + s.curse + "개 · 1로 고정"); if (s.seal) deb.Add("봉인 · 굴리기 불가"); if (s.dull) deb.Add("무딤 · 페어 −0.5"); if (s.noDef) deb.Add("방어칸 잠김"); else if (s.defLock) deb.Add("다음 턴 방어칸 잠김");
             bool anyDeb = deb.Count > 0; hotCurse.on = anyDeb; hotCurse.t = anyDeb ? deb[0] : "저주"; hotCurse.d = "흑마법·저주 효과. 건 적을 쓰러뜨리면 풀린다 (방어칸 잠금은 한 턴).";
             Ui.Set(curseT, anyDeb ? Ui.Fit(string.Join(" / ", deb), .22f, 2.1f) : ""); curseB.t.gameObject.SetActive(anyDeb); curseT.gameObject.SetActive(anyDeb);
