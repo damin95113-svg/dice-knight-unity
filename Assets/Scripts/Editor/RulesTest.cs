@@ -22,6 +22,7 @@ public static partial class RulesTest
         int n = int.TryParse(Environment.GetEnvironmentVariable("DK_BOT") ?? "", out var nn) ? nn : 60;
         try
         {
+            BalanceTable();   // 밸런스 표 ↔ Balance.g.cs (RulesTest.Balance.cs), 값을 바꾸는 테스트보다 먼저
             if (Environment.GetEnvironmentVariable("DK_NOTEST") != "1") { int orcHp = R.MON["orc"].hp; A(orcHp == 36, "orc hp 36 " + orcHp); R.MON["orc"].hp = 24; var atkX = (double[])R.ActAtkX.Clone(); for (int i = 0; i < 3; i++) R.ActAtkX[i] = 1; try { Parity(); Asserts(); TutorialReplay(); RuneWithinFaces(); DarkMages(); Acts(); NewRelics(); Relics50(); Rarity(); Batch1217b(); MetaTests(); EmberTests(); CharUniques(); AchTests(); Relics180(); ShopTests(); EndlessTests(); AscendTests(); } finally { R.MON["orc"].hp = orcHp; for (int i = 0; i < 3; i++) R.ActAtkX[i] = atkX[i]; } ActAtk(); }   // 오크 = 옛 체력 24 허수아비, 막별 공격 배수 1로 단위 검사 (실제 게임: 오크 36, ActAtkX). ActAtk가 실제 배수를 잰다. DK_NOTEST=1: 봇 측정만
             R.UniqueOn = Environment.GetEnvironmentVariable("DK_NOUNIQUE") != "1";   // 고유 유물 없이 측정 (옛 시작 유물 제안)
             var sw = Environment.GetEnvironmentVariable("DK_SWEEP");

@@ -96,18 +96,8 @@ namespace DiceKnight
     public static partial class Rules
     {
         public const int Tray = -1, Def = -2;
-        public const int MaxRelics = 6, KillsPerCharge = 3, MaxCharge = 1, MaxPerSlot = 5;   // 칸당 주사위 (Dice3D가 막는다)
-        // 캐릭터 (허브에서 해금). 수치·목록은 design/gdd/meta-progression.md 기준으로 채운다. knight = 웹판 기본 캐릭터.
-        public static readonly Dictionary<string, CharDef> CHARS = new Dictionary<string, CharDef>
-        {
-            ["knight"] = new CharDef { id = "knight", name = "견습 기사", line = "한 줄을 꿰뚫는 창.", hp = 30, rerolls = 2, pair = 1.5, triple = 3, pierce = true, relic = "kshield", cost = 0, color = 0xe8c26a, desc = "관통: 트리플 공격의 남는 피해가 뒤의 적에게 이어진다" },
-            ["gambler"] = new CharDef { id = "gambler", name = "도박사", line = "한 번만 더. 딱 한 번만.", hp = 15, rerolls = 3, pair = 1.5, triple = 4, skill = "joker", relic = "stash", cost = 80, color = 0xffc94a, desc = "리롤 3회, 트리플 ×4. 관통 없음" },
-            ["hunter"] = new CharDef { id = "hunter", name = "사냥꾼", line = "한 놈에 한 발.", hp = 20, rerolls = 2, pair = 1.5, triple = 3, skill = "aim", relic = "hmark", cost = 80, color = 0x6fdc8c, desc = "흩기: 열마다 주사위 하나씩 놓아 여러 적을 끊는다" },
-            ["storm"] = new CharDef { id = "storm", name = "폭풍술사", line = "셋이 모이면 하늘이 연다.", hp = 20, rerolls = 2, pair = 1.5, triple = 2, storm = true, skill = "bolt", relic = "stormrod", cost = 120, color = 0x6cc4ff, desc = "폭풍: 어느 칸이든 트리플이면 턴당 1회, 모든 앞줄에 전체 주사위 합의 절반" },
-            // 기본 캐릭터 (처음부터 보유): 리롤 3회, 빙결 대신 다른 스킬
-            ["mystic"] = new CharDef { id = "mystic", name = "환술사", line = "방금 뭘 하려고 했더라?", hp = 20, rerolls = 3, pair = 1.5, triple = 3, skill = "confuse", relic = "phantom", cost = 0, color = 0xc9a7ff, desc = "리롤 3회. 스킬 혼란(최대 1회, 3처치마다 충전): 이번 적 턴에 공격하려던 적이 넘어가고 대기가 처음부터" },
-            ["monk"] = new CharDef { id = "monk", name = "수도사", line = "숨을 고르면 상처도 닫힌다.", hp = 20, rerolls = 3, pair = 1.5, triple = 3, skill = "heal", relic = "beads", cost = 0, color = 0xff8fb1, desc = "리롤 3회. 스킬 회복: 적 턴이 오기 전 최대 체력의 30% 회복" },
-        };
+        public const int MaxRelics = 6, MaxPerSlot = 5;   // 칸당 주사위 (Dice3D가 막는다)
+        // 캐릭터 CHARS 는 balance/balance.json "chars" (Balance.g.cs)
         public static readonly string[] CharOrder = { "knight", "mystic", "monk", "gambler", "hunter", "storm" };
         public static string SkillName(string skill) => skill == "confuse" ? "혼란" : skill == "heal" ? "회복" : skill == "joker" ? "조커" : skill == "aim" ? "조준" : skill == "bolt" ? "낙뢰" : "빙결";
         // 스킬이 이번 턴에 켜져 있나 (장전 중 미리보기 포함). design/characters-uniques.md 2-1
@@ -119,101 +109,35 @@ namespace DiceKnight
         public static int HealAmt(State S) => JsRound(S.max * .3);
         public static CharDef Ch(State S) => CHARS[S.ch];
         // 쇠조각 (§2)
-        public const int ScrapKill = 1, ScrapBoss = 28, ScrapMin = 15;   // 쇠조각 약 30% 감소, 정수 (사용자 2026-12-18): 보스 40→28, 층 돌파 3.5×층, 퍼펙트 최대 2
+        // ScrapKill, ScrapBoss, ScrapMin → balance/balance.json
         public static bool ShopFloor(int stage) => true;   // 상점은 매 층을 깨면 (사용자 2026-12-20, 예전 각 막 3층·6층)
-        public const int PerfectCap = 2; public const string PerfectId = "perfect";   // Ev burst t (유물이 아님)   // 퍼펙트 처치 쇠조각 = 지금 콤보 (1, 2, 2, 2, …)
+        public const string PerfectId = "perfect";   // Ev burst t (유물이 아님)   // 퍼펙트 처치 쇠조각 = 지금 콤보 (1, 2, 2, 2, …)
         public static int ScrapFloor(int stage) => JsRound(3.5 * (stage % 6 + 1));   // 막마다 4,7,11,14,18,21 (예전 5×층의 약 70%)
-        public const double SettleRate = .24;   // 런 쇠조각 → 대장간 쇠조각 환산 (사용자 2026-12-19 "다 깨면 200 정도"): 봇 측정 완주 번 총량 약 830 (처치·보스·퍼펙트 ~610 + 층 225) × .24 ≈ 200. 런 안 상점 경제는 그대로
+        // SettleRate → balance/balance.json
         public static int ScrapSettle(State S) { int e = JsRound((S.scrap + S.scrapSpent) * SettleRate); return S.ember > 0 ? JsRound(Math.Max(ScrapMin, e) * (1 + .1 * S.ember)) : Math.Max(ScrapMin, e); }   // 번 총량 기준 (상점에서 쓴 것도 정산에 든다)   // 불씨 단계당 +10%
         // 황금 고블린 (사용자 2026-12-19: 5% 이하, 2막부터, 한 턴만 산다, 때릴수록 많이 떨군다)
-        public const double GoldChance = .04; public const int GoldHit = 2;
+        // GoldChance, GoldHit → balance/balance.json
         public static int GoldBonus(int stage) => 3 + 3 * Act(stage);   // 처치 보너스 (2막 6, 3막 9)
         public static int GoldSteal(int stage) => 3 + 3 * Act(stage);   // 달아나며 훔치는 양 (가진 만큼까지)
         public const int EmberMax = 6;
-        public static readonly int[] FaceCost = { 0, 0, 0, 0, 15, 35, 60 }; // [새길 눈]
-        public const int MarkCost = 25, MarkUpCost = 50, BlueprintCost = 40, MaxMarksPerDie = 2;
+        // FaceCost → balance/balance.json
+        public const int MaxMarksPerDie = 2;
 
         public static readonly Dictionary<string, MonDef> MON = new Dictionary<string, MonDef>();
         static void M(MonDef d) => MON[d.id] = d;
         static Rules()
         {
-            M(new MonDef { id = "slime", name = "슬라임", hp = 9, atk = 3, every = 3, cost = 2, desc = "기본 적. 무난하게 3턴마다 공격." });
-            M(new MonDef { id = "bat", name = "박쥐", hp = 6, atk = 2, every = 2, cost = 1, desc = "약하지만 2턴마다 문다." });
-            M(new MonDef { id = "goblin", name = "고블린", hp = 13, atk = 5, every = 3, cost = 3, desc = "체력과 공격이 균형 잡힌 보병." });
-            M(new MonDef { id = "imp", name = "돌격 임프", hp = 5, atk = 4, every = 1, cost = 2, reinfOnly = true, desc = "체력이 낮은 대신 매 턴 공격한다. 증원으로 떨어져 바로 다음 턴에 덤빈다." });
-            M(new MonDef { id = "skel", name = "해골 방패병", hp = 14, atk = 4, every = 3, armor = 3, cost = 4, desc = "방어도 3: 맞을 때마다 피해 3 감소. 주사위를 모아 큰 한 방으로 뚫자." });
-            M(new MonDef { id = "rune", name = "룬 골렘", hp = 16, atk = 6, every = 3, rune = true, cost = 5, desc = "룬 보호막: 표시된 눈의 주사위가 그 열에 있어야 피해가 들어간다. 행동할 때마다 룬이 새로 생긴다." });
-            M(new MonDef { id = "split", name = "분열 슬라임", hp = 14, atk = 3, every = 3, split = "slimelet", cost = 4, desc = "쓰러지면 꼬마 슬라임 2마리로 갈라져 앞 타일로 떨어진다." });
-            M(new MonDef { id = "slimelet", name = "꼬마 슬라임", hp = 5, atk = 2, every = 2, cost = 0, desc = "분열 슬라임의 조각." });
-            M(new MonDef { id = "orc", name = "오크", hp = 36, atk = 11, every = 5, cost = 6, desc = "느리지만 한 방이 크다. 5턴째에 맞춰 방어하자." });
-            M(new MonDef { id = "priest", name = "사제", hp = 10, atk = 0, every = 3, heal = 6, cost = 4, back = true, desc = "공격 대신 앞줄 적 전체를 회복한다. 시작할 때는 뒤에 숨는다." });
-            M(new MonDef { id = "hexer", name = "저주술사", hp = 11, atk = 2, every = 3, hex = true, cost = 4, back = true, desc = "행동하면 다음 턴 주사위 하나를 1로 저주한다(다시 굴릴 수 없음)." });
-            // 흑마법 계열: 예산 밖에서 층마다 1~2마리 끼워 넣는다 (cost 0), 빈 앞 타일에만, 동시에 하나만
-            M(new MonDef { id = "warlock", name = "흑마법사", hp = 6, atk = 2, every = 3, cost = 0, jinx = "seal", desc = "살아 있는 동안 주사위를 다시 굴릴 수 없다. 체력이 낮으니 먼저 잡자." });
-            M(new MonDef { id = "witch", name = "흑마녀", hp = 7, atk = 2, every = 3, cost = 0, jinx = "pair", desc = "살아 있는 동안 페어·투페어 배수가 0.5 줄어든다." });
-            M(new MonDef { id = "archer", name = "해골 궁수", hp = 7, atk = 3, every = 3, cost = 3, back = true, ranged = true, desc = "뒷줄에서도 쏜다. 앞의 적을 치워야 닿는다." });
-            M(new MonDef { id = "shade", name = "그림자 도적", hp = 7, atk = 5, every = 2, cost = 4, dodge = 3, desc = "주사위 3개 이상이 놓인 공격은 피한다." });
-            M(new MonDef { id = "warden", name = "방패지기", hp = 10, atk = 3, every = 3, cost = 4, guard = 2, desc = "양옆 열 앞줄 적의 방어도 +2. 먼저 쓰러뜨리자." });
-            M(new MonDef { id = "ghoul", name = "굶주린 구울", hp = 13, atk = 4, every = 2, cost = 5, grow = 2, desc = "한 턴 동안 맞지 않으면 공격 +2 (최대 +6)." });
-            M(new MonDef { id = "wraith", name = "망령", hp = 5, atk = 5, every = 2, cost = 4, maxFace = 4, desc = "5·6의 눈이 섞인 공격은 통과해 버린다." });
-            M(new MonDef { id = "jailer", name = "사슬 간수", hp = 6, atk = 3, every = 3, cost = 4, back = true, lockDef = true, desc = "행동하면 다음 턴 방어칸이 잠긴다." });
-            M(new MonDef { id = "runeknight", name = "룬 기사", hp = 15, atk = 7, every = 3, cost = 7, rune = true, armor = 2, desc = "룬 보호막 + 방어도 2. 맞는 눈을 넣고 크게 쳐야 한다." });
-            M(new MonDef { id = "archmage", name = "검은 서의 대마법사", hp = 120, atk = 11, every = 3, summon = "archer", summonMax = 2, tome = true, boss = true, cost = 0, desc = "보스. 행동할 때마다 책장이 넘어가 봉인(리롤 불가)과 무딤(페어 −0.5)이 바뀐다. 해골 궁수를 부른다." });
-            M(new MonDef { id = "blindking", name = "눈먼 왕", hp = 125, atk = 12, every = 3, royal = true, boss = true, cost = 0, desc = "보스. 1페이즈: 뒤 칸으로 물러나 근위대 5명을 앞세우고(손댈 수 없음) 3턴마다 특수 몹을 부른다. 근위대를 모두 쓰러뜨리면 2턴 동안 비틀거린다(공격 기회). 체력이 절반 아래면 2페이즈: 앞에서 싸우며 2턴마다 폭탄벌레 2마리, 3턴마다 룬 보호막." });
-            // 왕의 근위대: 눈먼 왕 1페이즈에 다섯 열 앞에 선다. 나오자마자 창을 세우고 다음 적 턴에 공격 (공격력 5 고정), 저마다 특수 기믹
-            M(new MonDef { id = "kg_shield", name = "근위 방패병", hp = 12, atk = 5, every = 3, cost = 0, kguard = true, armor = 1, guard = 2, desc = "왕의 근위대. 방어도 1, 양옆 열 앞줄 방어도 +2." });
-            M(new MonDef { id = "kg_rune", name = "근위 룬창병", hp = 12, atk = 5, every = 3, cost = 0, kguard = true, rune = true, desc = "왕의 근위대. 룬 보호막: 표시된 눈이 그 열에 있어야 피해가 들어간다." });
-            M(new MonDef { id = "kg_shade", name = "근위 그림자창", hp = 9, atk = 5, every = 3, cost = 0, kguard = true, dodge = 3, desc = "왕의 근위대. 주사위 3개 이상이 놓인 공격은 피한다." });
-            M(new MonDef { id = "kg_wraith", name = "근위 망령창", hp = 9, atk = 5, every = 3, cost = 0, kguard = true, maxFace = 4, desc = "왕의 근위대. 5·6의 눈이 섞인 공격은 통과한다." });
-            M(new MonDef { id = "kg_holy", name = "근위 성기사", hp = 10, atk = 5, every = 3, cost = 0, kguard = true, divine = true, desc = "왕의 근위대. 천상의 보호막: 첫 피해 한 번 무효." });
-            M(new MonDef { id = "bomb", name = "폭탄벌레", hp = 8, atk = 14, every = 4, boom = true, cost = 4, desc = "4턴 뒤 크게 터지고 사라진다. 터지기 전에 잡거나 막자." });
-            M(new MonDef { id = "thief", name = "자물쇠 도둑", hp = 9, atk = 2, every = 3, cost = 4, back = true, bind = true, desc = "행동하면 다음 턴 가장 큰 주사위가 잠긴다." });
-            M(new MonDef { id = "brute", name = "도발꾼 트롤", hp = 18, atk = 3, every = 3, cost = 5, taunt = true, desc = "도발: 다른 열의 주사위 피해가 절반." });
-            M(new MonDef { id = "paladin", name = "빛의 수호병", hp = 8, atk = 4, every = 3, cost = 4, divine = true, desc = "천상의 보호막: 첫 피해 한 번 무효." });
-            M(new MonDef { id = "ironclad", name = "철갑 기사", hp = 12, atk = 5, every = 3, cost = 5, armor = 5, brittle = true, desc = "갑옷 5: 한 번 뚫리면 깨져 0이 된다." });
-            M(new MonDef { id = "goldgob", name = "황금 고블린", hp = 12, atk = 0, every = 1, cost = 0, reinfOnly = true, gold = true, desc = "2막부터 드물게 나타난다. 맞을 때마다 쇠조각 2개를 떨구고 잡으면 더 준다. 다음 적 차례에 쇠조각을 훔쳐 달아난다." });
-            // 3막 재밸런스 (사용자 2026-12-20): 속공 잡몹 + 가시 기믹몹
-            M(new MonDef { id = "rat", name = "굶주린 쥐떼", hp = 5, atk = 2, every = 1, cost = 1, desc = "속공: 매 턴 문다. 약하지만 떼로 몰려온다." });
-            M(new MonDef { id = "briar", name = "가시 기사", hp = 11, atk = 4, every = 3, cost = 4, barb = 3, desc = "가시 갑옷: 주사위 공격으로 때릴 때마다 3 피해를 되돌려준다(방어로 막을 수 있다). 한 칸에 몰아 한 번에 잡자." });
-            M(new MonDef { id = "lich", name = "리치 왕", hp = 115, atk = 10, every = 3, summon = "skel", alt = true, boss = true, cost = 0, desc = "보스. 3턴마다 행동한다: 공격 → 해골 방패병 소환 → 공격 … 번갈아." });
+            BalMon();   // 몬스터 표: balance/balance.json → Balance.g.cs
         }
 
-        // 맵 생성 규칙 (예산은 2026-12-16 층 길이 단축으로 웹판보다 ~35% 적다 — 패리티 테스트는 웹 예산을 따로 쓴다): 열×행 타일 격자, 예산만큼 뽑아 start마리 시작 배치, 나머지는 every턴마다 증원
-        public static readonly StageDef[] STAGES =
-        {
-            new StageDef { cols = 3, rows = 3, budget = 13, start = 5, every = 3, pool = new[] { "slime", "bat", "goblin", "imp" } },
-            new StageDef { cols = 3, rows = 3, budget = 19, start = 7, every = 3, pool = new[] { "slime", "bat", "goblin", "imp", "skel", "rune" } },
-            new StageDef { cols = 4, rows = 4, budget = 26, start = 8, every = 2, pool = new[] { "bat", "goblin", "imp", "skel", "rune", "split", "priest", "orc" } },
-            new StageDef { cols = 4, rows = 4, budget = 32, start = 9, every = 2, pool = new[] { "goblin", "imp", "skel", "rune", "split", "priest", "hexer", "orc", "bomb" } },
-            new StageDef { cols = 5, rows = 4, budget = 40, start = 11, every = 2, pool = new[] { "goblin", "imp", "skel", "rune", "split", "priest", "hexer", "orc", "bomb" } },
-            new StageDef { cols = 5, rows = 4, budget = 28, start = 9, every = 2, pool = new[] { "imp", "skel", "rune", "split", "priest", "hexer", "orc", "bomb" }, boss = "lich" },
-            // 2막 검은 탑 (stage 6–11), 3막 눈먼 궁정 (12–17): 전 층 6열(wide 열만 동시에 선다). 난이도는 새 종류와 곡선(HpK/AtkK)이 만든다
-            // 2026-12-19 예산 축소 (2막 24,24,30,32,40,26 → 18,18,24,26,30,20 / 3막 → 20,20,26,28,32,22): 2막 중반~3막 보스가 25분 걸려 늘어짐 (사용자)
-            // 2026-12-19 일반층 6열 채움 (사용자 "2막부터 열에 몹들이 다 비어있음", 난이도 상승 감수 선택): 2·3막 일반층 wide 6, start 7(예산이 먼저 바닥나 몬스터가 모두 시작부터 선다). 보스층·예산·증원은 그대로. 봇 2막 클리어 47→21%
-            // 2026-12-20 2막 일반층 젠량 상향 (사용자 "2막 일반층 젠량 똑같은거 같은데"): 박쥐 2장 + 예산 28/30/36/44/52, start 10~13 → 층당 11~17마리. 기댓값 계산기(4주사위, 유물 1.45배 가정) 필요 스펙 18/18/22/31/32% — 1막(11~46%)과 3막(유물 1.9배 13~50%) 사이
-            new StageDef { cols = 6, wide = 6, rows = 4, budget = 28, start = 10, every = 3, pool = new[] { "bat", "bat", "goblin", "imp", "skel", "rune", "archer" } },
-            new StageDef { cols = 6, wide = 6, rows = 4, budget = 30, start = 10, every = 3, pool = new[] { "bat", "bat", "goblin", "imp", "skel", "split", "archer", "shade", "ironclad" } },
-            new StageDef { cols = 6, wide = 6, rows = 4, budget = 36, start = 11, every = 2, pool = new[] { "bat", "bat", "goblin", "imp", "skel", "rune", "priest", "archer", "shade", "warden", "paladin" } },
-            new StageDef { cols = 6, wide = 6, rows = 4, budget = 44, start = 12, every = 2, pool = new[] { "bat", "bat", "imp", "hexer", "orc", "bomb", "archer", "shade", "warden", "ghoul", "brute", "ironclad" } },
-            new StageDef { cols = 6, wide = 6, rows = 4, budget = 52, start = 13, every = 2, pool = new[] { "bat", "bat", "imp", "rune", "hexer", "orc", "bomb", "archer", "shade", "warden", "ghoul", "paladin", "thief" } },
-            new StageDef { cols = 6, wide = 4, rows = 4, budget = 20, start = 5, every = 2, pool = new[] { "imp", "skel", "shade", "warden", "ghoul", "orc", "brute" }, boss = "archmage" },
-            // 3막 2026-12-19 (사용자 "빌드 다 쌓였을 때라 3막이 젤 쉬움"): 채우기 몹(고블린·해골·분열·궁수)을 빼고 층마다 빌드를 시험하는 기믹 몹을 둘 이상 섞는다 — 회피(그림자·망령), 보호막(수호병·룬), 갑옷(철갑), 도발(트롤), 잠금(간수·도둑), 성장(구울)
-            // 3막 13~17층 (사용자 2026-12-20): 속공 잡몹(쥐떼 1턴·박쥐 2턴·임프)을 풀에 여러 장 넣어 많이 나오게, 14층부터 가시 기사
-            new StageDef { cols = 6, wide = 6, rows = 4, budget = 34, start = 10, every = 2, pool = new[] { "rat", "rat", "rat", "bat", "bat", "imp", "shade", "wraith", "paladin", "ghoul", "orc" } },
-            new StageDef { cols = 6, wide = 6, rows = 4, budget = 36, start = 10, every = 2, pool = new[] { "rat", "rat", "rat", "bat", "bat", "imp", "briar", "briar", "warden", "ironclad", "wraith", "jailer", "paladin", "thief" } },
-            new StageDef { cols = 6, wide = 6, rows = 4, budget = 42, start = 11, every = 1, pool = new[] { "rat", "rat", "rat", "bat", "bat", "imp", "briar", "priest", "warden", "ghoul", "wraith", "jailer", "runeknight", "ironclad", "brute" } },
-            new StageDef { cols = 6, wide = 6, rows = 4, budget = 46, start = 11, every = 1, pool = new[] { "rat", "rat", "rat", "bat", "bat", "imp", "briar", "briar", "hexer", "orc", "bomb", "shade", "ghoul", "wraith", "jailer", "runeknight", "paladin", "thief" } },
-            new StageDef { cols = 6, wide = 6, rows = 4, budget = 50, start = 12, every = 1, pool = new[] { "rat", "rat", "rat", "bat", "bat", "imp", "imp", "briar", "briar", "orc", "bomb", "shade", "warden", "ghoul", "wraith", "jailer", "runeknight", "brute", "ironclad" } },
-            new StageDef { cols = 6, wide = 4, rows = 4, budget = 24, start = 5, every = 2, pool = new[] { "imp", "shade", "ghoul", "wraith", "runeknight", "orc", "paladin" }, boss = "blindking" },
-        };
+        // 층 구성 STAGES 는 balance/balance.json "stages" (Balance.g.cs)
         // 다음 행동이 특수 행동인가 (대기 동그라미 색): 0 없음 / 1 소환 / 2 회복 / 3 방해
         public static int SpecialNext(Mon m) { var T = MON[m.t]; if (T.alt) return m.mode == 1 ? 1 : 0; if (T.summon != null && T.summonLag == 0) return 1; if (m.heal > 0) return 2; if (T.hex || T.bind || T.lockDef || T.tome) return 3; if (T.gold) return 4; return 0; }
         public static int Act(int stage) => stage / 6;                                    // 0,1,2
         public static bool ActEnd(int stage) => stage % 6 == 5;   // 3막 끝은 무한 탑으로 이어 오를 때만 지난다
         // 무한 탑 (사용자 2026-12-19 "뒤에 무한모드", 12-20 "계속 쏟아지고 웨이브마다 체력 강화"): 층 = 웨이브. 보스 아닌 모든 몬스터(기믹 포함)가 6열로 매 턴 증원,
         // 체력은 3막 마지막 층 기준 × EndlessHpX^웨이브. 6웨이브마다 보스(리치→대마법사→눈먼 왕 순환)
-        public static readonly string[] EndlessBoss = { "lich", "archmage", "blindking" };
-        public const int EndlessBudget = 36; public const double EndlessHpX = 1.2;   // 처음 요청 1.5배 → 사용자 12-20 "재밌는 밸런스로 점진성 강화"에 맞춰 웨이브마다 ×1.2 (5웨이브 2.5배, 10웨이브 6.2배)
+        // EndlessBoss, EndlessBudget, EndlessHpX → balance/balance.json
         static StageDef[] endless;   // MON이 정적 생성자에서 채워진 뒤에 만든다
         static StageDef[] Endless18()
         {
@@ -224,13 +148,13 @@ namespace DiceKnight
         public static int Wave(int s) => s - STAGES.Length + 1;   // 무한 19층 = 1웨이브
         public static bool Endless(int stage) => stage >= STAGES.Length;
         // 막 톱니 곡선: 1막은 예전 선형 그대로(패리티), 2·3막은 막 첫 층에서 낮아졌다가 완만히 오른다
-        public static double Act1HpF = .1;   // 1막 층당 체력 +10% (사용자 2026-12-21, 웹판 .2)
+        // Act1HpF → balance/balance.json
         public static bool Inflate = true;   // 측정용: false = 묶음 1217b 이전 곡선
         public static double HpK(int s) { if (Endless(s)) return HpK(STAGES.Length - 1) * Math.Pow(EndlessHpX, Math.Min(Wave(s), 60)); int a = s / 6, f = s % 6; return a == 0 ? 1 + Act1HpF * s : Inflate ? 1.3 + .5 * a + .22 * f + Act3Hp * (a / 2) : 1.2 + .4 * a + .12 * f; }   // 무한: 60웨이브에서 배율 멈춤 (체력 int 넘침 방지)
         public static double AtkK(int s) { int a = s / 6, f = s % 6; return a == 0 ? 1 + .15 * s : Inflate ? 1.15 + .35 * a + .12 * f + (Act3Atk + Act3AtkF * f) * (a / 2) : 1.1 + .3 * a + .08 * f; }
-        public static double Act3Hp = .5, Act3Atk = .55, Act3AtkF = .08, BossHp23 = .75;   // 3막 추가 (사용자 2026-12-19 "3막은 훨씬 어렵지만 빌드로 깨게"). 2·3막 보스는 체력 ×.75, 3막 공격 추가는 보스 제외(눈먼 왕 한 방이 15체력 캐릭터를 넘지 않게) — 보스 층이 봇 기준 28턴으로 막 시간의 3분의 1이었다
+        // Act3Hp, Act3Atk, Act3AtkF, BossHp23 → balance/balance.json
         // 3막 층별 배율 (사용자 2026-12-20 "1막보다 어렵게", 기댓값 계산기로 맞춤): 13~17층 일반 몬스터 체력·공격에 곱한다. 보스·18층·무한 모드는 1
-        public static readonly double[] Act3HpX = { 1, 1.5, 1.75, 2, 1.9, 1 }, Act3AtkX = { 1, 1.25, 1.4, 1.5, 1.45, 1 };
+        // Act3HpX, Act3AtkX → balance/balance.json
 
         public static readonly string[] MAP_RULES =
         {
@@ -479,7 +403,7 @@ namespace DiceKnight
         }
 
         // 방어 = 눈의 합이 된 뒤 막별 적 공격 배수 (주사위 1막 3 · 2막 4 · 3막 5 기준 기대값으로 맞춤, 사용자 2026-12-21). 무한은 3막 값
-        public static readonly double[] ActAtkX = { .55, .65, .55 };   // 1막 .85→.55 (사용자 2026-12-21, 기댓값 계산)
+        // ActAtkX → balance/balance.json
         public static Mon Mk(string t, int s, State S)
         {
             var m = MON[t]; bool b23 = m.boss && Act(s) > 0; bool a3 = !m.boss && s >= 12 && s < STAGES.Length; double k = HpK(s) * (b23 ? BossHp23 : 1) * (a3 ? Act3HpX[s % 6] : 1); int hp = m.jinx != null ? m.hp + 2 * Act(s) : JsRound(m.hp * k);   // 흑마법 계열은 막마다 +2만
@@ -659,7 +583,7 @@ namespace DiceKnight
         }
 
         // D3 스트레이트: 한 칸의 서로 다른 연속 눈 3개 이상 ×2 (관통 없음, 방어칸도). 끄려면 StraightOn = false
-        public static bool StraightOn = true; public static double StraightMult = 2;
+        public static bool StraightOn = true;
         static int RunLen(List<int> vals)
         {
             int best = 0, run = 0, prev = -9;
@@ -667,7 +591,7 @@ namespace DiceKnight
             return best;
         }
         // 족보 배수 (페어·트리플은 캐릭터 값). 칸당 주사위 최대 5개
-        public const double TwoPairMult = 2.5, LongMult = 4, FullMult = 5, FourMult = 6, FiveMult = 10;
+        // TwoPairMult, LongMult, FullMult, FourMult, FiveMult → balance/balance.json
         // 같은 눈 3개 이상을 품은 족보 (관통·폭풍 발동)
         public static bool Big(string tag) => tag == "트리플" || tag == "풀하우스" || tag == "포카드" || tag == "파이브카드";
         public static Power Combo(State S, List<int> vals, bool atk)
@@ -1165,7 +1089,7 @@ namespace DiceKnight
         // Mon.grown = 숨은 동안 행동 카운터 · 비틀거림 남은 턴 · 2페이즈 경과 턴
         public static readonly string[] KingGuards = { "kg_rune", "kg_shade", "kg_shield", "kg_holy", "kg_wraith" };   // 보스 열을 뺀 다섯 열, 왼쪽부터
         public static readonly string[] KingCalls = { "runeknight", "wraith", "shade", "jailer", "paladin", "warden" };   // 숨은 왕이 부르는 특수 몹
-        public const int KingGuardAtk = 5, KingGroggy = 2, KingCallEvery = 3, KingCallMax = 3, KingBombEvery = 2, KingBombs = 2, KingBombMax = 4, KingRuneEvery = 3;
+        // KingGuardAtk, KingGroggy, KingCallEvery, KingCallMax, KingBombEvery, KingBombs, KingBombMax, KingRuneEvery → balance/balance.json
         public static Mon King(State S) => S.bossCol >= 0 && S.bossCol < S.cols.Count ? S.cols[S.bossCol].FirstOrDefault(m => MON[m.t].royal) : null;
         public static bool KingHidden(State S, int c) { if (c != S.bossCol || c < 0 || c >= S.cols.Count || S.cols[c].Count == 0) return false; var k = S.cols[c][0]; return MON[k.t].royal && k.mode == 0; }
         public static int GuardsLeft(State S) => S.cols.Sum(col => col.Count(m => MON[m.t].kguard));

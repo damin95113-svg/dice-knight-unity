@@ -26,9 +26,20 @@ public static class BuildTools
         so.ApplyModifiedProperties(); AssetDatabase.SaveAssets();
     }
 
+    // 밸런스 표(balance/balance.json)가 Balance.g.cs 와 다르면 빌드를 멈춘다 (python tools/bal.py gen 을 안 돌린 경우)
+    static bool BalanceFresh()
+    {
+        var h = RulesTest.BalanceHashOnDisk();
+        if (h == DiceKnight.Rules.BalanceHash) return true;
+        Debug.LogError("BALANCE STALE: balance/balance.json 이 Balance.g.cs 와 다르다. python tools/bal.py gen 을 돌린 뒤 다시 빌드 (" + h + ")");
+        if (Application.isBatchMode) EditorApplication.Exit(1);
+        return false;
+    }
+
     [MenuItem("DiceKnight/Build Windows")]
     public static void BuildWin()
     {
+        if (!BalanceFresh()) return;
         MakeScene();
         PlayerSettings.productName = "Dice Knight"; PlayerSettings.companyName = "DiceKnight";
         PlayerSettings.fullScreenMode = FullScreenMode.Windowed; PlayerSettings.defaultScreenWidth = 1600; PlayerSettings.defaultScreenHeight = 900;
@@ -43,6 +54,7 @@ public static class BuildTools
     [MenuItem("DiceKnight/Build Web")]
     public static void BuildWeb()
     {
+        if (!BalanceFresh()) return;
         MakeScene();
         PlayerSettings.productName = "Dice Knight"; PlayerSettings.companyName = "DiceKnight"; PlayerSettings.runInBackground = true;
         PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Disabled; PlayerSettings.WebGL.dataCaching = true;

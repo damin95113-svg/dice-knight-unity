@@ -1,0 +1,487 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""Dice Knight 밸런스 표 도구. 수치는 balance/balance.json 하나에 있고, 게임은 거기서 만든 Assets/Scripts/Core/Balance.g.cs 를 컴파일한다.
+
+  python tools/bal.py show orc                 몬스터 한 줄 (id 또는 한글 이름)
+  python tools/bal.py show stage 3             3층 구성 (3-2 처럼 쓰면 3막 2층 = 14층)
+  python tools/bal.py show shop                구역 전체 (curve endless combo scrap forge king player shop chars)
+  python tools/bal.py set orc.hp 36            몬스터 값
+  python tools/bal.py set stage.3.budget 30    층 값
+  python tools/bal.py set shop.RelicPrice[1] 22
+  python tools/bal.py set curve.Act3HpX[2] 1.8
+  python tools/bal.py set knight.hp 32         캐릭터 값
+  python tools/bal.py stage 3 add rat 2        3층 풀에 쥐떼 2장 추가 (뽑힐 확률이 오른다. 반드시 2마리가 나오는 것은 아님)
+  python tools/bal.py stage 3 rm bat 1         3층 풀에서 박쥐 1장 빼기 (뒤에서부터)
+  python tools/bal.py validate                 표 검사만
+  python tools/bal.py gen [--check]            Balance.g.cs 다시 만들기 (--check: 최신인지 확인만)
+  python tools/bal.py diff [git-ref]           git 기준(기본 HEAD)과 값 비교
+
+set·stage 는 저장 → 검사 → gen 까지 한 번에 한다. Balance.g.cs 는 직접 고치지 않는다.
+migrate 는 한 번만 쓰는 이전 도구 (Rules.cs/Shop.cs 에서 수치를 뽑아 표로 옮기고 코드에서 지운다).
+"""
+import sys, os, re, json, hashlib, subprocess
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+JSON_PATH = os.path.join(ROOT, 'balance', 'balance.json')
+GEN_PATH = os.path.join(ROOT, 'Assets', 'Scripts', 'Core', 'Balance.g.cs')
+RULES = os.path.join(ROOT, 'Assets', 'Scripts', 'Core', 'Rules.cs')
+SHOP = os.path.join(ROOT, 'Assets', 'Scripts', 'Core', 'Shop.cs')
+
+# ── 표에 있는 상수: (구역, 이름, C# 선언 종류). 종류는 원래 코드와 같게 둔다 (const 는 const, 테스트가 바꾸는 값은 static) ──
+CONSTS = [
+    ('curve', 'Act1HpF', 'static double'), ('curve', 'Act3Hp', 'static double'), ('curve', 'Act3Atk', 'static double'),
+    ('curve', 'Act3AtkF', 'static double'), ('curve', 'BossHp23', 'static double'),
+    ('curve', 'Act3HpX', 'static readonly double[]'), ('curve', 'Act3AtkX', 'static readonly double[]'), ('curve', 'ActAtkX', 'static readonly double[]'),
+    ('endless', 'EndlessBudget', 'const int'), ('endless', 'EndlessHpX', 'const double'), ('endless', 'EndlessBoss', 'static readonly string[]'),
+    ('combo', 'StraightMult', 'static double'), ('combo', 'TwoPairMult', 'const double'), ('combo', 'LongMult', 'const double'),
+    ('combo', 'FullMult', 'const double'), ('combo', 'FourMult', 'const double'), ('combo', 'FiveMult', 'const double'),
+    ('scrap', 'ScrapKill', 'const int'), ('scrap', 'ScrapBoss', 'const int'), ('scrap', 'ScrapMin', 'const int'), ('scrap', 'PerfectCap', 'const int'),
+    ('scrap', 'SettleRate', 'const double'), ('scrap', 'GoldChance', 'const double'), ('scrap', 'GoldHit', 'const int'),
+    ('forge', 'FaceCost', 'static readonly int[]'), ('forge', 'MarkCost', 'const int'), ('forge', 'MarkUpCost', 'const int'), ('forge', 'BlueprintCost', 'const int'),
+    ('king', 'KingGuardAtk', 'const int'), ('king', 'KingGroggy', 'const int'), ('king', 'KingCallEvery', 'const int'), ('king', 'KingCallMax', 'const int'),
+    ('king', 'KingBombEvery', 'const int'), ('king', 'KingBombs', 'const int'), ('king', 'KingBombMax', 'const int'), ('king', 'KingRuneEvery', 'const int'),
+    ('player', 'KillsPerCharge', 'const int'), ('player', 'MaxCharge', 'const int'),
+    ('shop', 'ShopReroll', 'const int'), ('shop', 'PotionPrice', 'const int'), ('shop', 'RelicPrice', 'static readonly int[]'),
+    ('shop', 'DiePrice', 'const int'), ('shop', 'ActMarkup', 'const int'), ('shop', 'ChargePrice', 'const int'), ('shop', 'PotionPct', 'static double'),
+    ('shop', 'RunFaces', 'static readonly int[]'), ('shop', 'RunFaceCost', 'static readonly int[]'),
+]
+KIND = {n: k for _, n, k in CONSTS}
+SECTIONS = []
+for s, _, _ in CONSTS:
+    if s not in SECTIONS: SECTIONS.append(s)
+ARRLEN = {'Act3HpX': 6, 'Act3AtkX': 6, 'ActAtkX': 3, 'EndlessBoss': 3, 'FaceCost': 7, 'RelicPrice': 3, 'RunFaces': 3, 'RunFaceCost': 7}
+
+# 필드 목록 (Rules.cs 클래스 정의와 같아야 한다. 새 필드를 코드에 넣으면 여기에도)
+MON_FIELDS = {'id': str, 'name': str, 'desc': str, 'hp': int, 'atk': int, 'every': int, 'cost': int, 'armor': int, 'heal': int,
+              'rune': bool, 'back': bool, 'reinfOnly': bool, 'hex': bool, 'boom': bool, 'boss': bool, 'split': str, 'summon': str, 'jinx': str,
+              'ranged': bool, 'lockDef': bool, 'tome': bool, 'ban': bool, 'alt': bool, 'dodge': int, 'guard': int, 'grow': int, 'maxFace': int,
+              'summonMax': int, 'summonLag': int, 'taunt': bool, 'divine': bool, 'brittle': bool, 'bind': bool, 'royal': bool, 'kguard': bool, 'gold': bool, 'barb': int}
+STAGE_FIELDS = {'cols': int, 'rows': int, 'budget': int, 'start': int, 'every': int, 'wide': int, 'pool': list, 'boss': str}
+CHAR_FIELDS = {'id': str, 'name': str, 'line': str, 'desc': str, 'relic': str, 'hp': int, 'dice': int, 'rerolls': int, 'cost': int,
+               'pair': float, 'triple': float, 'pierce': bool, 'storm': bool, 'color': 'hex', 'skill': str}
+NSTAGES = 18   # Act = s/6, 3막 = 12..17 이 코드에 박혀 있다
+
+# ───────────────────────── 읽기·쓰기 ─────────────────────────
+def load(path=JSON_PATH):
+    return json.load(open(path, encoding='utf-8'))
+
+def jv(v): return json.dumps(v, ensure_ascii=False)
+def row(d): return '{' + ', '.join('%s: %s' % (jv(k), jv(v)) for k, v in d.items()) + '}'
+
+def dumps(B):
+    """사람이 읽기 좋은 고정 꼴: 몬스터·층·캐릭터는 한 줄에 하나"""
+    out = ['{', '  "version": %d,' % B.get('version', 1)]
+    if B.get('readme'): out.append('  "readme": %s,' % jv(B['readme']))
+    for key in ('mon', 'stages', 'chars'):
+        out.append('  "%s": [' % key)
+        out.append(',\n'.join('    ' + row(r) for r in B[key]))
+        out.append('  ],')
+    for s in SECTIONS:
+        out.append('  "%s": {' % s)
+        out.append(',\n'.join('    %s: %s' % (jv(k), jv(v)) for k, v in B[s].items()))
+        out.append('  },')
+    out.append('  "notes": {')
+    out.append(',\n'.join('    %s: %s' % (jv(k), jv(v)) for k, v in B.get('notes', {}).items()))
+    out.append('  }')
+    out.append('}')
+    return '\n'.join(out) + '\n'
+
+def save(B):
+    os.makedirs(os.path.dirname(JSON_PATH), exist_ok=True)
+    with open(JSON_PATH, 'w', encoding='utf-8', newline='\n') as f: f.write(dumps(B))
+
+def text_hash(path=JSON_PATH):
+    t = open(path, 'rb').read().replace(b'\r', b'')
+    return hashlib.sha256(t).hexdigest()
+
+# ───────────────────────── 검사 ─────────────────────────
+def validate(B):
+    E, W = [], []
+    ids = [m.get('id') for m in B['mon']]
+    for i in ids:
+        if ids.count(i) > 1 and i not in [e.split()[0] for e in E]: E.append('%s 몬스터 id 중복' % i)
+    M = {m['id']: m for m in B['mon']}
+    for m in B['mon']:
+        for k, v in m.items():
+            if k == 'note': continue
+            if k not in MON_FIELDS: E.append('몬스터 %s: 모르는 필드 %s' % (m['id'], k)); continue
+            t = MON_FIELDS[k]
+            if t is int and not (isinstance(v, int) and not isinstance(v, bool)): E.append('몬스터 %s.%s 는 정수여야 함 (%r)' % (m['id'], k, v))
+            if t is bool and not isinstance(v, bool): E.append('몬스터 %s.%s 는 true/false (%r)' % (m['id'], k, v))
+            if t is str and not isinstance(v, str): E.append('몬스터 %s.%s 는 글자 (%r)' % (m['id'], k, v))
+        for k in ('split', 'summon'):
+            if m.get(k) and m[k] not in M: E.append('몬스터 %s.%s → 없는 몬스터 %s' % (m['id'], k, m[k]))
+        if m.get('every', 0) < 1: E.append('몬스터 %s.every 는 1 이상' % m['id'])
+        if m.get('hp', 0) < 1: E.append('몬스터 %s.hp 는 1 이상' % m['id'])
+    if len(B['stages']) != NSTAGES: E.append('층은 %d개여야 함 (지금 %d)' % (NSTAGES, len(B['stages'])))
+    for i, s in enumerate(B['stages']):
+        f = i + 1
+        for k, v in s.items():
+            if k in ('floor', 'note'): continue
+            if k not in STAGE_FIELDS: E.append('%d층: 모르는 필드 %s' % (f, k))
+        if s.get('floor', f) != f: E.append('%d층: floor 값이 %s' % (f, s.get('floor')))
+        for p in s.get('pool', []):
+            if p not in M: E.append('%d층 풀: 없는 몬스터 %s' % (f, p))
+            elif M[p].get('boss'): E.append('%d층 풀: 보스 %s 는 풀에 못 넣음' % (f, p))
+            elif M[p].get('cost', 0) <= 0: E.append('%d층 풀: %s 는 cost 0 (예산으로 못 뽑음)' % (f, p))
+        if s.get('boss') and (s['boss'] not in M or not M[s['boss']].get('boss')): E.append('%d층 boss: %s 는 보스가 아님' % (f, s['boss']))
+        if s.get('wide', 0) > s.get('cols', 0): E.append('%d층: wide > cols' % f)
+        if s.get('every', 0) < 1: E.append('%d층: every 는 1 이상' % f)
+        if not s.get('pool'): E.append('%d층: 풀이 비었음' % f)
+    for c in B['chars']:
+        for k in c:
+            if k not in CHAR_FIELDS and k != 'note': E.append('캐릭터 %s: 모르는 필드 %s' % (c.get('id'), k))
+    for s, n, k in CONSTS:
+        if n not in B.get(s, {}): E.append('%s.%s 가 없음' % (s, n)); continue
+        v = B[s][n]
+        if k.endswith('[]'):
+            if not isinstance(v, list): E.append('%s.%s 는 목록' % (s, n))
+            elif n in ARRLEN and len(v) != ARRLEN[n]: E.append('%s.%s 는 %d칸이어야 함 (지금 %d)' % (s, n, ARRLEN[n], len(v)))
+        elif k.endswith('int') and not (isinstance(v, int) and not isinstance(v, bool)): E.append('%s.%s 는 정수 (%r)' % (s, n, v))
+        elif not isinstance(v, (int, float)) or isinstance(v, bool): E.append('%s.%s 는 숫자 (%r)' % (s, n, v))
+    for b in B.get('endless', {}).get('EndlessBoss', []):
+        if b not in M or not M[b].get('boss'): E.append('endless.EndlessBoss: %s 는 보스가 아님' % b)
+    for s in B['sections_extra'] if 'sections_extra' in B else []: pass
+    return E, W
+
+# ───────────────────────── C# 만들기 ─────────────────────────
+def cs_str(s): return '"' + s.replace('\\', '\\\\').replace('"', '\\"') + '"'
+def cs_num(v, dbl=False):
+    if isinstance(v, bool): return 'true' if v else 'false'
+    if isinstance(v, int): return str(v)
+    r = repr(float(v))
+    if r.endswith('.0'): r = r[:-2]
+    return r
+def cs_val(k, v, fields):
+    t = fields.get(k)
+    if t == 'hex': return v
+    if isinstance(v, bool): return 'true' if v else 'false'
+    if isinstance(v, str): return cs_str(v)
+    if isinstance(v, list): return 'new[] { ' + ', '.join(cs_str(x) for x in v) + ' }'
+    if v is None: return 'null'
+    return cs_num(v)
+def cs_init(d, fields, skip=('note', 'floor')):
+    return ', '.join('%s = %s' % (k, cs_val(k, v, fields)) for k, v in d.items() if k not in skip and not (k == 'boss' and v is None and fields is STAGE_FIELDS))
+def cs_const(name, v):
+    k = KIND[name]
+    if k.endswith('[]'):
+        el = k.split()[-1][:-2]
+        vals = ', '.join(cs_str(x) if el == 'string' else cs_num(x) for x in v)
+        return 'public %s %s = { %s };' % (k, name, vals)
+    return 'public %s %s = %s;' % (k, name, cs_num(v))
+def note_lines(n, ind):
+    if not n: return []
+    return [ind + '// ' + l for l in (n if isinstance(n, list) else [n])]
+
+def gen_text(B, h):
+    I2, I3 = ' ' * 8, ' ' * 12
+    L = ['// <auto-generated> balance/balance.json 에서 tools/bal.py gen 이 만든 파일. 직접 고치지 말고 표를 고친 뒤 gen 을 돌린다.',
+         '// 표 해시 (RulesTest 가 표 파일과 맞는지 본다): ' + h,
+         'using System.Collections.Generic;', '', 'namespace DiceKnight', '{', '    public static partial class Rules', '    {',
+         I2 + 'public const string BalanceHash = "%s";' % h, '']
+    L.append(I2 + '// 몬스터 (balance.json "mon", 순서 유지: 무한 탑 풀이 이 순서를 쓴다)')
+    L.append(I2 + 'static void BalMon()'); L.append(I2 + '{')
+    for m in B['mon']:
+        L += note_lines(m.get('note'), I3)
+        L.append(I3 + 'M(new MonDef { %s });' % cs_init(m, MON_FIELDS))
+    L.append(I2 + '}'); L.append('')
+    L += note_lines(B.get('notes', {}).get('STAGES'), I2)
+    L.append(I2 + 'public static readonly StageDef[] STAGES ='); L.append(I2 + '{')
+    for i, s in enumerate(B['stages']):
+        L += note_lines(s.get('note'), I3)
+        L.append(I3 + 'new StageDef { %s },   // %d층' % (cs_init(s, STAGE_FIELDS), i + 1))
+    L.append(I2 + '};'); L.append('')
+    L += note_lines(B.get('notes', {}).get('CHARS'), I2)
+    L.append(I2 + 'public static readonly Dictionary<string, CharDef> CHARS = new Dictionary<string, CharDef>'); L.append(I2 + '{')
+    for c in B['chars']:
+        L += note_lines(c.get('note'), I3)
+        L.append(I3 + '[%s] = new CharDef { %s },' % (cs_str(c['id']), cs_init(c, CHAR_FIELDS)))
+    L.append(I2 + '};')
+    notes = B.get('notes', {})
+    for s in SECTIONS:
+        L.append(''); L.append(I2 + '// ' + s)
+        for n, v in B[s].items():
+            L += note_lines(notes.get(n), I2)
+            L.append(I2 + cs_const(n, v))
+    L += ['    }', '}', '']
+    return '\n'.join(L)
+
+def gen(check=False):
+    B = load(); E, W = validate(B)
+    if E: die('표 오류:\n  ' + '\n  '.join(E))
+    t = gen_text(B, text_hash())
+    old = open(GEN_PATH, encoding='utf-8').read() if os.path.exists(GEN_PATH) else None
+    if check:
+        if old != t: die('Balance.g.cs 가 표와 다르다. python tools/bal.py gen 을 돌릴 것')
+        print('Balance.g.cs 최신'); return
+    if old != t:
+        with open(GEN_PATH, 'w', encoding='utf-8', newline='\n') as f: f.write(t)
+        print('Balance.g.cs 다시 만듦 (해시 %s)' % text_hash()[:12])
+    else: print('Balance.g.cs 그대로')
+
+def die(msg): print(msg); sys.exit(1)
+
+# ───────────────────────── 찾기·고치기 ─────────────────────────
+def fl(x):
+    """층 번호: 13 또는 막-층 3-1 (= 13층)"""
+    if '-' in str(x): a, b = str(x).split('-'); return (int(a) - 1) * 6 + int(b)
+    return int(x)
+
+def find_mon(B, key):
+    for m in B['mon']:
+        if m['id'] == key or m.get('name') == key: return m
+    die('몬스터 없음: %s' % key)
+def find_char(B, key):
+    for c in B['chars']:
+        if c['id'] == key or c.get('name') == key: return c
+    return None
+def parse_value(s, old):
+    if s in ('true', 'false'): return s == 'true'
+    if s in ('null', 'none'): return None
+    try:
+        if re.fullmatch(r'-?\d+', s) and not isinstance(old, float): return int(s)
+        return float(s)
+    except ValueError: return s
+
+def cmd_show(B, a):
+    if not a: die(__doc__)
+    if a[0] == 'stage':
+        f = fl(a[1]); s = B['stages'][f - 1]; M = {m['id']: m for m in B['mon']}
+        print('%d층: %s' % (f, row({k: v for k, v in s.items() if k != 'pool'})))
+        cnt = {}
+        for p in s['pool']: cnt[p] = cnt.get(p, 0) + 1
+        print('  풀 %d장: ' % len(s['pool']) + ', '.join('%s(%s)×%d' % (M[p]['name'], p, n) for p, n in cnt.items()))
+        return
+    if a[0] in SECTIONS:
+        for k, v in B[a[0]].items(): print('%s.%s = %s' % (a[0], k, jv(v)))
+        return
+    if a[0] == 'chars':
+        for c in B['chars']: print(row(c))
+        return
+    c = find_char(B, a[0])
+    if c: print(row(c)); return
+    m = find_mon(B, a[0]); print(row(m))
+    used = [str(i + 1) for i, s in enumerate(B['stages']) if m['id'] in s['pool']]
+    print('  나오는 층: ' + (', '.join(used) if used else '없음'))
+
+def set_path(B, path, val):
+    m = re.fullmatch(r'(.+?)(?:\[(\d+)\])?', path); path, idx = m.group(1), m.group(2)
+    parts = path.split('.')
+    if parts[0] == 'stage':
+        tgt, key = B['stages'][fl(parts[1]) - 1], parts[2]; label = '%d층' % fl(parts[1])
+    elif parts[0] in SECTIONS:
+        tgt, key = B[parts[0]], parts[1]; label = parts[0]
+        if key not in tgt: die('%s 에 %s 가 없음' % (parts[0], key))
+    else:
+        tgt = find_char(B, parts[0]) or find_mon(B, parts[0]); key = parts[1]; label = tgt['id']
+    old = tgt.get(key)
+    if idx is not None:
+        old_el = old[int(idx)]; new = list(old); new[int(idx)] = parse_value(val, old_el); tgt[key] = new
+    else:
+        tgt[key] = parse_value(val, old)
+    print('%s.%s: %s → %s' % (label, key + ('[%s]' % idx if idx else ''), jv(old), jv(tgt[key])))
+    # 설명에 옛 숫자가 남아 있으면 알려 준다
+    if isinstance(old, int) and 'desc' in tgt and re.search(r'(?<!\d)%d(?!\d)' % old, tgt['desc']):
+        print('  주의: 설명에 옛 숫자 %d 가 있다 → "%s"' % (old, tgt['desc']))
+
+def commit_edit(B):
+    E, W = validate(B)
+    if E: die('저장 안 함. 표 오류:\n  ' + '\n  '.join(E))
+    save(B); gen()
+
+def cmd_stage(B, a):
+    f, op, mid = fl(a[0]), a[1], a[2]; n = int(a[3]) if len(a) > 3 else 1
+    s = B['stages'][f - 1]; mid = find_mon(B, mid)['id']; before = len(s['pool'])
+    if op == 'add': s['pool'] += [mid] * n
+    elif op in ('rm', 'remove'):
+        for _ in range(n):
+            if mid not in s['pool']: die('%d층 풀에 %s 가 더 없음' % (f, mid))
+            j = len(s['pool']) - 1 - s['pool'][::-1].index(mid); del s['pool'][j]
+    else: die('stage <층> add|rm <몬스터> [장수]')
+    print('%d층 풀 %d장 → %d장: %s' % (f, before, len(s['pool']), ', '.join(s['pool'])))
+
+def cmd_diff(a):
+    ref = a[0] if a else 'HEAD'
+    try: old = json.loads(subprocess.check_output(['git', 'show', '%s:balance/balance.json' % ref], cwd=ROOT).decode('utf-8'))
+    except Exception as e: die('git 에서 %s 표를 못 읽음: %s' % (ref, e))
+    new = load(); n = 0
+    def cmp(label, x, y):
+        nonlocal n
+        if x != y: print('%s: %s → %s' % (label, jv(x), jv(y))); n += 1
+    om, nm = {m['id']: m for m in old['mon']}, {m['id']: m for m in new['mon']}
+    for i in sorted(set(om) | set(nm)):
+        x, y = om.get(i, {}), nm.get(i, {})
+        for k in sorted(set(x) | set(y)): cmp('%s.%s' % (i, k), x.get(k), y.get(k))
+    for f, (x, y) in enumerate(zip(old['stages'], new['stages'])):
+        for k in sorted(set(x) | set(y)): cmp('%d층.%s' % (f + 1, k), x.get(k), y.get(k))
+    oc, nc = {c['id']: c for c in old['chars']}, {c['id']: c for c in new['chars']}
+    for i in sorted(set(oc) | set(nc)):
+        x, y = oc.get(i, {}), nc.get(i, {})
+        for k in sorted(set(x) | set(y)): cmp('%s.%s' % (i, k), x.get(k), y.get(k))
+    for s in SECTIONS:
+        for k in sorted(set(old.get(s, {})) | set(new.get(s, {}))): cmp('%s.%s' % (s, k), old.get(s, {}).get(k), new.get(s, {}).get(k))
+    print('바뀐 값 %d개 (%s 기준)' % (n, ref))
+
+# ───────────────────────── 이전 (한 번만): Rules.cs/Shop.cs → 표 ─────────────────────────
+def split_top(s, sep=','):
+    out, d, q, cur = [], 0, False, ''
+    for ch in s:
+        if ch == '"': q = not q
+        if not q:
+            if ch in '{[(': d += 1
+            if ch in '}])': d -= 1
+            if ch == sep and d == 0: out.append(cur); cur = ''; continue
+        cur += ch
+    if cur.strip(): out.append(cur)
+    return out
+def cs_parse_val(v):
+    v = v.strip()
+    if v.startswith('"'): return v[1:-1].replace('\\"', '"').replace('\\\\', '\\')
+    if v in ('true', 'false'): return v == 'true'
+    if v == 'null': return None
+    if v.startswith('new[]') or v.startswith('{'):
+        inner = v[v.index('{') + 1:v.rindex('}')]
+        return [cs_parse_val(x) for x in split_top(inner)]
+    if v.startswith('0x'): return v
+    if re.fullmatch(r'-?\d+', v): return int(v)
+    return float(v)
+def cs_parse_init(body):
+    d = {}
+    for kv in split_top(body):
+        k, v = kv.split('=', 1); d[k.strip()] = cs_parse_val(v)
+    return d
+def code_comment(line):
+    """줄을 (코드, 주석)으로 나눈다 (문자열 안 // 는 무시)"""
+    q = False
+    for i, ch in enumerate(line):
+        if ch == '"': q = not q
+        if not q and line[i:i + 2] == '//': return line[:i].rstrip(), line[i + 2:].strip()
+    return line.rstrip(), ''
+
+def migrate(dry=False):
+    R = open(RULES, encoding='utf-8').read(); S = open(SHOP, encoding='utf-8').read()
+    if 'BalMon()' in R: die('이미 옮겼다 (Rules.cs 에 BalMon 이 있음)')
+    B = {'version': 1, 'readme': '주사위 기사 밸런스 표. 고친 뒤 python tools/bal.py gen (또는 set/stage 명령). 순서가 뽑기·무한 탑 풀에 쓰이니 몬스터·풀 순서는 바꾸지 말고 뒤에 붙인다.',
+         'mon': [], 'stages': [], 'chars': [], 'notes': {}}
+    for s in SECTIONS: B[s] = {}
+    RL = R.split('\n')
+    # 1) 정적 생성자의 몬스터 줄
+    i0 = next(i for i, l in enumerate(RL) if l.strip() == 'static Rules()')
+    assert RL[i0 + 1].strip() == '{'
+    i1 = next(i for i in range(i0 + 2, len(RL)) if RL[i].strip() == '}')
+    pend = []
+    for l in RL[i0 + 2:i1]:
+        t = l.strip()
+        if not t: continue
+        if t.startswith('//'): pend.append(t[2:].strip()); continue
+        m = re.fullmatch(r'M\(new MonDef \{(.*)\}\);\s*(//.*)?', t)
+        if not m: die('정적 생성자에 몬스터 말고 다른 줄이 있다: ' + t)
+        d = cs_parse_init(m.group(1))
+        if m.group(2): pend.append(m.group(2)[2:].strip())
+        if pend: d['note'] = pend if len(pend) > 1 else pend[0]; pend = []
+        B['mon'].append(d)
+    RL[i0 + 2:i1] = ['            BalMon();   // 몬스터 표: balance/balance.json → Balance.g.cs']
+    # 2) 블록 (STAGES, CHARS): 선언 줄 ~ 닫는 "};" 줄
+    def take_block(L, head):
+        a = [i for i, l in enumerate(L) if l.strip().startswith(head)]
+        if len(a) != 1: die('블록 머리 %r 가 %d번' % (head, len(a)))
+        a = a[0]; b = next(i for i in range(a + 1, len(L)) if L[i].strip() == '};')
+        body = L[a + 2:b]; notes = []
+        j = a
+        while j > 0 and L[j - 1].strip().startswith('//'): j -= 1; notes.insert(0, L[j].strip()[2:].strip())
+        return j, b, body, notes
+    j, b, body, notes = take_block(RL, 'public static readonly StageDef[] STAGES')
+    B['notes']['STAGES'] = notes; pend = []
+    for l in body:
+        t = l.strip()
+        if not t: continue
+        if t.startswith('//'): pend.append(t[2:].strip()); continue
+        m = re.fullmatch(r'new StageDef \{(.*)\},?\s*(//.*)?', t)
+        if not m: die('STAGES 안 모르는 줄: ' + t)
+        d = cs_parse_init(m.group(1)); d = dict([('floor', len(B['stages']) + 1)] + list(d.items()))
+        d.setdefault('wide', 0); d.setdefault('boss', None)
+        if pend: d['note'] = pend if len(pend) > 1 else pend[0]; pend = []
+        B['stages'].append(d)
+    RL[j:b + 1] = ['        // 층 구성 STAGES 는 balance/balance.json "stages" (Balance.g.cs)']
+    j, b, body, notes = take_block(RL, 'public static readonly Dictionary<string, CharDef> CHARS')
+    pend = []
+    for l in body:
+        t = l.strip()
+        if not t: continue
+        if t.startswith('//'): pend.append(t[2:].strip()); continue
+        m = re.fullmatch(r'\["(\w+)"\] = new CharDef \{(.*)\},?\s*(//.*)?', t)
+        if not m: die('CHARS 안 모르는 줄: ' + t)
+        d = cs_parse_init(m.group(2))
+        if pend: d['note'] = pend if len(pend) > 1 else pend[0]; pend = []
+        B['chars'].append(d)
+    B['notes']['CHARS'] = notes
+    RL[j:b + 1] = ['        // 캐릭터 CHARS 는 balance/balance.json "chars" (Balance.g.cs)']
+    # 3) 상수 선언: 옮길 이름만 지우고 남은 선언은 그대로
+    names = {n for _, n, _ in CONSTS}; found = {}
+    def strip_consts(L, fname):
+        out = []
+        for l in L:
+            code, com = code_comment(l)
+            if not re.search(r'\b(const|static)\b', code) or '(' in code.split('=')[0] or not any(re.search(r'\b%s\s*=' % n, code) for n in names):
+                out.append(l); continue
+            ind = l[:len(l) - len(l.lstrip())]; keep = []; moved = []
+            for st in [x.strip() for x in split_top(code, ';') if x.strip()]:
+                m = re.match(r'(public\s+)?((?:static\s+readonly|static|const)\s+[\w\[\]<>, ]+?)\s+(\w+\s*=.*)$', st)
+                if not m: keep.append(st); continue
+                decls = split_top(m.group(3)); rest = []
+                for dcl in decls:
+                    n, v = [x.strip() for x in dcl.split('=', 1)]
+                    if n in names:
+                        if n in found: die('%s 가 두 번 선언됨' % n)
+                        found[n] = (cs_parse_val(v), m.group(2).strip()); moved.append(n)
+                    else: rest.append(dcl.strip())
+                if rest: keep.append((m.group(1) or '') + m.group(2) + ' ' + ', '.join(rest))
+            if keep: out.append(ind + '; '.join(keep) + ';' + ('   // ' + com if com else ''))   # 섞인 줄: 주석은 남는 선언 쪽에 둔다
+            else:
+                if com: B['notes'][' '.join(moved)] = com
+                if out and out[-1].strip().startswith('//') and out[-1].strip().endswith('→ balance/balance.json'):   # 이어진 안내 줄은 하나로
+                    out[-1] = out[-1][:-len(' → balance/balance.json')] + ', ' + ', '.join(moved) + ' → balance/balance.json'
+                else: out.append(ind + '// %s → balance/balance.json' % ', '.join(moved))
+        return out
+    RL = strip_consts(RL, 'Rules.cs'); SL = strip_consts(S.split('\n'), 'Shop.cs')
+    for s, n, k in CONSTS:
+        if n not in found: die('상수 %s 를 못 찾음' % n)
+        v, kind = found[n]
+        if kind != k: die('%s 선언 종류가 %s (예상 %s)' % (n, kind, k))
+        B[s][n] = v
+    # 주석은 묶음 이름 대신 첫 이름에 붙인다 (gen 이 그 상수 위에 적는다)
+    B['notes'] = {(k.split()[0] if k not in ('STAGES', 'CHARS') else k): v for k, v in B['notes'].items()}
+    if 'PerfectCap' not in B['notes']: B['notes']['PerfectCap'] = '퍼펙트 처치 쇠조각 = 지금 콤보 (1, 2, 2, 2, …)'
+    if 'KillsPerCharge' not in B['notes']: B['notes']['KillsPerCharge'] = '스킬 충전: 처치 몇 번에 1칸, 최대 몇 칸'
+    E, W = validate(B)
+    if E: die('옮긴 표가 검사에 걸림:\n  ' + '\n  '.join(E))
+    if dry: print(dumps(B)); return
+    save(B)
+    with open(RULES, 'w', encoding='utf-8', newline='\n') as f: f.write('\n'.join(RL))
+    with open(SHOP, 'w', encoding='utf-8', newline='\n') as f: f.write('\n'.join(SL))
+    gen()
+    print('옮김: 몬스터 %d, 층 %d, 캐릭터 %d, 상수 %d' % (len(B['mon']), len(B['stages']), len(B['chars']), len(CONSTS)))
+
+def main(a):
+    if not a or a[0] in ('-h', '--help', 'help'): print(__doc__); return
+    c, a = a[0], a[1:]
+    if c == 'migrate': return migrate(dry='--dry' in a)
+    if c == 'gen': return gen(check='--check' in a)
+    if c == 'diff': return cmd_diff(a)
+    B = load()
+    if c == 'validate':
+        E, W = validate(B)
+        for w in W: print('주의: ' + w)
+        if E: die('표 오류:\n  ' + '\n  '.join(E))
+        print('표 이상 없음 (몬스터 %d, 층 %d, 캐릭터 %d)' % (len(B['mon']), len(B['stages']), len(B['chars']))); return
+    if c == 'show': return cmd_show(B, a)
+    if c == 'set':
+        if len(a) < 2 or len(a) % 2: die('set <경로> <값> [<경로> <값> ...]')
+        for i in range(0, len(a), 2): set_path(B, a[i], a[i + 1])
+        return commit_edit(B)
+    if c == 'stage': cmd_stage(B, a); return commit_edit(B)
+    die('모르는 명령: %s\n%s' % (c, __doc__))
+
+if __name__ == '__main__':
+    if hasattr(sys.stdout, 'reconfigure'): sys.stdout.reconfigure(encoding='utf-8')
+    main(sys.argv[1:])

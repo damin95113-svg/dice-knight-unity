@@ -12,12 +12,7 @@ namespace DiceKnight
 
     public static partial class Rules
     {
-        public const int ShopReroll = 10, PotionPrice = 8;
-        public static readonly int[] RelicPrice = { 12, 20, 32 };          // 일반/희귀/전설 (1막, 사용자 2026-12-21 12/20/32 복구), 막마다 +ActMarkup
-        public const int DiePrice = 10, ActMarkup = 4, ChargePrice = 10;   // 스킬 충전 +1칸: 막 무관 고정 (사용자 2026-12-20)
-        public static double PotionPct = .25;                               // 물약: 최대 체력의 25%
-        public static readonly int[] RunFaces = { 3, 3, 3 };                // 런 시작 눈 (1·2·3)
-        public static readonly int[] RunFaceCost = { 0, 0, 0, 0, 8, 14, 20 }; // [새길 눈] 런 한정 강화 값
+        // ShopReroll, PotionPrice, RelicPrice, DiePrice, ActMarkup, ChargePrice, PotionPct, RunFaces, RunFaceCost → balance/balance.json
 
         // 출정 구성: 런마다 1·2·3 눈, 각인 없음 (강화는 런 안 상점에서)
         public static Loadout RunLoadout(string ch) => new Loadout { faces = (int[])RunFaces.Clone(), ch = ch ?? "knight", marks = null, ember = 0 };
