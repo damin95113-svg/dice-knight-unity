@@ -394,12 +394,15 @@ namespace DiceKnight
             else { Snd("die_return"); yield return Tw.Run(.15f, null, k => d.arc = .15f * Mathf.Sin(k * Mathf.PI), d.root); d.arc = 0; }
         }
 
+        // 꼬마·큰·빙결 같은 특수 주사위는 해금 눈과 무관하게 여섯 면이 다 산다 (1막 상한 5에서 큰 주사위 6이 검은 면으로 그려지던 버그)
+        static int ViewFaces(State S, int i) => i < S.dice.Count && S.dice[i].kind != null ? 6 : Rules.FacesOf(S, i);
+
         // ================= 굴리기 =================
         public IEnumerator RollAll(State S, List<int> idx, bool first)
         {
             if (!ReferenceEquals(S.dice, lastList)) NewSet(S);
             int n = S.dice.Count; Ensure(n); comboReady = false; CancelDrag();
-            for (int i = 0; i < n; i++) { var dd = ds[i]; dd.faces = Rules.FacesOf(S, i); dd.mr.sharedMaterial = MatFor(dd.faces, i < S.marks.Length ? S.marks[i] : null); }
+            for (int i = 0; i < n; i++) { var dd = ds[i]; bool kd = S.dice[i].kind != null; dd.faces = ViewFaces(S, i); dd.mr.sharedMaterial = MatFor(dd.faces, kd || i >= S.marks.Length ? null : S.marks[i]); }
             var thrown = new bool[n]; foreach (int i in idx) if (i >= 0 && i < n) thrown[i] = true;
             pending = 0; landed = 0; landTotal = 0; for (int i = 0; i < n; i++) if (thrown[i]) landTotal++;
             if (first)
@@ -533,7 +536,7 @@ namespace DiceKnight
             if (reroll) { start = d.pos; h0 = 0; vz = Random.Range(8.5f, 10f); }
             else { start = new Vector3(Layout.Tray.x + ((order + .5f) / Mathf.Max(1, landTotal) - .5f) * 2.4f + Random.Range(-.2f, .2f), -5.7f, Layout.ZDice); h0 = Random.Range(2f, 2.6f); vz = Random.Range(-.5f, 1.5f); }
             float tFirst, tTot = Flight(h0, vz, g, e, out tFirst), tRot = tTot * .94f, tXY = tFirst + (reroll ? 0 : .14f);
-            int fc = Rules.FacesOf(S, d.i); bool tip = fc < 6 && Random.value < .25f && !BlankTipSuppressed(); Quaternion real = TrayRot(d, v), target = tip ? TrayRot(d, Random.Range(fc + 1, 7)) : real; Vector3 axis = Random.onUnitSphere; float A = Random.Range(2f, 3.4f) * 360f + Random.Range(0f, 360f);
+            int fc = ViewFaces(S, d.i); bool tip = fc < 6 && Random.value < .25f && !BlankTipSuppressed(); Quaternion real = TrayRot(d, v), target = tip ? TrayRot(d, Random.Range(fc + 1, 7)) : real; Vector3 axis = Random.onUnitSphere; float A = Random.Range(2f, 3.4f) * 360f + Random.Range(0f, 360f);
             float wob = 0, wphi = Random.Range(0f, 6.28f); Vector3 wax = new Vector3(Mathf.Cos(wphi), Mathf.Sin(wphi), 0);
             d.size = DIE; d.pos = start; d.h = h0; d.punch = 1; d.tilt = Quaternion.identity; d.rot = Quaternion.AngleAxis(A, axis) * target;
             float h = h0, vh = vz, t = 0; bool first = true; int bounces = 0;
