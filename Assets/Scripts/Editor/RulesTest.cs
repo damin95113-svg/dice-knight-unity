@@ -695,9 +695,11 @@ public static partial class RulesTest
     static void Rarity()
     {
         int[] Share(int stage) { var c = new int[3]; for (int s = 1; s <= 400; s++) { var S = R.NewGame(s); S.stage = stage; foreach (var r in R.Offer(S)) c[R.Rarity(r.id)]++; } return c; }
-        var a1 = Share(0); var a3 = Share(12); int n1 = a1.Sum(), n3 = a3.Sum();
-        A(a1[2] * 100 < n1 * 10 && a1[2] > 0 && a1[0] > a1[1], "rarity act1 " + string.Join(",", a1));
-        A(a3[2] * n1 > a1[2] * n3, "rarity grows by act " + string.Join(",", a3));
+        var a0 = Share(0); var a1 = Share(1); var a3 = Share(12); int n1 = a1.Sum(), n3 = a3.Sum();
+        A(a0[1] == 0 && a0[2] == 0 && a0[0] > 0, "first shop common only " + string.Join(",", a0));
+        A(a1[1] * 100 < n1 * 12 && a1[2] * 100 < n1 * 4 && a1[0] > 0, "2nd shop rare/legend low " + string.Join(",", a1));
+        A(a3[1] > 0 && a3[2] > 0 && a3[2] * n1 > a1[2] * n3 && a3[1] * n1 > a1[1] * n3, "rarity grows by floor " + string.Join(",", a3));
+        A(R.RareOdds(0) == 0 && R.LegendOdds(0) == 0 && R.RareOdds(99) == 35 && R.LegendOdds(99) == 12, "rarity odds caps");
         A(R.RELICS.Count(r => R.Rarity(r.id) == 2) >= 3, "enough legendaries");
     }
 
@@ -935,7 +937,7 @@ public static partial class RulesTest
         S.cols[0][0].cd = 1; S.hp = 1; R.ResolveEnemies(S); A(S.hp <= 0, "phoenix only once per run");
         S = One(C(L("orc"))); S.hp = 1; S.cols[0][0].cd = 1; R.ResolveEnemies(S); A(S.hp <= 0, "no phoenix, no revive");
         // --- 제안·상한
-        S = One(C(L("orc")), "echo", "halfstep"); S.tossed.Add("stairs"); var seen = new HashSet<string>();
+        S = One(C(L("orc")), "echo", "halfstep"); S.stage = 12; S.tossed.Add("stairs"); var seen = new HashSet<string>();
         for (int k = 0; k < 300; k++) { var o = R.Offer(S); A(o.Count == o.Select(x => x.id).Distinct().Count(), "offer unique"); foreach (var x in o) { seen.Add(x.id); A(!S.relics.Contains(x.id) && !S.tossed.Contains(x.id), "offer owned/tossed " + x.id); } }
         A(NEW50.Count(id => seen.Contains(id)) >= 25, "offers draw from the new relics " + NEW50.Count(id => seen.Contains(id)));
         HashSet<string> Seen(State T, int n) { var h = new HashSet<string>(); for (int k = 0; k < n; k++) foreach (var x in R.Offer(T)) h.Add(x.id); return h; }
@@ -943,8 +945,8 @@ public static partial class RulesTest
         S = One(C(L("orc")), "fourth"); S.stage = 6; var s4 = Seen(S, 1500); A(s4.Contains("twopair") && s4.Contains("twinbolt") && !s4.Contains("feast"), "cond: 4 dice -> twopair/twinbolt, not feast");
         S = One(C(L("orc")), "fourth", "shadow"); S.stage = 6; var s5 = Seen(S, 1500); A(s5.Contains("feast"), "cond: 5 dice -> feast");
         S = One(C(L("orc"))); S.faces = new[] { 3, 3, 4 }; var f3 = Seen(S, 800); A(!f3.Contains("tiny") && !f3.Contains("flip"), "cond: no tiny/flip without 5+/6 faces");
-        S = One(C(L("orc"))); S.faces = new[] { 3, 3, 5 }; f3 = Seen(S, 1500); A(f3.Contains("tiny") && !f3.Contains("flip"), "cond: tiny with a 5-face die, flip needs a 6");
-        S = One(C(L("orc"))); S.faces = new[] { 3, 3, 6 }; f3 = Seen(S, 1500); A(f3.Contains("flip"), "cond: flip with a 6-face die");
+        S = One(C(L("orc"))); S.faces = new[] { 3, 3, 5 }; S.stage = 12; f3 = Seen(S, 1500); A(f3.Contains("tiny") && !f3.Contains("flip"), "cond: tiny with a 5-face die, flip needs a 6");
+        S = One(C(L("orc"))); S.faces = new[] { 3, 3, 6 }; S.stage = 12; f3 = Seen(S, 1500); A(f3.Contains("flip"), "cond: flip with a 6-face die");
         S = One(C(L("orc"))); S.stage = 0; A(!Seen(S, 600).Contains("ram"), "cond: ram not in act 1");
         S = One(C(L("orc"))); S.stage = 6; A(Seen(S, 1500).Contains("ram"), "cond: ram from act 2");
         S = One(C(L("orc"))); S.stage = 6; A(!Seen(S, 1500).Contains("overkill"), "cond: overkill not for pierce knight");
@@ -953,7 +955,7 @@ public static partial class RulesTest
         S = One(C(L("orc")), "fourth", "shadow", "tiny", "bigdie", "oath"); S.boons.Add("boon_die"); R.StartTurn(S); A(R.DiceCount(S) <= R.DiceCap && S.dice.Count <= R.DiceCap, "dice cap " + S.dice.Count + "/" + R.DiceCount(S));
         for (int t = 0; t < 5; t++) { R.StartTurn(S); A(S.dice.Count <= R.DiceCap, "dice cap turn " + t); }
         S = One(C(L("orc")), "tiny", "bigdie"); R.StartTurn(S); A(S.dice.Count == 5 && R.DiceCount(S) == 5, "DiceCount 3+tiny+bigdie");
-        S = One(C(L("orc")), "fourth", "oath"); var capSeen = Seen(S, 600); A(R.DiceCount(S) == 6 && (capSeen.Contains("tiny") || capSeen.Contains("bigdie") || capSeen.Contains("shadow")), "no cap: dice-adding relics still offered at 6 dice");   // ASSUME: tiny/bigdie/shadow(/oath/fourth) are "dice-adding"
+        S = One(C(L("orc")), "fourth", "oath"); S.stage = 12; var capSeen = Seen(S, 600); A(R.DiceCount(S) == 6 && (capSeen.Contains("tiny") || capSeen.Contains("bigdie") || capSeen.Contains("shadow")), "no cap: dice-adding relics still offered at 6 dice");   // ASSUME: tiny/bigdie/shadow(/oath/fourth) are "dice-adding"
         // 빈 리롤
         S = One(C(L("orc"))); S.dice = D((3, 0), (4, 0)); S.rerolls = 2; A(R.Reroll(S) == null && S.rerolls == 2, "empty reroll refused (all placed)");
         S = One(C(L("orc"))); S.dice = D((3, T0), (4, T0)); S.dice[0].locked = S.dice[1].locked = true; S.rerolls = 2; A(R.Reroll(S) == null && S.rerolls == 2, "empty reroll refused (all locked)");

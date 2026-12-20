@@ -1243,18 +1243,18 @@ namespace DiceKnight
         // 이번 적 턴에 실제로 들어올 공격 합 (방어 전, 현재 배치로 처치될 적 제외, 포위·수호 반영, 빙결 중이면 0)
         public static int Threat(State S) => Preview(S).threat;
 
-        // 제안: 카드마다 등급을 먼저 뽑고(막별 가중치) 그 등급에서 하나 (그 등급이 바닥나면 남은 전체에서).
+        // 제안: 카드마다 등급을 먼저 뽑고(층별 확률, RareOdds·LegendOdds) 그 등급에서 하나 (그 등급이 바닥나면 한 등급 아래, 다 없으면 남은 전체).
         // 빌드 끌림: 가진 유물과 대표 태그가 같은 후보가 그 등급에 있으면 30%로 그 안에서. 난수는 제안 전용 시드 (design/relics-50.md 0-4)
         public static List<RelicDef> Offer(State S)
         {
             bool capped = BaseDice(S) >= DiceCap;
             var pool = RELICS.Where(r => !Has(S, r.id) && !S.tossed.Contains(r.id) && Act(S.stage) >= r.act && (r.cond == null || r.cond(S)) && !(capped && r.tag == "주사위")).ToList(); var o = new List<RelicDef>();
             var tags = new HashSet<string>(S.relics.Select(id => RELICS.Concat(UNIQUE).FirstOrDefault(x => x.id == id)?.tag).Where(t => t != null && t != "대응" && t != "성장"));
-            var w = RareW[Math.Min(Act(S.stage), 2)];
+            double rare = RareOdds(S.stage), leg = LegendOdds(S.stage);
             while (o.Count < 3 && pool.Count > 0)
             {
-                double r = ORnd(S) * 100; int t = r < w[0] ? 0 : r < w[0] + w[1] ? 1 : 2;
-                var tier = pool.Where(x => x.rar == t).ToList(); if (tier.Count == 0) tier = pool;
+                double r = ORnd(S) * 100; int t = r < leg ? 2 : r < leg + rare ? 1 : 0;
+                var tier = pool.Where(x => x.rar == t).ToList(); while (tier.Count == 0 && t > 0) { t--; tier = pool.Where(x => x.rar == t).ToList(); } if (tier.Count == 0) tier = pool;   // 바닥나면 한 등급 아래
                 var near = tier.Where(x => tags.Contains(x.tag)).ToList(); if (near.Count > 0 && ORnd(S) < .3) tier = near;
                 var p = tier[(int)Math.Floor(ORnd(S) * tier.Count)]; o.Add(p); pool.Remove(p);
             }
@@ -1262,7 +1262,9 @@ namespace DiceKnight
         }
         public static int Rarity(string id) => RELICS.Concat(UNIQUE).FirstOrDefault(r => r.id == id)?.rar ?? 0;
         public static readonly string[] RarityName = { "일반", "희귀", "전설", "고유" };
-        static readonly int[][] RareW = { new[] { 65, 30, 5 }, new[] { 50, 38, 12 }, new[] { 40, 40, 20 } };   // 1·2·3막 일반/희귀/전설 %
+        // 첫 상점(0층)은 일반만, 뒤로는 층마다 조금씩 (사용자 2026-12-20): 희귀 5%+2%p/층 최대 35, 전설 1%+0.7%p/층 최대 12
+        public static double RareOdds(int stage) => stage <= 0 ? 0 : Math.Min(35, 5 + 2.0 * (stage - 1));
+        public static double LegendOdds(int stage) => stage <= 0 ? 0 : Math.Min(12, 1 + .7 * (stage - 1));
         public static void PickRelic(State S, string id) { S.relics.Add(id); if (id == "grail") { S.max += 15; S.hp += 15; } }
         // 유물 교체: 고유 유물은 못 버린다. 버린 유물은 다시 제안되지 않는다 (성배 회복 반복 차단)
         public static bool SwapRelic(State S, string outId, string inId)
