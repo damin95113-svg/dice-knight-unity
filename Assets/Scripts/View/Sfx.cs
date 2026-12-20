@@ -51,7 +51,7 @@ namespace DiceKnight
             "bomb_tick","bomb_boom","summon_rise","freeze_arm","freeze_crack","freeze_thaw","relic_proc","floor_clear",
             "card_deal","relic_get","rest","defeat","victory","die_tip","mark_glint","storm_zap","scrap_get","scrap_tally",
             "forge_ambient","anvil_strike","quench","face_unlock","hub_select","char_select","char_unlock","depart",
-            "forge_whoosh","sparks"
+            "forge_whoosh","sparks","special_ready"
         };
         static readonly HashSet<string> Known = new HashSet<string>(Names);
 
@@ -392,6 +392,7 @@ namespace DiceKnight
                 case "defeat": { b = B(1.6f); float[] nn = { -2, -5, -9 }; for (int i = 0; i < 3; i++) Tone(b, i * 0.28f, Note(nn[i]), Note(nn[i]) * 0.98f, 0.6f, 0.35f, 1, 4); Tone(b, 0.7f, 70, 45, 0.8f, 0.4f, 0, 3); return b; }
                 case "victory": { b = B(2.4f); float[] nn = { 3, 7, 10, 15, 10, 15 }; float[] tt = { 0, 0.14f, 0.28f, 0.42f, 0.7f, 0.98f }; for (int i = 0; i < 6; i++) Bell(b, tt[i], Note(nn[i]), 0.3f, 1.2f, 3); Bell(b, 0.98f, Note(19), 0.25f, 1.3f, 2.5f); Bell(b, 0.98f, Note(22), 0.2f, 1.3f, 2.5f); Tone(b, 0.98f, 110, 110, 1.2f, 0.2f, 1, 2.5f); return b; }
                 case "die_tip": b = B(0.3f); Noise(b, 0, 0.1f, 0.4f, 0.6f, 0.15f, 25); Modal(b, 0, 2800, 0.2f, 55, Metal, 0.2f); Wd(b, 0.1f, 1100, 0.4f); return b;
+                case "special_ready": b = B(0.32f); Tone(b, 0, 560, 840, 0.09f, 0.3f, 1, 30, 0.004f); Tone(b, 0.12f, 760, 1260, 0.12f, 0.3f, 1, 26, 0.004f); return b;   // 뽈롱뽈롱: 위로 튀는 두 번 블립 (특수 행동 예고)
                 case "mark_glint": b = B(0.4f); Bell(b, 0, 3000, 0.22f, 0.3f, 16); Bell(b, 0.05f, 4000, 0.15f, 0.25f, 18); return b;
                 case "storm_zap": { b = B(0.5f); Noise(b, 0, 0.25f, 0.45f, 0.7f, 0.4f, 14); Tone(b, 0, 2400, 200, 0.18f, 0.3f, 2, 14); for (int i = 0; i < 3; i++) Noise(b, 0.08f * i, 0.015f, 0.5f, 0.9f, 0.5f, 200); return b; }
                 case "scrap_get": b = B(0.08f); Modal(b, 0, 3000, 0.25f, 150, Metal, 0.06f); return b;

@@ -233,14 +233,26 @@ namespace DiceKnight
                 pulse = .5f + .5f * Mathf.Sin(Time.time * 12.5f);
             }
             if (kill && f && !frozen) { jt += dt; if (jt > .05f) { jt = 0; jx = Random.Range(-.015f, .015f); } off.x += jx; }
+            // 특수 행동(소환·회복·방해·도주)이 다음 적 턴: 배지가 통통 뛰고 머리 위 표식이 까딱, 소리는 한 턴에 한 번 (사용자 2026-12-21)
+            bool fr = Game.I && Game.I.S != null && Game.I.S.freeze && Rules.Ch(Game.I.S).skill == "freeze" && f;
+            int rd = f && !dying && !frozen && !fr && m.cd == shownCd ? (m.sc == 1 ? 1 : shownCd == 1 ? Rules.SpecialNext(m) : 0) : 0;
+            if (rd > 0 && spReady == 0 && Game.I && Time.time - spAlertT > .6f) { spAlertT = Time.time; Game.I.sfx.Play("special_ready"); }
+            spReady = rd; spHop = Mathf.Sin((Time.time % .6f) / .6f * Mathf.PI); spSq = (1 - spHop) * (1 - spHop); spSq *= spSq;
             Color gc = teleKind == 2 ? Pal.Green : teleKind == 3 ? Pal.Violet : Pal.Red;
             float ga = wind ? Mathf.Lerp(.25f, .6f, .5f + .5f * Mathf.Sin(Time.time * 10.5f)) * (t == "bomb" ? 1.2f : 1) : 0;
             if (t == "priest" && !wind && f) { gc = Pal.Green; ga = Mathf.Lerp(.2f, .5f, .5f + .5f * S(tt, 2.6f)); }
+            if (spReady > 0 && !wind) { gc = SpecialCol(spReady); ga = Mathf.Lerp(.2f, .55f, spHop); }
             if (hurtJit > 0) ga = Mathf.Max(ga, hurtJit);
             glow.color = new Color(gc.r, gc.g, gc.b, ga);
-            bang.gameObject.SetActive(wind && teleKind != 0); if (wind) { if (bangKey != teleKind) { bangKey = teleKind; Gfx.SetText(bang, teleKind == 2 ? "+" : "!"); } bang.color = gc; bang.transform.localPosition = new Vector3(0, size * .5f + .75f + .05f * Mathf.Sin(Time.time * 14), 0); }
+            bool bg = spReady > 0 || wind && teleKind != 0; bang.gameObject.SetActive(bg);
+            if (bg)
+            {
+                int key = spReady > 0 ? 10 + spReady : teleKind; if (bangKey != key) { bangKey = key; Gfx.SetText(bang, key == 2 || key == 12 ? "+" : key == 14 ? "$" : "!"); }
+                if (spReady > 0) { var sc0 = SpecialCol(spReady); bang.color = Color.Lerp(sc0, Color.white, .35f * spHop); bang.transform.localPosition = new Vector3(0, size * .5f + .75f + .16f * spHop, 0); bang.transform.localScale = new Vector3(1 + .2f * spSq - .08f * spHop, 1 - .18f * spSq + .14f * spHop, 1); }
+                else { bang.color = gc; bang.transform.localPosition = new Vector3(0, size * .5f + .75f + .05f * Mathf.Sin(Time.time * 14), 0); bang.transform.localScale = Vector3.one; }
+            }
             // 배지 색
-            if (f) BadgeColors(pulse);
+            if (f) BadgeColors(pulse, fr);
 
             if (fIdle != null && fIdle.Length > 1) { sc = Vector2.one; rot = 0; off = new Vector2(Gfx.SnapTexel(off.x), Gfx.SnapTexel(off.y)); }   // 스틸(1프레임)은 예전처럼 숨쉬기·스쿼시   // 픽셀: 움직임은 프레임이, 흔들림은 텍셀 단위로
             pivot.localPosition = new Vector3(off.x, off.y + liftY, 0); pivot.localScale = new Vector3(sc.x * bloat, sc.y * bloat, 1); pivot.localEulerAngles = new Vector3(0, 0, rot + extraRot);
@@ -264,6 +276,7 @@ namespace DiceKnight
             if (badgePunch > 0) badgePunch -= dt;
         }
         float shine, bombTint;
+        int spReady; float spHop, spSq; static float spAlertT = -9;   // 특수 행동 예고 (사용자 2026-12-21: 더 잘 보이게)
 
         void SetBar(SpriteRenderer sr, float k) { float w = Mathf.Max(.04f, k * 1.1f); sr.size = new Vector2(w, .12f); sr.transform.localPosition = new Vector3(-.55f + w / 2, 0, 0); }
 
@@ -271,15 +284,15 @@ namespace DiceKnight
         public void HpDropped() { trailHold = .4f; }
 
         public static Color SpecialCol(int sp) => sp == 1 ? Pal.Violet : sp == 2 ? Pal.Green : sp == 4 ? Pal.Gold : Color.Lerp(Pal.Violet, Pal.Red, .55f);   // 소환 보라 · 회복 초록 · 방해 자홍 · 도주(황금 고블린) 금색
-        void BadgeColors(float pulse)
+        void BadgeColors(float pulse, bool fr)
         {
-            bool fr = Game.I && Game.I.S != null && Game.I.S.freeze && Rules.Ch(Game.I.S).skill == "freeze" && blend > .5f;
             Color ring = fr ? Pal.Blue : shownCd >= 3 ? Pal.Mute : shownCd == 2 ? Pal.Gold : Pal.Red; Color txt = ring;
             bool red = shownCd <= 1 && !fr && teleKind != 0 && armed;
             int sp = m != null && !dying && !fr ? Rules.SpecialNext(m) : 0;   // 특수 행동 차례면 그 색 (마지막 턴엔 속까지)
             if (sp > 0) { var sc = SpecialCol(sp); txt = Color.Lerp(sc, Pal.Ink, .35f); cdB.color = sc; cdFill.color = sc; cdTx.color = Pal.Ivory; }
             else { cdB.color = cdFill.color = red ? Pal.Red : ring; cdTx.color = (ring == Pal.Gold || ring == Pal.Mute) && !red ? Pal.Abyss : Pal.Ivory; }   // 밝은 원엔 어두운 숫자
-            cdT.localScale = Vector3.one * (red ? 1f + .15f * pulse : cdT.localScale.x > 1.01f && badgePunch > 0 ? cdT.localScale.x : 1f);
+            if (spReady > 0) { var sc1 = SpecialCol(spReady); cdB.color = cdFill.color = Color.Lerp(sc1, Color.white, .4f * spHop); cdT.localPosition = new Vector3(Layout.BadgeDX, .5f + .12f * spHop, 0); if (badgePunch <= 0) cdT.localScale = new Vector3(1.1f + .2f * spSq - .06f * spHop, 1.1f - .16f * spSq + .12f * spHop, 1); }
+            else { cdT.localPosition = new Vector3(Layout.BadgeDX, .5f, 0); cdT.localScale = Vector3.one * (red ? 1f + .15f * pulse : cdT.localScale.x > 1.01f && badgePunch > 0 ? cdT.localScale.x : 1f); }
             atkT.localScale = Vector3.one * (armed ? 1.2f : 1f);
             runeT.localPosition = new Vector3(Layout.BadgeDX + (runeShake ? Mathf.Sin(Time.time * 50) * .04f : 0), -.35f, 0);
             if (shownRune > 0 || shownBan > 0) { curseGlow.color = new Color(1, 1, 1, Mathf.Lerp(.35f, .9f, .5f + .5f * Mathf.Sin(Time.time * 3.9f)) * .6f); }
