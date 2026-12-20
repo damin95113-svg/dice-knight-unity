@@ -339,6 +339,7 @@ namespace DiceKnight
         public void AfterChange() { dice.Sync(S); board.Sync(S); hud.Sync(S); tut.OnChange(S); }
 
         // 화면 흔들기 (작게, 히트스톱 없음)
-        public void Shake(float amp, float dur = .25f) { StartCoroutine(Tw.Shake(world, amp, dur)); }
+        // 겹친 흔들기가 흔들리는 중 위치를 기준으로 잡으면 오프셋이 누적된다 → 기준은 항상 원점
+        public void Shake(float amp, float dur = .25f) { world.localPosition = Vector3.zero; StartCoroutine(Tw.Shake(world, amp, dur)); }
     }
 }
