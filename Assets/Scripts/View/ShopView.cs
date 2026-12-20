@@ -251,24 +251,29 @@ namespace DiceKnight
         IEnumerator Forge(State S)
         {
             active++; var root = NewRoot("forge"); const int B = 160; bool shut = false; int carve = -1; var btns = new List<Btn>();
+            // 주사위마다 한 줄 (사용자 2026-12-20). 4개부터 두 단, 줄이 많으면 줄을 줄인다. Btn 판정이 panel 좌표라 부모를 늘이지 않고 크기를 직접 곱한다
+            Rules.SyncFaces(S); int N = Rules.OwnedDice(S), cols = N > 3 ? 2 : 1, rows = (N + cols - 1) / cols;
+            float W = cols == 1 ? 11.6f : 18.6f, s = cols == 1 ? 1 : Mathf.Min(.79f, 5f / ((rows - 1) * 1.7f + 1)), pitch = 1.7f * s, y0 = cols == 1 ? 1.8f : 2.3f - .5f * s;
             Ui.Rect(root, new Vector2(20, 12), A(Layout.Dim, .6f), B);
             var panel = Gfx.Go("panel", root).transform;
-            Ui.MakeBox(panel, new Vector2(11.6f, 7.8f), Pal.Panel, Pal.Ember, B + 1);
-            Gfx.TextS(panel, "눈 강화 · 이번 런 한정", .5f, Pal.Gold, B + 5, new Vector3(-5.4f, 3.3f, 0), TextAnchor.MiddleLeft);
-            Ui.Diamond(panel, .22f, Pal.Ember, B + 5, new Vector3(1.2f, 3.3f, 0));
-            var sc = Gfx.TextS(panel, S.scrap.ToString(), .38f, Pal.Ember, B + 5, new Vector3(1.45f, 3.3f, 0), TextAnchor.MiddleLeft);
-            var close = new Btn(panel, new Vector2(4.65f, 3.3f), new Vector2(1.8f, .6f), Pal.Btn, Pal.Line, B + 5, "close"); close.Label("닫기 [Esc]", .26f, Pal.Ink, default); close.click = () => shut = true; btns.Add(close);
-            Gfx.Text(panel, "새긴 눈은 이번 런에만 남는다 · 1~3 키로 새기기", .22f, Pal.Mute, B + 5, new Vector3(0, -3.35f, 0));
-            var fv = new FaceV[3, 6]; var rb = new Btn[3]; var lab = new TextMesh[3]; var cnt = new TextMesh[3]; var costT = new TextMesh[3]; var cdia = new SpriteRenderer[3];
-            for (int r = 0; r < 3; r++)
+            Ui.MakeBox(panel, new Vector2(W, 7.8f), Pal.Panel, Pal.Ember, B + 1);
+            float L = -W / 2 + .4f;
+            Gfx.TextS(panel, "눈 강화 · 이번 런 한정", .5f, Pal.Gold, B + 5, new Vector3(L, 3.3f, 0), TextAnchor.MiddleLeft);
+            Ui.Diamond(panel, .22f, Pal.Ember, B + 5, new Vector3(L + 6.6f, 3.3f, 0));
+            var sc = Gfx.TextS(panel, S.scrap.ToString(), .38f, Pal.Ember, B + 5, new Vector3(L + 6.85f, 3.3f, 0), TextAnchor.MiddleLeft);
+            var close = new Btn(panel, new Vector2(W / 2 - 1.15f, 3.3f), new Vector2(1.8f, .6f), Pal.Btn, Pal.Line, B + 5, "close"); close.Label("닫기 [Esc]", .26f, Pal.Ink, default); close.click = () => shut = true; btns.Add(close);
+            Gfx.Text(panel, "주사위마다 따로 · 새 주사위는 1~3부터 · 이번 런 한정 · 1~" + Mathf.Min(N, 9) + " 키", .22f, Pal.Mute, B + 5, new Vector3(0, -3.35f, 0));
+            var fv = new FaceV[N, 6]; var rb = new Btn[N]; var lab = new TextMesh[N]; var cnt = new TextMesh[N]; var costT = new TextMesh[N]; var cdia = new SpriteRenderer[N];
+            for (int r = 0; r < N; r++)
             {
-                float y = 1.8f - r * 1.7f; int rr = r;
-                Gfx.TextS(panel, "주사위 " + (r + 1), .3f, Pal.Ink, B + 5, new Vector3(-5.35f, y + .15f, 0), TextAnchor.MiddleLeft);
-                cnt[r] = Gfx.Text(panel, "", .2f, Pal.Mute, B + 5, new Vector3(-5.35f, y - .22f, 0), TextAnchor.MiddleLeft);
-                for (int k = 0; k < 6; k++) fv[r, k] = new FaceV(panel, 1.0f, B + 5, new Vector3(-3.35f + k * 1.12f, y, 0));
-                var b = rb[r] = new Btn(panel, new Vector2(4.15f, y), new Vector2(2.5f, .85f), Pal.Btn, Pal.Ember, B + 5, "carve");
-                lab[r] = b.Label("", .26f, Pal.Ink, new Vector3(0, .16f, 0));
-                cdia[r] = Ui.Diamond(b.root, .14f, Pal.Ember, B + 8, new Vector3(-.2f, -.18f, 0)); costT[r] = b.Label("", .24f, Pal.Ember, new Vector3(-.05f, -.18f, 0), TextAnchor.MiddleLeft);
+                int rr = r; float cx = cols == 1 ? 0 : (r / rows == 0 ? -W / 4 : W / 4) - .1f, y = y0 - (r % rows) * pitch;
+                Vector3 P(float x, float yy) => new Vector3(cx + x * s, y + yy * s, 0);
+                Gfx.TextS(panel, "주사위 " + (r + 1), .3f * s, Pal.Ink, B + 5, P(-5.35f, .15f), TextAnchor.MiddleLeft);
+                cnt[r] = Gfx.Text(panel, "", .2f * s, Pal.Mute, B + 5, P(-5.35f, -.22f), TextAnchor.MiddleLeft);
+                for (int k = 0; k < 6; k++) fv[r, k] = new FaceV(panel, s, B + 5, P(-3.35f + k * 1.12f, 0));
+                var b = rb[r] = new Btn(panel, P(4.15f, 0), new Vector2(2.5f, .85f) * s, Pal.Btn, Pal.Ember, B + 5, "carve");
+                lab[r] = b.Label("", .26f * s, Pal.Ink, new Vector3(0, .16f * s, 0));
+                cdia[r] = Ui.Diamond(b.root, .14f * s, Pal.Ember, B + 8, new Vector3(-.2f * s, -.18f * s, 0)); costT[r] = b.Label("", .24f * s, Pal.Ember, new Vector3(-.05f * s, -.18f * s, 0), TextAnchor.MiddleLeft);
                 b.enabled = () => Rules.CarveRunCost(S, rr) >= 0; b.click = () => carve = rr; btns.Add(b);
             }
             void Row(int r)
@@ -276,10 +281,10 @@ namespace DiceKnight
                 int f = S.faces[r], c = Rules.CarveRunCost(S, r); bool can = Rules.CanCarveRun(S, r); Color cc = can ? Pal.Ember : Pal.Red;
                 for (int k = 0; k < 6; k++) { int v = k + 1; bool lk = v > f; fv[r, k].Set(v, lk, null, 0, lk && v == f + 1 && c >= 0 ? c.ToString() : "", cc); }
                 Ui.Set(cnt[r], "눈 1~" + f);
-                if (c < 0) { Ui.Set(lab[r], f < 6 ? "눈 6은 2막부터" : "모두 새김"); Ui.Set(costT[r], ""); cdia[r].enabled = false; lab[r].transform.localPosition = Vector3.zero; }
-                else { Ui.Set(lab[r], "눈 " + (f + 1) + " 새기기 [" + (r + 1) + "]"); Ui.Set(costT[r], c.ToString()); costT[r].color = cdia[r].color = cc; cdia[r].enabled = true; }
+                if (c < 0) { Ui.Set(lab[r], f < 6 ? "눈 6은 2막부터" : "MAX"); Ui.Set(costT[r], ""); cdia[r].enabled = false; lab[r].transform.localPosition = Vector3.zero; }
+                else { Ui.Set(lab[r], "눈 " + (f + 1) + " 새기기" + (r < 9 ? " [" + (r + 1) + "]" : "")); Ui.Set(costT[r], c.ToString()); costT[r].color = cdia[r].color = cc; cdia[r].enabled = true; }
             }
-            for (int r = 0; r < 3; r++) Row(r);
+            for (int r = 0; r < N; r++) Row(r);
             StartCoroutine(Tw.Run(.18f, Ease.OutBack, k => { if (panel) panel.localScale = Vector3.one * Mathf.LerpUnclamped(.92f, 1, k); }, panel));
             Ui.Snd("forge_whoosh", 1, .5f);
             yield return null; float fT = Time.unscaledTime;
@@ -287,7 +292,7 @@ namespace DiceKnight
             {
                 float dt = Time.unscaledDeltaTime; var m = Ui.Mouse(); foreach (var b in btns) b.Tick(m, true, dt);
                 if (Input.GetKeyDown(KeyCode.Escape) || Input.GetKeyDown(KeyCode.F)) break;
-                for (int r = 0; r < 3; r++) if (Input.GetKeyDown(KeyCode.Alpha1 + r) || Input.GetKeyDown(KeyCode.Keypad1 + r)) carve = r;
+                for (int r = 0; r < N && r < 9; r++) if (Input.GetKeyDown(KeyCode.Alpha1 + r) || Input.GetKeyDown(KeyCode.Keypad1 + r)) carve = r;
                 if (Hud.AutoClick >= 0 && Time.unscaledTime - fT >= Hud.AutoClick) break;
                 if (carve >= 0)
                 {
@@ -296,7 +301,7 @@ namespace DiceKnight
                     else
                     {
                         int before = S.scrap; Rules.CarveRun(S, r); Ui.Snd("anvil_strike"); Ui.Snd("forge_whoosh", 1.2f, .6f);
-                        for (int q = 0; q < 3; q++) Row(q);
+                        for (int q = 0; q < N; q++) Row(q);
                         var ft = fv[r, S.faces[r] - 1].t; StartCoroutine(Tw.Run(.25f, Ease.OutBack, k => { if (ft) ft.localScale = Vector3.one * Mathf.LerpUnclamped(1.35f, 1, k); }, ft));
                         Gfx.Burst(new Vector3(ft.position.x, ft.position.y, Layout.ZOverlay), Pal.Ember, 14, 4, .14f, .5f, .6f, B + 20);
                         ScrapCount(sc, before, S.scrap);
@@ -386,7 +391,7 @@ namespace DiceKnight
         {
             active++; var root = NewRoot("shopTip"); const int B = 180; bool ok = false;
             Ui.Rect(root, new Vector2(20, 12), A(Layout.Dim, .5f), B);
-            var lines = new List<string> { "물건은 쇠조각으로 산다 (유물은 이제 여기서만)", "리롤 " + Rules.ShopReroll + ": 안 팔린 물건을 새로", "대장장이를 누르면 눈 강화 (이번 런 한정)", "황금마차는 층을 깰 때마다 온다" };
+            var lines = new List<string> { "물건은 쇠조각으로 산다 (유물은 이제 여기서만)", "리롤 " + Rules.ShopReroll + ": 안 팔린 물건을 새로", "대장장이를 누르면 주사위마다 눈 강화 (이번 런 한정)", "황금마차는 층을 깰 때마다 온다" };
             float h = 2.4f + lines.Count * .6f, top = h / 2;
             var panel = Gfx.Go("panel", root).transform;
             Ui.MakeBox(panel, new Vector2(9.4f, h), Pal.Panel, Pal.Gold, B + 1);

@@ -66,6 +66,13 @@ public static partial class RulesTest
         R.LeaveShop(T); T.scrap = 42; A(R.CarveRunCost(T, 0) == 8 && R.CarveRun(T, 0) && R.CarveRun(T, 0) && R.CarveRunCost(T, 0) == -1 && (T.stage = 6) == 6 && R.CarveRun(T, 0) && T.faces[0] == 6 && T.scrap == 0 && R.CarveRunCost(T, 0) == -1 && !R.CarveRun(T, 0), "carve 4-5 in act 1, 6 from act 2 = 8+14+20");
         A(T.scrapSpent >= 42 && R.ScrapSettle(T) == Math.Max(R.ScrapMin, R.JsRound((T.scrap + T.scrapSpent) * R.SettleRate)), "settle counts spent");
         var U = R.NewGame(9, R.RunLoadout("knight")); U.scrap = 8; R.OpenShop(U); U.hp = 1; R.CarveRun(U, 1); A(U.faces[1] == 4 && !R.LeaveShop(U) && U.hp == 1, "carving forfeits rest");
+        // 주사위별 눈 새기기 (사용자 2026-12-20): 새로 얻은 주사위는 1~3, 한 주사위를 새겨도 다른 주사위는 그대로, 런마다 초기화
+        { var P = R.NewGame(12, R.RunLoadout("knight")); P.scrap = 999; P.faces[0] = 5; R.PickRelic(P, "fourth"); P.boons.Add("boon_die"); R.StartTurn(P);
+          A(R.OwnedDice(P) == 5 && P.faces.Length == 5 && P.faces[3] == 3 && P.faces[4] == 3 && R.FacesOf(P, 3) == 3 && P.dice.Count == 5, "new dice start at 3 " + string.Join(",", P.faces));
+          int s0 = P.scrap; A(R.CarveRunCost(P, 4) == 8 && R.CarveRun(P, 4) && R.CarveRunCost(P, 4) == 14 && R.CarveRun(P, 4) && P.faces[4] == 5 && P.faces[3] == 3 && P.faces[0] == 5 && P.faces[1] == 3 && s0 - P.scrap == 22, "carve one die only");
+          P.stage = 6; A(R.CarveRunCost(P, 4) == 20 && R.CarveRun(P, 4) && P.faces[4] == 6 && R.CarveRunCost(P, 4) == -1 && R.CarveRunCost(P, 5) == -1 && !R.CarveRun(P, 5), "die 6 costs 20, no die past owned");
+          var Q = R.NewGame(13, R.RunLoadout("knight")); A(Q.faces.Length == 3 && Q.faces.All(x => x == 3), "carving resets each run");
+          var W6 = R.NewGame(14); R.PickRelic(W6, "oath"); R.StartTurn(W6); A(W6.faces.Length == 5 && W6.faces[4] == 6, "parity loadout keeps 6-face new dice"); }
         var F = R.NewGame(10, R.RunLoadout("knight")); F.scrap = 999; while (!R.RelicFull(F)) R.PickRelic(F, R.Offer(F)[0].id); R.OpenShop(F);
         int fi = F.shop.FindIndex(x => x.kind == "relic"); var drop = F.relics.First(r => !R.UNIQUE.Any(u => u.id == r)); A(R.NeedsDrop(F, fi) && !R.Buy(F, fi) && R.Buy(F, fi, drop) && F.relics.Count == R.RelicCap(F) && !F.relics.Contains(drop), "full → swap");
         F.stage = 7; var it = new ShopItem { kind = "relic", id = F.shop[fi].id }; A(R.Price(F, it) == R.RelicPrice[R.Rarity(it.id)] + R.ActMarkup, "act markup");
@@ -382,7 +389,7 @@ public static partial class RulesTest
         {
             for (int g = 0; g < 12; g++)
             {
-                int bi = -1; for (int i = 0; i < 3; i++) if (R.CanCarveRun(S, i) && (bi < 0 || S.faces[i] < S.faces[bi])) bi = i;
+                int bi = -1; for (int i = 0; i < R.OwnedDice(S); i++) if (R.CanCarveRun(S, i) && (bi < 0 || S.faces[i] < S.faces[bi])) bi = i;
                 int ri = -1; for (int i = 0; i < S.shop.Count; i++) if (S.shop[i].kind == "relic" && R.CanBuy(S, i) && !R.NeedsDrop(S, i)) { ri = i; break; }
                 if (bi >= 0 && S.faces.Min() < 5) { R.CarveRun(S, bi); continue; }
                 if (ri >= 0) { R.Buy(S, ri); continue; }

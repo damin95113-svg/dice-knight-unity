@@ -20,7 +20,7 @@ namespace DiceKnight
             }
             var S = g.S;
             if (Input.GetKeyDown(KeyCode.P)) { Open = true; g.dice.InputEnabled = false; return true; }
-            if (Input.GetKeyDown(KeyCode.I)) { for (int i = 0; i < S.faces.Length; i++) S.faces[i] = 6; g.hud.Sync(S); g.board.Sync(S); g.hud.Log("[디버그] 주사위 6면 모두 해금"); }
+            if (Input.GetKeyDown(KeyCode.I)) { Rules.SyncFaces(S); S.faceStart = 6; for (int i = 0; i < S.faces.Length; i++) S.faces[i] = 6; g.hud.Sync(S); g.board.Sync(S); g.hud.Log("[디버그] 주사위 6면 모두 해금"); }
             if (Input.GetKeyDown(KeyCode.U)) { S.rerolls = Rules.MaxRerolls(S); g.hud.Sync(S); g.hud.Log("[디버그] 리롤 가득 (" + S.rerolls + ")"); }
             return false;
         }

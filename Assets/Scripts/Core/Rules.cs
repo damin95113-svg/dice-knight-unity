@@ -48,7 +48,8 @@ namespace DiceKnight
     public class State
     {
         public string ch = "knight";
-        public int[] faces = { 6, 6, 6 };   // 주사위별 해금 면 수 (1..n의 눈만 나온다)
+        public int[] faces = { 6, 6, 6 };   // 주사위별 해금 면 수 (1..n의 눈만 나온다). 영구 주사위가 늘면 SyncFaces가 faceStart로 늘린다
+        public int faceStart = 6;            // 런 중에 새로 얻은 주사위의 시작 눈 (런 = 3, 사용자 2026-12-20)
         public Mark[][] marks = new Mark[3][]; // 주사위별 면 각인 [die][face 0..5]
         public int scrap;                      // 이번 런에서 번 쇠조각 (런이 끝날 때 정산)
         public int ember; public int[] rust = new int[3];   // 불씨 단계 (design/gdd/ember-ascension.md), 주사위별 녹슨 면 비트 (bit 면-1)
@@ -474,7 +475,7 @@ namespace DiceKnight
         public static State Clone(State s)
         {
             var t = (State)s.GetType().GetMethod("MemberwiseClone", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).Invoke(s, null);
-            t.relics = new List<string>(s.relics); t.boons = new List<string>(s.boons); t.reinf = new List<string>(s.reinf); t.tossed = new List<string>(s.tossed);
+            t.faces = (int[])s.faces.Clone(); t.relics = new List<string>(s.relics); t.boons = new List<string>(s.boons); t.reinf = new List<string>(s.reinf); t.tossed = new List<string>(s.tossed);
             t.dice = s.dice.Select(d => new Die { v = d.v, at = d.at, locked = d.locked, curse = d.curse, mark = d.mark, bonus = d.bonus, shadow = d.shadow, kind = d.kind, bound = d.bound, perm = d.perm, kept = d.kept, rusty = d.rusty }).ToList();
             t.hold = s.hold?.ToArray(); t.taunt = s.taunt?.ToArray(); t.chase = s.chase?.ToArray(); t.chaseNow = s.chaseNow?.ToArray(); t.hydraQ = null; t.splashQ = null; t.fxQ = null; t.rv = new Dictionary<string, int>(s.rv ?? new Dictionary<string, int>()); t.stash = s.stash?.ToList();
             t.cols = s.cols.Select(c => c.Select(m => new Mon { t = m.t, hp = m.hp, max = m.max, atk = m.atk, every = m.every, cd = m.cd, armor = m.armor, heal = m.heal, rune = m.rune, ban = m.ban, sc = m.sc, mode = m.mode, grown = m.grown, hurt = m.hurt, rage = m.rage, kindled = m.kindled, met = m.met, noScrap = m.noScrap, shield = m.shield, gated = m.gated }).ToList()).ToList();
@@ -492,7 +493,7 @@ namespace DiceKnight
         public static State NewGame(int seed, Loadout lo = null)
         {
             lo = lo ?? new Loadout(); var c = CHARS[lo.ch]; var S = new State { seed = seed, oseed = seed * 31 + 7, gseed = seed * 131 + 17, ch = lo.ch, hp = c.hp, max = c.hp };
-            S.faces = (int[])lo.faces.Clone();
+            S.faces = (int[])lo.faces.Clone(); S.faceStart = S.faces.Min();
             S.ember = Math.Max(0, Math.Min(EmberMax, lo.ember)); S.rust = new int[S.faces.Length]; if (S.ember > 0 && lo.rust != null) for (int i = 0; i < S.rust.Length && i < lo.rust.Length; i++) S.rust[i] = lo.rust[i] & 0x3c;   // 1·2는 녹슬지 않는다
             S.marks = new Mark[S.faces.Length][];
             for (int i = 0; i < S.faces.Length; i++) S.marks[i] = lo.marks != null && i < lo.marks.Length && lo.marks[i] != null ? lo.marks[i].Select(m => m == null ? null : new Mark { type = m.type, lv = m.lv }).ToArray() : new Mark[6];
@@ -512,7 +513,11 @@ namespace DiceKnight
         // 녹 덩어리: 보통 주사위가 녹슨 면을 보일 때. 눈을 바꾼 뒤마다 다시 정한다
         public static void Rerust(State S, int i, Die d) => d.rusty = d.kind == null && !d.curse && !d.kept && !d.shadow && d.v >= 1 && Rusted(S, i, d.v - 1);
         public static int Val(Die d) => d.rusty ? 0 : d.v;
-        public static int FacesOf(State S, int i) => i < S.faces.Length ? S.faces[i] : S.faces.Max(); // 네 번째 주사위 = 가장 많이 해금된 것과 같은 면 수
+        public static int FacesOf(State S, int i) => i < S.faces.Length && i < OwnedDice(S) ? S.faces[i] : S.faces.Max(); // 영구 주사위는 제 눈, 그 턴만의 주사위(가득·전리품·예비·임시·조커)는 가장 많이 해금된 눈
+        // 영구 일반 주사위 수 = 대장장이가 새기는 주사위 (네 번째·뼈·맹세 포함, 꼬마·큰·따라쟁이는 제외). StartTurn에서 이 순서로 앞 번호를 받는다
+        public static int OwnedDice(State S) => Ch(S).dice + (Has(S, "fourth") ? 1 : 0) + Boons(S, "boon_die") + (Has(S, "oath") ? 2 : 0);
+        // 새로 얻은 주사위 칸을 faceStart(런 = 3)로 채운다. 유물을 내놓아도 줄이지 않는다 (다시 얻으면 새긴 눈 그대로)
+        public static void SyncFaces(State S) { int o = S.faces.Length, n = OwnedDice(S); if (o >= n) return; Array.Resize(ref S.faces, n); for (int i = o; i < n; i++) S.faces[i] = S.faceStart; }
         public static Mark MarkOf(State S, int i, int face) => i < S.marks.Length && S.marks[i] != null ? S.marks[i][face] : null;
         // 해금된 면 중 균등. 6면이면 D6과 같은 난수 소비 → 웹판 패리티 유지
         public static void RollDie(State S, int i, Die d) { if (d.kind == "low" || d.kind == "high") { d.v = 1 + (int)Math.Floor(Rnd(S) * 3) + (d.kind == "high" ? 3 : 0); d.mark = null; d.rusty = false; return; } int face = RollFace(S, i); d.v = face + 1; d.mark = MarkOf(S, i, face); Rerust(S, i, d); if (d.rusty) d.mark = null; }
@@ -591,7 +596,7 @@ namespace DiceKnight
         // 저주받은 주사위는 1로 고정되어 다시 굴릴 수 없다
         public static void StartTurn(State S)
         {
-            S.turn++; S.stormUsed = false; S.flipUsed = S.bloodUsed = S.tossUsed = S.pinUsed = false; S.rolled = 0; S.skillOn = null; S.guardNow = S.guard; S.guard = false;
+            SyncFaces(S); S.turn++; S.stormUsed = false; S.flipUsed = S.bloodUsed = S.tossUsed = S.pinUsed = false; S.rolled = 0; S.skillOn = null; S.guardNow = S.guard; S.guard = false;
             int n = Math.Min(DiceCap, Ch(S).dice + (Has(S, "fourth") ? 1 : 0) + (Has(S, "brim") && S.charge >= ChargeCap(S) ? 1 : 0) + Boons(S, "boon_die") + S.loot + (Has(S, "oath") ? 2 : 0) + FxDice(S)); S.loot = 0;
             S.dice = new List<Die>();
             for (int i = 0; i < n; i++) { if (i < S.curse) S.dice.Add(new Die { v = Has(S, "chains") ? 6 : 1, locked = true, curse = true }); else { var d = new Die { bonus = i >= Ch(S).dice }; RollDie(S, i, d); S.dice.Add(d); } }   // 풀린 사슬: 저주 = 6

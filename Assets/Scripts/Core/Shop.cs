@@ -98,8 +98,8 @@ namespace DiceKnight
         // 떠나기: 선물은 첫 상점에서만
         public static bool LeaveShop(State S) { S.shop = null; return false; }   // 떠나기: 그냥 떠난다, 휴식 없음 (사용자 2026-12-18)
 
-        // ── 런 한정 눈 강화 (기본 주사위 3개만) ──
-        public static int NextRunFace(State S, int i) => i >= 0 && i < S.faces.Length ? S.faces[i] + 1 : 99;
+        // ── 런 한정 눈 강화: 영구 주사위마다 따로 (OwnedDice). 새로 얻은 주사위도 3부터 (사용자 2026-12-20) ──
+        public static int NextRunFace(State S, int i) { SyncFaces(S); return i >= 0 && i < OwnedDice(S) ? S.faces[i] + 1 : 99; }
         public static int CarveRunCost(State S, int i) { int f = NextRunFace(S, i); return f <= FaceCap(S) ? RunFaceCost[f] : -1; }
         public static int FaceCap(State S) => BuildAct(S) == 0 ? 5 : 6;   // 눈 6은 2막부터 (사용자 2026-12-19: 빌드가 1막에서 끝나지 않게)
         public static bool CanCarveRun(State S, int i) { int c = CarveRunCost(S, i); return c >= 0 && S.scrap >= c; }
