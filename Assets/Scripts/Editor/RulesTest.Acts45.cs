@@ -7,6 +7,18 @@ using R = DiceKnight.Rules;
 
 public static partial class RulesTest
 {
+    // 방어 없이 가장 많이 깎는 한 열 공격 (Best는 위협이 크면 방어만 해서 끝이 안 난다)
+    static void HitHard(State S)
+    {
+        int n = S.dice.Count, bc = 0, bm = 0; long low = long.MaxValue;
+        for (int c = 0; c < S.cols.Count; c++) if (S.cols[c].Count > 0 && !R.Held(S, c)) for (int k = 1; k < 1 << n; k++)
+        {
+            var T = R.Clone(S); for (int i = 0; i < n; i++) if ((k >> i & 1) == 1 && R.CanUse(T.dice[i])) T.dice[i].at = c;
+            R.ResolvePlayer(T); long left = T.cols.Sum(x => x.Sum(m => m.hp * 10L + (m.shield ? 1 : 0) + (m.rune > 0 ? 1 : 0))); if (left < low) { low = left; bc = c; bm = k; }
+        }
+        for (int i = 0; i < n; i++) if ((bm >> i & 1) == 1 && R.CanUse(S.dice[i])) S.dice[i].at = bc;
+    }
+
     static void Acts45Tests()
     {
         int f0 = fails;
@@ -61,6 +73,21 @@ public static partial class RulesTest
         { var S = One(C(L(), L("fate"), L())); var f = S.cols[1][0]; f.cd = 9; R.ResolveEnemies(S); A(f.g1 == 0 && f.ban >= 1 && f.atk == 3 * f.ban, "fate p1 forbidden pip " + f.ban);
           f.hp = f.max * 3 / 5; f.cd = 9; R.ResolveEnemies(S); A(f.g1 == 1 && f.ban == 0 && R.Parity(f) >= 0, "fate p2 parity shield");
           f.hp = f.max / 4; f.cd = 9; R.ResolveEnemies(S); A(f.g1 == 2 && f.rune >= 1 && f.g2 == R.FateDoom - 1, "fate p3 rune + doom " + f.g2); }
+        // 19~30층을 층마다 끝까지 (쓰러지지 않는 체력·막 방어도 0, 난이도 아님): 페이즈·소환·종말 카운트가 진행을 막거나 터지지 않는다
+        var arm = (int[])R.ActArmor.Clone(); System.Array.Clear(R.ActArmor, 0, R.ActArmor.Length); var log = new List<string>(); bool bell2 = false, fate3 = false, doom = false;
+        for (int st = 18; st < 30; st++)
+        {
+            var S = R.NewGame(7919 + st, new Loadout { faces = new[] { 6, 6, 6 } }); S.stage = st; S.hp = S.max = 99999; R.StartStage(S); int g = 0;
+            for (; g < 400; g++)
+            {
+                HitHard(S);
+                R.ResolvePlayer(S); if (!R.Cleared(S)) R.ResolveEnemies(S); if (R.Cleared(S)) break;
+                foreach (var m in S.cols.SelectMany(c => c)) { bell2 |= m.t == "bellkeeper" && m.mode == 1; if (m.t == "fate" && m.g1 == 2) { fate3 = true; doom |= m.g2 == 0; } }
+                R.StartTurn(S);
+            }
+            log.Add((st + 1) + "F " + (g + 1) + "t"); A(R.Cleared(S), "floor " + (st + 1) + " can be cleared: " + string.Join(" | ", S.cols.Select(c => string.Join(",", c.Select(m => m.t + ":" + m.hp)))));
+        }
+        System.Array.Copy(arm, R.ActArmor, arm.Length); A(bell2 && fate3 && doom, $"soak reaches bell phase 2 {bell2}, fate phase 3 {fate3}, doom {doom}"); Debug.Log("acts45 soak " + string.Join(" ", log));
         Debug.Log("acts45 done, fails=" + (fails - f0));
     }
 }

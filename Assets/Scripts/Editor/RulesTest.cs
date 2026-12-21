@@ -376,21 +376,21 @@ public static partial class RulesTest
             TimeOut = 0; var hist = new int[7]; for (int s = 1; s <= N; s++) hist[Play(s * 7919, true)]++;
             double tt = Enumerable.Range(st, 6).Sum(i => TurnCnt[i] == 0 ? 0 : TurnSum[i] / (double)TurnCnt[i]);
             Debug.Log($"BOTACT {one} {BotChar} n={N} clear {hist[6] * 100 / N}%  hist {string.Join(" ", hist)}  turns {string.Join(" ", Enumerable.Range(st, 6).Select(i => TurnCnt[i] == 0 ? "-" : (TurnSum[i] / (double)TurnCnt[i]).ToString("0.0")))}  sum {tt:0}  timeout {TimeOut}  faces {string.Join(" ", Enumerable.Range(st, 6).Select(i => TurnCnt[i] == 0 ? "-" : (FaceSum[i] / (double)TurnCnt[i]).ToString("0.0")))}  relics {string.Join(" ", Enumerable.Range(st, 6).Select(i => TurnCnt[i] == 0 ? "-" : (RelicSum[i] / (double)TurnCnt[i]).ToString("0.0")))}  earn {string.Join(" ", Enumerable.Range(st, 6).Select(i => TurnCnt[i] == 0 ? "-" : (EarnSum[i] / (double)TurnCnt[i]).ToString("0.0")))}  hp% {string.Join(" ", Enumerable.Range(st, 6).Select(i => TurnCnt[i] == 0 ? "-" : (HpPct[i] / (double)TurnCnt[i]).ToString("0")))}");
-            Array.Clear(EarnSum, 0, 18); Array.Clear(HpPct, 0, 18);
-            Array.Clear(FaceSum, 0, 18); Array.Clear(RelicSum, 0, 18);
-            Array.Clear(TurnSum, 0, 18); Array.Clear(TurnCnt, 0, 18);
+            Array.Clear(EarnSum, 0, EarnSum.Length); Array.Clear(HpPct, 0, HpPct.Length);
+            Array.Clear(FaceSum, 0, FaceSum.Length); Array.Clear(RelicSum, 0, RelicSum.Length);
+            Array.Clear(TurnSum, 0, TurnSum.Length); Array.Clear(TurnCnt, 0, TurnCnt.Length);
         }
         Init = null; BotShop = false;
     }
 
     // 18층 실제 런 측정 (사용자 2026-12-19: 빌드가 막마다 자라고 3막은 빌드로 깨게). noBuild = 상점·유물 없이 시작 구성 그대로
     static int Earned(State S) => S.scrapKill + S.scrapBoss + S.scrapPerfect;   // 층 돌파 쇠조각(고정 225)을 뺀 층별 벌이
-    static long[] EarnSum = new long[18]; static long[] HpPct = new long[18];   // 층을 깬 순간 남은 체력 %
-    static bool NoBuild; static long[] FaceSum = new long[18], RelicSum = new long[18], LeftSum = new long[18];
+    static long[] EarnSum = new long[30]; static long[] HpPct = new long[30];   // 층을 깬 순간 남은 체력 %
+    static bool NoBuild; static long[] FaceSum = new long[30], RelicSum = new long[30], LeftSum = new long[30];
     static void BotFull(int N, bool noBuild)
     {
         NoBuild = noBuild; BotShop = !noBuild; BotFaces = (int[])R.RunFaces.Clone(); BotChar = Environment.GetEnvironmentVariable("DK_CHAR") ?? "knight"; StartRelic = noBuild ? "none" : null;
-        Array.Clear(FaceSum, 0, 18); Array.Clear(RelicSum, 0, 18); Array.Clear(LeftSum, 0, 18); ShopSpent = 0; ShopRuns = 0;
+        Array.Clear(FaceSum, 0, FaceSum.Length); Array.Clear(RelicSum, 0, RelicSum.Length); Array.Clear(LeftSum, 0, LeftSum.Length); ShopSpent = 0; ShopRuns = 0;
         var hist = new int[19]; for (int s = 1; s <= N; s++) hist[Play(s * 7919, true)]++;
         string Per(Func<int, string> f) => string.Join(" ", Enumerable.Range(0, 18).Select(f));
         string Avg(long[] a, int i, string fmt) => TurnCnt[i] == 0 ? "-" : (a[i] / (double)TurnCnt[i]).ToString(fmt);
@@ -398,7 +398,7 @@ public static partial class RulesTest
         Debug.Log($"BOTFULL {(noBuild ? "nobuild" : "shop")} char={BotChar} n={N} win {hist[18] * 100 / N}%  act1 {reach(6) * 100 / N}% act2 {reach(12) * 100 / N}%  hist {string.Join(" ", hist)}");
         Debug.Log("BOTFULL turns " + Per(i => Avg(TurnSum, i, "0.0")) + $"  | act2-3 total {Enumerable.Range(6, 12).Sum(i => TurnCnt[i] == 0 ? 0 : TurnSum[i] / (double)TurnCnt[i]):0}");
         Debug.Log("BOTFULL faces " + Per(i => Avg(FaceSum, i, "0.0")) + "\nBOTFULL relics " + Per(i => Avg(RelicSum, i, "0.0")) + "\nBOTFULL left " + Per(i => R.ShopFloor(i) ? Avg(LeftSum, i, "0") : "."));
-        Array.Clear(TurnSum, 0, 18); Array.Clear(TurnCnt, 0, 18); NoBuild = false; BotShop = false; BotFaces = null; StartRelic = null;
+        Array.Clear(TurnSum, 0, TurnSum.Length); Array.Clear(TurnCnt, 0, TurnCnt.Length); NoBuild = false; BotShop = false; BotFaces = null; StartRelic = null;
     }
 
     // 쉼터 봇 (Core/Shop.cs): 체력 50% 미만이면 휴식. 눈이 5 미만인 주사위가 있고 새길 돈이 있으면 대장장이(낮은 눈부터 새길 수 있는 만큼).
@@ -431,8 +431,8 @@ public static partial class RulesTest
 
     // DK_FACES=123 (모든 주사위 1~3만), DK_CHAR=knight — 진행 단계별 밸런스 측정
     static int[] BotFaces; static string BotChar = "knight";
-    static long[] TurnSum = new long[18]; static int[] TurnCnt = new int[18];
-    static string Turns() { var t = string.Join(" ", Enumerable.Range(0, 6).Select(i => TurnCnt[i] == 0 ? "-" : (TurnSum[i] / (double)TurnCnt[i]).ToString("0.0"))); Array.Clear(TurnSum, 0, 18); Array.Clear(TurnCnt, 0, 18); return t; }
+    static long[] TurnSum = new long[30]; static int[] TurnCnt = new int[30];
+    static string Turns() { var t = string.Join(" ", Enumerable.Range(0, 6).Select(i => TurnCnt[i] == 0 ? "-" : (TurnSum[i] / (double)TurnCnt[i]).ToString("0.0"))); Array.Clear(TurnSum, 0, TurnSum.Length); Array.Clear(TurnCnt, 0, TurnCnt.Length); return t; }
     // DK_SWEEP="333,444,555,666,666:gambler" DK_STRAIGHT="2,1.5,0" — 한 번 실행으로 여러 구성 측정 (0 = 스트레이트 끔)
     static void Sweep(string spec, int N)
     {
