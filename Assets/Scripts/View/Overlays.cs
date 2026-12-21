@@ -501,43 +501,48 @@ namespace DiceKnight
             Gfx.Text(root, "유물 " + S.relics.Count + "개", .26f, Pal.Gold, B + 5, new Vector3(RX, Top, 0), TextAnchor.MiddleLeft);
             Gfx.Text(root, "콤보표 (같은 칸 안의 주사위끼리)", .26f, Pal.Gold, B + 5, new Vector3(CX, Top, 0), TextAnchor.MiddleLeft);
             Gfx.Text(root, "전투 기록", .26f, Pal.Gold, B + 5, new Vector3(LX, Top, 0), TextAnchor.MiddleLeft);
-            // 유물 목록: 설명 길이만큼 줄 높이를 잡는다. 패널 아래(-4.3)를 넘으면 설명 글자를 줄이고, 그래도 넘으면(유물이 많을 때) 이름만 한 줄씩.
+            // 유물 목록: 설명 길이만큼 줄 높이를 잡는다. 한 장에 안 들어가면 설명 글자를 줄이고, 그래도 넘치면 페이지로 나눈다 (휠 · ←→ · 버튼).
             // 빈 칸은 6개까지 점선으로 (개수 제한은 없다, 사용자 2026-12-21)
+            const float DW = 3.35f, RowGap = .2f, NameH = .36f, Bottom = -4.3f, PageBottom = -3.65f, y0 = 2.65f; float ds = .21f; int n = S.relics.Count;
+            var descs = new string[n]; for (int i = 0; i < n; i++) descs[i] = Ui.Desc(Hud.RelicDescNow(S, S.relics[i]));
+            var wr = new string[n]; var starts = new List<int>();   // 페이지마다 첫 유물 번호
+            float RowH(int i) => Mathf.Max(.7f, NameH + Ui.Lines(wr[i]) * ds * Ui.LineK * Ui.DescSpacing) + RowGap;
+            int Paginate(float bottom)   // 마지막 장을 뺀 가장 적은 장의 유물 수
             {
-                const float DW = 3.35f, RowGap = .2f, NameH = .36f, Bottom = -4.3f; float y0 = 2.65f, ds = .21f; int nRow = Mathf.Max(6, S.relics.Count);
-                var descs = new string[S.relics.Count]; for (int i = 0; i < descs.Length; i++) descs[i] = Ui.Desc(Hud.RelicDescNow(S, S.relics[i]));
-                var wr = new string[descs.Length];
-                float Total(float sz)
+                for (int i = 0; i < n; i++) wr[i] = Ui.Wrap(descs[i], ds, DW);
+                starts.Clear(); starts.Add(0); float h = 0; int min = int.MaxValue;
+                for (int i = 0; i < n; i++) { float r = RowH(i); if (h + r > y0 - bottom && i > starts[starts.Count - 1]) { min = Mathf.Min(min, i - starts[starts.Count - 1]); starts.Add(i); h = 0; } h += r; }
+                return h + Mathf.Max(0, 6 - n) * .7f > y0 - bottom ? 0 : min;
+            }
+            while (Paginate(Bottom) != int.MaxValue && ds > .165f) ds -= .01f;
+            if (starts.Count > 1) { ds = .21f; while (Paginate(PageBottom) < 4 && ds > .165f) ds -= .01f; }   // 한 장에 4개 이상: 글자를 줄이면 픽셀 글꼴 획이 끊겨 되도록 원래 크기로
+            int page = 0; Transform pg = null; TextMesh pgTxt = null; float wheelT = 0;
+            void ShowPage(int p)
+            {
+                p = Mathf.Clamp(p, 0, starts.Count - 1); if (pg != null) { if (p == page) return; Destroy(pg.gameObject); Ui.Snd("ui_hover"); }
+                page = p; pg = Gfx.Go("relics", root).transform; float y = y0; int end = p + 1 < starts.Count ? starts[p + 1] : Mathf.Max(6, n);
+                for (int i = starts[p]; i < end; i++)
                 {
-                    float h = 0; for (int i = 0; i < nRow; i++)
-                    {
-                        if (i >= descs.Length) { h += .7f; continue; }
-                        wr[i] = Ui.Wrap(descs[i], sz, DW); h += Mathf.Max(.7f, NameH + Ui.Lines(wr[i]) * sz * Ui.LineK * Ui.DescSpacing) + RowGap;
-                    }
-                    return h;
-                }
-                while (Total(ds) > y0 - Bottom && ds > .165f) ds -= .01f;
-                bool brief = Total(ds) > y0 - Bottom; float bh = Mathf.Min(.5f, (y0 - Bottom) / nRow);   // 이름만: 설명은 전투 화면 유물 아이콘에 마우스를 올려 본다
-                float y = y0;
-                for (int i = 0; i < nRow; i++)
-                {
-                    if (brief)
-                    {
-                        if (i >= S.relics.Count) break;
-                        var bd = Rules.Relic(S.relics[i]); var bc = new Vector3(RX + .3f, y - bh / 2, 0); float isz = Mathf.Min(.42f, bh - .06f);
-                        if (PxArt.Icon(root, "relic_" + bd.id, isz, B + 5, bc) == null) Ui.LetterTile(root, isz, Gfx.Hex(bd.color), Ui.First(bd.name), B + 5, bc);
-                        Gfx.TextS(root, Ui.Fit(bd.name, .24f, DW), .24f, Pal.Ink, B + 5, new Vector3(RX + .75f, y - bh / 2, 0), TextAnchor.MiddleLeft);
-                        y -= bh; continue;
-                    }
                     var ic = new Vector3(RX + .3f, y - .3f, 0);
-                    if (i >= S.relics.Count) { Ui.Dashed(root, Vector2.one * .56f, Pal.Line, B + 5, ic); y -= .7f; continue; }
+                    if (i >= n) { if (n < 6) Ui.Dashed(pg, Vector2.one * .56f, Pal.Line, B + 5, ic); y -= .7f; continue; }
                     var d = Rules.Relic(S.relics[i]);
-                    if (PxArt.Icon(root, "relic_" + d.id, .6f, B + 5, ic) == null) Ui.LetterTile(root, .56f, Gfx.Hex(d.color), Ui.First(d.name), B + 5, ic);
-                    Gfx.TextS(root, Ui.Fit(d.name, .28f, DW), .28f, Pal.Ink, B + 5, new Vector3(RX + .75f, y - .15f, 0), TextAnchor.MiddleLeft);
-                    Ui.SetDesc(Gfx.Text(root, "", .21f, Pal.Ink, B + 5, new Vector3(RX + .75f, y - NameH, 0), TextAnchor.UpperLeft), wr[i], .21f, ds);
-                    y -= Mathf.Max(.7f, NameH + Ui.Lines(wr[i]) * ds * Ui.LineK * Ui.DescSpacing) + RowGap;
+                    if (PxArt.Icon(pg, "relic_" + d.id, .6f, B + 5, ic) == null) Ui.LetterTile(pg, .56f, Gfx.Hex(d.color), Ui.First(d.name), B + 5, ic);
+                    Gfx.TextS(pg, Ui.Fit(d.name, .28f, DW), .28f, Pal.Ink, B + 5, new Vector3(RX + .75f, y - .15f, 0), TextAnchor.MiddleLeft);
+                    Ui.SetDesc(Gfx.Text(pg, "", .21f, Pal.Ink, B + 5, new Vector3(RX + .75f, y - NameH, 0), TextAnchor.UpperLeft), wr[i], .21f, ds);
+                    y -= RowH(i);
+                }
+                if (pgTxt != null) Ui.Set(pgTxt, (page + 1) + "/" + starts.Count);
+            }
+            if (starts.Count > 1)
+            {
+                const float PX = RX + 2.05f, PY = -4.02f; pgTxt = Gfx.Text(root, "", .24f, Pal.Ink, B + 5, new Vector3(PX, PY, 0));
+                foreach (int dir in new[] { -1, 1 })
+                {
+                    var b = new Btn(root, new Vector2(PX + dir * .85f, PY), new Vector2(.7f, .46f), Pal.Btn, Pal.Line, B + 5, "page"); b.Label(dir < 0 ? "◀" : "▶", .24f, Pal.Gold, default);
+                    b.enabled = () => page + dir >= 0 && page + dir < starts.Count; b.click = () => ShowPage(page + dir); btns.Add(b);
                 }
             }
+            ShowPage(0);
             var rows = Hud.Combos(S);
             for (int i = 0; i < rows.Count; i++)
             {
@@ -551,7 +556,11 @@ namespace DiceKnight
             float bT = Time.unscaledTime;
             while (!closing && !Input.GetKeyDown(KeyCode.Escape) && !Input.GetKeyDown(KeyCode.Tab) && !(Hud.AutoClick >= 0 && Time.unscaledTime - bT >= Hud.AutoClick))
             {
-                float dt = Time.unscaledDeltaTime; var m = Ui.Mouse(); foreach (var b in btns) b.Tick(m, true, dt); yield return null;
+                float dt = Time.unscaledDeltaTime; var m = Ui.Mouse(); foreach (var b in btns) b.Tick(m, true, dt);
+                float wh = Input.mouseScrollDelta.y; int flip = Input.GetKeyDown(KeyCode.RightArrow) ? 1 : Input.GetKeyDown(KeyCode.LeftArrow) ? -1 : 0;
+                if (flip == 0 && wh != 0 && Time.unscaledTime >= wheelT) { flip = wh < 0 ? 1 : -1; wheelT = Time.unscaledTime + .15f; }   // 트랙패드가 잘게 보내는 휠은 한 번에 한 장
+                if (flip != 0) ShowPage(page + flip);
+                yield return null;
             }
             Ui.Snd("ui_click"); Destroy(root.gameObject); active--;
         }

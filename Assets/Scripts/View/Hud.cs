@@ -69,11 +69,12 @@ namespace DiceKnight
         Transform cardG; CardView card;
         string tipKey; bool tipDirty; float noHover = 1; Vector2 lastM; float boardT; string bT, bS, bD, bA;
         // relic rack
-        // 유물 개수 제한 없음 (사용자 2026-12-21): 오른쪽 위 세로 6칸, 7개부터 왼쪽에 둘째 줄(12칸까지), 더 많으면 "+N" (전부는 가방에서)
-        const int RkSlots = 12, RkCol = 6; const float RkColW = .66f;
+        // 유물 개수 제한 없음 (사용자 2026-12-21): 오른쪽 위 세로 6칸, 7개·13개부터 왼쪽에 둘째·셋째 줄(18칸까지), 더 많으면 "+N" (전부는 가방에서)
+        const int RkSlots = 18, RkCol = 6; const float RkColW = .66f;
         static Vector3 RkPos(int i) => new Vector3(Layout.RelicIconX - (i / RkCol) * RkColW, Layout.RelicRow0Y - (i % RkCol) * Layout.RelicRowH, 0);
-        float RkNameX => Layout.RelicIconX - (relicCount > RkCol ? RkColW : 0) - .5f;   // 발동 이름은 가장 왼쪽 줄의 왼쪽에
-        Ui.Box rkPlate2; TextMesh rkMore;
+        int RkCols => Mathf.Clamp((relicCount + RkCol - 1) / RkCol, 1, RkSlots / RkCol);   // 지금 쓰는 줄 수
+        float RkNameX => Layout.RelicIconX - (RkCols - 1) * RkColW - .5f;   // 발동 이름은 가장 왼쪽 줄의 왼쪽에
+        Ui.Box rkPlate2, rkPlate3; TextMesh rkMore;
         readonly Transform[] rkTile = new Transform[RkSlots], rkEmpty = new Transform[RkSlots]; readonly SpriteRenderer[] rkGlow = new SpriteRenderer[RkSlots]; readonly TextMesh[] rkName = new TextMesh[RkSlots];
         readonly float[] rkPulse = new float[RkSlots]; readonly Hot[] rkHot = new Hot[RkSlots]; readonly string[] rkId = new string[RkSlots]; int relicCount;
         // log (가방 창에서만 보인다)
@@ -255,8 +256,9 @@ namespace DiceKnight
         {
             Ui.Skin(Ui.MakeBox(rBattle, Layout.RelicPlateSize, Ui.Wood, Ui.Stone, O, Layout.RelicPlate), false);
             rkPlate2 = Ui.Skin(Ui.MakeBox(rBattle, Layout.RelicPlateSize, Ui.Wood, Ui.Stone, O - 1, Layout.RelicPlate - new Vector2(RkColW, 0)), false);   // 첫 줄 판 뒤로
-            rkPlate2.t.gameObject.SetActive(false);
-            rkMore = Gfx.TextS(rBattle, "", .22f, Pal.Gold, O + 6, RkPos(RkSlots - 1) + new Vector3(RkColW / 2, -.5f, 0), TextAnchor.MiddleCenter, "more");
+            rkPlate3 = Ui.Skin(Ui.MakeBox(rBattle, Layout.RelicPlateSize, Ui.Wood, Ui.Stone, O - 2, Layout.RelicPlate - new Vector2(RkColW * 2, 0)), false);
+            rkPlate2.t.gameObject.SetActive(false); rkPlate3.t.gameObject.SetActive(false);
+            rkMore = Gfx.TextS(rBattle, "", .22f, Pal.Gold, O + 6, RkPos(RkSlots - RkCol) + new Vector3(-.5f, .3f, 0), TextAnchor.MiddleRight, "more");   // 맨 왼쪽 줄 첫 칸의 왼쪽 위: 같은 높이에 뜨는 발동 이름과 안 겹치게
             for (int i = 0; i < RkSlots; i++)
             {
                 var pos = RkPos(i); float y = pos.y;
@@ -340,7 +342,7 @@ namespace DiceKnight
         public void ClearLog() { for (int i = 0; i < logS.Length; i++) logS[i] = null; }
         readonly bool[] rkLit = new bool[RkSlots];
         public void SetLit(HashSet<string> ids) { for (int i = 0; i < RkSlots; i++) rkLit[i] = rkId[i] != null && ids.Contains(rkId[i]); }   // 배치 중 칸 값에 기여하는 유물
-        public void PulseRelic(string id) { for (int i = 0; i < RkSlots; i++) if (rkId[i] == id) { rkPulse[i] = 1; var d = Rules.Relic(id); Gfx.SetText(rkName[i], d.name); rkName[i].color = Gfx.Hex(d.color); rkName[i].gameObject.SetActive(true); } }   // 12개 넘는 유물은 칸이 없어 펄스 생략
+        public void PulseRelic(string id) { for (int i = 0; i < RkSlots; i++) if (rkId[i] == id) { rkPulse[i] = 1; for (int j = i % RkCol; j < RkSlots; j += RkCol) rkName[j].gameObject.SetActive(false); /* 같은 높이의 이름은 한 자리에 뜬다: 마지막 것만 */ var d = Rules.Relic(id); Gfx.SetText(rkName[i], d.name); rkName[i].color = Gfx.Hex(d.color); rkName[i].gameObject.SetActive(true); } }   // 18개 넘는 유물은 칸이 없어 펄스 생략
         public Vector3 RelicPos(string id) { for (int i = 0; i < RkSlots; i++) if (rkId[i] == id) return RkPos(i); return RkPos(Mathf.Min(relicCount, RkSlots - 1)); }
         public void Deny(string what)
         {
@@ -391,7 +393,7 @@ namespace DiceKnight
             if (!bannerAnim) Ui.Set(turnA, s.turn + "턴");
             Ui.Set(stageTxt, Ui.Fit(FloorName(s.stage), .36f, Layout.ReinfQueueSize.x - .4f));
             // 유물
-            relicCount = s.relics.Count; bool two = relicCount > RkCol; rkPlate2.t.gameObject.SetActive(two);
+            relicCount = s.relics.Count; int cols = RkCols; rkPlate2.t.gameObject.SetActive(cols > 1); rkPlate3.t.gameObject.SetActive(cols > 2);
             Ui.Set(rkMore, relicCount > RkSlots ? "+" + (relicCount - RkSlots) + " (가방)" : "");
             for (int i = 0; i < RkSlots; i++)
             {
@@ -409,7 +411,7 @@ namespace DiceKnight
                     }
                 }
                 if (has) rkHot[i].d = RelicDesc(s, id, Rules.Relic(id).desc);
-                else rkEmpty[i].gameObject.SetActive(i < RkCol || two);   // 둘째 줄 빈칸은 7개부터
+                else rkEmpty[i].gameObject.SetActive(i < cols * RkCol);   // 빈칸은 쓰는 줄만
             }
             // 플레이어
             if (portraitFor != s.ch)

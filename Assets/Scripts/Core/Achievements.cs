@@ -118,7 +118,6 @@ namespace DiceKnight
             A("legend3", "전설의 무게", "한 판에 전설 유물 3개를 함께 든다", c => c.r != null && c.r.legendMax >= 3);
             N("relics_30", "수집가", "서로 다른 유물 30종을 손에 넣는다", c => c.RelicsSeen, 30);
             N("relics_all", "박물관", "모든 유물을 손에 넣어 본다 (고유 유물 제외)", c => c.RelicsSeen, RelicPool.Count());
-            A("toss", "미련 없이", "유물을 버리고 새 유물로 바꾼다", c => c.S != null && c.S.tossed.Count > 0);
             N("settle_200", "두둑한 주머니", "한 번 정산에 쇠조각 200", c => c.st.bestSettle, 200);
 
             G = "대장간";

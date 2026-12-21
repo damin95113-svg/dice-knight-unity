@@ -403,7 +403,7 @@ public static partial class RulesTest
     }
 
     // 쉼터 봇 (Core/Shop.cs): 체력 50% 미만이면 휴식. 눈이 5 미만인 주사위가 있고 새길 돈이 있으면 대장장이(낮은 눈부터 새길 수 있는 만큼).
-    // 아니면 상점: 살 수 있는 유물 → 유물이 가득이면 임시 주사위. 아무것도 못 샀고 쇠조각 30 이상이면 한 번 리롤해 다시 본다. 교체는 안 한다.
+    // 아니면 상점: 살 수 있는 유물 → 이번 방문에 유물을 하나도 못 샀으면 임시 주사위. 아무것도 못 샀고 쇠조각 30 이상이면 한 번 리롤해 다시 본다. 교체는 안 한다.
     static bool BotShop; public static int ShopSpent, ShopRuns;
     static void ShopPolicy(State S)
     {
@@ -413,14 +413,14 @@ public static partial class RulesTest
         else if (S.faces.Min() < 5 && Carvable() >= 0) { for (int g = 0; g < 12; g++) { int bi = Carvable(); if (bi < 0) break; R.CarveRun(S, bi); } }
         else
         {
-            R.OpenShop(S);
+            R.OpenShop(S); bool gotRelic = false;
             for (int pass = 0; pass < 2; pass++)
             {
                 for (int g = 0; g < 12; g++)
                 {
                     int ri = -1; for (int i = 0; i < S.shop.Count; i++) if (S.shop[i].kind == "relic" && R.CanBuy(S, i) && !R.NeedsDrop(S, i)) { ri = i; break; }
-                    if (ri >= 0) { R.Buy(S, ri); continue; }
-                    int di = S.shop.FindIndex(x => x.kind == "die"); if (R.RelicFull(S) && S.tdie == null && di >= 0 && R.CanBuy(S, di)) { R.Buy(S, di); continue; }
+                    if (ri >= 0) { gotRelic |= R.Buy(S, ri); continue; }
+                    int di = S.shop.FindIndex(x => x.kind == "die"); if (!gotRelic && S.tdie == null && di >= 0 && R.CanBuy(S, di)) { R.Buy(S, di); continue; }
                     break;
                 }
                 if (pass == 0 && !S.shopBought && S.scrap >= 30 && R.CanRerollShop(S)) R.RerollShop(S); else break;
@@ -1215,8 +1215,9 @@ public static partial class RulesTest
         }
 
         // 업적 정의
-        var all = AchRules.All; A(all.Count >= 45 && all.Select(a => a.id).Distinct().Count() == all.Count, "ach ids unique " + all.Count);
+        var all = AchRules.All; A(all.Count == 50 && all.Select(a => a.id).Distinct().Count() == all.Count, "ach ids unique " + all.Count);
         A(all.All(a => Array.IndexOf(AchRules.Groups, a.group) >= 0 && !string.IsNullOrEmpty(a.name) && !string.IsNullOrEmpty(a.desc)), "ach groups/text");
+        { var md = new MetaData { ach = new List<string> { "toss", "perf_first" } }; AchRules.Clean(md); A(md.ach.Count == 1 && md.ach[0] == "perf_first", "old save drops removed ach id"); }
         // 빈 저장: 아무것도 안 열림
         var d = MetaRules.Migrate(null); A(AchRules.Check(d).Count == 0 && d.ver == 4, "fresh save no ach");
         // 런 중: 한 방 300, 퍼펙트
