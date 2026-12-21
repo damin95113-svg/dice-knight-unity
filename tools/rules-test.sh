@@ -4,7 +4,7 @@
 set -u
 cd "$(dirname "$0")/.."
 R="${DK_RULES_DIR:-C:/Users/User/AppData/Local/Temp/claude/s/511776444937/scratchpad/dk-rules}"
-mkdir -p "$R/Assets/Scripts/Editor" "$R/Assets/Scripts/View" "$R/tools"; cp -r ProjectSettings Packages "$R/"
-rm -rf "$R/Assets/Scripts/Core"; cp -r Assets/Scripts/Core "$R/Assets/Scripts/"; cp Assets/Scripts/Editor/RulesTest*.cs "$R/Assets/Scripts/Editor/"; cp Assets/Scripts/View/Meta.cs "$R/Assets/Scripts/View/"; cp tools/parity_js.txt "$R/tools/"
+mkdir -p "$R/Assets/Scripts/Editor" "$R/tools" "$R/balance"; cp -r ProjectSettings Packages "$R/"
+rm -rf "$R/Assets/Scripts/Core" "$R/Assets/Scripts/View"; cp -r Assets/Scripts/Core Assets/Scripts/View "$R/Assets/Scripts/"; cp Assets/Scripts/Editor/RulesTest*.cs "$R/Assets/Scripts/Editor/"; cp tools/parity_js.txt "$R/tools/"; cp balance/balance.json "$R/balance/"
 DK_BOT="${1:-60}" "/c/Program Files/Unity/Hub/Editor/6000.6.7f1/Editor/Unity.exe" -batchmode -quit -nographics -projectPath "$R" -executeMethod RulesTest.Run -logFile "$R/test.log"
 echo "EXIT $?"; grep -E "RULE|PARITY|parity m|BOT|SWEEP|TUT|error CS" "$R/test.log" | head -60
