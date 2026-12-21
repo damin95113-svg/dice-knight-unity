@@ -598,6 +598,7 @@ namespace DiceKnight
                     if (!v) return 0; Popup(v.Center + new Vector3(0, .45f, 0), e.t, Pal.Mute, .34f); StartCoroutine(v.Wobble(2)); Sfx("armor_clank", 1.3f); return 0;
                 case "grow":
                     if (!v) return 0; Popup(v.Center + new Vector3(0, .45f, 0), "공격 +" + e.v, Pal.Red, .3f); Flare(v.Center, Pal.Red, .9f, .12f); return 0;
+                case "pop": PopGim(e); return .05f;   // 기믹 라이브러리 (Core/Gimmicks.cs): 불사·분노 …
                 case "chain":
                     Popup(new Vector3(Layout.DefSlot.x, Layout.DefSlot.y + .9f, 0), "방어칸 잠금!", Pal.Violet, .34f); Ring(new Vector3(Layout.DefSlot.x, Layout.DefSlot.y, 0), Pal.Violet, .5f, 1.6f, .35f); Sfx("rune_deny"); return 0;
                 case "page":
@@ -770,7 +771,8 @@ namespace DiceKnight
                     case "ward": Popup(new Vector3(Layout.PlayerPanel.x, Layout.PlayerPanel.y + .9f, 0), "수호 -" + e.v, Pal.Blue, .34f); Sfx("armor_clank", 1.2f); break;
                     case "delay": { var dv = Front(e.c); if (dv) { Popup(dv.Center + new Vector3(0, .6f, 0), "대기 +1", Pal.Blue, .3f); Ring(dv.Center, Pal.Blue, .3f, 1.2f, .25f); } } break;
                     case "relic": RelicProc(e.t); break;
-                    case "tick": case "crush": case "ambush": case "clock": case "gim": case "blast": case "cap": Pop45(e); break;   // 4·5막 기믹
+                    case "tick": case "crush": case "ambush": case "clock": case "gim": case "blast": case "cap": Pop45(e); break;
+                    case "pop": PopGim(e); break;   // 기믹 라이브러리: 재생·흡혈·북소리·부화   // 4·5막 기믹
                     case "blood": break;
                     case "confuse": ConfuseFx(e.c); break;
                     case "ice": { var iv = Front(e.c); if (iv) { Popup(iv.Center + new Vector3(0, .6f, 0), "얼어붙음", Pal.Blue, .3f); Ring(iv.Center, Pal.Blue, .3f, 1.4f, .3f); } } break;   // 서리 주사위
@@ -846,6 +848,12 @@ namespace DiceKnight
             var v = Front(e.c); if (!v) return; string t = e.k == "tick" ? "대기 -1" : e.k == "crush" ? "방어 -" + e.v : e.k == "ambush" ? "기습!" : e.k == "clock" ? "종 " + e.v : e.k == "blast" ? "폭발 " + e.v : e.k == "cap" ? "상한 " + e.v : Rules.Badge45(v.m) ?? "";
             if (t.Length == 0) return; Color col = e.k == "crush" || e.k == "blast" || e.k == "ambush" ? Pal.Red : Pal.Gold;
             Popup(v.Center + new Vector3(0, .6f, 0), t, col, .3f); Ring(v.Center, col, .3f, 1.2f, .25f);
+        }
+        // 기믹 라이브러리 팝업 (Ev pop: t = 글자, b = 색 0 금 / 1 빨강 / 2 초록 / 3 파랑)
+        void PopGim(Ev e)
+        {
+            var v = Front(e.c); if (!v || string.IsNullOrEmpty(e.t)) return; Color col = e.b == 1 ? Pal.Red : e.b == 2 ? Pal.Green : e.b == 3 ? Pal.Blue : Pal.Gold;
+            Popup(v.Center + new Vector3(0, .6f, 0), e.t, col, .3f); Ring(v.Center, col, .3f, 1.2f, .25f);
         }
         static void Add(EGroup g, Ev e) { g.evs.Add(e); switch (e.k) { case "hit": g.hasHit = true; g.hit = e; break; case "boom": g.hasBoom = true; break; case "heal": g.hasHeal = true; break; case "hex": g.hasHex = true; break; case "summon": g.hasSummon = true; break; case "steal": g.hasSteal = true; g.steal = e; break; } }
 

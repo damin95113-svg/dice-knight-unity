@@ -6,7 +6,7 @@ using System.Linq;
 
 namespace DiceKnight
 {
-    public class MonDef
+    public partial class MonDef
     {
         public string id, name, desc;
         public int hp, atk, every, cost, armor, heal, atk2;   // atk2: 2막부터 고정 공격력 (곡선 대신, 막마다 +AtkFixAdd. 보스·엘리트 제외, 사용자 2026-12-22)
@@ -46,7 +46,7 @@ namespace DiceKnight
 
     public struct Power { public int val; public string tag; public double mult; public int bse, flat; public double hand, cm; }   // bse·hand·cm·flat: 연산식 표시용 (PowerAt)
 
-    public class State
+    public partial class State
     {
         public string ch = "knight";
         public int[] faces = { 6, 6, 6 };   // 주사위별 해금 면 수 (1..n의 눈만 나온다). 영구 주사위가 늘면 SyncFaces가 faceStart로 늘린다
@@ -131,6 +131,7 @@ namespace DiceKnight
         static Rules()
         {
             BalMon();   // 몬스터 표: balance/balance.json → Balance.g.cs
+            BalPlace();   // 배치 규칙 표 (Core/Placement.cs)
         }
 
         // 층 구성 STAGES 는 balance/balance.json "stages" (Balance.g.cs)
@@ -403,7 +404,7 @@ namespace DiceKnight
             t.faces = (int[])s.faces.Clone(); t.relics = new List<string>(s.relics); t.boons = new List<string>(s.boons); t.reinf = new List<string>(s.reinf); t.tossed = new List<string>(s.tossed);
             t.dice = s.dice.Select(d => new Die { u = d.u, v = d.v, at = d.at, locked = d.locked, curse = d.curse, mark = d.mark, bonus = d.bonus, shadow = d.shadow, kind = d.kind, bound = d.bound, perm = d.perm, kept = d.kept, rusty = d.rusty }).ToList();
             t.hold = s.hold?.ToArray(); t.taunt = s.taunt?.ToArray(); t.chase = s.chase?.ToArray(); t.chaseNow = s.chaseNow?.ToArray(); t.hydraQ = null; t.splashQ = null; t.fxQ = null; t.rv = new Dictionary<string, int>(s.rv ?? new Dictionary<string, int>()); t.stash = s.stash?.ToList();
-            t.cols = s.cols.Select(c => c.Select(m => new Mon { t = m.t, hp = m.hp, max = m.max, atk = m.atk, every = m.every, cd = m.cd, armor = m.armor, heal = m.heal, rune = m.rune, ban = m.ban, sc = m.sc, mode = m.mode, grown = m.grown, hurt = m.hurt, rage = m.rage, kindled = m.kindled, met = m.met, noScrap = m.noScrap, shield = m.shield, gated = m.gated, g1 = m.g1, g2 = m.g2 }).ToList()).ToList();
+            t.cols = s.cols.Select(c => c.Select(m => new Mon { t = m.t, hp = m.hp, max = m.max, atk = m.atk, every = m.every, cd = m.cd, armor = m.armor, heal = m.heal, rune = m.rune, ban = m.ban, sc = m.sc, mode = m.mode, grown = m.grown, hurt = m.hurt, rage = m.rage, kindled = m.kindled, met = m.met, noScrap = m.noScrap, shield = m.shield, gated = m.gated, g1 = m.g1, g2 = m.g2, dr = m.dr, gx = m.gx }).ToList()).ToList();
             return t;
         }
 
@@ -466,17 +467,14 @@ namespace DiceKnight
         public static bool Jinx(State S, string j) => S.cols.Any(c => c.Any(m => MON[m.t].jinx == j || MON[m.t].tome && m.mode == (j == "seal" ? 0 : 1)));
         public static bool DarkOn = true;   // 패리티 테스트가 끈다 (웹판에는 없음)
         // 층당 흑마법 몹 수: 3층부터 1, 5층부터 2
-        public static int DarkCount(int stage) { int f = stage % 6; return f == 2 || f == 3 ? 1 : f == 4 ? 2 : 0; }   // 막마다 3·4층 1마리, 5층 2마리, 보스층 없음
+        public static int DarkCount(int stage) => INJECT.Where(d => d.mobs != null && d.mobs.Any(Dark)).Sum(d => InjectCount(d, stage));   // 표 place.inject (기본: 막마다 3·4층 1마리, 5층 2마리, 보스층 없음)
 
         public static bool CanPlace(State S, int c, string t, bool init)
         {
             var col = S.cols[c]; var d = MON[t];
-            if (d.jinx != null && (col.Count > 0 || Held(S, c) || S.cols.Any(x => x.Any(m => Dark(m.t))))) return false;
             if (col.Count >= S.rows || c == S.bossCol) return false;
             if (init && ((d.back && col.Count == 0) || d.reinfOnly)) return false;
-            if (t == "bomb" && col.Count > 0 && col[col.Count - 1].t == "bomb") return false;
-            if (t == "orc" && col.Any(m => m.t == "orc")) return false;
-            return true;
+            return PlaceOk(S, c, t);   // 표 규칙 (Core/Placement.cs, balance.json place): 흑마법 홀로·하나만, 오크 열당 1, 폭탄 겹치지 않기 …
         }
 
         public static int SlotFor(State S, string t, bool init)
@@ -484,11 +482,12 @@ namespace DiceKnight
             var ok = Enumerable.Range(0, S.cols.Count).Where(c => CanPlace(S, c, t, init)).ToList();
             if (ok.Count == 0) return -1;
             var G = Stage(S.stage);
-            if (G.wide > 0 && !Dark(t))   // 성긴 판: 찬 열 수가 wide에 닿았거나 뒷줄형이면 이미 선 열 안으로
+            if (G.wide > 0 && !Place(t).alone)   // 성긴 판: 찬 열 수가 wide에 닿았거나 뒷줄형이면 이미 선 열 안으로
             {
                 int filled = S.cols.Count(x => x.Count > 0); var nar = filled >= G.wide || MON[t].back && filled > 0 ? ok.Where(c => S.cols[c].Count > 0).ToList() : ok;
                 if (nar.Count > 0) ok = nar;
             }
+            ok = LanePref(S, t, ok);   // 표의 선호 열 (가장자리·가운데·같은 종류 옆/떨어져)
             int m = ok.Min(c => S.cols[c].Count);
             return PickR(S, ok.Where(c => S.cols[c].Count == m).ToList());
         }
@@ -508,13 +507,12 @@ namespace DiceKnight
                 if (opts.Count == 0) break;
                 string pick = PickR(S, opts); b -= MON[pick].cost;
                 int c2 = placed < G.start ? SlotFor(S, pick, true) : -1;
-                if (c2 < 0) S.reinf.Add(pick); else { S.cols[c2].Add(Mk(pick, S.stage, S)); placed++; }
+                if (c2 < 0) S.reinf.Add(pick); else { S.cols[c2].Add(Mk(pick, S.stage, S)); placed++; if (Place(pick).pair) { int c3 = SlotFor(S, pick, true); if (c3 >= 0) { S.cols[c3].Add(Mk(pick, S.stage, S)); placed++; } } }   // 쌍으로 서는 몹 (표 place.pair): 짝은 예산 밖, 설 자리가 없으면 짝 없이
             }
-            if (DarkOn) for (int k = 0; k < DarkCount(S.stage); k++)   // 난수 없이: 종류는 층 번호로 번갈아, 증원 줄 앞쪽에 띄엄띄엄
-                    S.reinf.Insert(Math.Min(1 + 3 * k, S.reinf.Count), (S.stage + k) % 2 == 0 ? "warlock" : "witch");
+            if (DarkOn) Inject(S);   // 예산 밖 끼워 넣기 (표 place.inject: 흑마법사·흑마녀). 난수 없이 층 번호로 번갈아, 증원 줄 앞쪽에 띄엄띄엄
             S.goldTurn = GoldOn && Act(S.stage) >= 1 && G.boss == null && GRnd(S) < GoldChance ? 1 + (int)(GRnd(S) * 2) : 0;   // 황금 고블린: 1·2턴째 적 차례 끝에 빈 앞 타일로
             if (Has(S, "glass")) foreach (var col in S.cols) foreach (var m in col) m.cd += 2;
-            S.reinfEvery = S.reinfCd = G.every; S.freeze = false; S.curse = 0; S.turn = 0;
+            S.reinfEvery = S.reinfCd = G.every; S.twinDown = 0; S.freeze = false; S.curse = 0; S.turn = 0;
             S.wardUsed = false; S.hornDone = false; S.bandHeal = 0; S.chase = null; S.riposte = 0; S.siege = 0; S.rodUsed = 0; S.healPool = 0; S.guard = false; S.phGlass = Has(S, "phantom") && Has(S, "glass");   // 층마다 (수호 부적·사냥 나팔·붕대·추격·역습)
             FxStageStart(S);
             StartTurn(S);
@@ -812,6 +810,8 @@ namespace DiceKnight
                 int d = Math.Max(0, hitDmg - (aim || snipe || S.pure ? 0 : ArmorAt(S, c, m)));
                 if (d == 0) { ev.Add(new Ev { k = "armor", c = c }); return 0; }
                 if (m.shield) { m.shield = false; ev.Add(new Ev { k = "shield", c = c }); if (!ram && !aim) { if (!Has(S, "lightsout")) return 0; d /= 2; Flash(ev, "lightsout"); if (d <= 0) return 0; } }
+                bool ex0 = d == m.hp || PerfectPipSum && dice && !carry && vals.Sum() == m.hp;   // 퍼펙트가 될 피해 (단단한 껍질 통과·불사 막음)
+                if (GimBlock(S, c, m, d, ex0, ev)) return 0;   // 기믹 라이브러리: 무형·단단한 껍질 (Core/Gimmicks.cs)
                 d = Cap45(S, c, m, d, dice, ev); if (d <= 0) return 0;   // 4·5막 한 턴 피해 상한 (방벽 석상·거울 군주·종지기)
                 bool first = !carry;   // 눈 합 퍼펙트는 이 공격이 처음 맞힌 적만
                 ev.Add(new Ev { k = "dmg", c = c, v = d, b = carry ? 1 : 0 }); m.hurt = true; carry = true;
@@ -820,7 +820,8 @@ namespace DiceKnight
                 if (dice && !m.met && Has(S, "firstcontact")) { m.met = true; if (!MON[m.t].boss && d < m.hp) { m.cd++; ev.Add(new Ev { k = "delay", c = c, t = "firstcontact" }); } }   // 초면에 실례
                 if (MON[m.t].brittle && m.armor > 0) { m.armor = 0; ev.Add(new Ev { k = "crack", c = c }); }
                 bool fin = false;
-                if (d < m.hp) { if (!(dice && Has(S, "finisher") && !MON[m.t].boss && m.hp - d <= 4)) { m.hp -= d; Kindle(S, m); return 0; } fin = true; d = m.hp; Flash(ev, "finisher"); }   // 마무리 일격 (퍼펙트 아님)
+                if (d < m.hp) { if (!(dice && Has(S, "finisher") && !MON[m.t].boss && m.hp - d <= 4)) { m.hp -= d; Kindle(S, m); GimHurt(S, c, m, ev); return 0; } fin = true; d = m.hp; Flash(ev, "finisher"); }   // 마무리 일격 (퍼펙트 아님)
+                if (GimUndying(S, c, m, d, ex0 && !fin, ev)) return 0;   // 불사: 처음 쓰러질 때 일어선다 (퍼펙트면 못 일어선다)
                 int hp0 = m.hp; bool pip = PerfectPipSum && dice && first && vals.Sum() == hp0;   // 눈 합 퍼펙트: 배수·유물·방어 전 눈 합 == 남은 체력이면 넘쳐도 퍼펙트
                 dmg = d - m.hp; m.hp = 0; col.RemoveAt(0); bool exact = (dmg == 0 || pip) && !fin; Perfect(S, exact, dice, !m.noScrap || MON[m.t].boss, c, hp0);   // 파편은 남은 체력 기준 (넘친 배수로 커지지 않게)
                 ev.Add(new Ev { k = "kill", c = c, t = m.t, v = dmg, b = exact ? S.pchain : 0 });   // v = 넘친 피해, b = 퍼펙트 콤보 (0 = 퍼펙트 아님)
@@ -828,7 +829,7 @@ namespace DiceKnight
                 if (MON[m.t].gold) { int gb = GoldBonus(S.stage); S.scrap += gb; S.scrapGold += gb; ev.Add(new Ev { k = "coin", c = c, v = gb, b = 1 }); }   // 처치 보너스 (b = 1)
                 var sp = MON[m.t].split; if (sp == null && col.Count > 0) SetHold(S, c); else if (col.Count == 0 && Held(S, c)) S.hold[c] = false;
                 if (sp != null) { for (int k = 0; k < 2 && col.Count < S.rows; k++) { var piece = Mk(sp, S.stage, S); piece.noScrap = true; col.Insert(0, piece); } ev.Add(new Ev { k = "split", c = c }); }
-                OnKill(S, c, ev); FxKill(S, c, m, dmg, exact, dice, vals.Count == 1, ev); Death45(S, c, m, dmg, exact, dice, ev);
+                OnKill(S, c, ev); FxKill(S, c, m, dmg, exact, dice, vals.Count == 1, ev); Death45(S, c, m, dmg, exact, dice, ev); GimKill(S, c, m, ev);
                 if (!pierce)
                 {
                     if (dice && !over && Has(S, "overkill") && col.Count > 0 && dmg / 2 > 0) { over = true; dmg /= 2; ev.Add(new Ev { k = "relic", t = "overkill" }); continue; }   // 여력: 남은 피해 절반이 뒤 적에게 (한 번)
@@ -1006,9 +1007,11 @@ namespace DiceKnight
         public static bool DropReinf(State S, List<Ev> ev)
         {
             if (S.reinf.Count == 0) return false;
-            int i = Dark(S.reinf[0]) && S.reinf.Count > 1 && !Enumerable.Range(0, S.cols.Count).Any(x => CanPlace(S, x, S.reinf[0], false)) ? 1 : 0;   // 흑마법 몹이 설 자리가 없으면 다음 적이 먼저
+            int i = Picky(S.reinf[0]) && S.reinf.Count > 1 && !Enumerable.Range(0, S.cols.Count).Any(x => CanPlace(S, x, S.reinf[0], false)) ? 1 : 0;   // 흑마법 몹이 설 자리가 없으면 다음 적이 먼저
             int c = SlotFor(S, S.reinf[i], false); if (c < 0) return false;
-            var t = S.reinf[i]; S.reinf.RemoveAt(i); S.cols[c].Add(Mk(t, S.stage, S)); ev.Add(new Ev { k = "drop", c = c, t = t }); if (S.cols[c].Count == 1) Spike(S, c, ev); return true;
+            var t = S.reinf[i]; S.reinf.RemoveAt(i); S.cols[c].Add(Mk(t, S.stage, S)); ev.Add(new Ev { k = "drop", c = c, t = t }); if (S.cols[c].Count == 1) Spike(S, c, ev);
+            if (Place(t).pair) { int c3 = SlotFor(S, t, false); if (c3 >= 0) { S.cols[c3].Add(Mk(t, S.stage, S)); ev.Add(new Ev { k = "drop", c = c3, t = t }); if (S.cols[c3].Count == 1) Spike(S, c3, ev); } }   // 짝도 같이 내려온다 (자리가 없으면 짝 없이)
+            return true;
         }
         // 가시 바닥: 빈 앞 타일에 내려선 적 6 피해, 죽이지는 않는다 (Ev spike)
         static void Spike(State S, int c, List<Ev> ev) { if (!Has(S, "spike")) return; var m = S.cols[c][0]; if (m.shield) { m.shield = false; ev.Add(new Ev { k = "shield", c = c }); return; } int d = Math.Min(6, m.hp - 1); if (d > 0) { m.hp -= d; ev.Add(new Ev { k = "spike", c = c, v = d }); } }
@@ -1039,15 +1042,17 @@ namespace DiceKnight
                     if (m.sc > 0 && --m.sc <= 0) { m.sc = m.every; Summon(S, MON[m.t], c, ev); }   // 리치: 소환은 공격과 따로, summonLag턴 늦게
                     if (MON[m.t].royal && m.mode != 2) continue;   // 눈먼 왕: 1페이즈(숨음·비틀거림)엔 KingTurn만
                     if (--m.cd > 0) continue; m.cd = m.every; var T = MON[m.t];
+                    if (!confuse && GimHatch(S, c, r, m, ev)) continue;   // 거미 알: 공격 대신 부화
                     if (confuse) { ev.Add(new Ev { k = "confuse", c = c }); phCols.Add(c); if (r == 0 && m.atk > 0 && Has(S, "phantom")) phq.Add((c, m.atk)); continue; }   // 혼란: 이번 행동을 건너뛰고 대기가 처음부터 (환영 거울: 자기 공격력만큼)
                     if (T.gold) { int st = Math.Min(Math.Max(0, S.scrap), GoldSteal(S.stage)); S.scrap -= st; S.scrapGold -= st; ev.Add(new Ev { k = "steal", c = c, v = st }); if (col.Count > 0 && col[0] == m) { col.RemoveAt(0); ev.Add(new Ev { k = "flee", c = c }); } break; }   // 황금 고블린: 훔쳐 달아난다
                     bool altSum = T.alt && m.mode == 1; if (T.alt) m.mode ^= 1;   // 번갈아: 소환 차례면 공격하지 않는다
                     if (m.heal > 0) { foreach (var o in S.cols) if (o.Count > 0) o[0].hp = Math.Min(o[0].max, o[0].hp + m.heal); ev.Add(new Ev { k = "heal", c = c, v = m.heal }); }
+                    int dealt = 0;
                     if (m.atk > 0 && !altSum)
                     {
                         attacked = true; int raw = FxIncoming(S, m, c, Math.Max(0, m.atk - S.siege), ev);   // 포위 진형 → 새 유물 (RelicFx)
                         if (Has(S, "ward") && !S.wardUsed && raw > 0) { int w = Math.Min(8, raw); raw -= w; S.wardUsed = true; ev.Add(new Ev { k = "ward", c = c, v = w }); }   // 수호 부적
-                        int b = Math.Min(S.block, raw); S.block -= b; S.hp -= raw - b; ev.Add(new Ev { k = "hit", c = c, v = raw - b, b = b, t = m.t }); inc += raw; if (raw > 0) atkd.Add((c, m, raw));
+                        int b = Math.Min(S.block, raw); S.block -= b; S.hp -= raw - b; dealt = raw - b; ev.Add(new Ev { k = "hit", c = c, v = raw - b, b = b, t = m.t }); inc += raw; if (raw > 0) atkd.Add((c, m, raw));
                         if (Has(S, "gate") && raw > 0 && b == raw && !T.boss && !m.gated) { m.cd++; m.gated = true; ev.Add(new Ev { k = "delay", c = c, t = "gate" }); if (Has(S, "phantom") && r == 0) phq.Add((c, 4)); } else m.gated = false;   // 무쇠 성문 (같은 적 연속 불가)
                         if (Has(S, "thorns")) Hit(S, c, 4, false, ev); if (Has(S, "parry") && b > 0 && col.Count > 0 && col[0] == m) Hit(S, c, b, false, ev);
                     }
@@ -1056,6 +1061,7 @@ namespace DiceKnight
                     if (T.boom && col.Count > 0 && col[0] == m) { col.RemoveAt(0); ev.Add(new Ev { k = "boom", c = c }); }
                     if (T.bind) { S.bind = true; ev.Add(new Ev { k = "bind", c = c }); }
                     if (T.lockDef) { S.defLock = true; ev.Add(new Ev { k = "chain", c = c }); }
+                    GimAct(S, c, r, m, dealt, ev);   // 기믹 라이브러리: 흡혈·북소리
                     Act45(S, c, m, ev);   // 4·5막 기믹 (시계공·홀짝·태엽·보스 소환)
                     if (T.tome) { m.mode ^= 1; ev.Add(new Ev { k = "page", c = c, v = m.mode }); }
                     if (T.ban) { m.ban = RuneRoll(S); if (!m.rage && m.hp * 2 <= m.max) { m.rage = true; m.every = 2; m.cd = 2; } }
@@ -1073,14 +1079,17 @@ namespace DiceKnight
                 var phDone = new HashSet<int>(); foreach (var (c, v) in phq) if (phDone.Add(c)) Burst(S, "phantom", c, v, ev, new[] { c });   // 열마다 턴당 1회
                 // 구울: 이번 턴 안 맞았으면 공격 +grow (최대 3번). 행동 뒤라 다음 턴 표시값 = 실제값
                 for (int c = 0; c < S.cols.Count; c++) if (S.cols[c].Count > 0) { var g = S.cols[c][0]; int gr = MON[g.t].grow; if (gr > 0 && !g.hurt && g.grown < 3) { g.grown++; g.atk += gr; ev.Add(new Ev { k = "grow", c = c, v = gr }); } }
+                GimEnd(S, ev);   // 재생 (이번 턴 안 맞은 적)
                 foreach (var col in S.cols) foreach (var x in col) { x.hurt = false; if (x.rage && x.cd != x.every) x.ban = RuneRoll(S); }   // 분노한 왕은 행동 안 한 턴에도 눈을 바꾼다
                 KingTurn(S, ev); Boss45(S, ev);
-                if (--S.reinfCd <= 0) { S.reinfCd = S.reinfEvery; DropWave(S, ev); }
+                if (--S.reinfCd > ReinfEveryNow(S)) S.reinfCd = ReinfEveryNow(S);   // 차원 균열: 증원 간격 절반
+                if (S.reinfCd <= 0) { S.reinfCd = ReinfEveryNow(S); DropWave(S, ev); }
                 GoldSpawn(S, ev);
             }
             // 위층에서 쉬던 적이 내려온다 (Ev fall)
             for (int c = 0; c < S.cols.Count; c++) if (RawHeld(S, c)) { S.hold[c] = false; if (S.cols[c].Count > 0) { ev.Add(new Ev { k = "fall", c = c }); Spike(S, c, ev); if (Has(S, "timethief") && S.cols[c].Count > 0) { S.cols[c][0].cd++; ev.Add(new Ev { k = "delay", c = c, t = "timethief" }); if (Has(S, "phantom")) Burst(S, "phantom", c, 4, ev, new[] { c }); } } }   // 시간 도둑 (환영 거울 4)
             Post45(S, ev);   // 매복 암살자·피해 상한 초기화
+            GimPost(S, ev);   // 쌍둥이 부활
             if (S.cols.All(c => c.Count == 0)) DropWave(S, ev, true);
             S.carry = Has(S, "sandbag") ? Math.Min(10, S.block / 2) : 0;
             bool clean = attacked && S.hp >= hp0;   // 공격을 받았는데 체력을 잃지 않음

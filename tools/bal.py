@@ -16,7 +16,21 @@
   python tools/bal.py gen [--check]            Balance.g.cs 다시 만들기 (--check: 최신인지 확인만)
   python tools/bal.py diff [git-ref]           git 기준(기본 HEAD)과 값 비교
 
-set·stage 는 저장 → 검사 → gen 까지 한 번에 한다. Balance.g.cs 는 직접 고치지 않는다.
+── 몹 배치 규칙 (balance/PLACEMENT.md 에 말 → 명령 예시) ──
+  python tools/bal.py where orc                오크가 나오는 층·배치 규칙·끼워 넣기 한눈에
+  python tools/bal.py place                    배치 규칙 전체 목록
+  python tools/bal.py place orc colMax 1       규칙 넣기 (여러 개: place egg lane near boardMax 2)
+  python tools/bal.py place orc -colMax        규칙 하나 빼기 / place orc clear 모두 빼기
+  python tools/bal.py place hexer group disrupt boardMax 2   묶음: 같은 group 끼리 판 위 합계 제한
+  python tools/bal.py place priest avoid hexer,thief         목록 값은 쉼표로
+  python tools/bal.py pool moss 2..5 [장수]    몬스터를 여러 층 풀에 넣기 (층: 7 · 3-2 · 2..5 · 2-1..2-5 · 7,9,11)
+  python tools/bal.py unpool moss 2..5 [장수|all]  여러 층 풀에서 빼기
+  python tools/bal.py inject                   예산 밖 끼워 넣기 목록 (흑마법사 등)
+  python tools/bal.py inject dark floors 0,0,1,1,2,0   막 안 1~6층별 마리 수
+  python tools/bal.py inject dark acts 2,3     이 막에서만 (비우려면 acts -)
+  python tools/bal.py inject new spiders mobs egg floors 0,0,0,1,1,0   새 끼워 넣기 / inject spiders rm 지우기
+
+set·stage·place·pool·inject 는 저장 → 검사 → gen 까지 한 번에 한다. Balance.g.cs 는 직접 고치지 않는다.
 migrate 는 한 번만 쓰는 이전 도구 (Rules.cs/Shop.cs 에서 수치를 뽑아 표로 옮기고 코드에서 지운다).
 """
 import sys, os, re, json, hashlib, subprocess
@@ -57,7 +71,17 @@ ARRLEN = {'Act3HpX': 6, 'Act3AtkX': 6, 'ActAtkX': 5, 'EndlessBoss': 5, 'FaceCost
 MON_FIELDS = {'id': str, 'name': str, 'desc': str, 'hp': int, 'atk': int, 'atk2': int, 'every': int, 'cost': int, 'armor': int, 'heal': int,
               'rune': bool, 'back': bool, 'reinfOnly': bool, 'hex': bool, 'boom': bool, 'boss': bool, 'split': str, 'summon': str, 'jinx': str,
               'ranged': bool, 'lockDef': bool, 'tome': bool, 'ban': bool, 'alt': bool, 'dodge': int, 'guard': int, 'grow': int, 'maxFace': int,
-              'summonMax': int, 'summonLag': int, 'taunt': bool, 'divine': bool, 'brittle': bool, 'bind': bool, 'royal': bool, 'kguard': bool, 'gold': bool, 'barb': int, 'elite': bool}
+              'summonMax': int, 'summonLag': int, 'taunt': bool, 'divine': bool, 'brittle': bool, 'bind': bool, 'royal': bool, 'kguard': bool, 'gold': bool, 'barb': int, 'elite': bool,
+              # 기믹 라이브러리 (Core/Gimmicks.cs, 2026-12-22)
+              'regen': int, 'tough': int, 'leech': bool, 'drum': int, 'enrage': bool, 'undying': bool, 'phase': bool, 'hatch': str, 'portal': bool, 'twin': bool}
+# 배치 규칙 (Core/Placement.cs PlaceDef). 이름: (타입, 설명)
+PLACE_FIELDS = {'alone': (bool, '빈 열에만 선다'), 'noStack': (bool, '같은 종류 바로 뒤에 서지 않는다'), 'colMax': (int, '한 열에 이 종류 최대 수'),
+                'boardMax': (int, '판 위 동시 최대 수 (group 이 있으면 그룹 합계)'), 'group': (str, 'boardMax 를 함께 세는 묶음 이름'),
+                'lane': (str, '선호 열: any / edge 가장자리 / center 가운데 / near 같은 종류 옆 / far 같은 종류와 떨어져'),
+                'avoid': (list, '이 몹들이 있는 열에는 서지 않는다'), 'maxRow': (int, '이 줄(1=맨 앞)보다 뒤에는 서지 않는다'),
+                'pair': (bool, '둘이 한 쌍으로 선다 (짝은 예산 밖)')}
+LANES = ('any', 'edge', 'center', 'near', 'far')
+INJECT_FIELDS = {'id': str, 'mobs': list, 'acts': list, 'floors': list, 'first': int, 'spacing': int}
 STAGE_FIELDS = {'cols': int, 'rows': int, 'budget': int, 'start': int, 'every': int, 'wide': int, 'pool': list, 'boss': str}
 CHAR_FIELDS = {'id': str, 'name': str, 'line': str, 'desc': str, 'relic': str, 'hp': int, 'dice': int, 'rerolls': int, 'cost': int,
                'pair': float, 'triple': float, 'pierce': bool, 'storm': bool, 'color': 'hex', 'skill': str}
@@ -82,6 +106,15 @@ def dumps(B):
         out.append('  "%s": {' % s)
         out.append(',\n'.join('    %s: %s' % (jv(k), jv(v)) for k, v in B[s].items()))
         out.append('  },')
+    P = B.get('place', {'rules': {}, 'inject': []})
+    out.append('  "place": {')
+    out.append('    "rules": {')
+    out.append(',\n'.join('      %s: %s' % (jv(k), row(v)) for k, v in P.get('rules', {}).items()))
+    out.append('    },')
+    out.append('    "inject": [')
+    out.append(',\n'.join('      ' + row(r) for r in P.get('inject', [])))
+    out.append('    ]')
+    out.append('  },')
     out.append('  "notes": {')
     out.append(',\n'.join('    %s: %s' % (jv(k), jv(v)) for k, v in B.get('notes', {}).items()))
     out.append('  }')
@@ -144,7 +177,35 @@ def validate(B):
         elif not isinstance(v, (int, float)) or isinstance(v, bool): E.append('%s.%s 는 숫자 (%r)' % (s, n, v))
     for b in B.get('endless', {}).get('EndlessBoss', []):
         if b not in M or not M[b].get('boss'): E.append('endless.EndlessBoss: %s 는 보스가 아님' % b)
-    for s in B['sections_extra'] if 'sections_extra' in B else []: pass
+    for m in B['mon']:
+        if m.get('hatch') and m['hatch'] not in M: E.append('몬스터 %s.hatch → 없는 몬스터 %s' % (m['id'], m['hatch']))
+    P = B.get('place', {})
+    for mid, r in P.get('rules', {}).items():
+        if mid not in M: E.append('배치 규칙: 없는 몬스터 %s' % mid); continue
+        for k, v in r.items():
+            if k not in PLACE_FIELDS: E.append('배치 %s: 모르는 규칙 %s (쓸 수 있는 것: %s)' % (mid, k, ', '.join(PLACE_FIELDS))); continue
+            t = PLACE_FIELDS[k][0]
+            if t is int and not (isinstance(v, int) and not isinstance(v, bool) and v >= 0): E.append('배치 %s.%s 는 0 이상 정수 (%r)' % (mid, k, v))
+            if t is bool and not isinstance(v, bool): E.append('배치 %s.%s 는 true/false' % (mid, k))
+            if t is str and not isinstance(v, str): E.append('배치 %s.%s 는 글자' % (mid, k))
+            if k == 'lane' and v not in LANES: E.append('배치 %s.lane 은 %s 중 하나 (%r)' % (mid, '/'.join(LANES), v))
+            if k == 'avoid':
+                for a in v:
+                    if a not in M: E.append('배치 %s.avoid: 없는 몬스터 %s' % (mid, a))
+        if r.get('pair') and r.get('boardMax', 0) == 1: E.append('배치 %s: pair 인데 boardMax 1 (짝이 못 선다, 2 이상)' % mid)
+        if r.get('alone') and r.get('colMax', 0) > 1: W.append('배치 %s: alone 이면 colMax 는 의미 없음' % mid)
+    ids_inj = []
+    for d in P.get('inject', []):
+        for k in d:
+            if k not in INJECT_FIELDS: E.append('끼워 넣기 %s: 모르는 필드 %s' % (d.get('id'), k))
+        if d.get('id') in ids_inj: E.append('끼워 넣기 id 중복 %s' % d.get('id'))
+        ids_inj.append(d.get('id'))
+        if len(d.get('floors', [])) != 6: E.append('끼워 넣기 %s.floors 는 막 안 1~6층 6칸' % d.get('id'))
+        for x in d.get('mobs', []):
+            if x not in M: E.append('끼워 넣기 %s: 없는 몬스터 %s' % (d.get('id'), x))
+        for a in d.get('acts', []):
+            if not (isinstance(a, int) and 1 <= a <= NSTAGES // 6): E.append('끼워 넣기 %s.acts: 막 번호 1~%d (%r)' % (d.get('id'), NSTAGES // 6, a))
+        if d.get('spacing', 3) < 0 or d.get('first', 1) < 0: E.append('끼워 넣기 %s: first/spacing 은 0 이상' % d.get('id'))
     return E, W
 
 # ───────────────────────── C# 만들기 ─────────────────────────
@@ -188,6 +249,23 @@ def gen_text(B, h):
         L += note_lines(m.get('note'), I3)
         L.append(I3 + 'M(new MonDef { %s });' % cs_init(m, MON_FIELDS))
     L.append(I2 + '}'); L.append('')
+    P = B.get('place', {})
+    L.append(I2 + '// 배치 규칙 (balance.json "place", Core/Placement.cs)')
+    L.append(I2 + 'static void BalPlace()'); L.append(I2 + '{')
+    for mid, r in P.get('rules', {}).items():
+        parts = []
+        for k, v in r.items():
+            if isinstance(v, list): parts.append('%s = new[] { %s }' % (k, ', '.join(cs_str(x) for x in v)))
+            else: parts.append('%s = %s' % (k, cs_val(k, v, {})))
+        L.append(I3 + 'P(%s, new PlaceDef { %s });' % (cs_str(mid), ', '.join(parts)))
+    L.append(I2 + '}')
+    L.append(I2 + 'public static readonly InjectDef[] INJECT =')
+    L.append(I2 + '{')
+    for d in P.get('inject', []):
+        L.append(I3 + 'new InjectDef { id = %s, mobs = new string[] { %s }, acts = new int[] { %s }, floors = new int[] { %s }, first = %d, spacing = %d },' % (
+            cs_str(d['id']), ', '.join(cs_str(x) for x in d.get('mobs', [])), ', '.join(str(x) for x in d.get('acts', [])),
+            ', '.join(str(x) for x in d.get('floors', [0] * 6)), d.get('first', 1), d.get('spacing', 3)))
+    L.append(I2 + '};'); L.append('')
     L += note_lines(B.get('notes', {}).get('STAGES'), I2)
     L.append(I2 + 'public static readonly StageDef[] STAGES ='); L.append(I2 + '{')
     for i, s in enumerate(B['stages']):
@@ -303,6 +381,102 @@ def cmd_stage(B, a):
     else: die('stage <층> add|rm <몬스터> [장수]')
     print('%d층 풀 %d장 → %d장: %s' % (f, before, len(s['pool']), ', '.join(s['pool'])))
 
+# ───────────────────────── 배치 규칙 ─────────────────────────
+def place_val(k, v):
+    t = PLACE_FIELDS[k][0]
+    if t is bool: return v.lower() not in ('false', 'off', '0', 'no', '끔')
+    if t is int: return int(v)
+    if t is list: return [x for x in v.split(',') if x]
+    return v
+
+def place_str(r): return ', '.join('%s=%s' % (k, ','.join(v) if isinstance(v, list) else jv(v)) for k, v in r.items()) or '(규칙 없음)'
+
+def floors_of(B, mid): return [i + 1 for i, s in enumerate(B['stages']) if mid in s['pool']]
+
+def cmd_place(B, a):
+    P = B.setdefault('place', {'rules': {}, 'inject': []}); R = P.setdefault('rules', {}); M = {m['id']: m for m in B['mon']}
+    if not a:
+        for mid, r in R.items(): print('%-12s %-10s %s' % (mid, M.get(mid, {}).get('name', '?'), place_str(r)))
+        print('\n규칙 이름: ' + '; '.join('%s (%s)' % (k, v[1]) for k, v in PLACE_FIELDS.items())); return False
+    mid = find_mon(B, a[0])['id']; rest = a[1:]; r = R.get(mid, {})
+    if not rest: print('%s: %s' % (mid, place_str(r))); return False
+    if rest[0] == 'clear': R.pop(mid, None); print('%s: 규칙 모두 뺌' % mid); return True
+    i = 0
+    while i < len(rest):
+        k = rest[i]
+        if k.startswith('-'):
+            k = norm_key(k[1:]); r.pop(k, None); print('%s.%s 뺌' % (mid, k)); i += 1; continue
+        k = norm_key(k)
+        if i + 1 >= len(rest): die('%s 의 값이 없음' % k)
+        old = r.get(k); r[k] = place_val(k, rest[i + 1]); print('%s.%s: %s → %s' % (mid, k, jv(old), jv(r[k]))); i += 2
+    R[mid] = {k: v for k, v in r.items() if v not in (False, 0, '', [], None, 'any')}
+    if not R[mid]: R.pop(mid)
+    return True
+
+def norm_key(k):
+    for f in PLACE_FIELDS:
+        if f.lower() == k.lower(): return f
+    die('모르는 배치 규칙 %s. 쓸 수 있는 것: %s' % (k, ', '.join(PLACE_FIELDS)))
+
+def floor_spec(spec):
+    out = []
+    for part in str(spec).split(','):
+        if '..' in part: x, y = part.split('..'); out += list(range(fl(x), fl(y) + 1))
+        else: out.append(fl(part))
+    for f in out:
+        if not 1 <= f <= NSTAGES: die('층 번호 %d 는 1~%d' % (f, NSTAGES))
+    return out
+
+def cmd_pool(B, a, add):
+    if len(a) < 2: die('pool|unpool <몬스터> <층들> [장수]')
+    m = find_mon(B, a[0]); mid = m['id']
+    if m.get('boss') or m.get('cost', 0) <= 0: die('%s 는 보스이거나 cost 0 이라 풀에 못 넣음 (끼워 넣기는 inject)' % mid)
+    n = a[2] if len(a) > 2 else '1'
+    for f in floor_spec(a[1]):
+        s = B['stages'][f - 1]
+        if add: s['pool'] += [mid] * int(n)
+        else:
+            k = s['pool'].count(mid) if n == 'all' else min(int(n), s['pool'].count(mid))
+            for _ in range(k): j = len(s['pool']) - 1 - s['pool'][::-1].index(mid); del s['pool'][j]
+        print('%d층 풀 (%s %d장): %s' % (f, mid, s['pool'].count(mid), ', '.join(s['pool'])))
+    return True
+
+def cmd_inject(B, a):
+    P = B.setdefault('place', {'rules': {}, 'inject': []}); L = P.setdefault('inject', [])
+    if not a:
+        for d in L: print('%-8s 몹 %s  막 %s  막 안 층별 %s  증원 줄 %d번째부터 %d칸 간격' % (d['id'], ','.join(d['mobs']), ','.join(map(str, d.get('acts', []))) or '전부', d['floors'], d.get('first', 1), d.get('spacing', 3)))
+        return False
+    if a[0] == 'new': d = {'id': a[1], 'mobs': [], 'acts': [], 'floors': [0] * 6, 'first': 1, 'spacing': 3}; L.append(d); a = a[2:]
+    else:
+        d = next((x for x in L if x['id'] == a[0]), None)
+        if d is None: die('끼워 넣기 %s 없음 (새로: inject new <이름> ...)' % a[0])
+        a = a[1:]
+        if a and a[0] == 'rm': L.remove(d); print('끼워 넣기 %s 지움' % d['id']); return True
+    for i in range(0, len(a) - 1, 2):
+        k, v = a[i], a[i + 1]
+        if k in ('mobs', 'acts', 'floors'):
+            vals = [] if v == '-' else v.split(',')
+            d[k] = [find_mon(B, x)['id'] for x in vals] if k == 'mobs' else [int(x) for x in vals]
+        elif k in ('first', 'spacing'): d[k] = int(v)
+        else: die('inject 값: mobs acts floors first spacing')
+        print('%s.%s = %s' % (d['id'], k, jv(d[k])))
+    return True
+
+def cmd_where(B, a):
+    m = find_mon(B, a[0]); mid = m['id']; R = B.get('place', {}).get('rules', {})
+    print('%s (%s): %s' % (m['name'], mid, m.get('desc', '')))
+    fs = floors_of(B, mid)
+    print('  나오는 층: ' + (', '.join('%d(%d-%d)×%d' % (f, (f - 1) // 6 + 1, (f - 1) % 6 + 1, B['stages'][f - 1]['pool'].count(mid)) for f in fs) if fs else '풀에 없음'))
+    bs = [i + 1 for i, s in enumerate(B['stages']) if s.get('boss') == mid]
+    if bs: print('  보스·엘리트 층: ' + ', '.join(map(str, bs)))
+    print('  표 필드: back=%s reinfOnly=%s cost=%s' % (m.get('back', False), m.get('reinfOnly', False), m.get('cost')))
+    print('  배치 규칙: ' + place_str(R.get(mid, {})))
+    for d in B.get('place', {}).get('inject', []):
+        if mid in d['mobs']: print('  끼워 넣기 %s: 막 안 층별 %s' % (d['id'], d['floors']))
+    for x in B['mon']:
+        for k in ('summon', 'split', 'hatch'):
+            if x.get(k) == mid: print('  %s 가 %s 로 만든다' % (x['id'], k))
+
 def cmd_diff(a):
     ref = a[0] if a else 'HEAD'
     try: old = json.loads(subprocess.check_output(['git', 'show', '%s:balance/balance.json' % ref], cwd=ROOT).decode('utf-8'))
@@ -323,6 +497,7 @@ def cmd_diff(a):
         for k in sorted(set(x) | set(y)): cmp('%s.%s' % (i, k), x.get(k), y.get(k))
     for s in SECTIONS:
         for k in sorted(set(old.get(s, {})) | set(new.get(s, {}))): cmp('%s.%s' % (s, k), old.get(s, {}).get(k), new.get(s, {}).get(k))
+    cmp('place', old.get('place'), new.get('place'))
     print('바뀐 값 %d개 (%s 기준)' % (n, ref))
 
 # ───────────────────────── 이전 (한 번만): Rules.cs/Shop.cs → 표 ─────────────────────────
@@ -483,6 +658,14 @@ def main(a):
         for i in range(0, len(a), 2): set_path(B, a[i], a[i + 1])
         return commit_edit(B)
     if c == 'stage': cmd_stage(B, a); return commit_edit(B)
+    if c == 'where': return cmd_where(B, a)
+    if c == 'place':
+        if cmd_place(B, a): commit_edit(B)
+        return
+    if c in ('pool', 'unpool'): cmd_pool(B, a, c == 'pool'); return commit_edit(B)
+    if c == 'inject':
+        if cmd_inject(B, a): commit_edit(B)
+        return
     die('모르는 명령: %s\n%s' % (c, __doc__))
 
 if __name__ == '__main__':

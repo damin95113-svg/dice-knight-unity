@@ -23,7 +23,7 @@ public static partial class RulesTest
         try
         {
             BalanceTable();   // 밸런스 표 ↔ Balance.g.cs (RulesTest.Balance.cs), 값을 바꾸는 테스트보다 먼저
-            if (Environment.GetEnvironmentVariable("DK_NOTEST") != "1") { int orcHp = R.MON["orc"].hp; A(orcHp == 36, "orc hp 36 " + orcHp); R.MON["orc"].hp = 24; var atkX = (double[])R.ActAtkX.Clone(); for (int i = 0; i < 3; i++) R.ActAtkX[i] = 1; try { Parity(); Asserts(); TutorialReplay(); RuneWithinFaces(); DarkMages(); Acts(); Acts45Tests(); NewRelics(); Relics50(); Rarity(); Batch1217b(); MetaTests(); EmberTests(); CharUniques(); AchTests(); Relics180(); ShopTests(); EndlessTests(); AscendTests(); KShieldTargetTests(); LuckTests(); } finally { R.MON["orc"].hp = orcHp; for (int i = 0; i < 3; i++) R.ActAtkX[i] = atkX[i]; } ActAtk(); EliteTests(); }   // 오크 = 옛 체력 24 허수아비, 막별 공격 배수 1로 단위 검사 (실제 게임: 오크 36, ActAtkX). ActAtk가 실제 배수를 잰다. DK_NOTEST=1: 봇 측정만
+            if (Environment.GetEnvironmentVariable("DK_NOTEST") != "1") { int orcHp = R.MON["orc"].hp; A(orcHp == 36, "orc hp 36 " + orcHp); R.MON["orc"].hp = 24; var atkX = (double[])R.ActAtkX.Clone(); for (int i = 0; i < 3; i++) R.ActAtkX[i] = 1; try { Parity(); Asserts(); TutorialReplay(); RuneWithinFaces(); DarkMages(); Acts(); Acts45Tests(); GimTests(); NewRelics(); Relics50(); Rarity(); Batch1217b(); MetaTests(); EmberTests(); CharUniques(); AchTests(); Relics180(); ShopTests(); EndlessTests(); AscendTests(); KShieldTargetTests(); LuckTests(); } finally { R.MON["orc"].hp = orcHp; for (int i = 0; i < 3; i++) R.ActAtkX[i] = atkX[i]; } ActAtk(); EliteTests(); }   // 오크 = 옛 체력 24 허수아비, 막별 공격 배수 1로 단위 검사 (실제 게임: 오크 36, ActAtkX). ActAtk가 실제 배수를 잰다. DK_NOTEST=1: 봇 측정만
             R.UniqueOn = Environment.GetEnvironmentVariable("DK_NOUNIQUE") != "1";   // 고유 유물 없이 측정 (옛 시작 유물 제안)
             var sw = Environment.GetEnvironmentVariable("DK_SWEEP");
             var rl = Environment.GetEnvironmentVariable("DK_RELICS");   // 예: DK_RELICS="none,allin,ricochet" — 시작 유물을 고정해 하나씩 잰다
@@ -136,6 +136,8 @@ public static partial class RulesTest
         var o = new List<string>(); int[] web = { 18, 28, 40, 50, 64, 46 }, mine = R.STAGES.Select(g => g.budget).ToArray();
         R.DarkOn = false; for (int i = 0; i < 6; i++) R.STAGES[i].budget = web[i]; var elite3 = R.STAGES[2].boss; R.STAGES[2].boss = null;   // 웹판엔 엘리트 없음   // 웹판 예산·리치 체력으로 대조
         int lich = R.MON["lich"].hp; R.MON["lich"].hp = 150; var ax = (double[])R.ActAtkX.Clone(); for (int i = 0; i < 3; i++) R.ActAtkX[i] = 1; var hpF = R.Act1HpF; R.Act1HpF = .2;   // 웹판엔 막별 공격 배수가 없고 1막 체력 곡선은 층당 +20%
+        var pools = R.STAGES.Take(6).Select(g => g.pool).ToArray(); var place = new Dictionary<string, PlaceDef>(R.PLACE);   // 웹판엔 기믹 라이브러리 몹·새 배치 규칙이 없다 (2026-12-22)
+        for (int i = 0; i < 6; i++) R.STAGES[i].pool = pools[i].Where(t => !GimLib.Contains(t)).ToArray(); R.PLACE.Clear(); foreach (var k in new[] { "orc", "bomb", "warlock", "witch" }) if (place.ContainsKey(k)) R.PLACE[k] = new PlaceDef { colMax = place[k].colMax, noStack = place[k].noStack, alone = place[k].alone, boardMax = place[k].boardMax, group = place[k].group };
         try {
         for (int seed = 1; seed <= 40; seed++)
         {
@@ -147,7 +149,7 @@ public static partial class RulesTest
                 o.Add($"s{seed}/{st} " + string.Join("|", S.cols.Select(c => string.Join(",", c.Select(m => $"{m.t}:{m.hp}:{m.atk}:{m.cd}:{m.rune}")))) + " R " + string.Join(",", S.reinf) + " D " + string.Concat(S.dice.Select(d => d.v)));
             }
         }
-        } finally { R.DarkOn = true; R.STAGES[2].boss = elite3; for (int i = 0; i < 6; i++) R.STAGES[i].budget = mine[i]; R.MON["lich"].hp = lich; for (int i = 0; i < 3; i++) R.ActAtkX[i] = ax[i]; R.Act1HpF = hpF; }
+        } finally { for (int i = 0; i < 6; i++) R.STAGES[i].pool = pools[i]; R.PLACE.Clear(); foreach (var kv in place) R.PLACE[kv.Key] = kv.Value; R.DarkOn = true; R.STAGES[2].boss = elite3; for (int i = 0; i < 6; i++) R.STAGES[i].budget = mine[i]; R.MON["lich"].hp = lich; for (int i = 0; i < 3; i++) R.ActAtkX[i] = ax[i]; R.Act1HpF = hpF; }
         var T = R.NewGame(1); T.relics.Clear(); T.dice = new List<Die> { new Die { v = 3, at = 0 }, new Die { v = 3, at = 0 }, new Die { v = 1, at = 0 } }; o.Add("round " + R.PowerAt(T, 0).val);
         var js = File.ReadAllLines("tools/parity_js.txt");
         int bad = 0; for (int i = 0; i < Math.Max(js.Length, o.Count); i++) { var a = i < js.Length ? js[i] : "<none>"; var b = i < o.Count ? o[i] : "<none>"; if (a != b && bad++ < 3) Debug.LogError($"PARITY line {i}\n js: {a}\n cs: {b}"); }
@@ -265,13 +267,15 @@ public static partial class RulesTest
             {
                 var G = R.STAGES[st]; var Sg = R.NewGame(seed); Sg.stage = st; R.StartStage(Sg);
                 var all = Sg.cols.SelectMany(c => c.Select(m => m.t)).Concat(Sg.reinf).ToList();
-                A(Sg.cols.Count == G.cols && all.Sum(x => R.MON[x].cost) <= G.budget && Sg.cols.Sum(c => c.Count) <= G.start + (G.boss != null ? 1 : 0), $"gen size {seed}/{st}");
+                int pairs = Sg.cols.Sum(c => c.Count(m => R.Place(m.t).pair)) / 2, pairCost = Sg.cols.SelectMany(c => c).Where(m => R.Place(m.t).pair).Select(m => R.MON[m.t].cost).DefaultIfEmpty(0).First();   // 쌍둥이 짝은 예산·시작 수 밖
+                A(Sg.cols.Count == G.cols && all.Sum(x => R.MON[x].cost) - pairs * pairCost <= G.budget && Sg.cols.Sum(c => c.Count) <= G.start + pairs + (G.boss != null ? 1 : 0), $"gen size {seed}/{st}");
                 for (int c = 0; c < Sg.cols.Count; c++)
                 {
                     var col = Sg.cols[c]; A(col.Count <= G.rows, "rows");
                     if (c == Sg.bossCol) { A(col.Count == 1 && col[0].t == G.boss, "boss col"); continue; }
                     A((col.Count >= 1 || G.wide > 0) && (col.Count == 0 || !R.MON[col[0].t].back) && !col.Any(m => R.MON[m.t].reinfOnly) && col.Count(m => m.t == "orc") <= 1, $"gen col {seed}/{st}/{c}");
                     for (int i = 1; i < col.Count; i++) A(!(col[i].t == "bomb" && col[i - 1].t == "bomb"), "bomb row");
+                    foreach (var g in col.GroupBy(m => m.t)) { var p = R.Place(g.Key); A(p.colMax == 0 || g.Count() <= p.colMax, $"colMax {g.Key} {seed}/{st}/{c}"); }
                 }
             }
         Debug.Log("asserts done, fails=" + fails);
