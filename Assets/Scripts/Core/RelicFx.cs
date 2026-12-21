@@ -17,6 +17,14 @@ namespace DiceKnight
         static void Flash(List<Ev> ev, string id) { if (ev != null) ev.Add(new Ev { k = "relic", t = id }); }
         // 다음 턴으로 넘기는 값들 (턴 시작에 "id>" → "id")
         static readonly string[] NextKeys = { "killstreak", "momentum", "stance", "bastion", "tripleroll", "rollsave", "rerollbank" };
+        // 공격칸 배지의 배수 글자: 칸 최종 배수 + 기사의 방패 0.5. 족보가 없어도 배수가 1이 아니면 보인다 (예전엔 족보 칸만 보여서 방패 ×1.5가 페어 칸에 붙은 것처럼 보였다)
+        public static double SlotMult(State S, int c) => PowerAt(S, c).mult + (KShieldCol(S) == c ? .5 : 0);
+        public static string SlotTag(State S, int c)
+        {
+            var p = PowerAt(S, c); if (p.val <= 0) return ""; double mu = SlotMult(S, c);
+            if (p.tag == "" && Math.Abs(mu - 1) < 1e-9) return "";
+            return "×" + (mu % 1 == 0 ? ((int)mu).ToString() : mu.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture));
+        }
         // 스킬을 쓰는 턴인가 (장전 중 미리보기 포함)
         static bool SkillTurn(State S) => S.freeze || S.skillOn != null;
         static int ChargeNow(State S) => S.charge - (S.freeze ? 1 : 0);   // 장전한 결정은 해결 첫머리에서 쓰인다 (미리보기 = 결과)

@@ -254,12 +254,14 @@ namespace DiceKnight
             if (!has) return;
             int pj = Rules.ProjDmg(S, c); bool rb = Rules.RuneBlocked(S, c);
             Gfx.SetText(sl.num, pj.ToString()); sl.chip.color = rb ? Pal.Violet : v ? Pal.Gold : Pal.Mute; sl.num.color = rb ? Pal.Ink : Pal.Pip;
-            double mu = p.mult + (Rules.KShieldCol(S) == c ? .5 : 0);   // 기사의 방패 +0.5도 배지 배수에 (숫자와 맞게)
-            Gfx.SetText(sl.tag, p.tag != "" ? "×" + (mu % 1 == 0 ? ((int)mu).ToString() : mu.ToString("0.##")) : "");
+            bool ks = Rules.KShieldCol(S) == c;
+            Gfx.SetText(sl.tag, Rules.SlotTag(S, c));   // 족보 없는 칸도 배수가 붙으면 보인다 (기사의 방패·조준 등. 전엔 페어 칸 ×1.5만 보여 방패가 그 칸에 붙은 듯 보였다)
             if (rb) Gfx.SetText(sl.sub, "룬 " + S.cols[c][0].rune + " 필요"); sl.sub.color = rb ? Pal.Violet : Pal.Blue;
             int ban = S.cols[c].Count > 0 ? S.cols[c][0].ban : 0; bool bb = false; if (!rb && ban > 0 && !(Rules.SkillLive(S, "aim") && n == 1)) foreach (var d in S.dice) if (d.at == c && !d.rusty && d.v == ban) bb = true;   // 눈먼 왕: 금지된 눈이 섞이면 빗나감
             if (bb) { Gfx.SetText(sl.sub, "금지 " + ban + " 섞임"); sl.sub.color = Pal.Red; sl.chip.color = Pal.Red; }
-            if (!rb && !bb && v != null && v.shownArmor > 0 && p.val > 0) Gfx.SetText(sl.sub, p.val + " − " + Mathf.Min(p.val, v.shownArmor));
+            bool arm = !rb && !bb && v != null && v.shownArmor > 0 && p.val > 0;
+            if (arm) Gfx.SetText(sl.sub, p.val + " − " + Mathf.Min(p.val, v.shownArmor));
+            else if (!rb && !bb && ks) { Gfx.SetText(sl.sub, "기사의 방패 +0.5"); sl.sub.color = Pal.Gold; }   // 방패 배수를 받는 칸 표시
             if (v != null) v.runeShake = rb;
         }
 
