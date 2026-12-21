@@ -51,7 +51,7 @@ namespace DiceKnight
 
         // §2.7 행동 버튼
         public static readonly Vector2 RerollBtn = new Vector2(5.2f, -3.5f), FreezeBtn = new Vector2(5.2f, -4.6f), BtnSize = new Vector2(2.6f, .95f);
-        public static readonly Vector2 Gauge = new Vector2(5.2f, -2.8f), GaugeSize = new Vector2(2.6f, .3f), LuckChip = new Vector2(7.0f, -2.8f);   // 던지기 게이지(버튼 위) · 행운
+        public static readonly Vector2 Gauge = new Vector2(5.2f, -2.8f), GaugeSize = new Vector2(2.6f, .36f), LuckChip = new Vector2(7.0f, -2.8f);   // 던지기 게이지(버튼 위) · 행운
         public static readonly Vector2 EndBtn = new Vector2(8.0f, -4.05f), EndBtnSize = new Vector2(2.4f, 2.05f);
 
         // §2.8 오버레이

@@ -83,7 +83,7 @@ namespace DiceKnight
                 else if (it.kind == "clover")
                 {
                     edge = Pal.Green; name = "네잎클로버"; tag = "행운";
-                    desc = Ui.Desc("행운 +1: 게이지로 노린 눈이 더 잘 나온다 (" + S.luck + " → " + Mathf.Min(Rules.LuckMax, S.luck + 1) + ")");
+                    desc = Ui.Desc("행운 +1: 게이지 끝 칸으로 노린 눈이 더 잘 나온다 (" + S.luck + " → " + Mathf.Min(Rules.LuckMax, S.luck + 1) + ")");
                     Gfx.Spr(ig, Ui.Clover(), Color.white, B + 24, default, "clover").transform.localScale = Vector3.one * 2;
                 }
                 else

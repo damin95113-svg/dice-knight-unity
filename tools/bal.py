@@ -59,7 +59,7 @@ CONSTS = [
     ('shop', 'ShopReroll', 'const int'), ('shop', 'PotionPrice', 'const int'), ('shop', 'RelicPrice', 'static readonly int[]'),
     ('shop', 'DiePrice', 'const int'), ('shop', 'ActMarkup', 'const int'), ('shop', 'CloverPrice', 'const int'), ('shop', 'PotionPct', 'static double'),
     ('shop', 'RunFaces', 'static readonly int[]'), ('shop', 'RunFaceCost', 'static readonly int[]'),
-    ('throw', 'TiltAmp', 'const double'), ('throw', 'LuckAmp', 'const double'), ('throw', 'LuckMax', 'const int'), ('throw', 'GaugeSec', 'const double'), ('throw', 'TapSec', 'const double'),
+    ('throw', 'TiltAmp', 'const double'), ('throw', 'LuckAmp', 'const double'), ('throw', 'LuckMax', 'const int'), ('throw', 'GaugeSec', 'const double'), ('throw', 'HitZone', 'const double'),
 ]
 KIND = {n: k for _, n, k in CONSTS}
 SECTIONS = []

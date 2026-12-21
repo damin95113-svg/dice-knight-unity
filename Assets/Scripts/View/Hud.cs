@@ -86,8 +86,8 @@ namespace DiceKnight
         string portraitFor;
         // buttons
         readonly SpriteRenderer[] rrOn = new SpriteRenderer[3], rrOff = new SpriteRenderer[3], fzOn = new SpriteRenderer[3], fzKill = new SpriteRenderer[3], fzOff = new SpriteRenderer[6];
-        TextMesh fzLab, fzKey, endHint, endLab, rrTag, rrLab, luckT, trayHint; SpriteRenderer rrSeal, gaMark; Hot hotRr, hotFz, hotEnd, hotLuck;
-        Transform gaG, luckG; readonly SpriteRenderer[] gaSeg = new SpriteRenderer[GaN]; const int GaN = 15; const float GaW = 1.8f; public float QaHold = -1;   // 던지기 게이지 (QaHold: 스크린샷용 강제 누름 시간)
+        TextMesh fzLab, fzKey, endHint, endLab, rrTag, rrLab, luckT, trayHint; SpriteRenderer rrSeal, gaMark, gaHiL, gaHiR; Hot hotRr, hotFz, hotEnd, hotLuck;
+        Transform gaG, luckG; const float GaW = 2f; float gaK = .5f, gaKeep; public float QaHold = -1;   // 던지기 게이지 (QaHold: 스크린샷용 강제 누름 시간)
         // log/stat
         int totalTurns; bool bannerAnim;
         // 업적 (대장간 상단 버튼 + 해금 알림)
@@ -326,32 +326,36 @@ namespace DiceKnight
             }
             endLab = bEnd.Label("턴 종료", .42f, Pal.Pip, new Vector3(0, .45f, 0)); bEnd.Label("[E]", .24f, Pal.Pip, new Vector3(0, -.05f, 0));
             endHint = bEnd.Label("", .22f, Pal.Pip, new Vector3(0, -.62f, 0));
-            // 던지기 게이지 (버튼 위, 누르는 동안만): 왼쪽 파랑 = 낮은 눈, 오른쪽 주황 = 높은 눈
+            // 던지기 게이지 (버튼 위, 상시): 눈금자 + 바늘. 양끝 강조 칸 = 명중 구간(Rules.HitZone), 왼쪽 파랑 = 낮은 눈, 오른쪽 주황 = 높은 눈
             gaG = Gfx.Go("gauge", rBattle, Layout.Gauge).transform; Ui.MakeBox(gaG, Layout.GaugeSize, Ui.Slate, Ui.Stone, O + 6, default, true, "box", .03f, false);
-            for (int i = 0; i < GaN; i++) gaSeg[i] = Ui.Rect(gaG, new Vector2(GaW / GaN - .03f, .16f), Pal.Line, O + 9, new Vector3(-GaW / 2 + (i + .5f) * GaW / GaN, 0, 0));
-            gaMark = Ui.Rect(gaG, new Vector2(.06f, .26f), Pal.Ink, O + 10);
-            Gfx.Text(gaG, "낮", .19f, Pal.Blue, O + 9, new Vector3(-1.1f, 0, 0)); Gfx.Text(gaG, "높", .19f, Pal.Ember, O + 9, new Vector3(1.1f, 0, 0)); gaG.gameObject.SetActive(false);
+            float zw = (float)Rules.HitZone * GaW;
+            gaHiL = Ui.Rect(gaG, new Vector2(zw, .24f), Pal.Blue, O + 9, new Vector3(-GaW / 2 + zw / 2, -.01f, 0)); gaHiR = Ui.Rect(gaG, new Vector2(zw, .24f), Pal.Ember, O + 9, new Vector3(GaW / 2 - zw / 2, -.01f, 0));
+            Ui.Rect(gaG, new Vector2(GaW, .03f), Pal.Line, O + 10, new Vector3(0, -.1f, 0));
+            for (int i = 0; i <= 8; i++) { bool big = i % 4 == 0; Ui.Rect(gaG, new Vector2(.03f, big ? .21f : .09f), big ? Ui.InkMute : Pal.Line, O + 10, new Vector3(-GaW / 2 + i * GaW / 8, big ? -.005f : -.06f, 0)); }
+            gaMark = Ui.Rect(gaG, new Vector2(.06f, .3f), Pal.Ink, O + 11);
+            Gfx.Text(gaG, "낮", .19f, Pal.Blue, O + 9, new Vector3(-1.16f, 0, 0)); Gfx.Text(gaG, "높", .19f, Pal.Ember, O + 9, new Vector3(1.16f, 0, 0));
             // 행운 (1 이상일 때만): 네잎클로버 + 숫자
             luckG = Gfx.Go("luck", rBattle, Layout.LuckChip).transform; Gfx.Spr(luckG, Ui.Clover(), Color.white, O + 4, new Vector3(-.2f, 0, 0), "clover");
             luckT = Gfx.TextS(luckG, "", .3f, Pal.Green, O + 4, new Vector3(.08f, 0, 0), TextAnchor.MiddleLeft); luckG.gameObject.SetActive(false);
-            hotLuck = AddHot(Layout.LuckChip, new Vector2(.9f, .5f), "행운", "", "던질 때 게이지로 노린 눈이 더 잘 나온다. 상점의 네잎클로버로 오른다."); hotLuck.on = false;
+            hotLuck = AddHot(Layout.LuckChip, new Vector2(.9f, .5f), "행운", "", "게이지 끝 칸을 맞췄을 때 노린 눈이 더 잘 나온다. 상점의 네잎클로버로 오른다."); hotLuck.on = false;
             trayHint = Gfx.Text(rBattle, "버튼이나 R을 꾹 눌렀다 떼면 던진다", .26f, Ui.InkMute, 62, new Vector3(Layout.Tray.x, Layout.Tray.y, 0)); trayHint.gameObject.SetActive(false);
             // 턴 종료 버튼은 Gold 면: 글자 그림자 대신 자연스럽게 (TextS 그림자는 약함)
             hotRr = AddHot(Layout.RerollBtn, Layout.BtnSize, "다시 굴리기 [R]", "", RrDesc);
             hotFz = AddHot(Layout.FreezeBtn, Layout.BtnSize, "빙결 [F]", "", "처치 3번마다 결정 1개. 켜 두고 턴을 끝내면 이번 적 턴이 통째로 멈춘다.");
             hotEnd = AddHot(Layout.EndBtn, Layout.EndBtnSize, "턴 종료 [E / Space]", "", "놓은 주사위로 공격과 방어를 한꺼번에 해결하고 적 턴을 시작한다. 놓지 않은 주사위는 쓰이지 않는다.");
         }
-        const string GaugeDesc = "꾹 누르면 게이지가 오르내린다. 낮을 때 떼면 낮은 눈, 높을 때 떼면 높은 눈이 조금 더 잘 나온다. 짧게 누르면 그냥 굴린다.";
+        const string GaugeDesc = "꾹 누르면 바늘이 가운데에서 출발해 좌우로 오간다. 오른쪽 끝 칸에서 떼면 가장 높은 눈, 왼쪽 끝 칸에서 떼면 가장 낮은 눈이 조금 더 잘 나온다. 그 밖에서는 그냥 굴린다.";
         const string RrDesc = "트레이에 있는 주사위 중 고정하지 않은 것만 다시 굴린다. " + GaugeDesc;
-        // 게이지: 버튼(Btn.held)이나 R 키(Game.rHold)를 누르는 동안. 짧은 탭 구간에는 안 띄운다
-        void TickGauge()
+        // 게이지: 상시 표시. 버튼(Btn.held)이나 R 키(Game.rHold)를 누르는 동안 바늘이 움직이고, 떼면 그 자리에 잠깐 섰다가 가운데로 돌아온다
+        void TickGauge(float dt)
         {
             var g = Game.I; bool thr = g != null && g.Throwing; float h = QaHold >= 0 ? QaHold : bReroll.Pressed ? bReroll.held : g != null ? g.rHold : -1;
-            bool on = h >= Rules.TapSec && g != null && !Modal && (thr || g.phase == Phase.Input && Rules.RerollReady(S)); if (gaG.gameObject.activeSelf != on) gaG.gameObject.SetActive(on);
-            bReroll.pulseAmp = thr && h < 0 ? .025f : 0; if (!on) return;
-            float k = (float)Rules.Gauge(h);
-            for (int i = 0; i < GaN; i++) { var c = Color.Lerp(Pal.Blue, Pal.Ember, i / (GaN - 1f)); gaSeg[i].color = (i + .5f) / GaN <= k ? c : Color.Lerp(c, Ui.Slate, .75f); }
-            gaMark.transform.localPosition = new Vector3((k - .5f) * GaW, 0, 0);
+            bool live = g != null && !Modal && (thr || g.phase == Phase.Input && Rules.RerollReady(S));
+            bReroll.pulseAmp = thr && h < 0 ? .025f : 0;
+            if (h >= 0 && live) { gaK = (float)Rules.Gauge(h); gaKeep = .6f; } else if ((gaKeep -= dt) <= 0) gaK = .5f;
+            int t = Rules.Tilt(gaK); gaMark.color = t > 0 ? Pal.Ember : t < 0 ? Pal.Blue : Pal.Ink;
+            gaHiL.color = t < 0 ? Color.white : Pal.Blue; gaHiR.color = t > 0 ? Color.white : Pal.Ember;   // 명중하면 그 칸이 번쩍
+            gaMark.transform.localPosition = new Vector3((gaK - .5f) * GaW, 0, 0);
         }
         Btn Act(Vector2 c, Vector2 sz, Color face, string n) { var b = new Btn(rBattle, c, sz, face, Ui.Stone, O, n); btns.Add(b); return b; }
 
@@ -465,7 +469,7 @@ namespace DiceKnight
             int slots = Mathf.Max(s.rerolls, ch.rerolls + (Rules.Has(s, "weight") ? 1 : 0));
             for (int i = 0; i < 3; i++) { rrOn[i].enabled = i < s.rerolls && !s.seal; } bool thr = Game.I != null && Game.I.Throwing; rrSeal.enabled = s.seal && !thr;   // 봉인은 다시 굴리기만 막는다
             Ui.Set(rrLab, thr ? "꾹 눌러 던지기" : "다시 굴리기"); trayHint.gameObject.SetActive(thr); luckG.gameObject.SetActive(s.luck > 0); hotLuck.on = s.luck > 0; Ui.Set(luckT, s.luck.ToString());
-            hotLuck.s = "행운 " + s.luck + " · 게이지 끝에서 확률 +" + Ui.Num(100 * Rules.TiltAmp * (1 + Rules.LuckAmp * s.luck)) + "%p";
+            hotLuck.s = "행운 " + s.luck + " · 게이지 끝 칸에서 확률 +" + Ui.Num(100 * Rules.TiltAmp * (1 + Rules.LuckAmp * s.luck)) + "%p";
             { bool toss = Rules.TossNext(s), blood = !toss && Rules.BloodNext(s); Ui.Set(rrTag, thr ? "" : toss ? "공짜" : blood ? "체력 3" : ""); rrTag.color = toss ? Pal.Green : Pal.Red; }
             var skc = SkillColor(ch.skill); int cap = Rules.ChargeCap(s), need = Rules.KillsNeed(s); for (int i = 0; i < 3; i++) { fzOn[i].enabled = i < s.charge; fzOn[i].color = skc; fzKill[i].enabled = s.charge < cap && i < s.ck; fzOff[i].enabled = i < cap; fzOff[3 + i].enabled = i < need; }   // 환술사는 결정 1칸·처치 2칸
             string skn = Rules.SkillName(ch.skill);
@@ -531,7 +535,7 @@ namespace DiceKnight
             if (!toasting && Meta.NewAch.Count > 0) StartCoroutine(ToastCo());
             foreach (var b in btns) { bool battle = b == bReroll || b == bFreeze || b == bEnd || b == bBag; if (b == bAch && !hub) continue; b.Tick(m, live && !(hub && battle), dt); }
             if (S == null) return;
-            TickPerfect(dt); TickGauge();
+            TickPerfect(dt); TickGauge(dt);
             // 단계 리본
             var g = Game.I; int idx = -1;
             if (g != null) { if (g.phase == Phase.Input) idx = 1; else if (g.phase == Phase.Busy) idx = g.endRequested ? (enemyPh ? 3 : 2) : 0; }

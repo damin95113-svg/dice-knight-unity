@@ -78,12 +78,12 @@ namespace DiceKnight
             Qa.Burst("B04re", 14, 4); Rules.Reroll(S); yield return G.dice.RollAll(S, new List<int> { 0, 1 }, false); G.AfterChange(); yield return Wait(.3f);
         }
 
-        // 꾹 눌러 던지기: 첫 던지기 대기 → 게이지 낮음·가운데·높음 → 던진 뒤 다시 굴리기 게이지 (행운 2)
+        // 꾹 눌러 던지기: 첫 던지기 대기(바늘 가운데) → 게이지 중간·오른쪽 끝·왼쪽 끝 → 던진 뒤 다시 굴리기 게이지 (행운 2)
         static IEnumerator Throw()
         {
             yield return NewFloor(7, new[] { 4, 4, 3 }, "knight", 0); S.luck = 2; Meta.SetTip("tip_blank");
             G.Throwing = true; G.hud.Sync(S); yield return Wait(.4f); yield return Qa.ShotWait("THROW_wait");
-            foreach (var k in new[] { .2f, .5f, .95f }) { G.hud.QaHold = k * (float)Rules.GaugeSec; yield return null; yield return null; yield return Qa.ShotWait("THROW_g" + (int)(k * 100)); }
+            foreach (var k in new[] { .2f, .47f, 1.47f }) { G.hud.QaHold = k * (float)Rules.GaugeSec; yield return null; yield return null; yield return Qa.ShotWait("THROW_g" + (int)(Rules.Gauge(G.hud.QaHold) * 100)); }   // 가운데 시작: .7 · 오른쪽 끝 명중 .97 · 왼쪽 끝 명중 .03
             G.hud.QaHold = -1; G.Throwing = false; Rules.Retilt(S, 1); yield return G.dice.RollAll(S, All(), true); G.phase = Phase.Input; G.AfterChange(); yield return Wait(.4f);
             G.hud.QaHold = 1.3f * (float)Rules.GaugeSec; yield return null; yield return null; yield return Qa.ShotWait("THROW_reroll"); G.hud.QaHold = -1; G.phase = Phase.Busy;
         }
