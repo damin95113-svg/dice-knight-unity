@@ -558,6 +558,9 @@ public static partial class RulesTest
         // 방패지기: 옆 열 방어도 +2
         S.cols[0].Clear(); S.cols[1].Clear(); S.cols[0].Add(R.Mk("goblin", 8, S)); S.cols[1].Add(R.Mk("warden", 8, S));
         A(R.ArmorAt(S, 0, S.cols[0][0]) == R.ActArmor[1] + 2 && R.ArmorAt(S, 1, S.cols[1][0]) == R.ActArmor[1], "warden guards neighbour");
+        // 철갑 대장(엘리트) 옆 열: 방어 없는 적도 +2 → 6 하나는 4 (웹판 1.0.261222.0729 제보: 배지에 방어도가 안 보였다)
+        foreach (var col in S.cols) col.Clear(); S.cols[3].Add(R.Mk("iron_captain", 8, S)); S.cols[4].Add(R.Mk("goblin", 8, S)); S.dice = new List<Die> { new Die { v = 6, at = 4 } };
+        A(R.ArmorAt(S, 4, S.cols[4][0]) == System.Math.Max(R.MON["goblin"].armor, R.ActArmor[1]) + 2 && R.ProjDmg(S, 4) == 6 - R.ArmorAt(S, 4, S.cols[4][0]), "elite guards neighbour: 6 -> " + R.ProjDmg(S, 4));
         // 궁수: 뒷줄에서 쏜다
         foreach (var col in S.cols) col.Clear(); S.cols[2].Add(R.Mk("goblin", 8, S)); var ar = R.Mk("archer", 8, S); ar.cd = 1; S.cols[2].Add(ar); S.dice.Clear(); S.block = 0; int hp0 = S.hp = 99;
         A(R.Threat(S) >= ar.atk, "archer in threat"); R.ResolveEnemies(S); A(S.hp == hp0 - ar.atk, "archer fires from back " + S.hp);

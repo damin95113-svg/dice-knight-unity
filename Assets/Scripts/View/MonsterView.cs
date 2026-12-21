@@ -115,7 +115,7 @@ namespace DiceKnight
         }
 
         // ── 상태 반영 ──
-        public void SyncFromMon() { shownHp = m.hp; shownCd = m.cd; shownRune = m.rune; shownBan = m.ban; shownArmor = Rules.Has(Game.I.S, "arrow") ? 0 : m.armor; shownAtk = m.atk; shownShield = m.shield; }
+        public void SyncFromMon() { shownHp = m.hp; shownCd = m.cd; shownRune = m.rune; shownBan = m.ban; { var S = Game.I.S; int c = S.cols.FindIndex(l => l.Contains(m)); shownArmor = c >= 0 ? Rules.ArmorAt(S, c, m) : Rules.ArmorOf(S, m); } shownAtk = m.atk; shownShield = m.shield; }   // 방어도는 피해 계산과 같은 ArmorAt (엘리트·방패지기 양옆 +2 포함)
         public void Refresh()
         {
             if (m == null) return;
