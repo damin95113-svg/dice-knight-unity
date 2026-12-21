@@ -208,7 +208,7 @@ namespace DiceKnight
             {
                 string id = Rules.CharOrder[c]; var def = Rules.CHARS[id]; bool own = Meta.Owns(id);
                 SetCharArt(c, id, own);
-                Ui.Set(charName[c], own ? def.name : "???"); charName[c].color = own ? Pal.Ink : Pal.Mute;
+                Ui.Set(charName[c], def.name); charName[c].color = own ? Pal.Ink : Pal.Mute;   // 잠겨도 이름은 보인다 (사용자 2026-12-22)
                 Ui.Set(charCost[c], own ? "" : def.cost.ToString());
                 charBox[c].SetEdge(id == View ? AccentOf(id) : Pal.Line);
             }
@@ -240,8 +240,8 @@ namespace DiceKnight
         }
         void RefreshCombo()
         {
-            var def = Rules.CHARS[Cur];
-            Ui.Set(comboTitle, def.name + " · 체력 " + def.hp + " · 리롤 " + def.rerolls);
+            var def = Rules.CHARS[View]; bool own = Meta.Owns(View);   // 잠긴 캐릭터를 보는 중이면 그 캐릭터 정보 (출정은 Depart에서 막음)
+            Ui.Set(comboTitle, (own ? "" : "잠김 · ") + def.name + " · 체력 " + def.hp + " · 리롤 " + def.rerolls);
             Ui.Set(comboTx, Ui.Wrap("페어 ×" + Ui.Num(def.pair) + " · 스트레이트 ×2 · 트리플 ×" + Ui.Num(def.triple) + "\n" + def.desc + "\n스킬 " + Rules.SkillName(def.skill) + (def.relic != null ? " · 고유 유물 " + Rules.Relic(def.relic).name : ""), .22f, 4.8f));
         }
 
@@ -356,7 +356,7 @@ namespace DiceKnight
         {
             if (busy || !Allow("char_" + Rules.CharOrder[c])) return; string id = Rules.CharOrder[c];
             if (Meta.Owns(id)) { if (Cur == id && pRecruit == null) return; Meta.Select(id); if (dark) RefreshAll(); pRecruit = null; StartCoroutine(SelectFx(c)); }
-            else { Ui.Snd("hub_select"); pRecruit = id; pBlue = null; Say(HoverLine(40 + c)); RefreshRows(); RefreshChars(); RefreshAct(); }
+            else { Ui.Snd("hub_select"); pRecruit = id; pBlue = null; Say(HoverLine(40 + c)); RefreshRows(); RefreshChars(); RefreshCombo(); RefreshAct(); }
         }
 
         // ══════════ 흑화한 대장장이 (불씨 단계, design/gdd/ember-ascension.md) ══════════
