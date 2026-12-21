@@ -86,6 +86,33 @@ namespace DiceKnight
             return cache[key] = s;
         }
 
+        // 화면 꽉 채우는 배경 그림 (cover·비율 유지·포인트 필터) + 가독성용 어둡게(dim)·비네트. 그림이 없으면 null.
+        public static SpriteRenderer Backdrop(Transform parent, string art, int order, float dim, float z = 0)
+        {
+            var sp = Art(art, 100); if (!sp) return null; sp.texture.filterMode = FilterMode.Point;
+            var sr = Spr(parent, sp, Color.Lerp(Color.white, Color.black, dim), order, new Vector3(0, 0, z), "backdrop");
+            var v = Spr(sr.transform, Vignette(), Color.black, order, new Vector3(0, 0, -.01f), "vignette");
+            v.transform.localScale = new Vector3(sp.bounds.size.x, sp.bounds.size.y, 1);
+            Cover(sr); return sr;
+        }
+        public static void Cover(SpriteRenderer sr)
+        {
+            if (!sr || !Boot.Cam) return; var s = sr.sprite.bounds.size; float h = Boot.Cam.orthographicSize * 2;
+            float k = Mathf.Max(h / s.y, h * Boot.Cam.aspect / s.x); sr.transform.localScale = new Vector3(k, k, 1);
+        }
+        static Sprite Vignette()   // 1유닛 정사각, 가장자리로 갈수록 진해짐
+        {
+            if (cache.TryGetValue("vignette", out var s)) return s; const int n = 64;
+            var tex = new Texture2D(n, n, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp }; var px = new Color32[n * n];
+            for (int y = 0; y < n; y++) for (int x = 0; x < n; x++)
+                {
+                    float d = new Vector2((x + .5f) / n * 2 - 1, (y + .5f) / n * 2 - 1).magnitude;
+                    px[y * n + x] = new Color32(255, 255, 255, (byte)(255 * .7f * Mathf.SmoothStep(0, 1, (d - .5f) / .9f)));
+                }
+            tex.SetPixels32(px); tex.Apply();
+            return cache["vignette"] = Sprite.Create(tex, new Rect(0, 0, n, n), new Vector2(.5f, .5f), n);
+        }
+
         public static GameObject Go(string name, Transform parent, Vector3 pos = default)
         {
             var g = new GameObject(name); g.transform.SetParent(parent, false); g.transform.localPosition = pos; return g;

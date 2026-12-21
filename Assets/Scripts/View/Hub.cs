@@ -26,7 +26,7 @@ namespace DiceKnight
         static readonly string[] BP = { "forge", "shield", "key" };
         bool built, live, busy, entered, departed, spinLock, charLock; Action<bool> departCb;
         int selDie, selFace; string pMark, pBlue, pRecruit; Act cur;
-        bool dark; float darkK; SpriteRenderer bgSr; TextMesh nameTx, departLbl; ParticleSystem flamePs;   // 흑화한 대장장이 (불씨 단계)
+        bool dark; float darkK; SpriteRenderer bgSr, bgArt; TextMesh nameTx, departLbl; ParticleSystem flamePs;   // 흑화한 대장장이 (불씨 단계)
         int shown;                                           // 칩에 보이는 쇠조각
         int hov = -1; float hovClear; string baseLine = ""; float bubbleT = 1, glowK;
         float accT = 1; Color accFrom, accTo, acc; float nextBlink, nextTap, blinkT;
@@ -66,6 +66,7 @@ namespace DiceKnight
             if (built) return; built = true;
             Vector3 P(Vector2 v, float z = 0) => new Vector3(v.x, v.y, z);
             bgSr = Ui.Rect(transform, new Vector2(21, 12), Pal.Abyss, BG, new Vector3(0, 0, 6), "bg");
+            bgArt = Gfx.Backdrop(transform, "title_bg", BG, .45f, 5.9f);   // 타이틀과 같은 대장간 그림, UI 가독성 위해 더 어둡게
             fg = Gfx.Go("forge", transform).transform;
             glowSr = Gfx.GlowSpr(fg, Pal.Ember, 10f, BG + 1, P(Layout.HubForgeLight, 5));
             MakeFlame(P(Layout.HubForgeLight + new Vector2(0, -.6f)));
@@ -407,7 +408,7 @@ namespace DiceKnight
             glowK = Mathf.MoveTowards(glowK, entered ? 1 : 0, dt * 2.5f);
             darkK = Mathf.MoveTowards(darkK, dark ? 1 : 0, dt * 2f); var gc = Color.Lerp(Pal.Ember, Theme.Patina, darkK);
             glowSr.color = new Color(gc.r, gc.g, gc.b, Mathf.Lerp(.30f, .38f, Mathf.PerlinNoise(tt * 2.2f, 3.1f)) * glowK);
-            smithSr.color = Color.Lerp(Color.white, Theme.DarkSmith, darkK); bgSr.color = Color.Lerp(Pal.Abyss, Theme.HubDark, darkK);
+            smithSr.color = Color.Lerp(Color.white, Theme.DarkSmith, darkK); bgSr.color = Color.Lerp(Pal.Abyss, Theme.HubDark, darkK); if (bgArt) { var bc = Color.Lerp(new Color(.55f, .55f, .55f), Theme.DarkSmith * .55f, darkK); bc.a = 1; bgArt.color = bc; Gfx.Cover(bgArt); }
             if (!busy)
             {
                 if (smithPx == null) smith.localScale = new Vector3(1, 1 + .015f * (1 + Mathf.Sin(tt * 6.2832f / 2.6f)), 1);

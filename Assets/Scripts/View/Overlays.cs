@@ -85,13 +85,16 @@ namespace DiceKnight
         }
 
         // ───────────────────────── 타이틀 (B01) ─────────────────────────
+        const float LogoY = 2.6f;   // 로고: 상단 중앙, 버튼(-4.4) 위
         public IEnumerator Title()
         {
             active++; var root = NewRoot("title"); var btns = new List<Btn>(); const int B = 100;
             Ui.Rect(root, new Vector2(20, 12), Pal.Abyss, B);
+            var backdrop = Gfx.Backdrop(root, "title_bg", B + 1, .25f);   // 대장간 그림 (없으면 예전 무대)
+            bool forgeArt = backdrop;
             var spot = Gfx.Spr(root, Gfx.Glow(), A(Gfx.Hex(0x33244f), 0), B + 1, new Vector3(0, 4.2f, 0), "spot"); spot.transform.localScale = Vector3.one * 20;
             // 바닥 타일 (무대): 가운데가 밝고 가장자리로 사라짐
-            for (int r = 0; r < 2; r++) for (int c = -7; c <= 7; c++)
+            if (!forgeArt) for (int r = 0; r < 2; r++) for (int c = -7; c <= 7; c++)
                 {
                     float fade = Mathf.Lerp(.85f, .12f, Mathf.Abs(c) / 7f) * (r == 0 ? 1f : .65f);
                     Gfx.Panel(root, Vector2.one * 1.3f, A(Mix(0x231b35, 0x1f182f, (c + r) & 1), fade), B + 2, new Vector3(c * 1.4f, -1.9f - r * 1.4f, 0), 12);
@@ -104,16 +107,23 @@ namespace DiceKnight
                 mv[i] = new Vector3(UnityEngine.Random.Range(.15f, .5f), UnityEngine.Random.Range(0f, 6.28f), UnityEngine.Random.Range(.1f, .5f));
             }
             // 투구 (그림이 있을 때)
-            Transform helm = null; var hs = Gfx.Art("char_knight");
-            if (PxArt.Frames("char_knight") != null) { var sr = Gfx.Spr(root, null, Color.white, B + 6, new Vector3(HelmX, -7, 0), "helm"); PxArt.Show(sr, "char_knight", 2.3f); helm = sr.transform; }
-            else if (hs != null) { var sr = Gfx.Spr(root, hs, Color.white, B + 6, new Vector3(HelmX, -7, 0), "helm"); helm = sr.transform; helm.localScale = Vector3.one * (2.3f / Mathf.Max(hs.bounds.size.x, hs.bounds.size.y)); }
+            Transform helm = null;
+            if (!forgeArt)
+            {
+                var hs = Gfx.Art("char_knight");
+                if (PxArt.Frames("char_knight") != null) { var sr = Gfx.Spr(root, null, Color.white, B + 6, new Vector3(HelmX, -7, 0), "helm"); PxArt.Show(sr, "char_knight", 2.3f); helm = sr.transform; }
+                else if (hs != null) { var sr = Gfx.Spr(root, hs, Color.white, B + 6, new Vector3(HelmX, -7, 0), "helm"); helm = sr.transform; helm.localScale = Vector3.one * (2.3f / Mathf.Max(hs.bounds.size.x, hs.bounds.size.y)); }
+            }
             // 주사위 3개 (장난감)
             // 무대: 왼쪽에 기사, 오른쪽 바닥 타일 위에 그의 주사위 3개 (예전엔 기사가 시작 버튼 뒤에 가려졌다)
-            var dice = new Ui.Die2D[3]; float[] dx = { 0, 1.4f, 2.8f }; bool[] hop = new bool[3]; const float DY = -.68f;
-            for (int i = 0; i < 3; i++) { dice[i] = new Ui.Die2D(root, 1.15f, B + 8, new Vector3(dx[i], 6.5f, 0)); dice[i].Set(UnityEngine.Random.Range(1, 7)); }
-            var letters = Letters(root, "주사위 기사", 1.35f, Pal.Gold, 2.75f, B + 12);
-            var sub = Gfx.Text(root, "굴리고 · 놓고 · 쓰러뜨려라", .34f, A(Pal.Mute, 0), B + 12, new Vector3(0, 1.7f, 0));
-            var titleGlow = Gfx.Spr(root, Gfx.Glow(), A(Pal.Gold, 0), B + 11, new Vector3(0, 2.75f, 0), "tglow"); titleGlow.transform.localScale = new Vector3(9, 2.6f, 1); titleGlow.sharedMaterial = Gfx.Additive();
+            var dice = new Ui.Die2D[forgeArt ? 0 : 3]; float[] dx = { 0, 1.4f, 2.8f }; bool[] hop = new bool[dice.Length]; const float DY = -.68f;
+            for (int i = 0; i < dice.Length; i++) { dice[i] = new Ui.Die2D(root, 1.15f, B + 8, new Vector3(dx[i], 6.5f, 0)); dice[i].Set(UnityEngine.Random.Range(1, 7)); }
+            var logoArt = Gfx.Art("title_logo");
+            SpriteRenderer logo = null;
+            if (logoArt)
+                logo = Gfx.Spr(root, logoArt, A(Color.white, 0), B + 12, new Vector3(0, LogoY, 0), "title logo");
+            var letters = logo ? new List<TextMesh>() : Letters(root, "주사위 기사", 1.35f, Pal.Gold, 2.75f, B + 12);
+            var titleGlow = Gfx.Spr(root, Gfx.Glow(), A(Pal.Gold, 0), B + 11, new Vector3(0, logo ? LogoY : 2.75f, 0), "tglow"); titleGlow.transform.localScale = new Vector3(9, 2.6f, 1); titleGlow.sharedMaterial = Gfx.Additive();
             TextMesh rec = Meta.D != null && (Meta.D.best > 0 || Meta.D.wins > 0) ? Gfx.Text(root, "최고 " + Meta.D.best + "층 · 승리 " + Meta.D.wins, .22f, A(Pal.Mute, 0), B + 12, new Vector3(0, -5.1f, 0)) : null;
             // 버튼
             var start = new Btn(root, new Vector2(0, -4.4f), new Vector2(3.2f, .9f), Pal.Gold, Pal.Dark(Pal.Gold), B + 14, "start"); start.Label("모험 시작", .42f, Pal.Pip, default); start.pulseAmp = .02f; btns.Add(start);
@@ -124,15 +134,27 @@ namespace DiceKnight
             foreach (var b in btns) { b.root.gameObject.SetActive(false); b.enabled = () => ready; }
 
             // 연출
-            yield return Tw.Run(.4f, Ease.OutCubic, k => spot.color = A(Gfx.Hex(0x33244f), k));
-            for (int i = 0; i < 3; i++)
+            yield return Tw.Run(.4f, Ease.OutCubic, k => spot.color = A(Gfx.Hex(0x33244f), forgeArt ? 0 : k));
+            for (int i = 0; i < dice.Length; i++)
             {
                 int ii = i; var d = dice[i]; float delay = .3f + i * .12f;
                 StartCoroutine(DieFall(d, new Vector3(dx[i], DY, 0), delay, UnityEngine.Random.Range(-1, 2) * 360 + UnityEngine.Random.Range(-40, 40)));
             }
-            yield return Tw.Wait(1.2f);
-            yield return Stamp(letters, .06f, 1.6f, true);
-            StartCoroutine(Tw.Run(.5f, null, k => sub.color = A(Pal.Mute, k)));
+            if (logo)
+            {
+                var logoSize = logoArt.bounds.size;
+                float scale = Mathf.Min(8f / logoSize.x, 4.4f / logoSize.y);
+                yield return Tw.Run(.48f, Ease.OutCubic, k =>
+                {
+                    logo.color = A(Color.white, k);
+                    logo.transform.localScale = Vector3.one * (scale * Mathf.Lerp(.94f, 1f, k));
+                });
+            }
+            else
+            {
+                yield return Tw.Wait(1.2f);
+                yield return Stamp(letters, .06f, 1.6f, true);
+            }
             if (helm) StartCoroutine(HelmIn(helm));
             if (rec) StartCoroutine(Tw.Run(.5f, null, k => rec.color = A(Pal.Mute, k * .8f)));
             foreach (var b in btns) { b.root.gameObject.SetActive(true); b.offPos = new Vector3(0, -1.5f, 0); }
@@ -142,19 +164,20 @@ namespace DiceKnight
             // 대기
             while (!go)
             {
+                Gfx.Cover(backdrop);
                 float dt = Time.unscaledDeltaTime; var m = Ui.Mouse(); bool live = !Open || active == 1;
                 foreach (var b in btns) b.Tick(m, true, dt);
                 float now = Time.unscaledTime;
-                for (int i = 0; i < 3; i++) if (!hop[i]) dice[i].t.localPosition = new Vector3(dx[i], DY + .05f * Mathf.Sin(now * 2.2f + i * 1.3f), 0);   // 숨 쉬듯 살짝
+                for (int i = 0; i < dice.Length; i++) if (!hop[i]) dice[i].t.localPosition = new Vector3(dx[i], DY + .05f * Mathf.Sin(now * 2.2f + i * 1.3f), 0);   // 숨 쉬듯 살짝
                 titleGlow.color = A(Pal.Gold, .08f + .05f * Mathf.Sin(now * 1.6f));
-                if (now >= nextWave) { nextWave = now + 4.5f; StartCoroutine(LetterWave(letters)); }
+                if (!logo && now >= nextWave) { nextWave = now + 4.5f; StartCoroutine(LetterWave(letters)); }
                 for (int i = 0; i < NM; i++)
                 {
                     var p = motes[i].localPosition; p.y += mv[i].x * dt; p.x += Mathf.Sin(Time.unscaledTime * .7f + mv[i].y) * mv[i].z * dt; if (p.y > 5.6f) { p.y = -5.6f; p.x = UnityEngine.Random.Range(-9.5f, 9.5f); }
                     motes[i].localPosition = p;
                 }
                 if (Input.GetMouseButtonDown(0) && !start.Hover && !bRule.Hover && !bCodex.Hover)
-                    for (int i = 0; i < 3; i++) if (!hop[i] && Mathf.Abs(m.x - dice[i].t.localPosition.x) < .62f && Mathf.Abs(m.y - dice[i].t.localPosition.y) < .62f) { hop[i] = true; int ii = i; StartCoroutine(Hop(dice, ii, hop)); }
+                    for (int i = 0; i < dice.Length; i++) if (!hop[i] && Mathf.Abs(m.x - dice[i].t.localPosition.x) < .62f && Mathf.Abs(m.y - dice[i].t.localPosition.y) < .62f) { hop[i] = true; int ii = i; StartCoroutine(Hop(dice, ii, hop)); }
                 if (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter) || Input.GetKeyDown(KeyCode.Space)) go = true;
                 if (Input.GetKeyDown(KeyCode.F1)) wantHelp = true;
                 if (Hud.AutoClick >= 0 && Time.unscaledTime - tStart >= Hud.AutoClick) go = true;
@@ -165,6 +188,7 @@ namespace DiceKnight
             // 퇴장: 글자·주사위가 위로 흩어짐 → 와이프
             Ui.Snd("ui_click");
             var outs = new List<IEnumerator>();
+            if (logo) outs.Add(Tw.Run(.25f, Ease.OutCubic, k => logo.color = A(Color.white, 1 - k)));
             foreach (var t in letters) { var tr = t.transform; var p0 = tr.localPosition; float rz = UnityEngine.Random.Range(-40f, 40f); outs.Add(Tw.Run(.25f, Ease.InCubic, k => { if (tr) { tr.localPosition = p0 + new Vector3(0, 8 * k, 0); tr.localEulerAngles = new Vector3(0, 0, rz * k); } })); }
             foreach (var d in dice) { var tr = d.t; var p0 = tr.localPosition; outs.Add(Tw.Run(.25f, Ease.InCubic, k => { if (tr) tr.localPosition = p0 + new Vector3(0, 9 * k, 0); })); }
             foreach (var b in btns) b.root.gameObject.SetActive(false);
