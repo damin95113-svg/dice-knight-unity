@@ -191,13 +191,14 @@ namespace DiceKnight
         };
 
         // 층 사이: 엘리트·보스 층이면 보물상자(유물 3택 1), 그다음 쉼터 (상점 / 대장장이 / 휴식 중 하나 — Hud.FloorBreak/ShopView).
-        // 막 돌파 보상 3택 1(뼈 주사위·왕의 심장·숙련의 손)은 없앴다 (사용자 2026-12-22). 막 기록은 막 전환 페이드 글자로 보여 준다 (actSplit)
+        // 막 돌파 보상 3택 1은 없앴고, 1·2막 끝에는 뼈 주사위(+1)를 그냥 준다 (사용자 2026-12-22). 막 기록은 막 전환 페이드 글자로 보여 준다 (actSplit)
         public IEnumerator BetweenFloors()
         {
             if (Rules.ActEnd(S.stage)) actSplit = SplitAct();   // 막 기록은 상자를 여는 시간 앞에서 끊는다
             if (Rules.EliteFloor(S.stage)) yield return hud.EliteTalk(Rules.EliteOf(S.stage));
             if (Rules.ChestFloor(S.stage)) yield return OpenChest();   // 사용자 2026-12-22
-            if (Rules.ShopFloor(S.stage)) { hud.Sync(S); yield return hud.FloorBreak(S); }   // 매 층: 쉼터 (상점 / 대장장이 / 휴식 중 하나, ShopView.FloorBreak)
+            if (Rules.ActDieBoon(S.stage)) { Rules.ActBreak(S, "boon_die"); hud.Log("뼈 주사위: 매 턴 주사위 +1"); hud.Sync(S); actSplit += "   ·   주사위 +1"; }
+            if (Rules.ShopFloor(S.stage)) { hud.Sync(S); yield return hud.FloorBreak(S); }   // 보스·엘리트 층이 아니면 쉼터 (상점 / 대장장이 / 휴식 중 하나, ShopView.FloorBreak)
             Rules.NextStage(S); hud.Sync(S);
         }
 

@@ -127,7 +127,7 @@ namespace DiceKnight
             scrapTxt = Chip(rTop, Layout.ScrapChip, new Vector2(1.5f, Layout.ChipH), "0", .32f, Pal.Ember, out scrapBox);
             scrapTxt.transform.localPosition = new Vector3(Layout.ScrapChip.x + .22f, Layout.ScrapChip.y, 0);
             scrapIcon = Ui.Diamond(rTop, .2f, Pal.Ember, O + 3, new Vector3(Layout.ScrapChip.x - .45f, Layout.ScrapChip.y, 0)).transform;
-            AddHot(Layout.ScrapChip, new Vector2(1.5f, .56f), "쇠조각", "이번 런 보유량", "층을 깰 때마다 오는 황금마차에서 물건을 사고, 이번 런 주사위에 눈을 새기는 데 쓴다.", false);
+            AddHot(Layout.ScrapChip, new Vector2(1.5f, .56f), "쇠조각", "이번 런 보유량", "층을 깰 때마다(보스·엘리트 층 뒤는 빼고) 오는 황금마차에서 물건을 사고, 이번 런 주사위에 눈을 새기는 데 쓴다.", false);
 
             // 스테이지 이름 (예전 증원 대기열 자리, 사용자 2026-12-20: 증원 정보는 뺀다)
             var q = Layout.ReinfQueue; Ui.Skin(Ui.MakeBox(rBattle, Layout.ReinfQueueSize, Ui.WoodDark, Ui.Stone, O, q), false);

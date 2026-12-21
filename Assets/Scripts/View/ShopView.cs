@@ -392,7 +392,7 @@ namespace DiceKnight
         {
             active++; var root = NewRoot("shopTip"); const int B = 180; bool ok = false;
             Ui.Rect(root, new Vector2(20, 12), A(Layout.Dim, .5f), B);
-            var lines = new List<string> { "물건은 쇠조각으로 산다 (유물은 여기서만)", "리롤 " + Rules.ShopReroll + ": 안 팔린 유물을 새로", "눈 새기기는 대장장이에게 (쉼터에서 따로 고른다)", "층을 깰 때마다 상점·대장장이·휴식 중 하나" };
+            var lines = new List<string> { "물건은 쇠조각으로 산다 (유물은 여기서만)", "리롤 " + Rules.ShopReroll + ": 안 팔린 유물을 새로", "눈 새기기는 대장장이에게 (쉼터에서 따로 고른다)", "층을 깰 때마다 상점·대장장이·휴식 중 하나 (보스·엘리트 층 뒤는 제외)" };
             float h = 2.4f + lines.Count * .6f, top = h / 2;
             var panel = Gfx.Go("panel", root).transform;
             Ui.MakeBox(panel, new Vector2(9.4f, h), Pal.Panel, Pal.Gold, B + 1);

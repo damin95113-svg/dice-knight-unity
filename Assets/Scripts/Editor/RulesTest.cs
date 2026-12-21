@@ -261,7 +261,8 @@ public static partial class RulesTest
         S = One(C(L("split"))); S.dice = D((6, 0), (6, 0), (6, 0)); R.ResolvePlayer(S); A(S.scrap == 1, "scrap split pierce " + S.scrap); // 분열 슬라임 1 + 관통으로 잡은 조각 2마리는 0
         S = One(C(L("orc"))); A(R.ScrapSettle(S) == 15, "scrap min"); S.stage = 0; S.scrap = 0; S.rows = 3; R.NextStage(S); A(S.scrap == 4, "floor scrap 4");
         A(Enumerable.Range(0, 6).Select(R.ScrapFloor).SequenceEqual(new[] { 4, 7, 11, 14, 18, 21 }) && R.ScrapBoss == 28 && R.ScrapKill == 1 && R.PerfectCap == 2, "scrap ~70% integers");
-        A(Enumerable.Range(0, 18).All(R.ShopFloor), "shop after every floor");
+        A(Enumerable.Range(0, 30).All(i => R.ShopFloor(i) == !(R.ActEnd(i) || R.EliteFloor(i))) && R.ShopFloor(0) && !R.ShopFloor(2) && !R.ShopFloor(5) && !R.ShopFloor(17) && R.ShopFloor(R.STAGES.Length), "rest stop after every floor but boss/elite");   // 사용자 2026-12-22
+        A(R.ActDieBoon(5) && R.ActDieBoon(11) && !R.ActDieBoon(17) && !R.ActDieBoon(23) && !R.ActDieBoon(4), "act die boon only at act 1-2 ends");
         { var DC = One(C(L("orc")), "fourth"); DC.boons.AddRange(new[] { "boon_die", "boon_die", "boon_die" }); R.StartTurn(DC); A(DC.dice.Count > 6, "no dice cap " + DC.dice.Count); }
         for (int seed = 1; seed <= 300; seed++) for (int st = 0; st < R.STAGES.Length; st++)
             {
@@ -343,7 +344,7 @@ public static partial class RulesTest
                 if (!all && S.stage == 5) return 6;
                 if (Init != null && S.stage % 6 == 5) return 6;   // 막 하나만 (BotAct)
                 if (S.stage == 17 || S.stage == R.STAGES.Length - 1) return 18;   // 봇 통계는 1~3막 (4·5막 2026-12-22 뒤에도 18층 기준 유지)
-                // 막 돌파 보상은 없앴다 (사용자 2026-12-22)
+                if (R.ActDieBoon(S.stage) && !NoBuild) R.ActBreak(S, "boon_die");   // 1·2막 끝 뼈 주사위 +1 (사용자 2026-12-22)
                 if (!R.ShopFloor(S.stage)) { } else if (NoBuild) { if (S.hp < S.max * .45) R.Rest(S); } else if (BotShop) { ShopPolicy(S); LeftSum[S.stage] += S.scrap; } else { var o = R.Offer(S); bool full = R.RelicFull(S); if (S.hp < S.max * .45 || !full && o.Count == 0) R.Rest(S); else if (full) R.TakeDie(S, R.DieOffer(S)); else R.PickRelic(S, o[0].id); }
                 R.NextStage(S);   // 교체는 안 한다 (과소평가) earn0 = Earned(S);
             }
@@ -377,7 +378,7 @@ public static partial class RulesTest
         foreach (var one in spec.Split(','))
         {
             var p = one.Split(':'); int st = int.Parse(p[0]); var fc = p[1].Select(ch => ch - '0').ToArray(); int nr = int.Parse(p[2]);
-            Init = seed => { var S = R.NewGame(seed, new Loadout { ch = BotChar, faces = fc }); S.stage = st;   /* 막 돌파 보상 없음 (2026-12-22) */ for (int k = 0; k < nr; k++) { var o = R.Offer(S); if (o.Count > 0 && !R.RelicFull(S)) R.PickRelic(S, o[0].id); } S.hp = S.max; R.StartStage(S); return S; };
+            Init = seed => { var S = R.NewGame(seed, new Loadout { ch = BotChar, faces = fc }); for (int a = 0; a < Math.Min(st / 6, 2); a++) R.ActBreak(S, "boon_die"); S.stage = st;   /* 1·2막 끝 뼈 주사위 (2026-12-22) */ for (int k = 0; k < nr; k++) { var o = R.Offer(S); if (o.Count > 0 && !R.RelicFull(S)) R.PickRelic(S, o[0].id); } S.hp = S.max; R.StartStage(S); return S; };
             TimeOut = 0; var hist = new int[7]; for (int s = 1; s <= N; s++) hist[Play(s * 7919, true)]++;
             double tt = Enumerable.Range(st, 6).Sum(i => TurnCnt[i] == 0 ? 0 : TurnSum[i] / (double)TurnCnt[i]);
             Debug.Log($"BOTACT {one} {BotChar} n={N} clear {hist[6] * 100 / N}%  hist {string.Join(" ", hist)}  turns {string.Join(" ", Enumerable.Range(st, 6).Select(i => TurnCnt[i] == 0 ? "-" : (TurnSum[i] / (double)TurnCnt[i]).ToString("0.0")))}  sum {tt:0}  timeout {TimeOut}  faces {string.Join(" ", Enumerable.Range(st, 6).Select(i => TurnCnt[i] == 0 ? "-" : (FaceSum[i] / (double)TurnCnt[i]).ToString("0.0")))}  relics {string.Join(" ", Enumerable.Range(st, 6).Select(i => TurnCnt[i] == 0 ? "-" : (RelicSum[i] / (double)TurnCnt[i]).ToString("0.0")))}  earn {string.Join(" ", Enumerable.Range(st, 6).Select(i => TurnCnt[i] == 0 ? "-" : (EarnSum[i] / (double)TurnCnt[i]).ToString("0.0")))}  hp% {string.Join(" ", Enumerable.Range(st, 6).Select(i => TurnCnt[i] == 0 ? "-" : (HpPct[i] / (double)TurnCnt[i]).ToString("0")))}");

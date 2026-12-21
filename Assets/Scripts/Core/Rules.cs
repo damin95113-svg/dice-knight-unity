@@ -113,7 +113,7 @@ namespace DiceKnight
         public static CharDef Ch(State S) => CHARS[S.ch];
         // 쇠조각 (§2)
         // ScrapKill, ScrapBoss, ScrapMin → balance/balance.json
-        public static bool ShopFloor(int stage) => true;   // 상점은 매 층을 깨면 (사용자 2026-12-20, 예전 각 막 3층·6층)
+        public static bool ShopFloor(int stage) => !ActEnd(stage) && !EliteFloor(stage);   // 쉼터는 매 층 뒤, 보스(막 끝)·엘리트 층 뒤만 빼고 (사용자 2026-12-22)
         public const string PerfectId = "perfect";   // Ev burst t (유물이 아님)   // 퍼펙트 처치 쇠조각 = 지금 콤보 (1, 2, 2, 2, …)
         public static int ScrapFloor(int stage) => JsRound(3.5 * (stage % 6 + 1));   // 막마다 4,7,11,14,18,21 (예전 5×층의 약 70%)
         // SettleRate → balance/balance.json
@@ -138,7 +138,8 @@ namespace DiceKnight
         // 다음 행동이 특수 행동인가 (대기 동그라미 색): 0 없음 / 1 소환 / 2 회복 / 3 방해
         public static int SpecialNext(Mon m) { var T = MON[m.t]; if (T.alt) return m.mode == 1 ? 1 : 0; if (T.summon != null && T.summonLag == 0) return 1; if (m.heal > 0) return 2; if (T.hex || T.bind || T.lockDef || T.tome) return 3; if (T.gold) return 4; return 0; }
         public static int Act(int stage) => stage / 6;                                    // 0,1,2
-        public static bool ActEnd(int stage) => stage % 6 == 5;   // 3막 끝은 무한 탑으로 이어 오를 때만 지난다
+        public static bool ActEnd(int stage) => stage % 6 == 5;
+        public static bool ActDieBoon(int stage) => ActEnd(stage) && Act(stage) < 2;   // 막 이동 뼈 주사위 +1은 1·2막 끝에만 (사용자 2026-12-22)   // 3막 끝은 무한 탑으로 이어 오를 때만 지난다
         // 무한 탑 (사용자 2026-12-19 "뒤에 무한모드", 12-20 "계속 쏟아지고 웨이브마다 체력 강화"): 층 = 웨이브. 보스 아닌 모든 몬스터(기믹 포함)가 6열로 매 턴 증원,
         // 체력은 3막 마지막 층 기준 × EndlessHpX^웨이브. 6웨이브마다 보스(리치→대마법사→눈먼 왕 순환)
         // EndlessBoss, EndlessBudget, EndlessHpX → balance/balance.json
