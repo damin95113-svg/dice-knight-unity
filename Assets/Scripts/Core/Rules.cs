@@ -1208,8 +1208,8 @@ namespace DiceKnight
         public static void Rest(State S) { S.hp = Math.Min(S.max, S.hp + RestAmt(S)); }
         // 층 돌파 쇠조각(막마다 3.5×층 반올림, 보스층 포함)을 더하고 다음 층
         public static bool RelicFull(State S) => S.relics.Count >= RelicCap(S);
-        public static int RelicCap(State S) => MaxRelics - 2 + Math.Min(BuildAct(S), 2);
-        public static int BuildAct(State S) => Act(S.stage % 6 == 5 && S.shop != null ? S.stage + 1 : S.stage);   // 보스를 깬 뒤 상점은 다음 막 칸으로 (막간 보상)   // 유물 칸 1막 4 · 2막 5 · 3막 6 (고유 포함) — 빌드가 막마다 자라게 (사용자 2026-12-19)
+        public static int RelicCap(State S) => MaxRelics;
+        public static int BuildAct(State S) => Act(S.stage % 6 == 5 && S.shop != null ? S.stage + 1 : S.stage);   // 보스를 깬 뒤 상점은 다음 막 칸으로 (막간 보상)   // 유물 칸 항상 6 (사용자 2026-12-21)
         // 막간: 보상 하나 (유물 칸을 쓰지 않는다). 회복 없음 (사용자 2026-12-18)
         public static readonly RelicDef[] BOONS =
         {

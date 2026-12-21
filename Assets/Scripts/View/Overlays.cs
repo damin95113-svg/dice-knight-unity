@@ -501,7 +501,7 @@ namespace DiceKnight
                 for (int i = 0; i < Rules.MaxRelics; i++)
                 {
                     var ic = new Vector3(RX + .3f, y - .3f, 0);
-                    if (i >= S.relics.Count) { if (i < Rules.RelicCap(S)) Ui.Dashed(root, Vector2.one * .56f, Pal.Line, B + 5, ic); y -= .7f; continue; }
+                    if (i >= S.relics.Count) { Ui.Dashed(root, Vector2.one * .56f, Pal.Line, B + 5, ic); y -= .7f; continue; }
                     var d = Rules.Relic(S.relics[i]);
                     if (PxArt.Icon(root, "relic_" + d.id, .6f, B + 5, ic) == null) Ui.LetterTile(root, .56f, Gfx.Hex(d.color), Ui.First(d.name), B + 5, ic);
                     Gfx.TextS(root, Ui.Fit(d.name, .28f, DW), .28f, Pal.Ink, B + 5, new Vector3(RX + .75f, y - .15f, 0), TextAnchor.MiddleLeft);

@@ -530,7 +530,7 @@ public static partial class RulesTest
         }
         for (int s = 0; s < 6; s++) { A(Math.Abs(R.HpK(s) - (1 + .1 * s)) < 1e-9 && Math.Abs(R.AtkK(s) - (1 + .15 * s)) < 1e-9, "act1 curve " + s); }
         A(R.HpK(17) > R.HpK(11), "act curve rises");   // 1막 +10% 곡선(2026-12-21)부터 2막 첫 층이 1막 끝보다 높다: 톱니 검사 뺌
-        { var C = R.NewGame(1); A(R.RelicCap(C) == 4, "relic cap act1 4"); C.stage = 6; A(R.RelicCap(C) == 5, "relic cap act2 5"); C.stage = 12; A(R.RelicCap(C) == 6 && R.RelicCap(C) == R.MaxRelics, "relic cap act3 6"); }
+        { var C = R.NewGame(1); foreach (int st in new[] { 0, 6, 12 }) { C.stage = st; A(R.RelicCap(C) == 6 && R.RelicCap(C) == R.MaxRelics, "relic cap 6 stage " + st); } }
         A(R.STAGES[11].boss == "archmage" && R.STAGES[17].boss == "blindking", "act bosses");
         A(R.Mk("archmage", 11, null).hp > R.Mk("lich", 5, null).hp && R.Mk("blindking", 17, null).hp > R.Mk("archmage", 11, null).hp, "bosses get stronger");
         var S = R.NewGame(3); S.stage = 8; R.StartStage(S); foreach (var col in S.cols) col.Clear(); S.reinf.Clear();
