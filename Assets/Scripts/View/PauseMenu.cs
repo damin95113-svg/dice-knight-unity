@@ -8,10 +8,11 @@ namespace DiceKnight
 {
     public partial class Overlays
     {
+        public static bool Paused;   // 런 타이머가 멈춘다
         // done(0) 계속, done(1) 다시 시작, done(2) 메인화면
         public IEnumerator Pause(Action<int> done)
         {
-            active++; var root = NewRoot("pause"); const int B = 150; int pick = -1;
+            active++; Paused = true; var root = NewRoot("pause"); const int B = 150; int pick = -1;
             Ui.Rect(root, new Vector2(20, 12), Layout.Dim, B);
             Ui.MakeBox(root, new Vector2(4.6f, 4.4f), Pal.Panel, Pal.Line, B + 1);
             Gfx.TextS(root, "일시 정지", .5f, Pal.Gold, B + 5, new Vector3(0, 1.55f, 0));
@@ -27,7 +28,7 @@ namespace DiceKnight
                 if (Input.GetKeyDown(KeyCode.Escape)) { Ui.Snd("ui_click"); pick = 0; break; }
                 float dt = Time.unscaledDeltaTime; var m = Ui.Mouse(); foreach (var b in btns) b.Tick(m, true, dt); yield return null;
             }
-            Destroy(root.gameObject); active--; done(pick);
+            Destroy(root.gameObject); active--; Paused = false; done(pick);
         }
     }
 }

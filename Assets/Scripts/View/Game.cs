@@ -42,6 +42,7 @@ namespace DiceKnight
         TextMesh buildLbl; bool buildAtHub;   // 대장간에선 출정 버튼 아래 색 띠를 피해 왼쪽으로
         void Update()
         {
+            TickClock();
             if (hub.gameObject.activeInHierarchy != buildAtHub) { buildAtHub = !buildAtHub; buildLbl.transform.localPosition = new Vector3(buildAtHub ? 6.75f : 9.52f, -5.37f, 0); }
             // 빨리 감기: 공격·적 턴 연출 중 누르고 있으면 연출 시계 2.5배 (감속·정지는 없음)
             float ts = resolving && !hud.Modal && Input.GetMouseButton(0) ? 2.5f : 1f;
@@ -64,6 +65,25 @@ namespace DiceKnight
             int tgt = board.selAt != -99 ? board.selAt : dice.MouseSlot();
             if (tgt != -99) for (int k = 1; k <= 9; k++) if (Input.GetKeyDown(KeyCode.Alpha0 + k) || Input.GetKeyDown(KeyCode.Keypad0 + k)) { int i = dice.DieAtSpot(k); if (i >= 0) Place(i, tgt); else sfx.Play("ui_deny"); }
             if (Input.GetKeyDown(KeyCode.Q) || Input.GetKeyDown(KeyCode.Backspace)) RecallAll();
+        }
+
+        // ── 런 타이머 (사용자 2026-12-21): 런 중 실제 시간. 대장간·타이틀·결과 화면·Esc 일시 정지 동안은 멈춘다. 빨리 감기와 무관 (unscaled)
+        public float RunClock; public readonly List<float> ActSplits = new List<float>();   // ActSplits[i] = i막을 깬 시점의 총 시간
+        State clockS; int clockSec = -1;
+        void TickClock()
+        {
+            if (S != clockS) { clockS = S; RunClock = 0; ActSplits.Clear(); clockSec = -1; splitStage = -1; }
+            if (S != null && (phase == Phase.Busy || phase == Phase.Input) && !hub.gameObject.activeInHierarchy && !Overlays.Paused) RunClock += Time.unscaledDeltaTime;
+            int sec = (int)RunClock; if (sec != clockSec) { clockSec = sec; hud.SetClock(S != null ? Clock(RunClock) : ""); }
+        }
+        public static string Clock(float t) { int s = Mathf.Max(0, (int)t); return s >= 3600 ? (s / 3600) + ":" + (s / 60 % 60).ToString("00") + ":" + (s % 60).ToString("00") : (s / 60).ToString("00") + ":" + (s % 60).ToString("00"); }
+        // 막을 깬 순간 기록하고 "N막 mm:ss · 총 mm:ss" 한 줄을 돌려준다
+        int splitStage = -1; string splitTxt;   // 3막 끝(눈먼 왕)은 무한 탑 질문과 막 보상에서 두 번 불린다 → 한 번만 기록
+        public string SplitAct()
+        {
+            if (S.stage == splitStage && clockS == S) return splitTxt;
+            float prev = ActSplits.Count > 0 ? ActSplits[ActSplits.Count - 1] : 0; ActSplits.Add(RunClock); splitStage = S.stage;
+            return splitTxt = (Rules.Act(S.stage) + 1) + "막 " + Clock(RunClock - prev) + " · 총 " + Clock(RunClock);
         }
 
         // 타이틀 → 허브(캐릭터 선택) → 출정 → 런(층 사이 상점) → 정산 → 허브 … 첫 출정은 튜토리얼 판
@@ -125,6 +145,7 @@ namespace DiceKnight
         public IEnumerator Run(int sd, Loadout lo = null)
         {
             S = Rules.NewGame(sd, lo); lastWin = false; Theme.SetRusted(S.ember > 0);   // 불씨 단계면 녹슨 탑
+            Backdrop.SetAct(0);   // 지난 런의 2·3막 배경색이 출정 화면에 남지 않게
             phase = Phase.Busy; hud.ClearLog(); hud.Sync(S);
             if (Rules.Ch(S).relic == null)
             {
@@ -143,17 +164,20 @@ namespace DiceKnight
                 if (S.hp <= 0) { CommitRun(false); phase = Phase.Over; yield return hud.GameOver(S, S.endless); yield break; }
                 if (S.stage == Rules.STAGES.Length - 1)
                 {
+                    actClear = SplitAct();   // 3막(눈먼 왕) 기록
                     bool go = false; yield return AskEndless(b => go = b);
                     if (!go) { CommitRun(true); phase = Phase.Over; yield return hud.GameOver(S, true); yield break; }
                     S.endless = true; lastWin = true;
                 }
-                yield return BetweenFloors(); climb = true;
+                int act0 = Rules.Act(S.stage);
+                yield return BetweenFloors();
+                if (Rules.Act(S.stage) != act0) actFade = true; else climb = true;   // 막이 바뀌면 검은 화면 페이드, 같은 막이면 벽이 흐르는 층 오르기
             }
         }
 
         public IEnumerator AskEndless(System.Action<bool> done)
         {
-            string id = null; yield return hud.PickRelic(new List<RelicDef>(EndlessOffer), false, x => id = x, Rules.MON[Rules.STAGES[Rules.STAGES.Length - 1].boss].name + " 격파!", "끝없는 탑을 오를까? 승리는 이미 기록된다");
+            string id = null; yield return hud.PickRelic(new List<RelicDef>(EndlessOffer), false, x => id = x, Rules.MON[Rules.STAGES[Rules.STAGES.Length - 1].boss].name + " 격파!", (actClear != null ? actClear + "   " : "") + "끝없는 탑을 오를까? 승리는 이미 기록된다"); actClear = null;
             done(id == EndlessOffer[0].id);   // Esc = 내려간다
         }
         static readonly RelicDef[] EndlessOffer =
@@ -168,14 +192,24 @@ namespace DiceKnight
             string pick = null;
             if (Rules.ActEnd(S.stage))
             {
-                yield return hud.PickRelic(new List<RelicDef>(Rules.BOONS), false, id => pick = id, (Rules.Act(S.stage) + 1) + "막 돌파!", "보상 하나를 고른다");
+                yield return hud.PickRelic(new List<RelicDef>(Rules.BOONS), false, id => pick = id, (Rules.Act(S.stage) + 1) + "막 돌파!", SplitAct() + "   보상 하나를 고른다");
                 Rules.ActBreak(S, pick); pick = null; hud.Sync(S);
             }
             if (Rules.ShopFloor(S.stage)) { hud.Sync(S); yield return hud.Shop(S); }   // 3층·6층만. 상점: OpenShop(층 쇠조각 지급)·구매·리롤·눈 강화·LeaveShop을 안에서 한다
             Rules.NextStage(S); hud.Sync(S);
         }
 
-        bool climb;
+        bool climb, actFade; string actClear;
+        // 막 사이 (사용자 2026-12-21): 검은 화면으로 페이드 → 새 막 이름 → 배경색을 바꾼 채로 걷힌다. 1막은 원래 배경, 2막 푸른빛, 3막 붉은빛
+        IEnumerator ActFade()
+        {
+            yield return hud.Fade(true, ActFadeIn);
+            board.gameObject.SetActive(false); Backdrop.SetAct(Rules.Act(S.stage));
+            yield return hud.FadeCaption((Rules.Act(S.stage) + 1) + "막", Hud.FloorName(S.stage), ActHold);
+            yield return hud.Fade(false, ActFadeOut);
+            if (board) board.gameObject.SetActive(true);   // Build 가 새 층을 깔고 FloorIntro 가 타일을 키운다
+        }
+        const float ActFadeIn = .6f, ActHold = 1.1f, ActFadeOut = .6f;
         IEnumerator Climb()
         {
             // 보드는 제자리에서 흐려진 뒤 통째로 숨는다 (아래 UI 패널 위로 지나가지 않게, 페이드 안 받는 뱃지도 함께, 사용자 2026-12-20)
@@ -199,7 +233,9 @@ namespace DiceKnight
         public IEnumerator Floor()
         {
             phase = Phase.Busy;
+            if (actFade) { actFade = climb = false; yield return ActFade(); }
             if (climb) { climb = false; yield return Climb(); }   // 층 오르기: 지난 보드는 흐려지고 벽이 흘러내린다 (사용자 2026-12-19)
+            Backdrop.SetAct(Rules.Act(S.stage));
             board.Build(S); hud.Sync(S); dice.Sync(S); AchRules.FloorStart(Stats);
             yield return board.FloorIntro(S);
             for (; ; )

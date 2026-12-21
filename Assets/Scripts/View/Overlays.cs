@@ -70,6 +70,19 @@ namespace DiceKnight
             for (float t = 0; t < dur; t += Time.unscaledDeltaTime) { fadeSr.color = new Color(0, 0, 0, Mathf.Lerp(a0, a1, Ease.InOutQuad(t / dur))); yield return null; }
             fadeSr.color = new Color(0, 0, 0, a1); if (!cover) fadeSr.gameObject.SetActive(false);
         }
+        // 검은 화면이 덮인 동안 가운데 큰 글씨 + 작은 글씨가 떠올랐다 사라진다 (막 전환, 사용자 2026-12-21)
+        public IEnumerator FadeCaption(string big, string small, float dur)
+        {
+            var g = Gfx.Go("fadeCap", transform); g.transform.position = new Vector3(0, 0, Layout.ZTut - 1.1f);
+            var tb = Gfx.TextS(g.transform, big, .9f, Pal.Gold, 302, new Vector3(0, .35f, 0)); var ts = Gfx.TextS(g.transform, small ?? "", .34f, Pal.Ink, 302, new Vector3(0, -.55f, 0));
+            Ui.Snd("card_deal", .8f);
+            for (float t = 0; t < dur; t += Time.unscaledDeltaTime)
+            {
+                float k = t / dur, a = Mathf.Clamp01(Mathf.Min(k / .25f, (1 - k) / .25f)); tb.color = A(Pal.Gold, a); ts.color = A(Pal.Ink, a * .85f);
+                g.transform.localScale = Vector3.one * (.94f + .06f * Ease.OutCubic(Mathf.Min(1, k * 2.5f))); yield return null;
+            }
+            Destroy(g);
+        }
 
         // ───────────────────────── 타이틀 (B01) ─────────────────────────
         public IEnumerator Title()
@@ -337,7 +350,13 @@ namespace DiceKnight
             var ttl = Letters(root, s.endless ? "무한 탑 " + (s.stage + 1) + "층" : win ? Rules.MON[Rules.STAGES[Rules.STAGES.Length - 1].boss].name + " 격파!" : "쓰러졌다…", win ? 1.26f : .9f, win ? Pal.Gold : Pal.Ink, 2.5f, B + 12);
             yield return Stamp(ttl, win ? .06f : .05f, win ? 1.6f : 1f, win);
             string line = (s.ember > 0 ? "불씨 " + s.ember + " · " : "") + (s.endless ? "눈먼 왕 격파 후 " + (s.stage + 1 - Rules.STAGES.Length) + "층 더 · 총 " + turns + "턴 · 처치 " + s.kills : win ? "체력 " + s.hp + "/" + s.max + " · 유물 " + s.relics.Count + "개 · 총 " + turns + "턴" : (s.stage + 1) + "층 " + turns + "턴 · 유물 " + s.relics.Count + "개 · 처치 " + s.kills);
+            var gi = Game.I; if (gi != null && gi.S == s) line += " · 시간 " + Game.Clock(gi.RunClock);   // 런 타이머 (사용자 2026-12-21)
             Gfx.TextS(root, line, .34f, Pal.Ink, B + 12, new Vector3(0, 1.45f, 0));
+            if (gi != null && gi.S == s && gi.ActSplits.Count > 0)   // 막별 시간
+            {
+                var parts = new List<string>(); float prev = 0; for (int i = 0; i < gi.ActSplits.Count; i++) { parts.Add((i + 1) + "막 " + Game.Clock(gi.ActSplits[i] - prev)); prev = gi.ActSplits[i]; }
+                Gfx.TextS(root, string.Join("  ·  ", parts), .24f, A(Pal.Mute, 1), B + 12, new Vector3(0, 1.08f, 0));
+            }
             // 정산
             // 출처별로 런 중에 센 값을 그대로 쓴다. 출처가 없는 나머지(디버그로 넣은 값 등)는 처치 줄에 붙인다
             int f = s.stage, flo = s.scrapFloor, bos = s.scrapBoss, pf = s.scrapPerfect, sum = s.scrap + s.scrapSpent, total = Rules.ScrapSettle(s), kl = s.scrapKill + Mathf.Max(0, sum - s.scrapKill - flo - bos - pf);

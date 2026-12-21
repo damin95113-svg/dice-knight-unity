@@ -109,6 +109,9 @@ namespace DiceKnight
             Ui.Rect(rTop, Layout.TopBarSize, new Color(.13f, .11f, .095f, .92f), O - 2, new Vector3(0, 5.0f, 0), "bar");
             Ui.Rect(rTop, new Vector2(19.2f, .025f), Pal.Line, O - 1, new Vector3(0, 4.6f, 0), "barline");
             Ui.Box b; floorTxt = Chip(rTop, Layout.FloorChip, new Vector2(3.2f, Layout.ChipH), FloorTag(0), .34f, Pal.Gold, out b);
+            // 런 타이머: 층 칩 바로 아래 작게 (위 바가 꽉 차서 바 밖, 보드·호버 카드보다 위)
+            clockTxt = Gfx.Text(rBattle, "", .24f, new Color(Pal.Ink.r, Pal.Ink.g, Pal.Ink.b, .7f), O + 3, new Vector3(Layout.FloorChip.x - 1.55f, 4.32f, 0), TextAnchor.MiddleLeft, "clock");
+            AddHot(new Vector2(Layout.FloorChip.x - 1.0f, 4.32f), new Vector2(1.2f, .3f), "런 시간", "이번 런", "출정부터 흐른 시간. 막을 깰 때마다 그 막에 걸린 시간을 보여 준다. 대장간·일시 정지 중엔 멈춘다.");
             Chip(rBattle, Layout.TurnChip, new Vector2(1.4f, Layout.ChipH), "", .3f, Pal.Ink, out b);
             turnA = Gfx.TextS(rBattle, "1턴", .32f, Pal.Ink, O + 3, Layout.TurnChip); turnOld = Gfx.TextS(rBattle, "", .32f, Pal.Mute, O + 3, Layout.TurnChip);
             Ui.Set(turnOld, ""); turnOld.color = new Color(1, 1, 1, 0);
@@ -346,7 +349,10 @@ namespace DiceKnight
         public IEnumerator Shop(State S) => ov.Shop(S);
         public IEnumerator Receipt(State S) => ov.Receipt(S);   // QA용 (평소엔 Shop 안에서)
         public IEnumerator Wipe(bool cover, bool ember = false) => ov.Wipe(cover, ember);
-        public IEnumerator Fade(bool cover, float dur) => ov.Fade(cover, dur);   // 검은 화면 페이드 (출정)
+        public IEnumerator Fade(bool cover, float dur) => ov.Fade(cover, dur);
+        public IEnumerator FadeCaption(string big, string small, float dur) => ov.FadeCaption(big, small, dur);   // 검은 화면 위 막 이름 (막 전환)
+        TextMesh clockTxt;
+        public void SetClock(string s) { if (clockTxt) Ui.Set(clockTxt, s); }   // 런 타이머 (Game.TickClock 이 초마다)   // 검은 화면 페이드 (출정)
 
         public IEnumerator TurnBanner(State s)
         {
