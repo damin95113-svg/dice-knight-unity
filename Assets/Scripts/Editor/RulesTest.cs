@@ -76,8 +76,8 @@ public static partial class RulesTest
           P.stage = 6; A(R.CarveRunCost(P, 4) == 20 && R.CarveRun(P, 4) && P.faces[4] == 6 && R.CarveRunCost(P, 4) == -1 && R.CarveRunCost(P, 5) == -1 && !R.CarveRun(P, 5), "die 6 costs 20, no die past owned");
           var Q = R.NewGame(13, R.RunLoadout("knight")); A(Q.faces.Length == 3 && Q.faces.All(x => x == 3), "carving resets each run");
           var W6 = R.NewGame(14); R.PickRelic(W6, "oath"); R.StartTurn(W6); A(W6.faces.Length == 5 && W6.faces[4] == 6, "parity loadout keeps 6-face new dice"); }
-        var F = R.NewGame(10, R.RunLoadout("knight")); F.scrap = 999; while (!R.RelicFull(F)) R.PickRelic(F, R.Offer(F)[0].id); R.OpenShop(F);
-        int fi = F.shop.FindIndex(x => x.kind == "relic"); var drop = F.relics.First(r => !R.UNIQUE.Any(u => u.id == r)); A(R.NeedsDrop(F, fi) && !R.Buy(F, fi) && R.Buy(F, fi, drop) && F.relics.Count == R.RelicCap(F) && !F.relics.Contains(drop), "full → swap");
+        var F = R.NewGame(10, R.RunLoadout("knight")); F.scrap = 999; while (F.relics.Count < 6) R.PickRelic(F, R.Offer(F)[0].id); R.OpenShop(F);
+        int fi = F.shop.FindIndex(x => x.kind == "relic"); var drop = F.relics.First(r => !R.UNIQUE.Any(u => u.id == r)); A(R.SwapRelic(F, drop, F.shop[fi].id) && F.relics.Count == 6 && !F.relics.Contains(drop) && F.tossed.Contains(drop), "swap still works");
         F.stage = 7; var it = new ShopItem { kind = "relic", id = F.shop[fi].id }; A(R.Price(F, it) == R.RelicPrice[R.Rarity(it.id)] + R.ActMarkup && R.Price(F, new ShopItem { kind = "die", id = "high" }) == R.DiePrice, "act markup on relics only");
         // 쉼터 휴식 (사용자 2026-12-21): 상점 대신 고르면 RestAmt 회복
         { var Rs = R.NewGame(15, R.RunLoadout("knight")); Rs.hp = 1; R.Rest(Rs); A(Rs.hp == Math.Min(Rs.max, 1 + R.RestAmt(Rs)) && R.RestAmt(Rs) > 0, "rest heals " + Rs.hp); }
@@ -539,7 +539,7 @@ public static partial class RulesTest
         }
         for (int s = 0; s < 6; s++) { A(Math.Abs(R.HpK(s) - (1 + .1 * s)) < 1e-9 && Math.Abs(R.AtkK(s) - (1 + .15 * s)) < 1e-9, "act1 curve " + s); }
         A(R.HpK(17) > R.HpK(11), "act curve rises");   // 1막 +10% 곡선(2026-12-21)부터 2막 첫 층이 1막 끝보다 높다: 톱니 검사 뺌
-        { var C = R.NewGame(1); foreach (int st in new[] { 0, 6, 12 }) { C.stage = st; A(R.RelicCap(C) == 6 && R.RelicCap(C) == R.MaxRelics, "relic cap 6 stage " + st); } }
+        { var C = R.NewGame(1); C.scrap = 9999; while (C.relics.Count < 12) R.PickRelic(C, R.Offer(C)[0].id); A(C.relics.Count == 12 && !R.RelicFull(C), "no relic cap (12 held)"); R.OpenShop(C); int ri = C.shop.FindIndex(x => x.kind == "relic"); A(!R.NeedsDrop(C, ri) && R.Buy(C, ri) && C.relics.Count == 13, "buy 13th relic without swap"); }
         A(R.STAGES[11].boss == "archmage" && R.STAGES[17].boss == "blindking", "act bosses");
         A(R.Mk("archmage", 11, null).hp > R.Mk("lich", 5, null).hp && R.Mk("blindking", 17, null).hp > R.Mk("archmage", 11, null).hp, "bosses get stronger");
         var S = R.NewGame(3); S.stage = 8; R.StartStage(S); foreach (var col in S.cols) col.Clear(); S.reinf.Clear();

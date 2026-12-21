@@ -114,7 +114,7 @@ namespace DiceKnight
             N("bosses_10", "보스 사냥꾼", "보스 누적 10마리 처치", c => c.st.bosses + (c.live && c.r != null ? c.r.bosses : 0), 10);
 
             G = "수집";
-            A("relic_full", "보따리", "유물 6칸을 가득 채운다", c => c.S != null && c.S.relics.Count >= Rules.MaxRelics);
+            A("relic_full", "보따리", "유물 6개를 함께 지닌다", c => c.S != null && c.S.relics.Count >= 6);
             A("legend3", "전설의 무게", "한 판에 전설 유물 3개를 함께 든다", c => c.r != null && c.r.legendMax >= 3);
             N("relics_30", "수집가", "서로 다른 유물 30종을 손에 넣는다", c => c.RelicsSeen, 30);
             N("relics_all", "박물관", "모든 유물을 손에 넣어 본다 (고유 유물 제외)", c => c.RelicsSeen, RelicPool.Count());

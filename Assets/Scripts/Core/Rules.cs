@@ -98,7 +98,7 @@ namespace DiceKnight
     public static partial class Rules
     {
         public const int Tray = -1, Def = -2;
-        public const int MaxRelics = 6, MaxPerSlot = 5;   // 칸당 주사위 (Dice3D가 막는다)
+        public const int MaxPerSlot = 5;   // 칸당 주사위 (Dice3D가 막는다). 유물은 개수 제한 없음 (사용자 2026-12-21)
         // 캐릭터 CHARS 는 balance/balance.json "chars" (Balance.g.cs)
         public static readonly string[] CharOrder = { "knight", "mystic", "monk", "gambler", "hunter", "storm" };
         public static string SkillName(string skill) => skill == "confuse" ? "혼란" : skill == "heal" ? "회복" : skill == "joker" ? "조커" : skill == "aim" ? "조준" : skill == "bolt" ? "낙뢰" : "빙결";
@@ -1215,9 +1215,10 @@ namespace DiceKnight
         public static void Kindle(State S, Mon m) { if (S.ember >= 3 && !m.kindled && MON[m.t].boss && m.hp * 2 <= m.max) { m.kindled = true; m.cd = Math.Min(m.cd, 1); } }
         public static void Rest(State S) { S.hp = Math.Min(S.max, S.hp + RestAmt(S)); }
         // 층 돌파 쇠조각(막마다 3.5×층 반올림, 보스층 포함)을 더하고 다음 층
+        // 보유 유물 개수 제한 없음 (사용자 2026-12-21, 6칸 폐지): 가득 차는 일이 없어 교체 단계도 안 뜬다
         public static bool RelicFull(State S) => S.relics.Count >= RelicCap(S);
-        public static int RelicCap(State S) => MaxRelics;
-        public static int BuildAct(State S) => Act(S.stage % 6 == 5 && S.shop != null ? S.stage + 1 : S.stage);   // 보스를 깬 뒤 상점은 다음 막 칸으로 (막간 보상)   // 유물 칸 항상 6 (사용자 2026-12-21)
+        public static int RelicCap(State S) => int.MaxValue;
+        public static int BuildAct(State S) => Act(S.stage % 6 == 5 && S.shop != null ? S.stage + 1 : S.stage);   // 보스를 깬 뒤 상점은 다음 막 칸으로 (막간 보상)
         // 막간: 보상 하나 (유물 칸을 쓰지 않는다). 회복 없음 (사용자 2026-12-18)
         public static readonly RelicDef[] BOONS =
         {

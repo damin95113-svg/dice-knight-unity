@@ -498,17 +498,18 @@ namespace DiceKnight
             Gfx.TextS(root, "가방", .6f, Pal.Gold, B + 5, new Vector3(-5.6f, 3.95f, 0), TextAnchor.MiddleLeft);
             var close = new Btn(root, new Vector2(4.6f, 3.95f), new Vector2(1.9f, .62f), Pal.Btn, Pal.Line, B + 5, "close"); close.Label("닫기 [Tab / Esc]", .24f, Pal.Ink, default); close.click = () => closing = true; btns.Add(close);
             const float RX = -5.6f, CX = -1.15f, LX = 2.2f; const float Top = 3.2f;
-            Gfx.Text(root, "유물 " + S.relics.Count + "/" + Rules.RelicCap(S), .26f, Pal.Gold, B + 5, new Vector3(RX, Top, 0), TextAnchor.MiddleLeft);
+            Gfx.Text(root, "유물 " + S.relics.Count + "개", .26f, Pal.Gold, B + 5, new Vector3(RX, Top, 0), TextAnchor.MiddleLeft);
             Gfx.Text(root, "콤보표 (같은 칸 안의 주사위끼리)", .26f, Pal.Gold, B + 5, new Vector3(CX, Top, 0), TextAnchor.MiddleLeft);
             Gfx.Text(root, "전투 기록", .26f, Pal.Gold, B + 5, new Vector3(LX, Top, 0), TextAnchor.MiddleLeft);
-            // 유물 목록: 설명 길이만큼 줄 높이를 잡는다. 6칸이 패널 아래(-4.3)를 넘으면 설명 글자를 줄여 맞춘다.
+            // 유물 목록: 설명 길이만큼 줄 높이를 잡는다. 패널 아래(-4.3)를 넘으면 설명 글자를 줄이고, 그래도 넘으면(유물이 많을 때) 이름만 한 줄씩.
+            // 빈 칸은 6개까지 점선으로 (개수 제한은 없다, 사용자 2026-12-21)
             {
-                const float DW = 3.35f, RowGap = .2f, NameH = .36f, Bottom = -4.3f; float y0 = 2.65f, ds = .21f;
+                const float DW = 3.35f, RowGap = .2f, NameH = .36f, Bottom = -4.3f; float y0 = 2.65f, ds = .21f; int nRow = Mathf.Max(6, S.relics.Count);
                 var descs = new string[S.relics.Count]; for (int i = 0; i < descs.Length; i++) descs[i] = Ui.Desc(Hud.RelicDescNow(S, S.relics[i]));
                 var wr = new string[descs.Length];
                 float Total(float sz)
                 {
-                    float h = 0; for (int i = 0; i < Rules.MaxRelics; i++)
+                    float h = 0; for (int i = 0; i < nRow; i++)
                     {
                         if (i >= descs.Length) { h += .7f; continue; }
                         wr[i] = Ui.Wrap(descs[i], sz, DW); h += Mathf.Max(.7f, NameH + Ui.Lines(wr[i]) * sz * Ui.LineK * Ui.DescSpacing) + RowGap;
@@ -516,9 +517,18 @@ namespace DiceKnight
                     return h;
                 }
                 while (Total(ds) > y0 - Bottom && ds > .165f) ds -= .01f;
+                bool brief = Total(ds) > y0 - Bottom; float bh = Mathf.Min(.5f, (y0 - Bottom) / nRow);   // 이름만: 설명은 전투 화면 유물 아이콘에 마우스를 올려 본다
                 float y = y0;
-                for (int i = 0; i < Rules.MaxRelics; i++)
+                for (int i = 0; i < nRow; i++)
                 {
+                    if (brief)
+                    {
+                        if (i >= S.relics.Count) break;
+                        var bd = Rules.Relic(S.relics[i]); var bc = new Vector3(RX + .3f, y - bh / 2, 0); float isz = Mathf.Min(.42f, bh - .06f);
+                        if (PxArt.Icon(root, "relic_" + bd.id, isz, B + 5, bc) == null) Ui.LetterTile(root, isz, Gfx.Hex(bd.color), Ui.First(bd.name), B + 5, bc);
+                        Gfx.TextS(root, Ui.Fit(bd.name, .24f, DW), .24f, Pal.Ink, B + 5, new Vector3(RX + .75f, y - bh / 2, 0), TextAnchor.MiddleLeft);
+                        y -= bh; continue;
+                    }
                     var ic = new Vector3(RX + .3f, y - .3f, 0);
                     if (i >= S.relics.Count) { Ui.Dashed(root, Vector2.one * .56f, Pal.Line, B + 5, ic); y -= .7f; continue; }
                     var d = Rules.Relic(S.relics[i]);
