@@ -1,4 +1,4 @@
-// 꾹 눌러 던지기 + 행운 (사용자 2026-12-22, 2차): 누르는 동안 게이지 g가 가운데(.5)에서 출발해 1→0→1 왕복(삼각파), 떼는 순간의 g로 던진다.
+// 꾹 눌러 다시 굴리기 + 행운 (사용자 2026-12-22, 2차. 턴 첫 굴림은 자동·중립): 누르는 동안 게이지 g가 가운데(.5)에서 출발해 1→0→1 왕복(삼각파), 떼는 순간의 g로 던진다.
 // 끝 명중 구간(끝에서 HitZone 이내)일 때만 보정: 오른쪽 끝 = 가장 높은 눈, 왼쪽 끝 = 가장 낮은 눈이 TiltAmp(5%p) 더 잘 나온다. 그 밖은 기본 분포 그대로.
 // 행운은 그 폭만 키운다. 난수는 주사위마다 하나(Die.u)만 쓰고 g는 그 값을 눈으로 바꾸는 표만 바꾼다 → 어떤 g로 던져도 뒤따르는 난수 순서는 같다.
 using System;
@@ -27,15 +27,6 @@ namespace DiceKnight
             var w = FaceWeights(S, i, d, n, t); double x = d.u * w.Sum();
             for (int f = 0; f < n; f++) if ((x -= w[f]) < 0) return f;
             return n - 1;
-        }
-
-        // 턴 첫 던지기: StartTurn이 중립으로 뽑아 둔 주사위를 게이지에 맞춰 다시 읽는다 (난수는 더 안 쓴다). 저주·판돈·쌈지처럼 굴리지 않은 눈은 그대로
-        public static void Retilt(State S, double g)
-        {
-            if (Tilt(g) == 0) return;
-            for (int i = 0; i < S.dice.Count; i++) { var d = S.dice[i]; if (d.u < 0 || d.locked) continue; SetFace(S, i, d, g); if (d.kind == "joker") d.mark = null; }
-            if (S.dice.Any(d => d.bound)) { foreach (var d in S.dice) d.bound = false; BindHighest(S); }
-            foreach (var x in S.dice) if (x.shadow) x.v = ShadowVal(S);
         }
     }
 }

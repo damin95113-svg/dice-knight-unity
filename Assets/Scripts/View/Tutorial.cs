@@ -269,7 +269,7 @@ namespace DiceKnight
         }
         IEnumerator TipCo(State s)
         {
-            float t0 = Time.time; while (g.phase != Phase.Input && Time.time - t0 < 8) { if (g.Throwing) t0 = Time.time; yield return null; }   // 던지기를 기다리는 동안은 안 센다
+            float t0 = Time.time; while (g.phase != Phase.Input && Time.time - t0 < 8) yield return null;
             if (g.phase != Phase.Input || scripted || tipBusy || g.S != s) yield break;
             yield return Tw.Wait(.3f);
             int nc = s.cols.Count; Vector2 tile = new Vector2(1.4f, 1.4f);

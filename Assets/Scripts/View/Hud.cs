@@ -86,7 +86,7 @@ namespace DiceKnight
         string portraitFor;
         // buttons
         readonly SpriteRenderer[] rrOn = new SpriteRenderer[3], rrOff = new SpriteRenderer[3], fzOn = new SpriteRenderer[3], fzKill = new SpriteRenderer[3], fzOff = new SpriteRenderer[6];
-        TextMesh fzLab, fzKey, endHint, endLab, rrTag, rrLab, luckT, trayHint; SpriteRenderer rrSeal, gaMark, gaHiL, gaHiR; Hot hotRr, hotFz, hotEnd, hotLuck;
+        TextMesh fzLab, fzKey, endHint, endLab, rrTag, luckT; SpriteRenderer rrSeal, gaMark, gaHiL, gaHiR; Hot hotRr, hotFz, hotEnd, hotLuck;
         Transform gaG, luckG; const float GaW = 2f; float gaK = .5f, gaKeep; public float QaHold = -1;   // 던지기 게이지 (QaHold: 스크린샷용 강제 누름 시간)
         // log/stat
         int totalTurns; bool bannerAnim;
@@ -310,9 +310,9 @@ namespace DiceKnight
         {
             bReroll = Act(Layout.RerollBtn, Layout.BtnSize, Ui.Wood, "reroll"); bFreeze = Act(Layout.FreezeBtn, Layout.BtnSize, Ui.Wood, "freeze"); Ui.Skin(bReroll.box, false); Ui.Skin(bFreeze.box, false); bEnd = Act(Layout.EndBtn, Layout.EndBtnSize, Pal.Gold, "end");
             Func<bool> can = () => Game.I != null && Game.I.phase == Phase.Input && !Modal;
-            bFreeze.enabled = bEnd.enabled = can; bReroll.enabled = () => can() || Game.I != null && Game.I.Throwing && !Modal;
+            bReroll.enabled = bFreeze.enabled = bEnd.enabled = can;
             bReroll.click = () => OnReroll?.Invoke(bReroll.held); bFreeze.click = () => OnFreeze?.Invoke(); bEnd.click = () => OnEnd?.Invoke();
-            rrLab = bReroll.Label("다시 굴리기", .3f, Pal.Ink, new Vector3(-.2f, .15f, 0)); bReroll.Label("[R]", .2f, Pal.Mute, new Vector3(.9f, .17f, 0)); rrTag = bReroll.Label("", .2f, Pal.Green, new Vector3(.85f, -.2f, 0));
+            bReroll.Label("다시 굴리기", .3f, Pal.Ink, new Vector3(-.2f, .15f, 0)); bReroll.Label("[R]", .2f, Pal.Mute, new Vector3(.9f, .17f, 0)); rrTag = bReroll.Label("", .2f, Pal.Green, new Vector3(.85f, -.2f, 0));
             rrSeal = Gfx.Spr(bReroll.root, Ui.SealChains(Layout.BtnSize), Color.white, O + 7, default, "seal"); rrSeal.enabled = false;   // 봉인: X자 사슬
             fzLab = bFreeze.Label("빙결", .3f, Pal.Ink, new Vector3(-.7f, .15f, 0)); fzKey = bFreeze.Label("[F]", .2f, Pal.Mute, new Vector3(.9f, .17f, 0));
             for (int i = 0; i < 3; i++)
@@ -338,7 +338,6 @@ namespace DiceKnight
             luckG = Gfx.Go("luck", rBattle, Layout.LuckChip).transform; Gfx.Spr(luckG, Ui.Clover(), Color.white, O + 4, new Vector3(-.2f, 0, 0), "clover");
             luckT = Gfx.TextS(luckG, "", .3f, Pal.Green, O + 4, new Vector3(.08f, 0, 0), TextAnchor.MiddleLeft); luckG.gameObject.SetActive(false);
             hotLuck = AddHot(Layout.LuckChip, new Vector2(.9f, .5f), "행운", "", "게이지 끝 칸을 맞췄을 때 노린 눈이 더 잘 나온다. 상점의 네잎클로버로 오른다."); hotLuck.on = false;
-            trayHint = Gfx.Text(rBattle, "버튼이나 R을 꾹 눌렀다 떼면 던진다", .26f, Ui.InkMute, 62, new Vector3(Layout.Tray.x, Layout.Tray.y, 0)); trayHint.gameObject.SetActive(false);
             // 턴 종료 버튼은 Gold 면: 글자 그림자 대신 자연스럽게 (TextS 그림자는 약함)
             hotRr = AddHot(Layout.RerollBtn, Layout.BtnSize, "다시 굴리기 [R]", "", RrDesc);
             hotFz = AddHot(Layout.FreezeBtn, Layout.BtnSize, "빙결 [F]", "", "처치 3번마다 결정 1개. 켜 두고 턴을 끝내면 이번 적 턴이 통째로 멈춘다.");
@@ -349,9 +348,8 @@ namespace DiceKnight
         // 게이지: 상시 표시. 버튼(Btn.held)이나 R 키(Game.rHold)를 누르는 동안 바늘이 움직이고, 떼면 그 자리에 잠깐 섰다가 가운데로 돌아온다
         void TickGauge(float dt)
         {
-            var g = Game.I; bool thr = g != null && g.Throwing; float h = QaHold >= 0 ? QaHold : bReroll.Pressed ? bReroll.held : g != null ? g.rHold : -1;
-            bool live = g != null && !Modal && (thr || g.phase == Phase.Input && Rules.RerollReady(S));
-            bReroll.pulseAmp = thr && h < 0 ? .025f : 0;
+            var g = Game.I; float h = QaHold >= 0 ? QaHold : bReroll.Pressed ? bReroll.held : g != null ? g.rHold : -1;
+            bool live = g != null && !Modal && g.phase == Phase.Input && Rules.RerollReady(S);
             if (h >= 0 && live) { gaK = (float)Rules.Gauge(h); gaKeep = .6f; } else if ((gaKeep -= dt) <= 0) gaK = .5f;
             int t = Rules.Tilt(gaK); gaMark.color = t > 0 ? Pal.Ember : t < 0 ? Pal.Blue : Pal.Ink;
             gaHiL.color = t < 0 ? Color.white : Pal.Blue; gaHiR.color = t > 0 ? Color.white : Pal.Ember;   // 명중하면 그 칸이 번쩍
@@ -467,17 +465,16 @@ namespace DiceKnight
             Ui.Set(curseT, anyDeb ? Ui.Fit(string.Join(" / ", deb), .22f, 2.1f) : ""); curseB.t.gameObject.SetActive(anyDeb); curseT.gameObject.SetActive(anyDeb);
             // 버튼
             int slots = Mathf.Max(s.rerolls, ch.rerolls + (Rules.Has(s, "weight") ? 1 : 0));
-            for (int i = 0; i < 3; i++) { rrOn[i].enabled = i < s.rerolls && !s.seal; } bool thr = Game.I != null && Game.I.Throwing; rrSeal.enabled = s.seal && !thr;   // 봉인은 다시 굴리기만 막는다
-            Ui.Set(rrLab, thr ? "꾹 눌러 던지기" : "다시 굴리기"); trayHint.gameObject.SetActive(thr); luckG.gameObject.SetActive(s.luck > 0); hotLuck.on = s.luck > 0; Ui.Set(luckT, s.luck.ToString());
+            for (int i = 0; i < 3; i++) { rrOn[i].enabled = i < s.rerolls && !s.seal; } rrSeal.enabled = s.seal;
+            luckG.gameObject.SetActive(s.luck > 0); hotLuck.on = s.luck > 0; Ui.Set(luckT, s.luck.ToString());
             hotLuck.s = "행운 " + s.luck + " · 게이지 끝 칸에서 확률 +" + Ui.Num(100 * Rules.TiltAmp * (1 + Rules.LuckAmp * s.luck)) + "%p";
-            { bool toss = Rules.TossNext(s), blood = !toss && Rules.BloodNext(s); Ui.Set(rrTag, thr ? "" : toss ? "공짜" : blood ? "체력 3" : ""); rrTag.color = toss ? Pal.Green : Pal.Red; }
+            { bool toss = Rules.TossNext(s), blood = !toss && Rules.BloodNext(s); Ui.Set(rrTag, toss ? "공짜" : blood ? "체력 3" : ""); rrTag.color = toss ? Pal.Green : Pal.Red; }
             var skc = SkillColor(ch.skill); int cap = Rules.ChargeCap(s), need = Rules.KillsNeed(s); for (int i = 0; i < 3; i++) { fzOn[i].enabled = i < s.charge; fzOn[i].color = skc; fzKill[i].enabled = s.charge < cap && i < s.ck; fzOff[i].enabled = i < cap; fzOff[3 + i].enabled = i < need; }   // 환술사는 결정 1칸·처치 2칸
             string skn = Rules.SkillName(ch.skill);
             bFreeze.face = s.freeze ? skc : Color.Lerp(Ui.Wood, skc, .38f); foreach (var o in fzOff) o.color = Color.Lerp(bFreeze.face, Pal.Abyss, .5f); fzLab.color = s.freeze ? Pal.Pip : Pal.Ink; Ui.Set(fzLab, s.freeze ? skn + " 중" : skn);   // 스킬마다 패널 색 (사용자 2026-12-19), 빈 칸 표시는 패널보다 어둡게
             int left = 0; foreach (var d in s.dice) if (d.at == Rules.Tray) left++;
             Ui.Set(endHint, left > 0 ? "주사위 " + left + "개 남음" : "준비 완료");
-            hotRr.t = thr ? "꾹 눌러 던지기 [R]" : "다시 굴리기 [R]"; hotRr.d = thr ? GaugeDesc : RrDesc;
-            hotRr.s = thr ? "이번 턴 첫 던지기" : s.seal ? "봉인됨 · 건 적을 쓰러뜨리면 풀린다" : "남은 횟수 " + s.rerolls + "/" + slots; hotFz.t = skn + " [F]"; hotFz.d = SkillDesc(ch.skill);
+            hotRr.s = s.seal ? "봉인됨 · 건 적을 쓰러뜨리면 풀린다" : "남은 횟수 " + s.rerolls + "/" + slots; hotFz.t = skn + " [F]"; hotFz.d = SkillDesc(ch.skill);
             hotFz.s = "결정 " + s.charge + "/" + Rules.ChargeCap(s) + " · 처치 " + s.ck + "/" + Rules.KillsNeed(s) + (s.freeze ? " · 켜짐" : "");
             hotEnd.s = left > 0 ? "놓지 않은 주사위 " + left + "개" : "모든 주사위를 놓았다";
         }
