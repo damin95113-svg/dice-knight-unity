@@ -32,7 +32,7 @@ CONSTS = [
     ('curve', 'Act1HpF', 'static double'), ('curve', 'Act3Hp', 'static double'), ('curve', 'Act3Atk', 'static double'),
     ('curve', 'Act3AtkF', 'static double'), ('curve', 'BossHp23', 'static double'),
     ('curve', 'Act3HpX', 'static readonly double[]'), ('curve', 'Act3AtkX', 'static readonly double[]'), ('curve', 'ActAtkX', 'static readonly double[]'),
-    ('curve', 'Act2Shift', 'static double'), ('curve', 'Act2Slope', 'static double'), ('curve', 'ActArmor', 'static readonly int[]'),
+    ('curve', 'AtkFixAdd', 'static readonly int[]'), ('curve', 'Act2Shift', 'static double'), ('curve', 'Act2Slope', 'static double'), ('curve', 'ActArmor', 'static readonly int[]'),
     ('endless', 'EndlessBudget', 'const int'), ('endless', 'EndlessHpX', 'const double'), ('endless', 'EndlessBoss', 'static readonly string[]'),
     ('combo', 'StraightMult', 'static double'), ('combo', 'TwoPairMult', 'const double'), ('combo', 'LongMult', 'const double'),
     ('combo', 'FullMult', 'const double'), ('combo', 'FourMult', 'const double'), ('combo', 'FiveMult', 'const double'),
@@ -54,7 +54,7 @@ for s, _, _ in CONSTS:
 ARRLEN = {'Act3HpX': 6, 'Act3AtkX': 6, 'ActAtkX': 5, 'EndlessBoss': 5, 'FaceCost': 7, 'RelicPrice': 3, 'RunFaces': 3, 'RunFaceCost': 7}
 
 # 필드 목록 (Rules.cs 클래스 정의와 같아야 한다. 새 필드를 코드에 넣으면 여기에도)
-MON_FIELDS = {'id': str, 'name': str, 'desc': str, 'hp': int, 'atk': int, 'every': int, 'cost': int, 'armor': int, 'heal': int,
+MON_FIELDS = {'id': str, 'name': str, 'desc': str, 'hp': int, 'atk': int, 'atk2': int, 'every': int, 'cost': int, 'armor': int, 'heal': int,
               'rune': bool, 'back': bool, 'reinfOnly': bool, 'hex': bool, 'boom': bool, 'boss': bool, 'split': str, 'summon': str, 'jinx': str,
               'ranged': bool, 'lockDef': bool, 'tome': bool, 'ban': bool, 'alt': bool, 'dodge': int, 'guard': int, 'grow': int, 'maxFace': int,
               'summonMax': int, 'summonLag': int, 'taunt': bool, 'divine': bool, 'brittle': bool, 'bind': bool, 'royal': bool, 'kguard': bool, 'gold': bool, 'barb': int, 'elite': bool}

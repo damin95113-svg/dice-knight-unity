@@ -102,7 +102,7 @@ public static partial class RulesTest
           var B2 = One(C(L("briar"), L("briar"))); B2.block = 4; B2.dice = D((3, 0), (2, 1)); R.ResolvePlayer(B2); A(B2.hp == 48 && B2.block == 0, "barb eats block first, once per hit " + B2.hp + "/" + B2.block);
           var B3 = One(C(L("briar"), L())); var e3 = new List<Ev>(); R.Hit(B3, 0, 5, false, e3); A(B3.hp == 50 && !e3.Any(e => e.k == "barb") && B3.cols[0][0].hp == 6, "barb ignores non-dice damage");
           A(R.MON["rat"].every == 1 && R.MON["rat"].cost == 1 && R.MON["briar"].barb == 3, "act3 new mobs");
-          A(R.Mk("rat", 15, null).hp == R.JsRound(5 * (R.HpK(15) * R.Act3HpX[3])) && R.Mk("rat", 15, null).atk == R.JsRound(2 * R.AtkK(15) * R.Act3AtkX[3]) && R.Mk("rat", 12, null).hp == R.JsRound(5 * (R.HpK(12) * R.Act3HpX[0])), "act3 floor multipliers on normal mobs");
+          A(R.Mk("rat", 15, null).hp == R.JsRound(5 * (R.HpK(15) * R.Act3HpX[3])) && R.Mk("rat", 15, null).atk == 4 && R.Mk("rat", 12, null).hp == R.JsRound(5 * (R.HpK(12) * R.Act3HpX[0])), "act3 floor multipliers on normal mobs");
           A(R.Mk("slime", 9, null).hp == R.JsRound(9 * R.HpK(9)) && R.Mk("blindking", 17, null).hp == R.JsRound(125 * (R.HpK(17) * R.BossHp23)) && R.Mk("warlock", 15, null).hp == 10 && R.Mk("rat", 30, null).hp == R.JsRound(5 * R.HpK(30)), "act3 multipliers skip acts 1-2, bosses, jinx, endless");
           A(Enumerable.Range(12, 5).All(i => R.STAGES[i].pool.Contains("rat") && R.STAGES[i].pool.Contains("bat") && R.STAGES[i].pool.Contains("imp")) && Enumerable.Range(13, 4).All(i => R.STAGES[i].pool.Contains("briar")) && !R.STAGES[12].pool.Contains("briar"), "act3 pools: fast trash on 13-17, briar from 14"); }
         // 황금마차 영수증: 줄 합 = 지난 방문 뒤 번 쇠조각, 상점을 열면 0부터, 산 것은 번 것이 아니다
@@ -124,7 +124,8 @@ public static partial class RulesTest
         for (int i = 0; i < probe.Length; i++)
         {
             var (t, st) = probe[i]; int now = R.Mk(t, st, null).atk; line.Add($"{t}@{st + 1}층 {before[i]}→{now}");
-            if (R.MON[t].jinx == null) A(now == Math.Max(before[i] >= 1 ? 1 : 0, R.JsRound(before[i] * ax[R.Act(st)])) || Math.Abs(now - before[i] * ax[R.Act(st)]) <= 1, "act atk x " + t + "@" + st + " " + before[i] + "->" + now);
+            if (R.MON[t].atk2 > 0 && R.Act(st) >= 1) A(now == before[i] && now == R.MON[t].atk2 + R.AtkFixAdd[R.Act(st)], "fixed atk " + t + "@" + st + " " + now);   // 2막부터 고정 공격 (사용자 2026-12-22): 배수와 무관
+            else if (R.MON[t].jinx == null) A(now == Math.Max(before[i] >= 1 ? 1 : 0, R.JsRound(before[i] * ax[R.Act(st)])) || Math.Abs(now - before[i] * ax[R.Act(st)]) <= 1, "act atk x " + t + "@" + st + " " + before[i] + "->" + now);
         }
         A(R.Mk("orc", 0, null).atk < R.MON["orc"].atk && R.Mk("orc", 6, null).atk < R.JsRound(R.MON["orc"].atk * R.AtkK(6)) && R.Mk("orc", 12, null).atk >= 1, "act atk lowers each act");
         Debug.Log("ACT ATK " + string.Join(" · ", line));
@@ -559,7 +560,7 @@ public static partial class RulesTest
         foreach (var col in S.cols) col.Clear(); var jl = R.Mk("jailer", 13, S); jl.cd = 1; S.cols[0].Add(jl); S.cols[1].Add(R.Mk("slime", 13, S)); R.ResolveEnemies(S); R.StartTurn(S);
         A(S.noDef, "jailer locks defense"); S.dice[0].at = R.Def; A(R.PowerAt(S, R.Def).val == 0, "locked def gives no block"); R.StartTurn(S); A(!S.noDef, "lock lasts one turn");
         // 구울: 안 맞으면 자란다
-        foreach (var col in S.cols) col.Clear(); var gh = R.Mk("ghoul", 9, S); gh.cd = 9; S.cols[0].Add(gh); int a0 = gh.atk; R.ResolveEnemies(S); A(gh.atk == a0 + 2, "ghoul grows");
+        foreach (var col in S.cols) col.Clear(); var gh = R.Mk("ghoul", 9, S); gh.cd = 9; S.cols[0].Add(gh); int a0 = gh.atk; R.ResolveEnemies(S); A(gh.atk == a0 + 1, "ghoul grows");
         // 대마법사: 행동마다 봉인↔무딤
         foreach (var col in S.cols) col.Clear(); var am = R.Mk("archmage", 11, S); S.cols[2].Add(am); R.StartTurn(S); A(S.seal && !S.dull, "tome starts sealed");
         am.cd = 1; R.ResolveEnemies(S); R.StartTurn(S); A(!S.seal && S.dull, "tome flips to dull");
