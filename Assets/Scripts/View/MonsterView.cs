@@ -151,9 +151,9 @@ namespace DiceKnight
             }
             StartCoroutine(FlashTo(1, .08f));
             var b = new Vector3(1, 1, 1);
-            yield return Tw.Run(.08f, null, k => { fx.localScale = new Vector3(1 + .15f * k, 1 - .15f * k, 1); fx.localPosition = new Vector3(0, .1f * k, 0); }, this);
-            yield return Tw.Run(.3f, Ease.OutElastic, k => { fx.localScale = new Vector3(Mathf.LerpUnclamped(1.15f, 1, k), Mathf.LerpUnclamped(.85f, 1, k), 1); fx.localPosition = new Vector3(0, Mathf.LerpUnclamped(.1f, 0, k), 0); }, this);
-            if (!fx) yield break; // 맞는 도중 처치되어 삭제된 경우
+            yield return Tw.Run(.08f, null, k => { if (dying) return; fx.localScale = new Vector3(1 + .15f * k, 1 - .15f * k, 1); fx.localPosition = new Vector3(0, .1f * k, 0); }, this);   // 죽는 중이면 Die의 찌그러짐을 덮지 않는다
+            yield return Tw.Run(.3f, Ease.OutElastic, k => { if (dying) return; fx.localScale = new Vector3(Mathf.LerpUnclamped(1.15f, 1, k), Mathf.LerpUnclamped(.85f, 1, k), 1); fx.localPosition = new Vector3(0, Mathf.LerpUnclamped(.1f, 0, k), 0); }, this);
+            if (!fx || dying) yield break; // 맞는 도중 처치되어 삭제된 경우
             fx.localScale = b; fx.localPosition = Vector3.zero;
         }
         IEnumerator FlashTo(float a, float dur) { yield return Tw.Run(dur, null, k => flashA = Mathf.Lerp(a, 0, k), this); flashA = 0; }

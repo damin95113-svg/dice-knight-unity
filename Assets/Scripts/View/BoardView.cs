@@ -745,6 +745,7 @@ namespace DiceKnight
         // ═══ 적 턴 B14~B16 ═══
         class EGroup { public int c; public List<Ev> evs = new List<Ev>(); public bool hasHit, hasBoom, hasHeal, hasHex, hasSummon, hasSteal; public Ev hit, steal; }
 
+        const float DeathHold = .55f;   // 적 턴 처치 뒤 뒤 적이 내려앉기 전 기다림 (MonsterView.Die 픽셀 프레임 ≈ .6~.8초)
         public IEnumerator PlayEnemies(State S, List<Ev> ev)
         {
             st = S; if (L == null) yield break;
@@ -784,18 +785,28 @@ namespace DiceKnight
                 pend = 0; float step = Mathf.Min(.35f, groups.Count > 1 ? 1.4f / (groups.Count - 1) : .35f); int gi = 0;
                 foreach (var g in groups) { pend++; StartCoroutine(Counted(EnemyBeat(g, gi++ * step), () => pend--)); }
                 while (pend > 0) yield return null;
+                if (groups.Exists(g => g.evs.Exists(x => x.k == "kill"))) yield return Tw.Wait(DeathHold);   // 가시·받아치기 처치: 죽음 연출이 끝난 뒤 뒤 적이 내려앉게
                 yield return Settle();
             }
             if (parry != null)   // 퍼펙트 패링: 배너 → 공격한 적마다 되받아친 피해
             {
                 Sfx("block_clang", 1.2f); Sfx("charge_chime", 1.1f, .8f); yield return Banner("패링!", "막은 " + parry[0].v + " 만큼 되받아친다", Pal.Gold, .2f, .55f, .2f);
-                foreach (var e in parry)
+                // 공격자마다 차례로: 금빛 반격이 날아가 꽂힌 뒤 피해 숫자(금색) 하나만 → 처치면 죽음 연출 (예전엔 "반격 N"과 피해 숫자가 겹치고 여러 적이 한꺼번에 맞았다)
+                var from = new Vector3(Layout.PlayerPanel.x, Layout.PlayerPanel.y + .3f, 0); bool killed = false;
+                for (int i = 1; i < parry.Count; i++)
                 {
-                    if (e.k == "pparry") continue;
+                    var e = parry[i];
                     if (e.k == "relic") { RelicProc(e.t); continue; }
-                    if (e.k == "reflect") { var rv = Front(e.c); if (rv) { Popup(rv.Center + new Vector3(0, .6f, 0), "반격 " + e.v, Pal.Gold, .34f); Ring(rv.Center, Pal.Gold, .3f, 1.4f, .3f); } continue; }
-                    float w = React(e, e.c, false, true, false, false); if (w > 0) yield return Tw.Wait(w);
+                    if (e.k == "reflect")
+                    {
+                        if (killed || i > 1) yield return Tw.Wait(.12f);
+                        var rv = Front(e.c); if (rv) { Sfx("enemy_lunge", 1.3f, .6f); yield return Fly(from, rv.Center, Pal.Gold, .2f, .6f, .32f); if (rv) Ring(rv.Center, Pal.Gold, .3f, 1.4f, .3f); }
+                        continue;
+                    }
+                    if (e.k == "kill") killed = true;
+                    float w = React(e, e.c, false, true, false, false, e.k == "dmg" ? Pal.Gold : (Color?)null); if (w > 0) yield return Tw.Wait(w);
                 }
+                if (killed) yield return Tw.Wait(DeathHold);   // 죽음 프레임이 끝난 뒤 뒤 적이 그 자리로 내려앉게 (예전엔 바로 덮여 죽는 모습이 안 보였다)
                 yield return Settle();
             }
             // 증원 낙하 B13
@@ -874,7 +885,7 @@ namespace DiceKnight
                 if (e.k == "summon") { yield return SummonBeat(v, e); continue; }
                 float w = React(e, c, false, true, e.k == "dmg" && e.b == 1, false); if (w > 0) yield return Tw.Wait(w);
             }
-            if (v && !g.hasBoom)
+            if (v && !g.hasBoom && !v.dying)   // 가시·받아치기로 죽은 적은 제자리 복귀 트윈이 죽음 연출을 덮지 않게
             {
                 v.hurtJit = 0; var from = v.transform.localPosition; yield return Tw.Run(.22f, Ease.OutBack, k => { v.transform.localPosition = Vector3.LerpUnclamped(from, home, k); v.fx.localScale = Vector3.Lerp(new Vector3(1.1f, .92f, 1), Vector3.one, Mathf.Clamp01(k)); }, v);
                 if (v) { v.transform.localPosition = home; v.fx.localScale = Vector3.one; }

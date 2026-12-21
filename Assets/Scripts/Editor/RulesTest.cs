@@ -1206,9 +1206,11 @@ public static partial class RulesTest
             A(!ev.Any(e => e.k == "pparry") && S.hp == hp0 && S.cols[0][0].hp == 50 && S.cols[1][0].hp == 50, "parry: block 1 over -> no parry");
             S = P(6); hp0 = S.hp; ev = R.ResolveEnemies(S); A(!ev.Any(e => e.k == "pparry") && S.hp == hp0 - 1 && S.cols[0][0].hp == 50, "parry: block 1 under -> no parry, 1 damage");
             S = P(0); ev = R.ResolveEnemies(S); A(!ev.Any(e => e.k == "pparry"), "parry: no block -> none");
-            // 반사로 쓰러뜨리면 보통 처치 (퍼펙트·콤보 없음, 콤보도 끊지 않음)
+            // 반사로 딱 맞게 쓰러뜨리면 퍼펙트 (콤보 +1·쇠조각, 사용자 2026-12-22), 넘치게 쓰러뜨리면 보통 처치 (콤보는 안 끊김)
             S = P(7); S.cols[0][0].hp = 4; S.pchain = 1; int k0 = S.kills, sc0 = S.scrap; ev = R.ResolveEnemies(S);
-            A(S.cols[0].Count == 0 && S.kills == k0 + 1 && S.perfects == 0 && S.pchain == 1 && ev.Any(e => e.k == "kill" && e.b == 0) && S.scrap > sc0, "parry: reflect kill = normal kill, not perfect " + S.perfects + "/" + S.pchain);
+            A(S.cols[0].Count == 0 && S.kills == k0 + 1 && S.perfects == 1 && S.pchain == 2 && ev.Any(e => e.k == "kill" && e.b == 2) && S.scrapPerfect == 2 && S.scrap > sc0, "parry: exact reflect kill = perfect " + S.perfects + "/" + S.pchain);
+            S = P(7); S.cols[0][0].hp = 3; S.pchain = 1; k0 = S.kills; ev = R.ResolveEnemies(S);
+            A(S.cols[0].Count == 0 && S.kills == k0 + 1 && S.perfects == 0 && S.pchain == 1 && ev.Any(e => e.k == "kill" && e.b == 0), "parry: overkill reflect = normal kill, chain kept " + S.perfects + "/" + S.pchain);
             R.PerfectParry = false;
             try { S = P(7); ev = R.ResolveEnemies(S); A(!ev.Any(e => e.k == "pparry") && S.cols[0][0].hp == 50, "parry: flag off"); }
             finally { R.PerfectParry = true; }
