@@ -4,7 +4,7 @@
 
   python tools/bal.py show orc                 몬스터 한 줄 (id 또는 한글 이름)
   python tools/bal.py show stage 3             3층 구성 (3-2 처럼 쓰면 3막 2층 = 14층)
-  python tools/bal.py show shop                구역 전체 (curve endless combo scrap forge king player shop chars)
+  python tools/bal.py show shop                구역 전체 (curve endless combo scrap forge king player shop throw chars)
   python tools/bal.py set orc.hp 36            몬스터 값
   python tools/bal.py set stage.3.budget 30    층 값
   python tools/bal.py set shop.RelicPrice[1] 22
@@ -43,8 +43,9 @@ CONSTS = [
     ('king', 'KingBombEvery', 'const int'), ('king', 'KingBombs', 'const int'), ('king', 'KingBombMax', 'const int'), ('king', 'KingRuneEvery', 'const int'),
     ('player', 'KillsPerCharge', 'const int'), ('player', 'MaxCharge', 'const int'),
     ('shop', 'ShopReroll', 'const int'), ('shop', 'PotionPrice', 'const int'), ('shop', 'RelicPrice', 'static readonly int[]'),
-    ('shop', 'DiePrice', 'const int'), ('shop', 'ActMarkup', 'const int'), ('shop', 'ChargePrice', 'const int'), ('shop', 'PotionPct', 'static double'),
+    ('shop', 'DiePrice', 'const int'), ('shop', 'ActMarkup', 'const int'), ('shop', 'CloverPrice', 'const int'), ('shop', 'PotionPct', 'static double'),
     ('shop', 'RunFaces', 'static readonly int[]'), ('shop', 'RunFaceCost', 'static readonly int[]'),
+    ('throw', 'TiltAmp', 'const double'), ('throw', 'LuckAmp', 'const double'), ('throw', 'LuckMax', 'const int'), ('throw', 'GaugeSec', 'const double'), ('throw', 'TapSec', 'const double'),
 ]
 KIND = {n: k for _, n, k in CONSTS}
 SECTIONS = []

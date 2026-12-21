@@ -1,5 +1,5 @@
 // 층 사이 쉼터 (사용자 2026-12-21): 영수증 → 황금마차 / 대장장이 / 휴식 중 하나.
-// 황금마차: 상점 주인(임시로 황금 고블린 그림)이 판다. 1 물약 · 2 스킬 충전 · 3 임시 주사위 · 4·5 유물 · 리롤 10 · 첫 방문 안내창. 눈 새기기는 대장장이에서만.
+// 황금마차: 상점 주인(임시로 황금 고블린 그림)이 판다. 1 물약 · 2 네잎클로버 · 3 임시 주사위 · 4·5 유물 · 리롤 10 · 첫 방문 안내창. 눈 새기기는 대장장이에서만.
 // Overlays의 partial: active·NewRoot·DiscardStep·CardIn을 같이 쓴다. 규칙은 Core/Shop.cs (Rules.OpenShop/Buy/RerollShop/LeaveShop/CarveRun).
 using System.Collections;
 using System.Collections.Generic;
@@ -19,7 +19,7 @@ namespace DiceKnight
         // ───────────────────────── 층 사이 쉼터: 셋 중 하나 (Game.BetweenFloors → Hud.FloorBreak → 여기) ─────────────────────────
         static readonly RelicDef[] BreakOffer =   // id가 boon_ 으로 시작해야 PickRelic이 등급 표시를 안 한다
         {
-            new RelicDef { id = "boon_break_" + Rules.BreakShop, name = "황금마차", desc = "상점 주인에게 산다: 회복 물약 · 스킬 충전 · 임시 주사위 · 유물 2", color = 0xe8c26a },
+            new RelicDef { id = "boon_break_" + Rules.BreakShop, name = "황금마차", desc = "상점 주인에게 산다: 회복 물약 · 네잎클로버 · 임시 주사위 · 유물 2", color = 0xe8c26a },
             new RelicDef { id = "boon_break_" + Rules.BreakSmith, name = "대장장이", desc = "주사위에 눈을 새긴다 (이번 런 한정)", color = 0xff8a3d },
         };
         public IEnumerator FloorBreak(State S)
@@ -59,7 +59,7 @@ namespace DiceKnight
             Gfx.Text(og, "쇠조각", .2f, Pal.Mute, B + 14, new Vector3(8.85f, 4.05f, 0), TextAnchor.MiddleRight);
 
             var btns = new List<Btn>(); var slots = new ShopSlot[n]; int want = -1; bool wantReroll = false, wantLeave = false;
-            bool six = n > 5;   // 6칸(스킬 충전 포함)이면 카드를 좁혀 대장장이와 안 겹치게
+            bool six = n > 5;   // 6칸이면 카드를 좁혀 대장장이와 안 겹치게
             var ShopCard = new Vector2(six ? 2.2f : 2.45f, 4.3f); float ShopPitch = six ? 2.35f : 2.65f, ShopCX = six ? 1.9f : 1.3f;
             float hw = ShopCard.x / 2, hh = ShopCard.y / 2;
             // 카드 내용 (리롤하면 다시 그린다)
@@ -80,11 +80,11 @@ namespace DiceKnight
                     edge = Pal.Blue; name = Rules.DieName(it.id); desc = Ui.Desc(Rules.DieDesc(it.id) + " (" + Rules.DieTurns(it.id) + "회 사용)"); tag = "임시 주사위";
                     var dd = new Ui.Die2D(ig, .75f, B + 23, default); dd.Set(it.id == "low" ? 2 : it.id == "high" ? 5 : it.id == "reset" ? 1 : 3);
                 }
-                else if (it.kind == "charge")
+                else if (it.kind == "clover")
                 {
-                    edge = Pal.Gold; name = "스킬 충전"; tag = "소모품"; int cap = Rules.ChargeCap(S);
-                    desc = Ui.Desc("스킬 충전 +1칸 (" + S.charge + " → " + Mathf.Min(cap, S.charge + 1) + " / " + cap + ")");
-                    Ui.Diamond(ig, .5f, Pal.Gold, B + 24); Ui.Diamond(ig, .26f, Pal.Ivory, B + 25);
+                    edge = Pal.Green; name = "네잎클로버"; tag = "행운";
+                    desc = Ui.Desc("행운 +1: 게이지로 노린 눈이 더 잘 나온다 (" + S.luck + " → " + Mathf.Min(Rules.LuckMax, S.luck + 1) + ")");
+                    Gfx.Spr(ig, Ui.Clover(), Color.white, B + 24, default, "clover").transform.localScale = Vector3.one * 2;
                 }
                 else
                 {
@@ -104,8 +104,8 @@ namespace DiceKnight
             void Price(int i)
             {
                 var s = slots[i]; var it = items[i]; s.soldT.gameObject.SetActive(it.sold); s.pg.gameObject.SetActive(!it.sold); if (it.sold) return;
-                bool full = it.kind == "potion" && S.hp >= S.max, cfull = it.kind == "charge" && S.charge >= Rules.ChargeCap(S); full |= cfull;
-                string txt = cfull ? "충전 가득" : full ? "체력 가득" : it.price.ToString(); bool dia = !full;
+                bool full = it.kind == "potion" && S.hp >= S.max, cfull = it.kind == "clover" && S.luck >= Rules.LuckMax; full |= cfull;
+                string txt = cfull ? "행운 가득" : full ? "체력 가득" : it.price.ToString(); bool dia = !full;
                 Gfx.SetText(s.price, txt); s.price.color = full ? Pal.Mute : S.scrap >= it.price ? Pal.Ember : Pal.Red;
                 float tw = Ui.TextW(txt, .3f); s.price.transform.localPosition = new Vector3(dia ? .12f : 0, 0, 0);
                 s.dia.enabled = dia; s.dia.transform.localPosition = new Vector3(.12f - tw / 2 - .2f, 0, 0); s.dia.color = s.price.color;
@@ -200,7 +200,7 @@ namespace DiceKnight
                     if (!Rules.CanBuy(S, i))
                     {
                         slots[i].b.Deny(); Ui.Snd("ui_deny");
-                        if (!it.sold) Say(it.kind == "potion" && S.hp >= S.max ? "멀쩡하신데 물약은 왜요?" : it.kind == "charge" && S.charge >= Rules.ChargeCap(S) ? "충전은 이미 가득입죠." : "쇠조각이 모자라십니다요.");
+                        if (!it.sold) Say(it.kind == "potion" && S.hp >= S.max ? "멀쩡하신데 물약은 왜요?" : it.kind == "clover" && S.luck >= Rules.LuckMax ? "행운은 이미 가득입죠." : "쇠조각이 모자라십니다요.");
                     }
                     else
                     {
@@ -218,7 +218,7 @@ namespace DiceKnight
                             if (price > 0) StartCoroutine(PriceFly(og, "-" + price, s.b.root.localPosition + s.pg.localPosition, ScrapPos, B + 40));
                             ScrapCount(scrapT, before, S.scrap);
                             Gfx.Burst(new Vector3(s.b.center.x, s.b.center.y, Layout.ZOverlay), kind == "potion" ? Pal.Green : Pal.Gold, 12, 4, .14f, .5f, .5f, B + 40);
-                            StartCoroutine(Flip(s.b, 0, () => { if (kind == "charge") Fill(i); Price(i); }));
+                            StartCoroutine(Flip(s.b, 0, () => Price(i)));
                             hud.Sync(S); Say(KeeperThx[Random.Range(0, KeeperThx.Length)]);
                             for (int k = 0; k < n; k++) if (k != i) { if (S.shop[k].kind == "potion" && !S.shop[k].sold) Fill(k); Price(k); }   // 산 뒤 다른 물건 값·살 수 있는지 다시 표시
                             LeaveLabel(); autoT = Time.unscaledTime;

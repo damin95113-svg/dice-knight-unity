@@ -71,6 +71,20 @@ namespace DiceKnight
             return sealX = Sprite.Create(tex, new Rect(0, 0, W, H), new Vector2(.5f, .5f), Gfx.PxPPU, 0, SpriteMeshType.FullRect);
         }
 
+        // 네잎클로버 픽셀 아이콘 13x14 (행운: 상점 카드·전투 화면)
+        static Sprite clover;
+        public static Sprite Clover()
+        {
+            if (clover) return clover;
+            string[] p = { "..ooo...ooo..", ".oLLGo.oLLGo.", "oLLGGGoLLGGGo", "oLGGGGoLGGGGo", "oGGGGDoGGGGDo", ".oGGDDsDGGDo.", "..ooosssooo..", ".oLLGDsDLLGo.", "oLLGGGoLLGGGo", "oLGGGGoLGGGGo", "oGGGGDsGGGGDo", ".oGDDosoGDDo.", "..ooo.oso.oo.", ".......oso..." };
+            int W = 13, H = p.Length; var px = new Color32[W * H];
+            Color32 g = Gfx.Hex(0x4fae4a), l = Gfx.Hex(0x9be36b), d = Gfx.Hex(0x2d7a3c), o = Gfx.Hex(0x15301f), st = Gfx.Hex(0x3c8f42);
+            for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) { char c = p[H - 1 - y][x]; px[y * W + x] = c == 'G' ? g : c == 'L' ? l : c == 'D' ? d : c == 's' ? st : c == 'o' ? o : new Color32(0, 0, 0, 0); }
+            var tex = new Texture2D(W, H, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Point };
+            tex.SetPixels32(px); tex.Apply();
+            return clover = Sprite.Create(tex, new Rect(0, 0, W, H), new Vector2(.5f, .5f), Gfx.PxPPU, 0, SpriteMeshType.FullRect);
+        }
+
         public static Vector2 Mouse() { var c = Boot.Cam; return c ? (Vector2)c.ScreenToWorldPoint(Input.mousePosition) : Vector2.zero; }
         public static void Snd(string cue, float pitch = 1, float vol = 1) { var g = Game.I; if (g && g.sfx) g.sfx.Play(cue, pitch, vol); }
 
@@ -348,7 +362,7 @@ namespace DiceKnight
         public Color face, edge;
         public float hoverScale = 1.04f, hoverLift, pulseAmp, pulsePeriod = 1.2f, scaleX = 1;
         public Vector3 offPos; public float offRot;
-        public bool Hover, Pressed; public int order;
+        public bool Hover, Pressed; public float held; public int order;   // held: 이번에 누르고 있던 시간(초)
         SpriteRenderer mask; Vector3 basePos; float sc = 1, lift, shake, flash; bool down, wasHot;
         static readonly Color MaskCol = new Color(21 / 255f, 17 / 255f, 31 / 255f, .6f);
 
@@ -369,9 +383,9 @@ namespace DiceKnight
             bool hot = Hover && en;
             if (hot && !wasHot) Ui.Snd("ui_hover");
             wasHot = hot;
-            if (hot && Input.GetMouseButtonDown(0)) down = true;
+            if (hot && Input.GetMouseButtonDown(0)) { down = true; held = 0; }
             if (!live) down = false;
-            Pressed = down && hot && Input.GetMouseButton(0);
+            Pressed = down && hot && Input.GetMouseButton(0); if (Pressed) held += dt;
             if (down && Input.GetMouseButtonUp(0)) { down = false; if (hot) { Ui.Snd("ui_click"); click?.Invoke(); } }
             float k = 1 - Mathf.Exp(-20 * dt);
             sc += ((hot && !Pressed ? hoverScale : 1) - sc) * k; lift += ((hot ? hoverLift : 0) - lift) * k;

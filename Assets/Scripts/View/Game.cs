@@ -34,7 +34,7 @@ namespace DiceKnight
             // 빌드 번호: 타이틀·대장간·전투 어디서나 오른쪽 아래 맨 위층에 작게 (BuildTools가 빌드 시각으로 찍음, 사용자 2026-12-19)
             buildLbl = Gfx.Text(transform, "빌드 " + Application.version, .16f, new Color(Pal.Mute.r, Pal.Mute.g, Pal.Mute.b, .55f), 1000, new Vector3(9.52f, -5.37f, 0), TextAnchor.LowerRight, "build");
             dice.OnPlace += Place; dice.OnToggleLock += ToggleLock;
-            hud.OnReroll += Reroll; hud.OnEnd += RequestEnd; hud.OnFreeze += Freeze;
+            hud.OnReroll += Throw; hud.OnEnd += RequestEnd; hud.OnFreeze += Freeze;
         }
 
         void Start() { if (Qa.Active) Qa.Begin(this); else StartCoroutine(Flow()); }
@@ -49,7 +49,8 @@ namespace DiceKnight
             if (!Qa.Active && Time.timeScale != ts) Time.timeScale = ts;
             if (dice) dice.InputEnabled = phase == Phase.Input && !hud.Modal;
             if (S != null && board.gameObject.activeSelf) Meta.SeeBoard(S);   // 도감: 보드에 나온 몬스터 = 만난 몬스터 (튜토리얼 포함)
-            if (phase != Phase.Input || tut.BlocksKeys || hud.Modal) return;
+            if (phase != Phase.Input && !Throwing || tut.BlocksKeys || hud.Modal) { rHold = -1; return; }
+            if (Throwing) { if (Input.GetKeyDown(KeyCode.Escape)) StartCoroutine(hud.GetComponent<Overlays>().Pause(Leave)); else HoldKey(); return; }   // 턴 첫 던지기를 기다리는 중
             if (DebugKeys.Tick(this)) return;   // 디버그 P 유물 창 · I 6면 해금 · U 리롤 가득 (사용자 2026-12-20)
             if (Input.GetKeyDown(KeyCode.Escape)) { StartCoroutine(hud.GetComponent<Overlays>().Pause(Leave)); return; }   // Esc 메뉴 (사용자 2026-12-19)
             // 디버그 키 (사용자 2026-12-17): F5 방 클리어 · F6 런 쇠조각 +100 · F7 체력 가득 · F8 스킬 충전 가득
@@ -57,7 +58,7 @@ namespace DiceKnight
             if (Input.GetKeyDown(KeyCode.F6)) { S.scrap += 100; hud.Sync(S); hud.Log("[디버그] 쇠조각 +100 (이번 런 " + S.scrap + ")"); }   // 런 지갑 (상점용)
             if (Input.GetKeyDown(KeyCode.F7)) { S.hp = S.max; hud.Sync(S); hud.Log("[디버그] 체력 가득"); }
             if (Input.GetKeyDown(KeyCode.F8)) { S.charge = Rules.ChargeCap(S); hud.Sync(S); hud.Log("[디버그] 스킬 충전 가득"); }
-            if (Input.GetKeyDown(KeyCode.R)) Reroll();
+            HoldKey();
             if (Input.GetKeyDown(KeyCode.E) || Input.GetKeyDown(KeyCode.Space)) RequestEnd();
             if (Input.GetKeyDown(KeyCode.F)) Freeze();
             // 칸을 클릭해 고른 뒤 숫자키 1~7: 접시의 그 번호 주사위를 그 칸으로
@@ -66,6 +67,16 @@ namespace DiceKnight
             if (tgt != -99) for (int k = 1; k <= 9; k++) if (Input.GetKeyDown(KeyCode.Alpha0 + k) || Input.GetKeyDown(KeyCode.Keypad0 + k)) { int i = dice.DieAtSpot(k); if (i >= 0) Place(i, tgt); else sfx.Play("ui_deny"); }
             if (Input.GetKeyDown(KeyCode.Q) || Input.GetKeyDown(KeyCode.Backspace)) RecallAll();
         }
+
+        // ── 꾹 눌러 던지기 (사용자 2026-12-22): 버튼은 Hud(Btn.held), R 키는 여기서 누른 시간을 잰다. 떼는 순간 던진다 (규칙 Core/Throw.cs)
+        public bool Throwing;                    // 턴 첫 던지기를 기다리는 중 (phase는 Busy 그대로)
+        [System.NonSerialized] public float rHold = -1; double throwG = .5;
+        void HoldKey()
+        {
+            if (Input.GetKeyDown(KeyCode.R)) rHold = 0;
+            else if (rHold >= 0) { if (Input.GetKey(KeyCode.R)) rHold += Time.unscaledDeltaTime; else { float h = rHold; rHold = -1; Throw(h); } }
+        }
+        void Throw(float held) { double g = Rules.Gauge(held); if (Throwing) { throwG = g; Throwing = false; } else Reroll(g); }
 
         // ── 런 타이머 (사용자 2026-12-21): 런 중 실제 시간. 대장간·타이틀·결과 화면·Esc 일시 정지 동안은 멈춘다. 빨리 감기와 무관 (unscaled)
         public float RunClock; public readonly List<float> ActSplits = new List<float>();   // ActSplits[i] = i막을 깬 시점의 총 시간
@@ -266,6 +277,11 @@ namespace DiceKnight
             phase = Phase.Busy; endRequested = false; board.selAt = -99;   // 고른 칸은 턴마다 풀린다 (클릭 = 고정으로 돌아감)
             hud.Sync(S); board.Sync(S); dice.Sync(S); tut.TurnTips(S);
             yield return hud.TurnBanner(S);
+            if (!tut.BlocksKeys)   // 꾹 눌러 던진다. 대본 턴(튜토리얼)은 바로 굴린다
+            {
+                Throwing = true; hud.Sync(S); if (Qa.Active) Throw(0); while (Throwing) yield return null;   // QA 자동 진행은 짧은 탭
+                Rules.Retilt(S, throwG); hud.Sync(S);
+            }
             yield return dice.RollAll(S, AllIdx(), true);
             phase = Phase.Input; dice.InputEnabled = true; AfterChange();   // 입력 단계에서 동기화해야 방어 미리보기가 맞다
             while (!endRequested) yield return null;
@@ -339,11 +355,11 @@ namespace DiceKnight
             d.locked = !d.locked; sfx.Play(d.locked ? "lock_on" : "lock_off"); AfterChange();
         }
 
-        public void Reroll()
+        public void Reroll(double g = .5)
         {
             if (phase != Phase.Input || !tut.AllowReroll()) return;
             bool blood = Rules.BloodNext(S);
-            var idx = Rules.Reroll(S);
+            var idx = Rules.Reroll(S, g);
             if (idx == null) { sfx.Play("ui_deny"); hud.Deny("reroll"); return; }
             if (blood) { hud.Log("피의 계약 — 체력 3"); hud.PulseRelic("blood"); }
             board.selAt = -99; StartCoroutine(RerollCo(idx));

@@ -23,7 +23,7 @@ public static partial class RulesTest
         try
         {
             BalanceTable();   // 밸런스 표 ↔ Balance.g.cs (RulesTest.Balance.cs), 값을 바꾸는 테스트보다 먼저
-            if (Environment.GetEnvironmentVariable("DK_NOTEST") != "1") { int orcHp = R.MON["orc"].hp; A(orcHp == 36, "orc hp 36 " + orcHp); R.MON["orc"].hp = 24; var atkX = (double[])R.ActAtkX.Clone(); for (int i = 0; i < 3; i++) R.ActAtkX[i] = 1; try { Parity(); Asserts(); TutorialReplay(); RuneWithinFaces(); DarkMages(); Acts(); NewRelics(); Relics50(); Rarity(); Batch1217b(); MetaTests(); EmberTests(); CharUniques(); AchTests(); Relics180(); ShopTests(); EndlessTests(); AscendTests(); KShieldTargetTests(); } finally { R.MON["orc"].hp = orcHp; for (int i = 0; i < 3; i++) R.ActAtkX[i] = atkX[i]; } ActAtk(); EliteTests(); }   // 오크 = 옛 체력 24 허수아비, 막별 공격 배수 1로 단위 검사 (실제 게임: 오크 36, ActAtkX). ActAtk가 실제 배수를 잰다. DK_NOTEST=1: 봇 측정만
+            if (Environment.GetEnvironmentVariable("DK_NOTEST") != "1") { int orcHp = R.MON["orc"].hp; A(orcHp == 36, "orc hp 36 " + orcHp); R.MON["orc"].hp = 24; var atkX = (double[])R.ActAtkX.Clone(); for (int i = 0; i < 3; i++) R.ActAtkX[i] = 1; try { Parity(); Asserts(); TutorialReplay(); RuneWithinFaces(); DarkMages(); Acts(); NewRelics(); Relics50(); Rarity(); Batch1217b(); MetaTests(); EmberTests(); CharUniques(); AchTests(); Relics180(); ShopTests(); EndlessTests(); AscendTests(); KShieldTargetTests(); LuckTests(); } finally { R.MON["orc"].hp = orcHp; for (int i = 0; i < 3; i++) R.ActAtkX[i] = atkX[i]; } ActAtk(); EliteTests(); }   // 오크 = 옛 체력 24 허수아비, 막별 공격 배수 1로 단위 검사 (실제 게임: 오크 36, ActAtkX). ActAtk가 실제 배수를 잰다. DK_NOTEST=1: 봇 측정만
             R.UniqueOn = Environment.GetEnvironmentVariable("DK_NOUNIQUE") != "1";   // 고유 유물 없이 측정 (옛 시작 유물 제안)
             var sw = Environment.GetEnvironmentVariable("DK_SWEEP");
             var rl = Environment.GetEnvironmentVariable("DK_RELICS");   // 예: DK_RELICS="none,allin,ricochet" — 시작 유물을 고정해 하나씩 잰다
@@ -45,23 +45,22 @@ public static partial class RulesTest
         var S = R.NewGame(7, R.RunLoadout("knight")); A(S.faces.SequenceEqual(new[] { 3, 3, 3 }) && S.marks.All(m => m.All(x => x == null)), "run starts 1-2-3");
         int fp = R.ScrapFloor(0);   // 1층 돌파 4
         S.scrap = 300; int f0 = S.scrapFloor; var sh = R.OpenShop(S);
-        // 칸 순서 (사용자 2026-12-21): 1 물약 · 2 스킬 충전 · 3 임시 주사위(30) · 4·5 유물(일반 50부터)
-        A(sh.Count == 5 && sh[0].kind == "potion" && sh[1].kind == "charge" && sh[2].kind == "die" && sh[3].kind == "relic" && sh[4].kind == "relic", "shop 5 goods in order");
+        // 칸 순서 (사용자 2026-12-21): 1 물약 · 2 네잎클로버 · 3 임시 주사위(30) · 4·5 유물(일반 50부터)
+        A(sh.Count == 5 && sh[0].kind == "potion" && sh[1].kind == "clover" && sh[2].kind == "die" && sh[3].kind == "relic" && sh[4].kind == "relic", "shop 5 goods in order");
         A(sh[2].price == 30 && R.RelicPrice[0] == 50 && sh[3].price == 50 && sh[4].price == 50, "die 30, first shop common relic 50");
         A(S.scrapFloor == f0 + fp && S.scrap == 300 + fp, "floor scrap paid at shop");
         A(R.OpenShop(S) == sh && S.scrapFloor == f0 + fp, "open shop idempotent");
         A(sh.Where(x => x.kind == "relic").All(x => x.price == R.RelicPrice[R.Rarity(x.id)]), "no gift: first shop relics full price");
         int sc = S.scrap, nr = S.relics.Count, p0 = sh[3].price; A(R.Buy(S, 3) && S.relics.Count == nr + 1 && S.scrap == sc - p0 && sh[3].sold && S.shopBought, "relic buy pays price");
         A(!R.Buy(S, 3), "sold twice refused");
-        var before = sh.Select(x => x.id).ToList(); sc = S.scrap; A(R.RerollShop(S) && S.scrap == sc - R.ShopReroll && sh[3].sold && sh[3].id == before[3] && sh[0].id == "potion" && sh[1].id == "charge" && sh[4].id != before[4] && sh[2].id != before[2], "reroll refreshes unsold relic/die only");
+        var before = sh.Select(x => x.id).ToList(); sc = S.scrap; A(R.RerollShop(S) && S.scrap == sc - R.ShopReroll && sh[3].sold && sh[3].id == before[3] && sh[0].id == "potion" && sh[1].id == "clover" && sh[4].id != before[4] && sh[2].id != before[2], "reroll refreshes unsold relic/die only");
         A(sh.Where(x => x.kind == "relic" && !x.sold).All(x => !S.relics.Contains(x.id)), "reroll no owned");
         S.hp = S.max; int pi = sh.FindIndex(x => x.kind == "potion"); A(!R.CanBuy(S, pi), "potion refused at full hp");
         S.hp = 1; sc = S.scrap; A(R.Buy(S, pi) && S.hp == 1 + R.PotionAmt(S) && S.scrap == sc - R.PotionPrice, "potion heals");
-        // 스킬 충전 +1칸: ChargePrice 고정, 가득이면 못 산다, 팔림 없이 여러 번
-        int ci = sh.FindIndex(x => x.kind == "charge"); S.charge = R.ChargeCap(S) - 1; sc = S.scrap;
-        A(sh[ci].price == R.ChargePrice && R.Buy(S, ci) && S.charge == R.ChargeCap(S) && S.scrap == sc - R.ChargePrice && !sh[ci].sold, "charge buy +1");
-        sc = S.scrap; A(!R.CanBuy(S, ci) && !R.Buy(S, ci) && S.charge == R.ChargeCap(S) && S.scrap == sc, "charge refused when full");
-        S.charge = 0; int sv = S.scrap; S.scrap = R.ChargePrice - 1; A(!R.Buy(S, ci) && S.charge == 0 && S.scrap == R.ChargePrice - 1, "charge refused without scrap"); S.scrap = sv;
+        // 네잎클로버: 행운 +1, CloverPrice 고정, 상점마다 1개, 행운이 가득이거나 쇠조각이 모자라면 못 산다
+        int sv = S.scrap; S.scrap = R.CloverPrice - 1; A(!R.Buy(S, 1) && S.luck == 0 && S.scrap == R.CloverPrice - 1, "clover refused without scrap"); S.scrap = sv;
+        S.luck = R.LuckMax; A(!R.CanBuy(S, 1), "clover refused at max luck"); S.luck = 0; int ch0 = S.charge;
+        A(sh[1].price == R.CloverPrice && R.Buy(S, 1) && S.luck == 1 && S.charge == ch0 && S.scrap == sv - R.CloverPrice && sh[1].sold && !R.Buy(S, 1) && S.luck == 1, "clover buy luck +1 once per shop");
         int hp = S.hp; A(!R.LeaveShop(S) && S.hp == hp && S.shop == null, "leaving shop does not rest");
         R.NextStage(S); A(S.scrapFloor == f0 + fp && S.stage == 1, "next stage does not pay twice");
         var T = R.NewGame(8, R.RunLoadout("knight")); R.OpenShop(T); T.hp = 1; A(!R.LeaveShop(T) && T.hp == 1, "leave never rests");
