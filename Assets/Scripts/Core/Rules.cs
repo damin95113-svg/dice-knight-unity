@@ -9,7 +9,7 @@ namespace DiceKnight
     public partial class MonDef
     {
         public string id, name, desc;
-        public int hp, atk, every, cost, armor, heal, atk2;   // atk2: 2막부터 고정 공격력 (곡선 대신, 막마다 +AtkFixAdd. 보스·엘리트 제외, 사용자 2026-12-22)
+        public int hp, atk, every, cost, armor, heal, atk2, hp2;   // hp2: 2막 1층(7층) 체력. 그 뒤로는 같은 곡선 비율로 오른다 (보스·엘리트 제외, 사용자 2026-12-22 "2막 오크 54")   // atk2: 2막부터 고정 공격력 (곡선 대신, 막마다 +AtkFixAdd. 보스·엘리트 제외, 사용자 2026-12-22)
         public bool rune, back, reinfOnly, hex, boom, boss;
         public string split, summon;
         public string jinx;   // 흑마법 계열 디버프: "seal" 리롤 봉인, "pair" 페어 배수 −0.5 (살아 있는 동안)
@@ -412,7 +412,7 @@ namespace DiceKnight
         // ActAtkX → balance/balance.json
         public static Mon Mk(string t, int s, State S)
         {
-            var m = MON[t]; bool b23 = m.boss && Act(s) > 0; bool a3 = !m.boss && !m.elite && s >= 12 && s < STAGES.Length; double k = HpK(s) * (b23 ? BossHp23 : 1) * (a3 ? Act3HpX[s % 6] : 1); int hp = m.jinx != null ? m.hp + 2 * Act(s) : JsRound(m.hp * k);   // 흑마법 계열은 막마다 +2만
+            var m = MON[t]; bool b23 = m.boss && Act(s) > 0; bool a3 = !m.boss && !m.elite && s >= 12 && s < STAGES.Length; double k = HpK(s) * (b23 ? BossHp23 : 1) * (a3 ? Act3HpX[s % 6] : 1); int hp = m.jinx != null ? m.hp + 2 * Act(s) : m.hp2 > 0 && Act(s) >= 1 && !m.boss && !m.elite ? JsRound(m.hp2 * k / HpK(6)) : JsRound(m.hp * k);   // 흑마법 계열은 막마다 +2만
             return new Mon { t = t, hp = hp, max = hp, atk = m.jinx != null ? m.atk : m.atk2 > 0 && Act(s) >= 1 && !m.boss && !m.elite ? m.atk2 + AtkFixAdd[Math.Min(Act(s), AtkFixAdd.Length - 1)] : Math.Max(m.atk >= 1 ? 1 : 0, JsRound(m.atk * (AtkK(s) - (m.boss ? (Act3Atk + Act3AtkF * (s % 6)) * (Act(s) / 2) : 0)) * (a3 ? Act3AtkX[s % 6] : 1) * ActAtkX[Math.Min(Act(s), ActAtkX.Length - 1)])), ban = m.ban ? (S != null ? RuneRoll(S) : 3) : 0, every = m.every, cd = m.every, armor = m.gold ? m.armor : Math.Max(m.armor, ActArmor[Math.Min(Act(s), ActArmor.Length - 1)]), heal = m.heal > 0 ? JsRound(m.heal * k) : 0, rune = m.rune ? (S != null ? RuneRoll(S) : 3) : 0, shield = m.divine, sc = m.summonLag > 0 ? m.every + m.summonLag : 0 };
         }
 
