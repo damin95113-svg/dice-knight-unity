@@ -80,7 +80,7 @@ namespace DiceKnight
         // log (가방 창에서만 보인다)
         readonly string[] logS = new string[12];
         // player
-        SpriteRenderer pArt, pFb; TextMesh pLet, pName, pHp, blockT, incT, curseT; Ui.Box blockB, incB, curseB; SpriteRenderer hpG, hpR; float dispHp, lossHp = 0, hpMax = 1; Hot hotCurse, hotInc, hotBlock, hotPlayer;
+        SpriteRenderer pArt, pFb; TextMesh pLet, pName, pHp, blockT, incT, curseT; Ui.Box blockB, incB, curseB; SpriteRenderer hpG, hpR, hpH; TextMesh pHeal; float dispHp, lossHp = 0, hpMax = 1, healHp = 0; Hot hotCurse, hotInc, hotBlock, hotPlayer;
         string portraitFor;
         // buttons
         readonly SpriteRenderer[] rrOn = new SpriteRenderer[3], rrOff = new SpriteRenderer[3], fzOn = new SpriteRenderer[3], fzKill = new SpriteRenderer[3], fzOff = new SpriteRenderer[6];
@@ -290,7 +290,9 @@ namespace DiceKnight
             pName = Gfx.TextS(rBattle, "", .34f, Pal.Ink, O + 4, Layout.NameHp, TextAnchor.MiddleLeft);
             pHp = Gfx.TextS(rBattle, "", .3f, Pal.Green, O + 4, new Vector3(Layout.HpBar.x + Layout.HpBarSize.x / 2, Layout.NameHp.y, 0), TextAnchor.MiddleRight);
             var hb = Layout.HpBar; Ui.MakeBox(rBattle, Layout.HpBarSize, Ui.Slate, Ui.Stone, O, hb, false, "box", .03f, false);
-            hpG = Ui.Rect(rBattle, new Vector2(1, .22f), Pal.Green, O + 4, default, "hpG"); hpR = Ui.Rect(rBattle, new Vector2(1, .22f), Pal.Red, O + 4, default, "hpR");
+            hpG = Ui.Rect(rBattle, new Vector2(1, .22f), Pal.Green, O + 4, default, "hpG"); hpR = Ui.Rect(rBattle, new Vector2(1, .22f), Pal.Red, O + 5, default, "hpR");
+            hpH = Ui.Rect(rBattle, new Vector2(1, .22f), HealCol, O + 4, default, "hpH"); hpH.transform.localScale = Vector3.zero;   // 회복 미리보기 구간 (수도사 회복 장전 중)
+            pHeal = Gfx.TextS(rBattle, "", .26f, HealCol, O + 4, new Vector3(Layout.HpBar.x + Layout.HpBarSize.x / 2, Layout.NameHp.y, 0), TextAnchor.MiddleRight);
             blockB = Ui.MakeBox(rBattle, new Vector2(1.0f, .5f), Ui.Slate, Pal.Blue, O, Layout.BlockChip, true, "box", .03f, false); blockT = Gfx.TextS(rBattle, "방어 0", .28f, Pal.Blue, O + 4, Layout.BlockChip);
             incB = Ui.MakeBox(rBattle, new Vector2(1.3f, .5f), Ui.Slate, Pal.Blue, O, Layout.IncomingChip, true, "box", .03f, false); incT = Gfx.TextS(rBattle, "안전", .28f, Pal.Blue, O + 4, Layout.IncomingChip);
             curseB = Ui.MakeBox(rBattle, new Vector2(2.2f, .44f), Ui.Slate, Pal.Violet, O, Layout.CurseChip, true, "box", .03f, false); curseT = Gfx.TextS(rBattle, "", .22f, Pal.Violet, O + 4, Layout.CurseChip);
@@ -298,7 +300,7 @@ namespace DiceKnight
             hotBlock = AddHot(Layout.BlockChip, new Vector2(1f, .5f), "방어", "이번 적 턴의 피해를 먼저 막는다", "방어칸에 놓은 주사위와 유물로 쌓인다. 적 턴이 끝나면 사라진다.");
             hotInc = AddHot(Layout.IncomingChip, new Vector2(1.3f, .5f), "받을 공격", "행동 대기 1인 적의 공격 합", "방어가 이보다 크거나 같으면 안전. 처치하거나 빙결하면 줄어든다.");
             hotCurse = AddHot(Layout.CurseChip, new Vector2(2.2f, .44f), "저주", "다음 턴 주사위가 1로 고정", "저주술사가 걸었다. 저주받은 주사위는 눈이 1이고 다시 굴릴 수 없다."); hotCurse.on = false;
-            AddHot(hb, Layout.HpBarSize, "체력", "붉게 깜빡이는 구간 = 이번 턴 예상 손실", "체력이 0이 되면 런이 끝난다.");
+            AddHot(hb, Layout.HpBarSize, "체력", "붉게 깜빡이는 구간 = 이번 턴 예상 손실", "밝은 초록 구간 = 회복 스킬로 채워질 체력. 체력이 0이 되면 런이 끝난다.");
         }
 
         void BuildButtons()
@@ -422,7 +424,9 @@ namespace DiceKnight
             hotPlayer.t = ch.name; hotPlayer.s = "체력 " + s.hp + "/" + s.max + " · 주사위 " + s.dice.Count + "개 · 굴리기 " + (ch.rerolls + (Rules.Has(s, "weight") ? 1 : 0)) + "회"; hotPlayer.d = ch.desc; hotPlayer.art = "char_" + s.ch; hotPlayer.letter = Ui.First(ch.name);
             Ui.Set(pName, ch.name); Ui.Set(pHp, s.hp + "/" + s.max);
             hpMax = Mathf.Max(1, s.max); if (dispHp <= 0 || dispHp > s.max) dispHp = s.hp;
-            int th = Rules.Threat(s), bp = Game.I != null && Game.I.phase == Phase.Input ? Rules.BlockPreview(s) : s.block; lossHp = Mathf.Clamp(th - bp, 0, Mathf.Max(0, s.hp));   // 방어칸·양손 방패·남은 숨까지 (미리보기 = 결과)
+            bool input = Game.I != null && Game.I.phase == Phase.Input; int healAmt = input && s.freeze && ch.skill == "heal" ? Rules.HealAmt(s) : 0, heal = Mathf.Clamp(healAmt, 0, Mathf.Max(0, s.max - s.hp)); healHp = heal;   // 회복 장전: 적 턴 전에 이만큼 찬다 (사용자 2026-12-22)
+            Ui.Set(pHeal, heal > 0 ? "+" + heal : ""); if (heal > 0) pHeal.transform.localPosition = new Vector3(Layout.HpBar.x + Layout.HpBarSize.x / 2 - Ui.TextW(s.hp + "/" + s.max, .3f) - .08f, Layout.NameHp.y, 0);
+            int th = Rules.Threat(s), bp = input ? Rules.BlockPreview(s) + (Rules.Has(s, "overflowheal") ? healAmt - heal : 0) : s.block; lossHp = Mathf.Clamp(th - bp, 0, Mathf.Max(0, s.hp + heal));   // 방어칸·양손 방패·남은 숨까지 (미리보기 = 결과)
             bool parry = Game.I != null && Game.I.phase == Phase.Input && Rules.Preview(s).parry;   // 퍼펙트 패링: 방어 == 받을 공격 (미리보기 = 결과)
             Ui.Set(blockT, "방어 " + bp); blockT.color = parry ? Pal.Gold : Pal.Blue; blockB.SetEdge(parry ? Pal.Gold : Pal.Blue);
             bool safe = bp >= th;
@@ -457,6 +461,7 @@ namespace DiceKnight
             }
             return desc;
         }
+        static readonly Color HealCol = Color.Lerp(Pal.Green, Pal.Ink, .45f);   // 회복 미리보기 (밝은 초록)
         public static Color SkillColor(string sk) => sk == "heal" ? Pal.Green : sk == "bolt" ? Pal.Gold : sk == "aim" ? Pal.Red : sk == "confuse" ? Pal.Violet : sk == "joker" ? Pal.Ivory : Pal.Blue;
         // 족보 한 줄 (공격칸 툴팁·트레이 안내). 배수는 Overlays.Help와 같은 곱
         public static string ComboLine(State S)
@@ -506,9 +511,12 @@ namespace DiceKnight
             // HP 바
             dispHp += (S.hp - dispHp) * (1 - Mathf.Exp(-8 * dt)); if (Mathf.Abs(dispHp - S.hp) < .02f) dispHp = S.hp;
             float W = Layout.HpBarSize.x - .08f, x0 = Layout.HpBar.x - W / 2, y = Layout.HpBar.y;
-            float gw = Mathf.Max(0, dispHp - lossHp) / hpMax * W, rw = Mathf.Min(lossHp, dispHp) / hpMax * W;
+            float tot = dispHp + healHp, loss = Mathf.Min(lossHp, tot), fin = tot - loss;   // 회복 → 적 공격 순서: 초록 [0, 남는 체력], 밝은 초록 [지금, 회복 후], 빨강 [남는 체력, 회복 후] (빨강이 위)
+            float gw = Mathf.Min(dispHp, fin) / hpMax * W, hx = dispHp / hpMax * W, hw = healHp / hpMax * W, rx = fin / hpMax * W, rw = loss / hpMax * W;
             hpG.transform.localScale = new Vector3(gw, .22f, 1); hpG.transform.localPosition = new Vector3(x0 + gw / 2, y, 0);
-            hpR.transform.localScale = new Vector3(rw, .22f, 1); hpR.transform.localPosition = new Vector3(x0 + gw + rw / 2, y, 0);
+            hpH.transform.localScale = new Vector3(hw, .22f, 1); hpH.transform.localPosition = new Vector3(x0 + hx + hw / 2, y, 0);
+            if (hw > 0) hpH.color = new Color(HealCol.r, HealCol.g, HealCol.b, .6f + .3f * Mathf.Sin(Time.unscaledTime * 4f));
+            hpR.transform.localScale = new Vector3(rw, .22f, 1); hpR.transform.localPosition = new Vector3(x0 + rx + rw / 2, y, 0);
             hpR.color = new Color(Pal.Red.r, Pal.Red.g, Pal.Red.b, .5f + .5f * Mathf.Sin(Time.unscaledTime * 7f));
             // 유물 펄스
             for (int i = 0; i < RkSlots; i++)
