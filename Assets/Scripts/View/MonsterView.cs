@@ -129,7 +129,7 @@ namespace DiceKnight
             shadow.transform.localScale = Vector3.one * Mathf.Max(1, Mathf.Round(size * 3)) / 3; shadow.color = new Color(0, 0, 0, .6f * Mathf.Lerp(.7f, 1, blend));   // 그림자 크게·진하게 (사용자 2026-12-19)
             spr.color = baseTint * Color.Lerp(Color.Lerp(Color.white, Pal.Abyss, .25f), Color.white, blend);
             bool f = blend > .5f;
-            barT.gameObject.SetActive(f); cdT.gameObject.SetActive(f); hpTx.transform.localPosition = new Vector3(0, -.78f);   // 체력바 아래 (사용자 2026-12-19)
+            barT.gameObject.SetActive(f); cdT.gameObject.SetActive(f || m.Def.ranged); hpTx.transform.localPosition = new Vector3(0, -.78f);   // 뒷줄 궁수도 쏘므로 대기 숫자를 보인다 (사용자 2026-12-21 "뒷줄 궁수가 안 쏘는 듯"). 체력바 아래 (사용자 2026-12-19)
             Gfx.SetText(hpTx, f ? shownHp + "/" + m.max : shownHp.ToString()); hpTx.gameObject.SetActive(f);   // 뒷줄은 체력 숫자 없음 (사용자 2026-12-19)
             Refresh();
             if (orbs != null) foreach (var o in orbs) o.enabled = f;

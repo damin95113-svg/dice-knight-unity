@@ -32,6 +32,7 @@ CONSTS = [
     ('curve', 'Act1HpF', 'static double'), ('curve', 'Act3Hp', 'static double'), ('curve', 'Act3Atk', 'static double'),
     ('curve', 'Act3AtkF', 'static double'), ('curve', 'BossHp23', 'static double'),
     ('curve', 'Act3HpX', 'static readonly double[]'), ('curve', 'Act3AtkX', 'static readonly double[]'), ('curve', 'ActAtkX', 'static readonly double[]'),
+    ('curve', 'Act2Shift', 'static double'), ('curve', 'Act2Slope', 'static double'), ('curve', 'ActArmor', 'static readonly int[]'),
     ('endless', 'EndlessBudget', 'const int'), ('endless', 'EndlessHpX', 'const double'), ('endless', 'EndlessBoss', 'static readonly string[]'),
     ('combo', 'StraightMult', 'static double'), ('combo', 'TwoPairMult', 'const double'), ('combo', 'LongMult', 'const double'),
     ('combo', 'FullMult', 'const double'), ('combo', 'FourMult', 'const double'), ('combo', 'FiveMult', 'const double'),

@@ -42,22 +42,22 @@
   "stages": [
     {"floor": 1, "cols": 3, "rows": 3, "budget": 13, "start": 5, "every": 3, "pool": ["slime", "bat", "goblin", "imp"], "wide": 0, "boss": null},
     {"floor": 2, "cols": 3, "rows": 3, "budget": 19, "start": 7, "every": 3, "pool": ["slime", "bat", "goblin", "imp", "skel", "rune"], "wide": 0, "boss": null},
-    {"floor": 3, "cols": 4, "rows": 4, "budget": 26, "start": 8, "every": 2, "pool": ["bat", "goblin", "imp", "skel", "rune", "split", "priest", "orc"], "wide": 0, "boss": null},
-    {"floor": 4, "cols": 4, "rows": 4, "budget": 32, "start": 9, "every": 2, "pool": ["goblin", "imp", "skel", "rune", "split", "priest", "hexer", "orc", "bomb"], "wide": 0, "boss": null},
-    {"floor": 5, "cols": 5, "rows": 4, "budget": 40, "start": 11, "every": 2, "pool": ["goblin", "imp", "skel", "rune", "split", "priest", "hexer", "orc", "bomb"], "wide": 0, "boss": null},
-    {"floor": 6, "cols": 5, "rows": 4, "budget": 28, "start": 9, "every": 2, "pool": ["imp", "skel", "rune", "split", "priest", "hexer", "orc", "bomb"], "boss": "lich", "wide": 0},
-    {"floor": 7, "cols": 6, "wide": 6, "rows": 4, "budget": 28, "start": 10, "every": 3, "pool": ["bat", "bat", "goblin", "imp", "skel", "rune", "archer"], "boss": null, "note": ["2막 검은 탑 (stage 6–11), 3막 눈먼 궁정 (12–17): 전 층 6열(wide 열만 동시에 선다). 난이도는 새 종류와 곡선(HpK/AtkK)이 만든다", "2026-12-19 예산 축소 (2막 24,24,30,32,40,26 → 18,18,24,26,30,20 / 3막 → 20,20,26,28,32,22): 2막 중반~3막 보스가 25분 걸려 늘어짐 (사용자)", "2026-12-19 일반층 6열 채움 (사용자 \"2막부터 열에 몹들이 다 비어있음\", 난이도 상승 감수 선택): 2·3막 일반층 wide 6, start 7(예산이 먼저 바닥나 몬스터가 모두 시작부터 선다). 보스층·예산·증원은 그대로. 봇 2막 클리어 47→21%", "2026-12-20 2막 일반층 젠량 상향 (사용자 \"2막 일반층 젠량 똑같은거 같은데\"): 박쥐 2장 + 예산 28/30/36/44/52, start 10~13 → 층당 11~17마리. 기댓값 계산기(4주사위, 유물 1.45배 가정) 필요 스펙 18/18/22/31/32% — 1막(11~46%)과 3막(유물 1.9배 13~50%) 사이"]},
-    {"floor": 8, "cols": 6, "wide": 6, "rows": 4, "budget": 30, "start": 10, "every": 3, "pool": ["bat", "bat", "goblin", "imp", "skel", "split", "archer", "shade", "ironclad"], "boss": null},
-    {"floor": 9, "cols": 6, "wide": 6, "rows": 4, "budget": 36, "start": 11, "every": 2, "pool": ["bat", "bat", "goblin", "imp", "skel", "rune", "priest", "archer", "shade", "warden", "paladin"], "boss": null},
-    {"floor": 10, "cols": 6, "wide": 6, "rows": 4, "budget": 44, "start": 12, "every": 2, "pool": ["bat", "bat", "imp", "hexer", "orc", "bomb", "archer", "shade", "warden", "ghoul", "brute", "ironclad"], "boss": null},
-    {"floor": 11, "cols": 6, "wide": 6, "rows": 4, "budget": 52, "start": 13, "every": 2, "pool": ["bat", "bat", "imp", "rune", "hexer", "orc", "bomb", "archer", "shade", "warden", "ghoul", "paladin", "thief"], "boss": null},
-    {"floor": 12, "cols": 6, "wide": 4, "rows": 4, "budget": 20, "start": 5, "every": 2, "pool": ["imp", "skel", "shade", "warden", "ghoul", "orc", "brute"], "boss": "archmage"},
-    {"floor": 13, "cols": 6, "wide": 6, "rows": 4, "budget": 34, "start": 10, "every": 2, "pool": ["rat", "rat", "rat", "bat", "bat", "imp", "shade", "wraith", "paladin", "ghoul", "orc"], "boss": null, "note": ["3막 2026-12-19 (사용자 \"빌드 다 쌓였을 때라 3막이 젤 쉬움\"): 채우기 몹(고블린·해골·분열·궁수)을 빼고 층마다 빌드를 시험하는 기믹 몹을 둘 이상 섞는다 — 회피(그림자·망령), 보호막(수호병·룬), 갑옷(철갑), 도발(트롤), 잠금(간수·도둑), 성장(구울)", "3막 13~17층 (사용자 2026-12-20): 속공 잡몹(쥐떼 1턴·박쥐 2턴·임프)을 풀에 여러 장 넣어 많이 나오게, 14층부터 가시 기사"]},
-    {"floor": 14, "cols": 6, "wide": 6, "rows": 4, "budget": 36, "start": 10, "every": 2, "pool": ["rat", "rat", "rat", "bat", "bat", "imp", "briar", "briar", "warden", "ironclad", "wraith", "jailer", "paladin", "thief"], "boss": null},
-    {"floor": 15, "cols": 6, "wide": 6, "rows": 4, "budget": 42, "start": 11, "every": 1, "pool": ["rat", "rat", "rat", "bat", "bat", "imp", "briar", "priest", "warden", "ghoul", "wraith", "jailer", "runeknight", "ironclad", "brute"], "boss": null},
-    {"floor": 16, "cols": 6, "wide": 6, "rows": 4, "budget": 46, "start": 11, "every": 1, "pool": ["rat", "rat", "rat", "bat", "bat", "imp", "briar", "briar", "hexer", "orc", "bomb", "shade", "ghoul", "wraith", "jailer", "runeknight", "paladin", "thief"], "boss": null},
-    {"floor": 17, "cols": 6, "wide": 6, "rows": 4, "budget": 50, "start": 12, "every": 1, "pool": ["rat", "rat", "rat", "bat", "bat", "imp", "imp", "briar", "briar", "orc", "bomb", "shade", "warden", "ghoul", "wraith", "jailer", "runeknight", "brute", "ironclad"], "boss": null},
-    {"floor": 18, "cols": 6, "wide": 4, "rows": 4, "budget": 24, "start": 5, "every": 2, "pool": ["imp", "shade", "ghoul", "wraith", "runeknight", "orc", "paladin"], "boss": "blindking"}
+    {"floor": 3, "cols": 4, "rows": 4, "budget": 26, "start": 8, "every": 3, "pool": ["bat", "goblin", "imp", "skel", "rune", "split", "priest", "orc"], "wide": 0, "boss": null},
+    {"floor": 4, "cols": 4, "rows": 4, "budget": 32, "start": 9, "every": 3, "pool": ["goblin", "imp", "skel", "rune", "split", "priest", "hexer", "orc", "bomb"], "wide": 0, "boss": null},
+    {"floor": 5, "cols": 5, "rows": 4, "budget": 40, "start": 11, "every": 3, "pool": ["goblin", "imp", "skel", "rune", "split", "priest", "hexer", "orc", "bomb"], "wide": 0, "boss": null},
+    {"floor": 6, "cols": 5, "rows": 4, "budget": 28, "start": 9, "every": 3, "pool": ["imp", "skel", "rune", "split", "priest", "hexer", "orc", "bomb"], "boss": "lich", "wide": 0},
+    {"floor": 7, "cols": 6, "wide": 6, "rows": 4, "budget": 50, "start": 13, "every": 3, "pool": ["bat", "goblin", "imp", "skel", "rune", "archer", "archer", "shade", "ironclad", "orc", "priest"], "boss": null, "note": ["2막 검은 탑 (stage 6–11), 3막 눈먼 궁정 (12–17): 전 층 6열(wide 열만 동시에 선다). 난이도는 새 종류와 곡선(HpK/AtkK)이 만든다", "2026-12-19 예산 축소 (2막 24,24,30,32,40,26 → 18,18,24,26,30,20 / 3막 → 20,20,26,28,32,22): 2막 중반~3막 보스가 25분 걸려 늘어짐 (사용자)", "2026-12-19 일반층 6열 채움 (사용자 \"2막부터 열에 몹들이 다 비어있음\", 난이도 상승 감수 선택): 2·3막 일반층 wide 6, start 7(예산이 먼저 바닥나 몬스터가 모두 시작부터 선다). 보스층·예산·증원은 그대로. 봇 2막 클리어 47→21%", "2026-12-20 2막 일반층 젠량 상향 (사용자 \"2막 일반층 젠량 똑같은거 같은데\"): 박쥐 2장 + 예산 28/30/36/44/52, start 10~13 → 층당 11~17마리. 기댓값 계산기(4주사위, 유물 1.45배 가정) 필요 스펙 18/18/22/31/32% — 1막(11~46%)과 3막(유물 1.9배 13~50%) 사이", "2026-12-21 (사용자 \"2막 쉬움, 1층 박쥐 많음, 2막 5층 밸런스가 1층부터, 2막부터 방어 3, 궁수 2열 더 자주, 3턴당 한 웨이브\"): 2막 곡선 7~11층 = Act2Shift 4 + 층×0.5, 박쥐 1장, 궁수 2장, 예산 50/50/52/52/48, 전 층 every 3 + 웨이브. 계산기 필요 스펙 82/78/83/86/117% (전 47/43/51/67/99)"]},
+    {"floor": 8, "cols": 6, "wide": 6, "rows": 4, "budget": 50, "start": 12, "every": 3, "pool": ["bat", "goblin", "imp", "skel", "split", "archer", "archer", "shade", "ironclad", "warden", "hexer", "orc"], "boss": null},
+    {"floor": 9, "cols": 6, "wide": 6, "rows": 4, "budget": 52, "start": 13, "every": 3, "pool": ["bat", "imp", "skel", "rune", "priest", "archer", "archer", "shade", "warden", "paladin", "orc", "ghoul"], "boss": null},
+    {"floor": 10, "cols": 6, "wide": 6, "rows": 4, "budget": 52, "start": 13, "every": 3, "pool": ["bat", "imp", "hexer", "orc", "bomb", "archer", "archer", "shade", "warden", "ghoul", "brute", "ironclad"], "boss": null},
+    {"floor": 11, "cols": 6, "wide": 6, "rows": 4, "budget": 48, "start": 13, "every": 3, "pool": ["bat", "imp", "rune", "hexer", "orc", "bomb", "archer", "archer", "shade", "warden", "ghoul", "paladin", "thief"], "boss": null},
+    {"floor": 12, "cols": 6, "wide": 4, "rows": 4, "budget": 20, "start": 5, "every": 3, "pool": ["imp", "skel", "shade", "warden", "ghoul", "orc", "brute"], "boss": "archmage"},
+    {"floor": 13, "cols": 6, "wide": 6, "rows": 4, "budget": 40, "start": 12, "every": 3, "pool": ["rat", "rat", "bat", "imp", "shade", "wraith", "paladin", "ghoul", "orc", "warden"], "boss": null, "note": ["3막 2026-12-19 (사용자 \"빌드 다 쌓였을 때라 3막이 젤 쉬움\"): 채우기 몹(고블린·해골·분열·궁수)을 빼고 층마다 빌드를 시험하는 기믹 몹을 둘 이상 섞는다 — 회피(그림자·망령), 보호막(수호병·룬), 갑옷(철갑), 도발(트롤), 잠금(간수·도둑), 성장(구울)", "3막 13~17층 (사용자 2026-12-20): 속공 잡몹(쥐떼 1턴·박쥐 2턴·임프)을 풀에 여러 장 넣어 많이 나오게, 14층부터 가시 기사"]},
+    {"floor": 14, "cols": 6, "wide": 6, "rows": 4, "budget": 40, "start": 11, "every": 3, "pool": ["rat", "rat", "rat", "bat", "bat", "imp", "briar", "briar", "warden", "ironclad", "wraith", "jailer", "paladin", "thief"], "boss": null},
+    {"floor": 15, "cols": 6, "wide": 6, "rows": 4, "budget": 42, "start": 11, "every": 3, "pool": ["rat", "rat", "rat", "bat", "bat", "imp", "briar", "priest", "warden", "ghoul", "wraith", "jailer", "runeknight", "ironclad", "brute"], "boss": null},
+    {"floor": 16, "cols": 6, "wide": 6, "rows": 4, "budget": 46, "start": 11, "every": 3, "pool": ["rat", "rat", "rat", "bat", "bat", "imp", "briar", "briar", "hexer", "orc", "bomb", "shade", "ghoul", "wraith", "jailer", "runeknight", "paladin", "thief"], "boss": null},
+    {"floor": 17, "cols": 6, "wide": 6, "rows": 4, "budget": 50, "start": 12, "every": 3, "pool": ["rat", "rat", "rat", "bat", "bat", "imp", "imp", "briar", "briar", "orc", "bomb", "shade", "warden", "ghoul", "wraith", "jailer", "runeknight", "brute", "ironclad"], "boss": null},
+    {"floor": 18, "cols": 6, "wide": 4, "rows": 4, "budget": 24, "start": 5, "every": 3, "pool": ["imp", "shade", "ghoul", "wraith", "runeknight", "orc", "paladin"], "boss": "blindking"}
   ],
   "chars": [
     {"id": "knight", "name": "견습 기사", "line": "한 줄을 꿰뚫는 창.", "hp": 20, "rerolls": 2, "pair": 1.5, "triple": 3, "pierce": true, "relic": "kshield", "cost": 0, "color": "0xe8c26a", "desc": "관통: 트리플 공격의 남는 피해가 뒤의 적에게 이어진다"},
@@ -73,9 +73,12 @@
     "Act3Atk": 0.55,
     "Act3AtkF": 0.08,
     "BossHp23": 0.75,
-    "Act3HpX": [1, 1.5, 1.75, 2, 1.9, 1],
+    "Act3HpX": [1.35, 1.5, 1.17, 1.33, 1.27, 1],
     "Act3AtkX": [1, 1.25, 1.4, 1.5, 1.45, 1],
-    "ActAtkX": [0.55, 0.65, 0.55]
+    "ActAtkX": [0.55, 0.65, 0.55],
+    "Act2Shift": 4,
+    "Act2Slope": 0.5,
+    "ActArmor": [0, 3, 3]
   },
   "endless": {
     "EndlessBudget": 36,
@@ -146,6 +149,9 @@
     "RunFaceCost": "[새길 눈] 런 한정 강화 값",
     "PerfectCap": "퍼펙트 처치 쇠조각 = 지금 콤보 (1, 2, 2, 2, …)",
     "KillsPerCharge": "스킬 충전: 처치 몇 번에 1칸, 최대 몇 칸",
-    "ChargePrice": "스킬 충전 +1칸: 막 무관 고정 (사용자 2026-12-20)"
+    "ChargePrice": "스킬 충전 +1칸: 막 무관 고정 (사용자 2026-12-20)",
+    "Act2Shift": "2막 일반층 체력·공격 곡선 위치: 층 f(0~4) → Act2Shift + f×Act2Slope (사용자 2026-12-21 \"2막 5층 밸런스가 1층부터\"). 보스층은 그대로",
+    "ActArmor": "막별 최소 방어도 (사용자 2026-12-21 \"2막부터 적들은 모두 방어력 3\"): 방어도가 더 작은 적은 이 값으로. 황금 고블린 제외",
+    "Act3HpX": "3막 층별 체력 배수. 2026-12-21 사용자 \"3막 1층 지루, 3층부터 체력 너무 많음 → 2/3\": 13층 1→1.35, 15~17층 1.75/2/1.9 → ×2/3"
   }
 }

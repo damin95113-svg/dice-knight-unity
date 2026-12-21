@@ -831,7 +831,8 @@ namespace DiceKnight
         IEnumerator EnemyBeat(EGroup g, float delay)
         {
             yield return Tw.Wait(delay); int c = g.c; var v = Front(c); if (!v) yield break;
-            var home = v.transform.localPosition; bool light = g.hasHex && !g.hasBoom; float reach = light ? .5f : 1f;
+            if (g.hasHit && g.hit.t != null && v.m.t != g.hit.t) { var rv = L[c].Find(x => x && x.m.t == g.hit.t && x.m.Def.ranged); if (rv) v = rv; }   // 뒷줄 궁수의 화살은 궁수가 쏜다 (예전엔 앞 몬스터가 돌진해 궁수가 안 쏘는 것처럼 보였다)
+            var home = v.transform.localPosition; bool light = g.hasHex && !g.hasBoom || v.m.Def.ranged; float reach = light ? .5f : 1f;
             if (g.hasSteal) { yield return StealBeat(v, c, g.steal); yield break; }
             v.armed = true; v.hurtJit = 1; Sfx("enemy_windup");
             if (g.hasBoom)

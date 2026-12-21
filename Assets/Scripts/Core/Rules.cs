@@ -150,8 +150,10 @@ namespace DiceKnight
         // 막 톱니 곡선: 1막은 예전 선형 그대로(패리티), 2·3막은 막 첫 층에서 낮아졌다가 완만히 오른다
         // Act1HpF → balance/balance.json
         public static bool Inflate = true;   // 측정용: false = 묶음 1217b 이전 곡선
-        public static double HpK(int s) { if (Endless(s)) return HpK(STAGES.Length - 1) * Math.Pow(EndlessHpX, Math.Min(Wave(s), 60)); int a = s / 6, f = s % 6; return a == 0 ? 1 + Act1HpF * s : Inflate ? 1.3 + .5 * a + .22 * f + Act3Hp * (a / 2) : 1.2 + .4 * a + .12 * f; }   // 무한: 60웨이브에서 배율 멈춤 (체력 int 넘침 방지)
-        public static double AtkK(int s) { int a = s / 6, f = s % 6; return a == 0 ? 1 + .15 * s : Inflate ? 1.15 + .35 * a + .12 * f + (Act3Atk + Act3AtkF * f) * (a / 2) : 1.1 + .3 * a + .08 * f; }
+        public static double HpK(int s) { if (Endless(s)) return HpK(STAGES.Length - 1) * Math.Pow(EndlessHpX, Math.Min(Wave(s), 60)); int a = s / 6, f = s % 6; return a == 0 ? 1 + Act1HpF * s : Inflate ? 1.3 + .5 * a + .22 * CurveF(s) + Act3Hp * (a / 2) : 1.2 + .4 * a + .12 * f; }   // 무한: 60웨이브에서 배율 멈춤 (체력 int 넘침 방지)
+        public static double AtkK(int s) { int a = s / 6, f = s % 6; return a == 0 ? 1 + .15 * s : Inflate ? 1.15 + .35 * a + .12 * CurveF(s) + (Act3Atk + Act3AtkF * f) * (a / 2) : 1.1 + .3 * a + .08 * f; }
+        // 2막 일반층 곡선 위치 (사용자 2026-12-21 "2막 5층 밸런스가 1층부터"): 7~11층 = Act2Shift + 층×Act2Slope (보스층은 그대로). Act2Shift·Act2Slope → balance/balance.json
+        static double CurveF(int s) { int a = s / 6, f = s % 6; return a == 1 && f < 5 ? Act2Shift + f * Act2Slope : f; }
         // Act3Hp, Act3Atk, Act3AtkF, BossHp23 → balance/balance.json
         // 3막 층별 배율 (사용자 2026-12-20 "1막보다 어렵게", 기댓값 계산기로 맞춤): 13~17층 일반 몬스터 체력·공격에 곱한다. 보스·18층·무한 모드는 1
         // Act3HpX, Act3AtkX → balance/balance.json
@@ -166,8 +168,8 @@ namespace DiceKnight
             "분열 조각은 그 열 맨 앞으로 들어온다(열이 차면 들어갈 수 있는 만큼).",
             "폭탄벌레는 다른 폭탄벌레 바로 뒤에 놓이지 않는다. 한 열에 오크는 1마리까지.",
             "보스 열에는 보스만 선다.",
-            "앞 몬스터가 쓰러지면 뒤 몬스터가 한 칸씩 떨어진다. 앞줄만 행동 대기가 줄어든다.",
-            "남은 몬스터는 증원 주기마다 1마리씩 가장 빈 열 맨 뒤로 떨어진다. 판이 비면 바로.",
+            "앞 몬스터가 쓰러지면 뒤 몬스터가 한 칸씩 떨어진다. 앞줄과 뒷줄 궁수만 행동 대기가 줄어든다.",
+            "남은 몬스터는 증원 주기(3턴)마다 한 웨이브(열 수만큼)가 가장 빈 열 맨 뒤로 떨어진다. 판이 비면 바로.",
         };
 
         static RelicDef RD(string id, string name, uint color, int rar, string tag, string desc, Func<State, bool> cond = null, int act = 0) => new RelicDef { id = id, name = name, color = color, rar = rar, tag = tag, desc = desc, cond = cond, act = act };
@@ -407,7 +409,7 @@ namespace DiceKnight
         public static Mon Mk(string t, int s, State S)
         {
             var m = MON[t]; bool b23 = m.boss && Act(s) > 0; bool a3 = !m.boss && s >= 12 && s < STAGES.Length; double k = HpK(s) * (b23 ? BossHp23 : 1) * (a3 ? Act3HpX[s % 6] : 1); int hp = m.jinx != null ? m.hp + 2 * Act(s) : JsRound(m.hp * k);   // 흑마법 계열은 막마다 +2만
-            return new Mon { t = t, hp = hp, max = hp, atk = m.jinx != null ? m.atk : Math.Max(m.atk >= 1 ? 1 : 0, JsRound(m.atk * (AtkK(s) - (m.boss ? (Act3Atk + Act3AtkF * (s % 6)) * (Act(s) / 2) : 0)) * (a3 ? Act3AtkX[s % 6] : 1) * ActAtkX[Math.Min(Act(s), 2)])), ban = m.ban ? (S != null ? RuneRoll(S) : 3) : 0, every = m.every, cd = m.every, armor = m.armor, heal = m.heal > 0 ? JsRound(m.heal * k) : 0, rune = m.rune ? (S != null ? RuneRoll(S) : 3) : 0, shield = m.divine, sc = m.summonLag > 0 ? m.every + m.summonLag : 0 };
+            return new Mon { t = t, hp = hp, max = hp, atk = m.jinx != null ? m.atk : Math.Max(m.atk >= 1 ? 1 : 0, JsRound(m.atk * (AtkK(s) - (m.boss ? (Act3Atk + Act3AtkF * (s % 6)) * (Act(s) / 2) : 0)) * (a3 ? Act3AtkX[s % 6] : 1) * ActAtkX[Math.Min(Act(s), 2)])), ban = m.ban ? (S != null ? RuneRoll(S) : 3) : 0, every = m.every, cd = m.every, armor = m.gold ? m.armor : Math.Max(m.armor, ActArmor[Math.Min(Act(s), 2)]), heal = m.heal > 0 ? JsRound(m.heal * k) : 0, rune = m.rune ? (S != null ? RuneRoll(S) : 3) : 0, shield = m.divine, sc = m.summonLag > 0 ? m.every + m.summonLag : 0 };
         }
 
         // faces: 주사위별 해금 면 (null = 모두 1~6, 웹판과 같은 수열). 고유 유물은 시작 시 장착
@@ -992,6 +994,9 @@ namespace DiceKnight
             var ok = Enumerable.Range(0, S.cols.Count).Where(c => S.cols[c].Count == 0 && !Held(S, c) && c != S.bossCol).ToList(); if (ok.Count == 0) return;
             int c2 = ok[(int)(GRnd(S) * ok.Count)]; S.goldTurn = 0; S.cols[c2].Add(Mk("goldgob", S.stage, S)); ev.Add(new Ev { k = "drop", c = c2, t = "goldgob" });
         }
+        // 증원 웨이브 (사용자 2026-12-21 "3턴당 한 웨이브, 한 마리씩 말고"): 주기(every)마다 열 수만큼(성긴 판은 wide) 한꺼번에. 판이 비어도 한 웨이브. 무한 탑은 매 턴 1마리 그대로
+        public static int WaveSize(State S, bool empty = false) { var G = Stage(S.stage); return Endless(S.stage) ? (empty ? 2 : 1) : G.wide > 0 ? G.wide : S.cols.Count; }
+        public static void DropWave(State S, List<Ev> ev, bool empty = false) { for (int i = 0, n = WaveSize(S, empty); i < n; i++) if (!DropReinf(S, ev)) break; }
         public static bool DropReinf(State S, List<Ev> ev)
         {
             if (S.reinf.Count == 0) return false;
@@ -1064,12 +1069,12 @@ namespace DiceKnight
                 for (int c = 0; c < S.cols.Count; c++) if (S.cols[c].Count > 0) { var g = S.cols[c][0]; int gr = MON[g.t].grow; if (gr > 0 && !g.hurt && g.grown < 3) { g.grown++; g.atk += gr; ev.Add(new Ev { k = "grow", c = c, v = gr }); } }
                 foreach (var col in S.cols) foreach (var x in col) { x.hurt = false; if (x.rage && x.cd != x.every) x.ban = RuneRoll(S); }   // 분노한 왕은 행동 안 한 턴에도 눈을 바꾼다
                 KingTurn(S, ev);
-                if (--S.reinfCd <= 0) { S.reinfCd = S.reinfEvery; DropReinf(S, ev); }
+                if (--S.reinfCd <= 0) { S.reinfCd = S.reinfEvery; DropWave(S, ev); }
                 GoldSpawn(S, ev);
             }
             // 위층에서 쉬던 적이 내려온다 (Ev fall)
             for (int c = 0; c < S.cols.Count; c++) if (RawHeld(S, c)) { S.hold[c] = false; if (S.cols[c].Count > 0) { ev.Add(new Ev { k = "fall", c = c }); Spike(S, c, ev); if (Has(S, "timethief") && S.cols[c].Count > 0) { S.cols[c][0].cd++; ev.Add(new Ev { k = "delay", c = c, t = "timethief" }); if (Has(S, "phantom")) Burst(S, "phantom", c, 4, ev, new[] { c }); } } }   // 시간 도둑 (환영 거울 4)
-            if (S.cols.All(c => c.Count == 0)) for (int i = 0, n = Stage(S.stage).wide > 0 ? 2 : S.cols.Count; i < n; i++) DropReinf(S, ev);
+            if (S.cols.All(c => c.Count == 0)) DropWave(S, ev, true);
             S.carry = Has(S, "sandbag") ? Math.Min(10, S.block / 2) : 0;
             bool clean = attacked && S.hp >= hp0;   // 공격을 받았는데 체력을 잃지 않음
             S.riposte = Has(S, "riposte") && clean ? Math.Min(8, S.block) : 0;   // 역습의 방패

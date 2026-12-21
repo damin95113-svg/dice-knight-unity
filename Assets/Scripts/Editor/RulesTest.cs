@@ -97,7 +97,7 @@ public static partial class RulesTest
           var B2 = One(C(L("briar"), L("briar"))); B2.block = 4; B2.dice = D((3, 0), (2, 1)); R.ResolvePlayer(B2); A(B2.hp == 48 && B2.block == 0, "barb eats block first, once per hit " + B2.hp + "/" + B2.block);
           var B3 = One(C(L("briar"), L())); var e3 = new List<Ev>(); R.Hit(B3, 0, 5, false, e3); A(B3.hp == 50 && !e3.Any(e => e.k == "barb") && B3.cols[0][0].hp == 6, "barb ignores non-dice damage");
           A(R.MON["rat"].every == 1 && R.MON["rat"].cost == 1 && R.MON["briar"].barb == 3, "act3 new mobs");
-          A(R.Mk("rat", 15, null).hp == R.JsRound(5 * (R.HpK(15) * R.Act3HpX[3])) && R.Mk("rat", 15, null).atk == R.JsRound(2 * R.AtkK(15) * R.Act3AtkX[3]) && R.Mk("rat", 12, null).hp == R.JsRound(5 * R.HpK(12)), "act3 floor multipliers on normal mobs");
+          A(R.Mk("rat", 15, null).hp == R.JsRound(5 * (R.HpK(15) * R.Act3HpX[3])) && R.Mk("rat", 15, null).atk == R.JsRound(2 * R.AtkK(15) * R.Act3AtkX[3]) && R.Mk("rat", 12, null).hp == R.JsRound(5 * (R.HpK(12) * R.Act3HpX[0])), "act3 floor multipliers on normal mobs");
           A(R.Mk("slime", 9, null).hp == R.JsRound(9 * R.HpK(9)) && R.Mk("blindking", 17, null).hp == R.JsRound(125 * (R.HpK(17) * R.BossHp23)) && R.Mk("warlock", 15, null).hp == 10 && R.Mk("rat", 18, null).hp == R.JsRound(5 * R.HpK(18)), "act3 multipliers skip acts 1-2, bosses, jinx, endless");
           A(Enumerable.Range(12, 5).All(i => R.STAGES[i].pool.Contains("rat") && R.STAGES[i].pool.Contains("bat") && R.STAGES[i].pool.Contains("imp")) && Enumerable.Range(13, 4).All(i => R.STAGES[i].pool.Contains("briar")) && !R.STAGES[12].pool.Contains("briar"), "act3 pools: fast trash on 13-17, briar from 14"); }
         // 황금마차 영수증: 줄 합 = 지난 방문 뒤 번 쇠조각, 상점을 열면 0부터, 산 것은 번 것이 아니다
@@ -179,7 +179,7 @@ public static partial class RulesTest
         S = One(C(L("slime"))); S.charge = 1; S.cols[0][0].cd = 1; S.reinf = new List<string> { "bat" }; S.reinfCd = 1; A(R.ToggleFreeze(S) && R.Threat(S) == 0, "freeze on");
         R.ResolveEnemies(S); A(S.hp == 50 && S.cols[0][0].cd == 1 && S.charge == 0 && !S.freeze && S.reinf.Count == 1, "freeze skip"); A(!R.ToggleFreeze(S), "freeze needs charge");
         S = One(C(L("slime"), L())); S.reinf = new List<string> { "bat", "bat" }; S.reinfEvery = S.reinfCd = 2; R.ResolveEnemies(S); A(S.cols[1].Count == 0, "reinf wait");
-        R.ResolveEnemies(S); A(S.cols[0].Count == 1 && S.cols[1].Count == 1, "reinf drop");
+        R.ResolveEnemies(S); A(S.cols[1].Count >= 1 && S.cols.Sum(c => c.Count) == 3 && S.reinf.Count == 0, "reinf drops a wave (one per column)");
         S = One(C(L(), L())); S.reinf = new List<string> { "bat", "bat", "bat" }; R.ResolveEnemies(S); A(S.cols.Sum(c => c.Count) == 2, "empty board refill");
         S = One(C(L("imp"))); R.ResolveEnemies(S); R.ResolveEnemies(S); A(S.hp == 42, "imp");
         S = One(C(L("rune"))); S.cols[0][0].rune = 4; S.dice = D((5, 0), (5, 0)); var ev = R.ResolvePlayer(S);
@@ -543,7 +543,7 @@ public static partial class RulesTest
         A(R.ProjDmg(S, 0) == 0, "wraith passes 5"); S.dice[1].v = 4; A(R.ProjDmg(S, 0) > 0, "wraith hit by low pips");
         // 방패지기: 옆 열 방어도 +2
         S.cols[0].Clear(); S.cols[1].Clear(); S.cols[0].Add(R.Mk("goblin", 8, S)); S.cols[1].Add(R.Mk("warden", 8, S));
-        A(R.ArmorAt(S, 0, S.cols[0][0]) == 2 && R.ArmorAt(S, 1, S.cols[1][0]) == 0, "warden guards neighbour");
+        A(R.ArmorAt(S, 0, S.cols[0][0]) == R.ActArmor[1] + 2 && R.ArmorAt(S, 1, S.cols[1][0]) == R.ActArmor[1], "warden guards neighbour");
         // 궁수: 뒷줄에서 쏜다
         foreach (var col in S.cols) col.Clear(); S.cols[2].Add(R.Mk("goblin", 8, S)); var ar = R.Mk("archer", 8, S); ar.cd = 1; S.cols[2].Add(ar); S.dice.Clear(); S.block = 0; int hp0 = S.hp = 99;
         A(R.Threat(S) >= ar.atk, "archer in threat"); R.ResolveEnemies(S); A(S.hp == hp0 - ar.atk, "archer fires from back " + S.hp);
