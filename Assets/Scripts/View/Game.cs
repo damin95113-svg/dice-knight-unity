@@ -186,39 +186,30 @@ namespace DiceKnight
             new RelicDef { id = "boon_home", name = "탑을 내려간다", desc = "여기서 런을 마치고 정산한 뒤 대장간으로 돌아간다", color = 0xeac481 },
         };
 
-        // 층 사이: 막 끝이면 막 보상 3택 1, 그다음 쉼터 (상점 / 대장장이 / 휴식 중 하나 — Hud.FloorBreak/ShopView)
+        // 층 사이: 엘리트·보스 층이면 보물상자(유물 3택 1), 막 끝이면 막 보상 3택 1, 그다음 쉼터 (상점 / 대장장이 / 휴식 중 하나 — Hud.FloorBreak/ShopView)
         public IEnumerator BetweenFloors()
         {
             string pick = null;
+            if (Rules.ActEnd(S.stage)) SplitAct();   // 막 기록은 상자를 여는 시간 앞에서 끊는다
+            if (Rules.EliteFloor(S.stage)) yield return hud.EliteTalk(Rules.EliteOf(S.stage));
+            if (Rules.ChestFloor(S.stage)) yield return OpenChest();   // 사용자 2026-12-22
             if (Rules.ActEnd(S.stage))
             {
                 yield return hud.PickRelic(new List<RelicDef>(Rules.BOONS), false, id => pick = id, (Rules.Act(S.stage) + 1) + "막 돌파!", SplitAct() + "   보상 하나를 고른다");
                 Rules.ActBreak(S, pick); pick = null; hud.Sync(S);
             }
-            if (Rules.EliteFloor(S.stage)) yield return EliteReward();   // 각 막 3층: 엘리트 대사 → 보상 3택 1 (사용자 2026-12-21)
             if (Rules.ShopFloor(S.stage)) { hud.Sync(S); yield return hud.FloorBreak(S); }   // 매 층: 쉼터 (상점 / 대장장이 / 휴식 중 하나, ShopView.FloorBreak)
             Rules.NextStage(S); hud.Sync(S);
         }
 
-        // 엘리트 보상: 대화창 → 무작위 유물 / 체력 모두 회복 / 스킬 최대 충전 +1. 유물 칸이 차 있으면 버릴 유물을 고른다
-        IEnumerator EliteReward()
+        // 보물상자: 열기 연출 → 유물 3개 중 하나. 남은 유물이 하나도 없으면 상자 대신 체력을 모두 회복
+        IEnumerator OpenChest()
         {
-            string id = Rules.EliteOf(S.stage), pick = null;
-            yield return hud.EliteTalk(id);
-            yield return hud.PickRelic(Rules.EliteRewards(S), false, x => pick = x, Rules.MON[id].name + " 격파!", "보상 하나를 고른다");
-            if (pick == "elite_relic")
-            {
-                string r = Rules.EliteRelic(S);
-                if (r == null) { Rules.EliteReward(S, "elite_heal"); hud.Log("줄 유물이 없어 체력을 모두 회복했다"); }
-                else
-                {
-                    string got = null, drop = null; var def = Rules.RelicOrBoon(r);
-                    yield return hud.PickRelic(new List<RelicDef> { def }, false, x => got = x, "무작위 유물", "얻은 유물", d => drop = d);
-                    if (drop != null) Rules.SwapRelic(S, drop, r); else Rules.PickRelic(S, r);
-                }
-            }
-            else if (pick != null) Rules.EliteReward(S, pick);
-            hud.Sync(S);
+            var offer = Rules.ChestOffer(S); string pick = null;
+            if (offer.Count == 0) { Rules.EliteReward(S, "elite_heal"); hud.Log("줄 유물이 없어 체력을 모두 회복했다"); hud.Sync(S); yield break; }
+            yield return hud.Chest(Rules.MON[Rules.Stage(S.stage).boss].name + " 격파!", Rules.ActEnd(S.stage));
+            yield return hud.PickRelic(offer, false, id => pick = id, "보물상자", "유물 하나를 고른다");
+            Rules.PickRelic(S, pick); hud.Sync(S);
         }
 
         bool climb, actFade; string actClear;

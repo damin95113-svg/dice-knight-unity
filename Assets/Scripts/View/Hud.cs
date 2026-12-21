@@ -361,6 +361,7 @@ namespace DiceKnight
         public IEnumerator Shop(State S) => ov.Shop(S);
         public IEnumerator FloorBreak(State S) => ov.FloorBreak(S);   // 층 사이 쉼터: 영수증 → 상점 / 대장장이 / 휴식 중 하나 (사용자 2026-12-21)
         public IEnumerator EliteTalk(string id) => ov.EliteTalk(id);
+        public IEnumerator Chest(string title, bool boss) => ov.Chest(title, boss);
         public IEnumerator Receipt(State S) => ov.Receipt(S);   // QA용 (평소엔 Shop 안에서)
         public IEnumerator Wipe(bool cover, bool ember = false) => ov.Wipe(cover, ember);
         public IEnumerator Fade(bool cover, float dur) => ov.Fade(cover, dur);

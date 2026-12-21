@@ -1,5 +1,5 @@
-// 엘리트 격파 대화창 (사용자 2026-12-21): 각 막 3층을 다 치운 뒤(타일이 다 내려간 다음) 엘리트가 한마디 하고, 보상 3택 1로 넘어간다.
-// Overlays의 partial: active·NewRoot·A를 같이 쓴다. 규칙은 Rules.EliteOf/EliteRewards/EliteReward/EliteRelic, 흐름은 Game.BetweenFloors.
+// 엘리트 격파 대화창 (사용자 2026-12-21): 각 막 3층을 다 치운 뒤(타일이 다 내려간 다음) 엘리트가 한마디 하고, 보물상자(ChestView)로 넘어간다.
+// Overlays의 partial: active·NewRoot·A를 같이 쓴다. 규칙은 Rules.EliteOf, 흐름은 Game.BetweenFloors.
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;

@@ -46,6 +46,7 @@ public static partial class RulesTest
             var C = R.Clone(S); A(R.ChargeCap(C) == R.ChargeMax, "clone keeps chargeUp");
             var r = R.EliteRelic(S); A(r != null && !S.relics.Contains(r) && R.RELICS.Any(x => x.id == r), "elite relic is a new relic " + r);
         }
+        ChestTests();
         Debug.Log("ELITE " + string.Join(" · ", want.Select(w => { var m = R.Mk(w.Item2, w.Item1, null); return $"{R.MON[w.Item2].name}@{w.Item1 + 1}층 hp {m.hp} atk {m.atk} 방어 {m.armor}"; })));
     }
 }
