@@ -1,5 +1,5 @@
 // 층 사이 쉼터 (사용자 2026-12-21): 영수증 → 황금마차 / 대장장이 / 휴식 중 하나.
-// 황금마차: 상점 주인(임시로 황금 고블린 그림)이 판다. 1 물약 · 2 네잎클로버 · 3 임시 주사위 · 4·5 유물 · 리롤 10 · 첫 방문 안내창. 눈 새기기는 대장장이에서만.
+// 황금마차: 상점 주인(임시로 황금 고블린 그림)이 판다. 1 물약 · 2 네잎클로버 · 3·4·5 유물 · 리롤 10 · 첫 방문 안내창. 눈 새기기는 대장장이에서만.
 // Overlays의 partial: active·NewRoot·DiscardStep·CardIn을 같이 쓴다. 규칙은 Core/Shop.cs (Rules.OpenShop/Buy/RerollShop/LeaveShop/CarveRun).
 using System.Collections;
 using System.Collections.Generic;
@@ -19,7 +19,7 @@ namespace DiceKnight
         // ───────────────────────── 층 사이 쉼터: 셋 중 하나 (Game.BetweenFloors → Hud.FloorBreak → 여기) ─────────────────────────
         static readonly RelicDef[] BreakOffer =   // id가 boon_ 으로 시작해야 PickRelic이 등급 표시를 안 한다
         {
-            new RelicDef { id = "boon_break_" + Rules.BreakShop, name = "황금마차", desc = "상점 주인에게 산다: 회복 물약 · 네잎클로버 · 임시 주사위 · 유물 2", color = 0xe8c26a },
+            new RelicDef { id = "boon_break_" + Rules.BreakShop, name = "황금마차", desc = "상점 주인에게 산다: 회복 물약 · 네잎클로버 · 유물 3", color = 0xe8c26a },
             new RelicDef { id = "boon_break_" + Rules.BreakSmith, name = "대장장이", desc = "주사위에 눈을 새긴다 (이번 런 한정)", color = 0xff8a3d },
         };
         public IEnumerator FloorBreak(State S)
@@ -392,7 +392,7 @@ namespace DiceKnight
         {
             active++; var root = NewRoot("shopTip"); const int B = 180; bool ok = false;
             Ui.Rect(root, new Vector2(20, 12), A(Layout.Dim, .5f), B);
-            var lines = new List<string> { "물건은 쇠조각으로 산다 (유물은 여기서만)", "리롤 " + Rules.ShopReroll + ": 안 팔린 유물·주사위를 새로", "눈 새기기는 대장장이에게 (쉼터에서 따로 고른다)", "층을 깰 때마다 상점·대장장이·휴식 중 하나" };
+            var lines = new List<string> { "물건은 쇠조각으로 산다 (유물은 여기서만)", "리롤 " + Rules.ShopReroll + ": 안 팔린 유물을 새로", "눈 새기기는 대장장이에게 (쉼터에서 따로 고른다)", "층을 깰 때마다 상점·대장장이·휴식 중 하나" };
             float h = 2.4f + lines.Count * .6f, top = h / 2;
             var panel = Gfx.Go("panel", root).transform;
             Ui.MakeBox(panel, new Vector2(9.4f, h), Pal.Panel, Pal.Gold, B + 1);

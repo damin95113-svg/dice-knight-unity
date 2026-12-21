@@ -1,5 +1,5 @@
 // 층 사이 쉼터 (사용자 2026-12-21): 매 층을 깨면 황금마차(상점) · 대장장이 · 휴식 중 하나를 고른다 (Rules.Break*).
-// 황금마차: 상점 주인이 판다. 1 회복 물약 · 2 네잎클로버(행운 +1) · 3 임시 주사위(30) · 4·5 유물(일반 50부터, 막마다 +ActMarkup). 리롤 10. 눈 새기기는 없다.
+// 황금마차: 상점 주인이 판다. 1 회복 물약 · 2 네잎클로버(행운 +1) · 3·4·5 유물(일반 20부터, 막마다 +ActMarkup). 리롤 10. 눈 새기기는 없다.
 // 대장장이: 눈 새기기만 (이번 런 주사위에 4→5→6, 런이 끝나면 1·2·3으로). 휴식: 체력 RestAmt 회복.
 using System;
 using System.Collections.Generic;
@@ -32,14 +32,13 @@ namespace DiceKnight
         {
             PayFloor(S); if (S.shop != null) return S.shop;
             S.shopBought = false; S.shopRerolls = 0; S.shop = new List<ShopItem>(); MarkReceipt(S);
-            // 칸 순서 고정 (사용자 2026-12-21, 2번은 12-22 스킬 충전 → 네잎클로버): 1 물약 · 2 네잎클로버 · 3 임시 주사위 · 4·5 유물
+            // 칸 순서 고정 (사용자 2026-12-21, 2번은 12-22 스킬 충전 → 네잎클로버, 12-22 임시 주사위 빼고 3·4·5 유물): 1 물약 · 2 네잎클로버 · 3·4·5 유물
             S.shop.Add(new ShopItem { kind = "potion", id = "potion" });
             S.shop.Add(new ShopItem { kind = "clover", id = "clover" });
-            S.shop.Add(new ShopItem { kind = "die", id = DieOffer(S) });
             foreach (var r in Offer(S).Take(ShopRelics)) S.shop.Add(new ShopItem { kind = "relic", id = r.id });
             Reprice(S); return S.shop;
         }
-        public const int ShopRelics = 2;
+        public const int ShopRelics = 3;
         static void Reprice(State S) { foreach (var it in S.shop) it.price = Price(S, it); }
 
         // 황금마차 영수증 (사용자 2026-12-18): 지난 방문 뒤 번 쇠조각을 출처별로. 상점을 열 때 누계를 찍어 둔다
@@ -74,7 +73,7 @@ namespace DiceKnight
         }
 
         public static bool CanRerollShop(State S) => S.shop != null && S.scrap >= ShopReroll && S.shop.Any(x => !x.sold && (x.kind == "relic" || x.kind == "die"));
-        // 리롤: 안 팔린 유물·임시 주사위 칸만 새로 (팔린 칸은 빈 채로, 클로버·물약은 그대로)
+        // 리롤: 안 팔린 유물 칸만 새로 (팔린 칸은 빈 채로, 클로버·물약은 그대로. 임시 주사위 칸은 12-22부터 없지만 코드는 남김)
         public static bool RerollShop(State S)
         {
             if (!CanRerollShop(S)) return false;

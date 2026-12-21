@@ -45,15 +45,15 @@ public static partial class RulesTest
         var S = R.NewGame(7, R.RunLoadout("knight")); A(S.faces.SequenceEqual(new[] { 3, 3, 3 }) && S.marks.All(m => m.All(x => x == null)), "run starts 1-2-3");
         int fp = R.ScrapFloor(0);   // 1층 돌파 4
         S.scrap = 300; int f0 = S.scrapFloor; var sh = R.OpenShop(S);
-        // 칸 순서 (사용자 2026-12-21): 1 물약 · 2 네잎클로버 · 3 임시 주사위(30) · 4·5 유물(일반 50부터)
-        A(sh.Count == 5 && sh[0].kind == "potion" && sh[1].kind == "clover" && sh[2].kind == "die" && sh[3].kind == "relic" && sh[4].kind == "relic", "shop 5 goods in order");
-        A(sh[2].price == 30 && R.RelicPrice[0] == 50 && sh[3].price == 50 && sh[4].price == 50, "die 30, first shop common relic 50");
+        // 칸 순서 (사용자 2026-12-22): 1 물약 · 2 네잎클로버 · 3·4·5 유물(일반 20부터), 임시 주사위 없음
+        A(sh.Count == 5 && sh[0].kind == "potion" && sh[1].kind == "clover" && sh[2].kind == "relic" && sh[3].kind == "relic" && sh[4].kind == "relic" && !sh.Any(x => x.kind == "die"), "shop 5 goods in order, no temp die");
+        A(R.RelicPrice[0] == 20 && sh[2].price == 20 && sh[3].price == 20 && sh[4].price == 20, "first shop common relic 20");
         A(S.scrapFloor == f0 + fp && S.scrap == 300 + fp, "floor scrap paid at shop");
         A(R.OpenShop(S) == sh && S.scrapFloor == f0 + fp, "open shop idempotent");
         A(sh.Where(x => x.kind == "relic").All(x => x.price == R.RelicPrice[R.Rarity(x.id)]), "no gift: first shop relics full price");
         int sc = S.scrap, nr = S.relics.Count, p0 = sh[3].price; A(R.Buy(S, 3) && S.relics.Count == nr + 1 && S.scrap == sc - p0 && sh[3].sold && S.shopBought, "relic buy pays price");
         A(!R.Buy(S, 3), "sold twice refused");
-        var before = sh.Select(x => x.id).ToList(); sc = S.scrap; A(R.RerollShop(S) && S.scrap == sc - R.ShopReroll && sh[3].sold && sh[3].id == before[3] && sh[0].id == "potion" && sh[1].id == "clover" && sh[4].id != before[4] && sh[2].id != before[2], "reroll refreshes unsold relic/die only");
+        var before = sh.Select(x => x.id).ToList(); sc = S.scrap; A(R.RerollShop(S) && S.scrap == sc - R.ShopReroll && sh[3].sold && sh[3].id == before[3] && sh[0].id == "potion" && sh[1].id == "clover" && sh[4].id != before[4] && sh[2].id != before[2], "reroll refreshes unsold relics only");
         A(sh.Where(x => x.kind == "relic" && !x.sold).All(x => !S.relics.Contains(x.id)), "reroll no owned");
         S.hp = S.max; int pi = sh.FindIndex(x => x.kind == "potion"); A(!R.CanBuy(S, pi), "potion refused at full hp");
         S.hp = 1; sc = S.scrap; A(R.Buy(S, pi) && S.hp == 1 + R.PotionAmt(S) && S.scrap == sc - R.PotionPrice, "potion heals");
@@ -338,7 +338,7 @@ public static partial class RulesTest
                 if (!all && S.stage == 5) return 6;
                 if (Init != null && S.stage % 6 == 5) return 6;   // 막 하나만 (BotAct)
                 if (S.stage == R.STAGES.Length - 1) return 18;
-                if (R.ActEnd(S.stage) && !NoBuild) R.ActBreak(S, R.BOONS[S.stage / 6 % 3].id);
+                // 막 돌파 보상은 없앴다 (사용자 2026-12-22)
                 if (!R.ShopFloor(S.stage)) { } else if (NoBuild) { if (S.hp < S.max * .45) R.Rest(S); } else if (BotShop) { ShopPolicy(S); LeftSum[S.stage] += S.scrap; } else { var o = R.Offer(S); bool full = R.RelicFull(S); if (S.hp < S.max * .45 || !full && o.Count == 0) R.Rest(S); else if (full) R.TakeDie(S, R.DieOffer(S)); else R.PickRelic(S, o[0].id); }
                 R.NextStage(S);   // 교체는 안 한다 (과소평가) earn0 = Earned(S);
             }
@@ -372,7 +372,7 @@ public static partial class RulesTest
         foreach (var one in spec.Split(','))
         {
             var p = one.Split(':'); int st = int.Parse(p[0]); var fc = p[1].Select(ch => ch - '0').ToArray(); int nr = int.Parse(p[2]);
-            Init = seed => { var S = R.NewGame(seed, new Loadout { ch = BotChar, faces = fc }); for (int a = 0; a < st / 6; a++) R.ActBreak(S, R.BOONS[a % 3].id); S.stage = st; for (int k = 0; k < nr; k++) { var o = R.Offer(S); if (o.Count > 0 && !R.RelicFull(S)) R.PickRelic(S, o[0].id); } S.hp = S.max; R.StartStage(S); return S; };
+            Init = seed => { var S = R.NewGame(seed, new Loadout { ch = BotChar, faces = fc }); S.stage = st;   /* 막 돌파 보상 없음 (2026-12-22) */ for (int k = 0; k < nr; k++) { var o = R.Offer(S); if (o.Count > 0 && !R.RelicFull(S)) R.PickRelic(S, o[0].id); } S.hp = S.max; R.StartStage(S); return S; };
             TimeOut = 0; var hist = new int[7]; for (int s = 1; s <= N; s++) hist[Play(s * 7919, true)]++;
             double tt = Enumerable.Range(st, 6).Sum(i => TurnCnt[i] == 0 ? 0 : TurnSum[i] / (double)TurnCnt[i]);
             Debug.Log($"BOTACT {one} {BotChar} n={N} clear {hist[6] * 100 / N}%  hist {string.Join(" ", hist)}  turns {string.Join(" ", Enumerable.Range(st, 6).Select(i => TurnCnt[i] == 0 ? "-" : (TurnSum[i] / (double)TurnCnt[i]).ToString("0.0")))}  sum {tt:0}  timeout {TimeOut}  faces {string.Join(" ", Enumerable.Range(st, 6).Select(i => TurnCnt[i] == 0 ? "-" : (FaceSum[i] / (double)TurnCnt[i]).ToString("0.0")))}  relics {string.Join(" ", Enumerable.Range(st, 6).Select(i => TurnCnt[i] == 0 ? "-" : (RelicSum[i] / (double)TurnCnt[i]).ToString("0.0")))}  earn {string.Join(" ", Enumerable.Range(st, 6).Select(i => TurnCnt[i] == 0 ? "-" : (EarnSum[i] / (double)TurnCnt[i]).ToString("0.0")))}  hp% {string.Join(" ", Enumerable.Range(st, 6).Select(i => TurnCnt[i] == 0 ? "-" : (HpPct[i] / (double)TurnCnt[i]).ToString("0")))}");

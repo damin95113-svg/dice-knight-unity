@@ -197,18 +197,13 @@ namespace DiceKnight
             new RelicDef { id = "boon_home", name = "탑을 내려간다", desc = "여기서 런을 마치고 정산한 뒤 대장간으로 돌아간다", color = 0xeac481 },
         };
 
-        // 층 사이: 엘리트·보스 층이면 보물상자(유물 3택 1), 막 끝이면 막 보상 3택 1, 그다음 쉼터 (상점 / 대장장이 / 휴식 중 하나 — Hud.FloorBreak/ShopView)
+        // 층 사이: 엘리트·보스 층이면 보물상자(유물 3택 1), 그다음 쉼터 (상점 / 대장장이 / 휴식 중 하나 — Hud.FloorBreak/ShopView).
+        // 막 돌파 보상 3택 1(뼈 주사위·왕의 심장·숙련의 손)은 없앴다 (사용자 2026-12-22). 막 기록은 막 전환 페이드 글자로 보여 준다 (actSplit)
         public IEnumerator BetweenFloors()
         {
-            string pick = null;
-            if (Rules.ActEnd(S.stage)) SplitAct();   // 막 기록은 상자를 여는 시간 앞에서 끊는다
+            if (Rules.ActEnd(S.stage)) actSplit = SplitAct();   // 막 기록은 상자를 여는 시간 앞에서 끊는다
             if (Rules.EliteFloor(S.stage)) yield return hud.EliteTalk(Rules.EliteOf(S.stage));
             if (Rules.ChestFloor(S.stage)) yield return OpenChest();   // 사용자 2026-12-22
-            if (Rules.ActEnd(S.stage))
-            {
-                yield return hud.PickRelic(new List<RelicDef>(Rules.BOONS), false, id => pick = id, (Rules.Act(S.stage) + 1) + "막 돌파!", SplitAct() + "   보상 하나를 고른다");
-                Rules.ActBreak(S, pick); pick = null; hud.Sync(S);
-            }
             if (Rules.ShopFloor(S.stage)) { hud.Sync(S); yield return hud.FloorBreak(S); }   // 매 층: 쉼터 (상점 / 대장장이 / 휴식 중 하나, ShopView.FloorBreak)
             Rules.NextStage(S); hud.Sync(S);
         }
@@ -223,13 +218,13 @@ namespace DiceKnight
             Rules.PickRelic(S, pick); hud.Sync(S);
         }
 
-        bool climb, actFade; string actClear;
+        bool climb, actFade; string actClear, actSplit;
         // 막 사이 (사용자 2026-12-21): 검은 화면으로 페이드 → 새 막 이름 → 배경색을 바꾼 채로 걷힌다. 1막은 원래 배경, 2막 푸른빛, 3막 붉은빛
         IEnumerator ActFade()
         {
             yield return hud.Fade(true, ActFadeIn);
             board.gameObject.SetActive(false); Backdrop.SetAct(Rules.Act(S.stage));
-            yield return hud.FadeCaption((Rules.Act(S.stage) + 1) + "막", Hud.FloorName(S.stage), ActHold);
+            yield return hud.FadeCaption((Rules.Act(S.stage) + 1) + "막", Hud.FloorName(S.stage) + (actSplit != null ? "   ·   " + actSplit : ""), ActHold); actSplit = null;   // 지난 막 기록
             yield return hud.Fade(false, ActFadeOut);
             if (board) board.gameObject.SetActive(true);   // Build 가 새 층을 깔고 FloorIntro 가 타일을 키운다
         }
