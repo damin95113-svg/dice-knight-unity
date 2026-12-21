@@ -25,7 +25,7 @@ public static partial class RulesTest
         {
             var st = R.STAGES[s];
             foreach (var p in st.pool) A(R.MON.ContainsKey(p) && !R.MON[p].boss && R.MON[p].cost > 0, (s + 1) + "층 풀 " + p);
-            if (st.boss != null) A(R.MON.ContainsKey(st.boss) && R.MON[st.boss].boss, (s + 1) + "층 보스 " + st.boss);
+            if (st.boss != null) A(R.MON.ContainsKey(st.boss) && (R.MON[st.boss].boss || R.MON[st.boss].elite), (s + 1) + "층 보스 " + st.boss);
             A(st.every >= 1 && (st.wide == 0 || st.wide <= st.cols), (s + 1) + "층 every/wide");
         }
         foreach (var m in R.MON.Values) { if (m.split != null) A(R.MON.ContainsKey(m.split), m.id + " split"); if (m.summon != null) A(R.MON.ContainsKey(m.summon), m.id + " summon"); }

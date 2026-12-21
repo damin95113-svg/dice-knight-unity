@@ -52,9 +52,11 @@ namespace DiceKnight
             ["warlock"] = ("hexer", new Color(.55f, .35f, .9f)), ["witch"] = ("priest", new Color(.75f, .3f, .7f)), ["wraith"] = ("bat", new Color(.7f, .9f, 1f, .8f)),
             // 왕의 근위대: 원래 몹 그림을 금빛으로 (전용 그림 전 임시)
             ["kg_shield"] = ("warden", new Color(1f, .84f, .45f)), ["kg_rune"] = ("runeknight", new Color(1f, .84f, .45f)), ["kg_shade"] = ("shade", new Color(1f, .84f, .45f)), ["kg_wraith"] = ("wraith", new Color(1f, .84f, .45f)), ["kg_holy"] = ("paladin", new Color(1f, .84f, .45f)),
+            ["orc_chief"] = ("orc", new Color(1f, .62f, .55f)), ["iron_captain"] = ("ironclad", new Color(1f, .72f, .5f)), ["rune_lord"] = ("runeknight", new Color(1f, .6f, .75f)),   // 엘리트 (각 막 3층, 사용자 2026-12-21): 전용 그림 전 원래 몹을 붉게
             ["rat"] = ("imp", new Color(.66f, .56f, .46f)), ["briar"] = ("ironclad", new Color(.55f, .85f, .45f)),   // 3막 쥐떼·가시 기사: 전용 그림 전 임시 (사용자 2026-12-20)
         };
         public static string ArtOf(string t) => Gfx.Art("mon_" + t) == null && Stand.ContainsKey(t) ? Stand[t].art : t;
+        public static Color TintOf(string t) => ArtOf(t) != t ? Stand[t].tint : Color.white;   // 대체 그림이면 그 틴트 (엘리트 대화창 초상)
 
         void Init(Mon mon)
         {

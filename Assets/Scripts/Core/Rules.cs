@@ -19,6 +19,7 @@ namespace DiceKnight
         public bool taunt, divine, brittle, bind;
         public bool royal, kguard;   // 눈먼 왕(근위대 보스) / 왕의 근위대 (사용자 2026-12-20)
         public bool gold;   // 황금 고블린: 맞을 때마다 쇠조각을 떨구고, 한 번 행동하면 쇠조각을 훔쳐 달아난다 (사용자 2026-12-19)
+        public bool elite;   // 엘리트: 각 막 3층 가운데 열에 홀로 선다 (보스처럼 자리 잡지만 막 보스는 아님). 쓰러뜨린 뒤 보상 3택 1 (사용자 2026-12-21)
         public int barb;   // 가시: 주사위 공격에 맞을 때마다 플레이어에게 이만큼 되찌른다, 방어로 먼저 막힌다 (사용자 2026-12-20)
     }
 
@@ -67,6 +68,7 @@ namespace DiceKnight
         public bool[] hold;                    // 열 앞 적이 쓰러진 뒤 뒤 적이 위층에서 쉬는 중 (적 턴 끝에 내려온다)
         public List<string> relics = new List<string>();
         public List<string> boons = new List<string>();   // 막간 보상 (유물 칸 밖)
+        public int chargeUp;                   // 엘리트 보상: 스킬 최대 충전 +1 누적 (ChargeCap)
         public List<Die> dice = new List<Die>();
         public List<List<Mon>> cols = new List<List<Mon>>();
         public List<string> reinf = new List<string>();
@@ -194,7 +196,7 @@ namespace DiceKnight
             RD("shadow", "따라쟁이 주사위", 0x8a7fb5, 2, "주사위", "주사위 +1. 가장 낮은 눈을 그대로 따라 한다"),
             RD("pouch", "하나 남겨 두기", 0xc8a26b, 2, "주사위", "남긴 가장 큰 주사위가 다음 턴에 그 눈 그대로 +1개"),
             // 주사위 수를 늘리는 유물은 전부 전설 (사용자 2026-12-17)
-            RD("brim", "가득 차면 하나 더", 0x7fe0d0, 2, "스킬", "스킬 충전이 가득 차 있으면 주사위 +1"),
+            RD("brim", "가득 차면 하나 더", 0x7fe0d0, 2, "스킬", "스킬 충전이 1 이상이면 주사위 +1"),
             RD("joker", "만능 1", 0xff7fb0, 2, "모으기", "눈 1은 족보 판정에서 아무 눈이 된다 (합은 1)"),
             RD("ladder", "꿰뚫는 스트레이트", 0x7fb2ff, 1, "모으기", "스트레이트 공격도 관통한다"),
             RD("fork", "쌍갈래 창", 0xe07a5f, 1, "광역", "투페어·풀하우스 피해의 절반이 양옆 앞줄에도", S => BaseDice(S) >= 4),
@@ -321,7 +323,7 @@ namespace DiceKnight
             RD("quickcharge", "급속 충전", 0xc5ea81, 1, "스킬", "층 시작 시 스킬 충전 +1"),
             RD("spellward", "주문 방벽", 0xea81c1, 1, "스킬", "스킬을 쓴 턴 방어 +8"),
             RD("meditate", "명상", 0x8881ea, 0, "스킬", "스킬을 쓸 때 체력 4"),
-            RD("overcharge", "과충전", 0xe1ea81, 1, "스킬", "충전이 가득 찬 동안 모든 공격칸 ×1.3"),
+            RD("overcharge", "과충전", 0xe1ea81, 1, "스킬", "스킬 충전이 1 이상인 동안 모든 공격칸 ×1.3"),
             RD("spellecho", "주문 뒤끝", 0x81ea97, 2, "스킬", "스킬을 쓴 턴 모든 공격칸 ×1.5"),
             RD("refund", "환불 정책", 0xea81d1, 1, "스킬", "스킬을 쓴 턴에 2마리 이상 처치하면 충전 +1 (층당 2회)"),
             RD("snooze", "늦잠", 0xca81ea, 0, "템포", "층 시작 시 가장 먼저 움직일 적의 대기 +2"),
@@ -386,7 +388,7 @@ namespace DiceKnight
         public const int DiceCap = 99;   // 한 턴 주사위 상한 없음 (사용자 2026-12-18). 채우는 순서: 기본 → 유물 주사위 → 임시 → 쌈지 → 그림자
         // 늘 가지고 시작하는 주사위 수 (제안 조건용: 쌍갈래·겹쌍·식탁·쌍둥이 번개, 상한이면 주사위 유물 제외)
         public static int BaseDice(State S) => Ch(S).dice + (Has(S, "fourth") ? 1 : 0) + (Has(S, "shadow") ? 1 : 0) + Boons(S, "boon_die") + (Has(S, "tiny") ? 1 : 0) + (Has(S, "bigdie") ? 1 : 0) + (Has(S, "oath") ? 2 : 0);
-        public static int DiceCount(State S) => Math.Min(DiceCap, BaseDice(S) + (Has(S, "brim") && S.charge >= ChargeCap(S) ? 1 : 0) + S.loot + (S.tdie != null ? 1 : 0) + (S.keep > 0 ? 1 : 0) + FxDice(S));
+        public static int DiceCount(State S) => Math.Min(DiceCap, BaseDice(S) + (Has(S, "brim") && S.charge >= MaxCharge ? 1 : 0) + S.loot + (S.tdie != null ? 1 : 0) + (S.keep > 0 ? 1 : 0) + FxDice(S));
         // 지금 층부터 끝까지 이 몬스터가 나오나 (대응 유물 제안 조건)
         public static bool PoolAhead(State S, params string[] t) { for (int i = S.stage; i < Math.Max(STAGES.Length, S.stage + 6); i++) if (Stage(i).pool.Any(t.Contains)) return true; return false; }
         // 유물 제안 전용 난수 (S.seed를 쓰지 않아 굴림 순서가 유물 제안과 무관)
@@ -408,7 +410,7 @@ namespace DiceKnight
         // ActAtkX → balance/balance.json
         public static Mon Mk(string t, int s, State S)
         {
-            var m = MON[t]; bool b23 = m.boss && Act(s) > 0; bool a3 = !m.boss && s >= 12 && s < STAGES.Length; double k = HpK(s) * (b23 ? BossHp23 : 1) * (a3 ? Act3HpX[s % 6] : 1); int hp = m.jinx != null ? m.hp + 2 * Act(s) : JsRound(m.hp * k);   // 흑마법 계열은 막마다 +2만
+            var m = MON[t]; bool b23 = m.boss && Act(s) > 0; bool a3 = !m.boss && !m.elite && s >= 12 && s < STAGES.Length; double k = HpK(s) * (b23 ? BossHp23 : 1) * (a3 ? Act3HpX[s % 6] : 1); int hp = m.jinx != null ? m.hp + 2 * Act(s) : JsRound(m.hp * k);   // 흑마법 계열은 막마다 +2만
             return new Mon { t = t, hp = hp, max = hp, atk = m.jinx != null ? m.atk : Math.Max(m.atk >= 1 ? 1 : 0, JsRound(m.atk * (AtkK(s) - (m.boss ? (Act3Atk + Act3AtkF * (s % 6)) * (Act(s) / 2) : 0)) * (a3 ? Act3AtkX[s % 6] : 1) * ActAtkX[Math.Min(Act(s), 2)])), ban = m.ban ? (S != null ? RuneRoll(S) : 3) : 0, every = m.every, cd = m.every, armor = m.gold ? m.armor : Math.Max(m.armor, ActArmor[Math.Min(Act(s), 2)]), heal = m.heal > 0 ? JsRound(m.heal * k) : 0, rune = m.rune ? (S != null ? RuneRoll(S) : 3) : 0, shield = m.divine, sc = m.summonLag > 0 ? m.every + m.summonLag : 0 };
         }
 
@@ -521,7 +523,7 @@ namespace DiceKnight
         public static void StartTurn(State S)
         {
             SyncFaces(S); S.turn++; S.stormUsed = false; S.flipUsed = S.bloodUsed = S.tossUsed = S.pinUsed = false; S.rolled = 0; S.skillOn = null; S.guardNow = S.guard; S.guard = false;
-            int n = Math.Min(DiceCap, Ch(S).dice + (Has(S, "fourth") ? 1 : 0) + (Has(S, "brim") && S.charge >= ChargeCap(S) ? 1 : 0) + Boons(S, "boon_die") + S.loot + (Has(S, "oath") ? 2 : 0) + FxDice(S)); S.loot = 0;
+            int n = Math.Min(DiceCap, Ch(S).dice + (Has(S, "fourth") ? 1 : 0) + (Has(S, "brim") && S.charge >= MaxCharge ? 1 : 0) + Boons(S, "boon_die") + S.loot + (Has(S, "oath") ? 2 : 0) + FxDice(S)); S.loot = 0;
             S.dice = new List<Die>();
             for (int i = 0; i < n; i++) { if (i < S.curse) S.dice.Add(new Die { v = Has(S, "chains") ? 6 : 1, locked = true, curse = true }); else { var d = new Die { bonus = i >= Ch(S).dice }; RollDie(S, i, d); S.dice.Add(d); } }   // 풀린 사슬: 저주 = 6
             if (S.stash != null) { int si = 0; for (int i = 0; i < S.dice.Count && si < S.stash.Count; i++) { var d = S.dice[i]; if (d.curse || d.bonus) continue; d.v = S.stash[si++]; d.locked = true; d.mark = d.v <= FacesOf(S, i) ? MarkOf(S, i, d.v - 1) : null; Rerust(S, i, d); if (d.rusty) d.mark = null; } S.stash = null; }   // 판돈 주머니: 남긴 눈이 기본 주사위로 돌아온다 (굴림은 그대로 소비해 순서 유지)
@@ -742,7 +744,7 @@ namespace DiceKnight
             else if (d.kind != null) Src(null, DieName(d.kind), DieDesc(d.kind) + " · 남은 " + S.tturns + "턴");
             else if (i >= Ch(S).dice)
             {   // 기본 풀 뒤의 추가 주사위: StartTurn이 더한 순서 (전리품은 이미 0이라 이름을 못 붙인다)
-                var src = new List<string>(); if (Has(S, "fourth")) src.Add("fourth"); if (Has(S, "brim") && S.charge >= ChargeCap(S)) src.Add("brim");
+                var src = new List<string>(); if (Has(S, "fourth")) src.Add("fourth"); if (Has(S, "brim") && S.charge >= MaxCharge) src.Add("brim");
                 for (int k = 0; k < Boons(S, "boon_die"); k++) src.Add("boon_die");
                 int j = i - Ch(S).dice; var id = j < src.Count ? src[j] : null; var rd = id != null ? RelicOrBoon(id) : null;
                 Src(id, rd != null ? rd.name : "추가 주사위", rd?.desc);
@@ -845,7 +847,8 @@ namespace DiceKnight
         // 다음 충전까지 필요한 처치 수 (사냥 나팔: 층마다 첫 충전은 2)
         public static int KillsNeed(State S) => Has(S, "horn") && !S.hornDone ? KillsPer(S) - 1 : KillsPer(S);
         // 모든 스킬: 최대 1충전, 3처치마다 1 (사용자 2026-12-20)
-        public static int ChargeCap(State S) => MaxCharge;
+        public static int ChargeCap(State S) => Math.Min(ChargeMax, MaxCharge + S.chargeUp);   // 엘리트 보상으로 +1씩 (HUD 결정 칸이 3개라 3까지)
+        public const int ChargeMax = 3;
         public static int KillsPer(State S) => KillsPerCharge;
         static void OnKill(State S, int c, List<Ev> ev)
         {
@@ -1228,6 +1231,29 @@ namespace DiceKnight
             if (boon != null) S.boons.Add(boon);
         }
         public static int Boons(State S, string id) => S.boons.Count(r => r == id);
+        // 엘리트 (사용자 2026-12-21): 각 막 3층(2·8·14) 가운데 열에 엘리트 한 마리. 층을 다 치우면 보상 하나: 무작위 유물 / 체력 모두 회복 / 스킬 최대 충전 +1
+        public static string EliteOf(int stage) { if (Endless(stage) || stage < 0 || stage >= STAGES.Length) return null; var b = STAGES[stage].boss; return b != null && MON[b].elite ? b : null; }
+        public static bool EliteFloor(int stage) => EliteOf(stage) != null;
+        public static List<RelicDef> EliteRewards(State S)
+        {
+            var o = new List<RelicDef> { ELITE_REWARDS[0], ELITE_REWARDS[1] };
+            if (ChargeCap(S) < ChargeMax) o.Add(ELITE_REWARDS[2]);   // 최대 충전이 이미 3이면 두 장만
+            return o;
+        }
+        public static readonly RelicDef[] ELITE_REWARDS =
+        {
+            new RelicDef { id = "elite_relic", name = "무작위 유물", desc = "유물 하나를 무작위로 얻는다. 층이 높을수록 희귀·전설이 잘 나온다", color = 0xb07be8 },
+            new RelicDef { id = "elite_heal", name = "완전 회복", desc = "체력을 모두 회복한다", color = 0x6fd36f },
+            new RelicDef { id = "elite_charge", name = "충전 확장", desc = "스킬 최대 충전 +1 (이번 런)", color = 0x6fb8e8 },
+        };
+        // 무작위 유물: 상점 제안과 같은 등급 확률·조건으로 하나 (제안 전용 시드를 쓴다). 줄 유물이 없으면 null
+        public static string EliteRelic(State S) { var o = Offer(S); return o.Count > 0 ? o[0].id : null; }
+        // 유물 외 보상 적용. elite_relic 은 연출 쪽이 EliteRelic → PickRelic/SwapRelic (가득 차면 버릴 유물 고르기)
+        public static void EliteReward(State S, string id)
+        {
+            if (id == "elite_heal") S.hp = S.max;
+            else if (id == "elite_charge" && ChargeCap(S) < ChargeMax) S.chargeUp++;
+        }
         // 층 돌파 쇠조각: 상점 전에 먼저 준다 (같은 층에 두 번 주지 않는다)
         public static void PayFloor(State S) { if (S.paidStage == S.stage) return; S.paidStage = S.stage; int f = ScrapFloor(S.stage); S.scrap += f; S.scrapFloor += f; }
         public static void NextStage(State S) { FxClear(S); PayFloor(S); S.shop = null; S.stage++; StartStage(S); }

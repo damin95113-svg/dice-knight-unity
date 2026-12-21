@@ -230,7 +230,7 @@ namespace DiceKnight
             for (int i = 0; i < n; i++)
             {
                 bool rest = i == offer.Count, tmp = !rest && offer[i].id.StartsWith("die_"); var rd = rest ? null : offer[i]; Color col = rest ? Pal.Green : Gfx.Hex(rd.color); int ii = i;
-                int rare = rest || tmp || rd.id.StartsWith("boon_") ? -1 : Rules.Rarity(rd.id); Color edge = rare < 0 ? col : RareCol(rare);   // 테두리 = 등급색
+                int rare = rest || tmp || rd.id.StartsWith("boon_") || rd.id.StartsWith("elite_") ? -1 : Rules.Rarity(rd.id); Color edge = rare < 0 ? col : RareCol(rare);   // 테두리 = 등급색
                 var b = new Btn(og, new Vector2((i - (n - 1) / 2f) * Layout.RewardPitch, 0), Layout.RewardCardSize, Pal.Panel, edge, B + 20, "card");
                 float hx = Layout.RewardCardSize.x / 2 - .28f, hy = Layout.RewardCardSize.y / 2 - .32f;   // 카드 모서리 글자 자리
                 if (rare >= 0) Gfx.Text(b.root, Rules.RarityName[rare] + (string.IsNullOrEmpty(rd.tag) ? "" : " · " + rd.tag), .2f, edge, B + 24, new Vector3(hx, hy, 0), TextAnchor.MiddleRight);

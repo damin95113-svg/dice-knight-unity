@@ -73,7 +73,7 @@ namespace DiceKnight
             if (Has(S, "perfect10") && sum == 10) cm += 1;
             if (Has(S, "ascending") && cols.Count >= 2) { var ss = cols.Select(k => ValsAt(S, k).Sum()).ToList(); bool up = true; for (int i = 1; i < ss.Count; i++) if (ss[i] <= ss[i - 1]) up = false; if (up) cm += .3; }
             if (Has(S, "dicecount")) flat += 2 * n;
-            if (Has(S, "overcharge") && ChargeNow(S) >= ChargeCap(S)) cm += .3;
+            if (Has(S, "overcharge") && ChargeNow(S) >= MaxCharge) cm += .3;
             if (Has(S, "spellecho") && SkillTurn(S)) cm += .5;
             if (Has(S, "alarm") && front != null && front.cd == 1 && front.atk > 0) cm += .5;
             if (Has(S, "blitz") && S.turn == 1) cm += .5;

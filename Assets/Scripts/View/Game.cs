@@ -56,7 +56,7 @@ namespace DiceKnight
             if (Input.GetKeyDown(KeyCode.F5)) { DebugClear(); return; }
             if (Input.GetKeyDown(KeyCode.F6)) { S.scrap += 100; hud.Sync(S); hud.Log("[디버그] 쇠조각 +100 (이번 런 " + S.scrap + ")"); }   // 런 지갑 (상점용)
             if (Input.GetKeyDown(KeyCode.F7)) { S.hp = S.max; hud.Sync(S); hud.Log("[디버그] 체력 가득"); }
-            if (Input.GetKeyDown(KeyCode.F8)) { S.charge = Rules.MaxCharge; hud.Sync(S); hud.Log("[디버그] 스킬 충전 가득"); }
+            if (Input.GetKeyDown(KeyCode.F8)) { S.charge = Rules.ChargeCap(S); hud.Sync(S); hud.Log("[디버그] 스킬 충전 가득"); }
             if (Input.GetKeyDown(KeyCode.R)) Reroll();
             if (Input.GetKeyDown(KeyCode.E) || Input.GetKeyDown(KeyCode.Space)) RequestEnd();
             if (Input.GetKeyDown(KeyCode.F)) Freeze();
@@ -195,8 +195,30 @@ namespace DiceKnight
                 yield return hud.PickRelic(new List<RelicDef>(Rules.BOONS), false, id => pick = id, (Rules.Act(S.stage) + 1) + "막 돌파!", SplitAct() + "   보상 하나를 고른다");
                 Rules.ActBreak(S, pick); pick = null; hud.Sync(S);
             }
+            if (Rules.EliteFloor(S.stage)) yield return EliteReward();   // 각 막 3층: 엘리트 대사 → 보상 3택 1 (사용자 2026-12-21)
             if (Rules.ShopFloor(S.stage)) { hud.Sync(S); yield return hud.Shop(S); }   // 3층·6층만. 상점: OpenShop(층 쇠조각 지급)·구매·리롤·눈 강화·LeaveShop을 안에서 한다
             Rules.NextStage(S); hud.Sync(S);
+        }
+
+        // 엘리트 보상: 대화창 → 무작위 유물 / 체력 모두 회복 / 스킬 최대 충전 +1. 유물 칸이 차 있으면 버릴 유물을 고른다
+        IEnumerator EliteReward()
+        {
+            string id = Rules.EliteOf(S.stage), pick = null;
+            yield return hud.EliteTalk(id);
+            yield return hud.PickRelic(Rules.EliteRewards(S), false, x => pick = x, Rules.MON[id].name + " 격파!", "보상 하나를 고른다");
+            if (pick == "elite_relic")
+            {
+                string r = Rules.EliteRelic(S);
+                if (r == null) { Rules.EliteReward(S, "elite_heal"); hud.Log("줄 유물이 없어 체력을 모두 회복했다"); }
+                else
+                {
+                    string got = null, drop = null; var def = Rules.RelicOrBoon(r);
+                    yield return hud.PickRelic(new List<RelicDef> { def }, false, x => got = x, "무작위 유물", "얻은 유물", d => drop = d);
+                    if (drop != null) Rules.SwapRelic(S, drop, r); else Rules.PickRelic(S, r);
+                }
+            }
+            else if (pick != null) Rules.EliteReward(S, pick);
+            hud.Sync(S);
         }
 
         bool climb, actFade; string actClear;

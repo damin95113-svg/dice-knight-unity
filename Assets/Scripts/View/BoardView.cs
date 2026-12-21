@@ -209,7 +209,7 @@ namespace DiceKnight
                 for (int i = 0; i < want.Count; i++)
                 {
                     MonsterView v = null; for (int k = 0; k < old.Count; k++) if (old[k] && old[k].m == want[i] && !old[k].dying) { v = old[k]; old[k] = null; break; }
-                    if (!v) v = MonsterView.Create(monRoot, want[i], S.bossCol == c && want[i].Def.boss);
+                    if (!v) v = MonsterView.Create(monRoot, want[i], S.bossCol == c && (want[i].Def.boss || want[i].Def.elite));   // 엘리트도 보스 크기·등장 연출
                     nl.Add(v);
                 }
                 foreach (var o in old) if (o) o.Poof();

@@ -56,7 +56,7 @@ ARRLEN = {'Act3HpX': 6, 'Act3AtkX': 6, 'ActAtkX': 3, 'EndlessBoss': 3, 'FaceCost
 MON_FIELDS = {'id': str, 'name': str, 'desc': str, 'hp': int, 'atk': int, 'every': int, 'cost': int, 'armor': int, 'heal': int,
               'rune': bool, 'back': bool, 'reinfOnly': bool, 'hex': bool, 'boom': bool, 'boss': bool, 'split': str, 'summon': str, 'jinx': str,
               'ranged': bool, 'lockDef': bool, 'tome': bool, 'ban': bool, 'alt': bool, 'dodge': int, 'guard': int, 'grow': int, 'maxFace': int,
-              'summonMax': int, 'summonLag': int, 'taunt': bool, 'divine': bool, 'brittle': bool, 'bind': bool, 'royal': bool, 'kguard': bool, 'gold': bool, 'barb': int}
+              'summonMax': int, 'summonLag': int, 'taunt': bool, 'divine': bool, 'brittle': bool, 'bind': bool, 'royal': bool, 'kguard': bool, 'gold': bool, 'barb': int, 'elite': bool}
 STAGE_FIELDS = {'cols': int, 'rows': int, 'budget': int, 'start': int, 'every': int, 'wide': int, 'pool': list, 'boss': str}
 CHAR_FIELDS = {'id': str, 'name': str, 'line': str, 'desc': str, 'relic': str, 'hp': int, 'dice': int, 'rerolls': int, 'cost': int,
                'pair': float, 'triple': float, 'pierce': bool, 'storm': bool, 'color': 'hex', 'skill': str}
@@ -125,7 +125,8 @@ def validate(B):
             if p not in M: E.append('%d층 풀: 없는 몬스터 %s' % (f, p))
             elif M[p].get('boss'): E.append('%d층 풀: 보스 %s 는 풀에 못 넣음' % (f, p))
             elif M[p].get('cost', 0) <= 0: E.append('%d층 풀: %s 는 cost 0 (예산으로 못 뽑음)' % (f, p))
-        if s.get('boss') and (s['boss'] not in M or not M[s['boss']].get('boss')): E.append('%d층 boss: %s 는 보스가 아님' % (f, s['boss']))
+        if s.get('boss') and (s['boss'] not in M or not (M[s['boss']].get('boss') or M[s['boss']].get('elite'))): E.append('%d층 boss: %s 는 보스·엘리트가 아님' % (f, s['boss']))
+        if s.get('boss') and s['boss'] in M and M[s['boss']].get('elite') and f % 6 == 0: E.append('%d층: 막 마지막 층에 엘리트' % f)
         if s.get('wide', 0) > s.get('cols', 0): E.append('%d층: wide > cols' % f)
         if s.get('every', 0) < 1: E.append('%d층: every 는 1 이상' % f)
         if not s.get('pool'): E.append('%d층: 풀이 비었음' % f)

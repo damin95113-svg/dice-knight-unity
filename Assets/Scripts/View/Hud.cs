@@ -347,6 +347,7 @@ namespace DiceKnight
         public IEnumerator GameOver(State s, bool win) => ov.GameOver(s, win, totalTurns);
         // 매 층 뒤 황금마차: 열기(층 쇠조각 지급) → 사기·리롤·눈 강화 → 떠나기. 끝나면 S.shop = null
         public IEnumerator Shop(State S) => ov.Shop(S);
+        public IEnumerator EliteTalk(string id) => ov.EliteTalk(id);
         public IEnumerator Receipt(State S) => ov.Receipt(S);   // QA용 (평소엔 Shop 안에서)
         public IEnumerator Wipe(bool cover, bool ember = false) => ov.Wipe(cover, ember);
         public IEnumerator Fade(bool cover, float dur) => ov.Fade(cover, dur);

@@ -1,0 +1,63 @@
+// 엘리트 격파 대화창 (사용자 2026-12-21): 각 막 3층을 다 치운 뒤(타일이 다 내려간 다음) 엘리트가 한마디 하고, 보상 3택 1로 넘어간다.
+// Overlays의 partial: active·NewRoot·A를 같이 쓴다. 규칙은 Rules.EliteOf/EliteRewards/EliteReward/EliteRelic, 흐름은 Game.BetweenFloors.
+using System.Collections;
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace DiceKnight
+{
+    public partial class Overlays
+    {
+        // 엘리트 대사 (쓰러진 뒤). 없는 id면 기본 대사
+        static readonly Dictionary<string, string> EliteLines = new Dictionary<string, string>
+        {
+            ["orc_chief"] = "크윽… 족장인 내가 고작 주사위에…\n좋다, 강한 자가 가져가는 법. 하나 골라라.",
+            ["iron_captain"] = "갑옷이 깨진 건 처음이군…\n탑 위는 더 험하다. 가져갈 것을 골라라.",
+            ["rune_lord"] = "룬이… 꺼진다…\n왕께 가려거든, 이것이라도 가져가라.",
+        };
+
+        // 대화창: 아래쪽 긴 상자 + 왼쪽 엘리트 초상 + 이름판 + 한 글자씩 나오는 대사. 클릭·Space·Enter: 대사 다 보이기 → 닫기
+        public IEnumerator EliteTalk(string id)
+        {
+            var def = Rules.MON[id]; string line = EliteLines.TryGetValue(id, out var l) ? l : "…훌륭하군. 하나 골라라.";
+            active++; var root = NewRoot("elite"); const int B = 100;
+            var dim = Ui.Rect(root, new Vector2(20, 12), A(Layout.Dim, 0), B);
+            var g = Gfx.Go("talk", root, new Vector3(0, -2.6f, 0)).transform;
+            Ui.MakeBox(g, new Vector2(13.2f, 2.7f), Pal.Panel, Pal.Red, B + 10);
+            // 초상: 몬스터 그림(대체 그림이면 틴트까지), 상자 왼쪽 위로 살짝 올라온다
+            var pg = Gfx.Go("portrait", g, new Vector3(-5.2f, .55f, 0)).transform;
+            Gfx.GlowSpr(pg, Pal.Red, 3.6f, B + 11);
+            string a = MonsterView.ArtOf(id); var fr = Gfx.Strip("mon_" + a + "_idle", false); Sprite sp = fr != null && fr.Length > 0 ? fr[0] : Gfx.Art("mon_" + a);
+            var por = Gfx.Spr(pg, sp, MonsterView.TintOf(id), B + 13, default, "face");
+            if (sp != null) { var bs = sp.bounds.size; por.transform.localScale = Vector3.one * (2.8f / Mathf.Max(.01f, Mathf.Max(bs.x, bs.y))); }
+            else Ui.LetterTile(pg, 1.6f, Pal.Red, Ui.First(def.name), B + 13);
+            // 이름판
+            var np = Gfx.Go("name", g, new Vector3(-2.35f, 1.35f, 0)).transform;
+            Ui.MakeBox(np, new Vector2(3.4f, .62f), Pal.Btn, Pal.Red, B + 14);
+            Gfx.TextS(np, "엘리트 · " + def.name, .3f, Pal.Gold, B + 17);
+            var tx = Gfx.Text(g, "", .3f, Pal.Ink, B + 14, new Vector3(-3.7f, .55f, 0), TextAnchor.UpperLeft);
+            var hint = Gfx.Text(g, "클릭 · Space 계속", .2f, Pal.Mute, B + 14, new Vector3(6.3f, -1.05f, 0), TextAnchor.MiddleRight); hint.color = A(Pal.Mute, 0);
+            g.localScale = new Vector3(1, 0, 1);
+            StartCoroutine(Tw.Run(.25f, null, k => dim.color = A(Layout.Dim, Layout.Dim.a * k), dim));
+            yield return Tw.Run(.25f, Ease.OutBack, k => g.localScale = new Vector3(1, Mathf.Max(.001f, k), 1), g);
+            Ui.Snd("summon_rise", .8f, .6f);
+            string full = Ui.Wrap(line, .3f, 9.6f); float t0 = Time.unscaledTime; bool done = false; int shown = -1;
+            while (true)
+            {
+                bool tap = Input.GetMouseButtonDown(0) || Input.GetKeyDown(KeyCode.Space) || Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter) || Hud.AutoClick >= 0 && Time.unscaledTime - t0 > Mathf.Max(1.2f, Hud.AutoClick);
+                if (!done)
+                {
+                    int n = Mathf.Min(full.Length, (int)((Time.unscaledTime - t0) * 28)); if (tap) { n = full.Length; tap = false; }
+                    if (n != shown) { shown = n; Ui.Set(tx, full.Substring(0, n)); }
+                    if (n >= full.Length) { done = true; hint.color = Pal.Mute; }
+                }
+                else if (tap) break;
+                yield return null;
+            }
+            Ui.Snd("ui_click");
+            StartCoroutine(Tw.Run(.2f, null, k => dim.color = A(Layout.Dim, Layout.Dim.a * (1 - k)), dim));
+            yield return Tw.Run(.2f, Ease.InCubic, k => g.localScale = new Vector3(1, Mathf.Max(.001f, 1 - k), 1), g);
+            Destroy(root.gameObject); active--;
+        }
+    }
+}
