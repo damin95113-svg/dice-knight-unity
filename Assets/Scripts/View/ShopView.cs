@@ -1,4 +1,5 @@
-// 매 층 뒤 황금마차 (사용자 2026-12-18, 이름·선물 제거 같은 날): 물건 5개(유물 3 · 임시 주사위 1 · 물약 1) · 리롤 10 · 대장장이 클릭 = 눈 강화(이번 런 한정) · 첫 방문 안내창.
+// 층 사이 쉼터 (사용자 2026-12-21): 영수증 → 황금마차 / 대장장이 / 휴식 중 하나.
+// 황금마차: 상점 주인(임시로 황금 고블린 그림)이 판다. 1 물약 · 2 스킬 충전 · 3 임시 주사위 · 4·5 유물 · 리롤 10 · 첫 방문 안내창. 눈 새기기는 대장장이에서만.
 // Overlays의 partial: active·NewRoot·DiscardStep·CardIn을 같이 쓴다. 규칙은 Core/Shop.cs (Rules.OpenShop/Buy/RerollShop/LeaveShop/CarveRun).
 using System.Collections;
 using System.Collections.Generic;
@@ -11,9 +12,26 @@ namespace DiceKnight
         public static int QaTip = -1;   // QA 훅 (일렬 좌판에선 안 씀, QaScript 호환)
         class ShopSlot { public Btn b; public Transform cg, pg; public TextMesh price, soldT; public SpriteRenderer dia; }
         const float ShopCY = .15f;
-        static readonly Vector3 SmithPos = new Vector3(-7.3f, .35f, 0), BubblePos = new Vector3(-7.3f, 2.75f, 0), ScrapPos = new Vector3(7.15f, 4.05f, 0);
-        static readonly string[] SmithHi = { "황금마차가 왔네. 둘러보게.", "쇠조각만 있으면 뭐든 내주지.", "오늘 물건은 쓸 만하다네.", "둘러보게. 흥정은 안 받아.", "눈이 모자라면 날 부르게." };
-        static readonly string[] SmithThx = { "좋은 걸 골랐군.", "잘 쓰게나.", "거래 고맙네." };
+        static readonly Vector3 KeeperPos = new Vector3(-7.3f, .35f, 0), BubblePos = new Vector3(-7.3f, 2.75f, 0), ScrapPos = new Vector3(7.15f, 4.05f, 0);
+        static readonly string[] KeeperHi = { "황금마차에 어서 옵쇼!", "쇠조각만 있으면 뭐든 드립죠.", "오늘 물건은 쓸 만합니다요.", "둘러보세요. 흥정은 안 받습니다요.", "유물은 귀하신 몸이라 좀 비쌉죠." };
+        static readonly string[] KeeperThx = { "탁월한 안목이십니다요!", "잘 쓰시라굽쇼.", "거래 감사합니다요." };
+
+        // ───────────────────────── 층 사이 쉼터: 셋 중 하나 (Game.BetweenFloors → Hud.FloorBreak → 여기) ─────────────────────────
+        static readonly RelicDef[] BreakOffer =   // id가 boon_ 으로 시작해야 PickRelic이 등급 표시를 안 한다
+        {
+            new RelicDef { id = "boon_break_" + Rules.BreakShop, name = "황금마차", desc = "상점 주인에게 산다: 회복 물약 · 스킬 충전 · 임시 주사위 · 유물 2", color = 0xe8c26a },
+            new RelicDef { id = "boon_break_" + Rules.BreakSmith, name = "대장장이", desc = "주사위에 눈을 새긴다 (이번 런 한정)", color = 0xff8a3d },
+        };
+        public IEnumerator FloorBreak(State S)
+        {
+            Rules.PayFloor(S); hud.Sync(S);
+            if (!Qa.Active) yield return Receipt(S);   // 지난 쉼터 뒤 번 쇠조각 (층 쇠조각 포함)
+            Rules.MarkReceipt(S);
+            string pick = "?"; yield return PickRelic(new List<RelicDef>(BreakOffer), true, id => pick = id, "쉼터", "하나만 고른다: 상점 · 대장장이 · 휴식");
+            if (pick == BreakOffer[0].id) yield return Shop(S);
+            else if (pick == BreakOffer[1].id) { yield return Forge(S); hud.Sync(S); }
+            else { Rules.Rest(S); hud.Sync(S); }   // 휴식 카드 (소리는 PickRelic이 낸다)
+        }
 
         // 쇠조각 숫자를 .3초 동안 세어 내린다
         void ScrapCount(TextMesh t, int from, int to) { if (t) StartCoroutine(Tw.Run(.3f, Ease.OutCubic, k => { if (t) Gfx.SetText(t, Mathf.RoundToInt(Mathf.Lerp(from, to, k)).ToString()); }, t)); }
@@ -28,20 +46,19 @@ namespace DiceKnight
         // ───────────────────────── 상점 (Hud.Shop → 여기) ─────────────────────────
         public IEnumerator Shop(State S)
         {
-            if (S.shop == null && !Qa.Active) { Rules.PayFloor(S); hud.Sync(S); yield return Receipt(S); }   // 들어가기 전 영수증 (층 쇠조각 포함)
             var items = Rules.OpenShop(S); hud.Sync(S); int n = items.Count;
             active++; var root = NewRoot("shop"); const int B = 100; bool live = false;
             var dim = Ui.Rect(root, new Vector2(20, 12), A(Layout.Dim, 0), B);
             var og = Gfx.Go("shop", root).transform;   // 유물 교체 단계에서 통째로 숨긴다
             Gfx.TextS(og, "황금마차", .8f, Pal.Gold, B + 10, new Vector3(0, 4.05f, 0));
-            Gfx.Text(og, "1~" + n + " 키 사기 · R 리롤 · F 눈 강화 · Space 떠나기", .24f, Pal.Mute, B + 10, new Vector3(0, 3.45f, 0));
+            Gfx.Text(og, "1~" + n + " 키 사기 · R 리롤 · Space 떠나기", .24f, Pal.Mute, B + 10, new Vector3(0, 3.45f, 0));
             // 보유 쇠조각
             Ui.MakeBox(og, new Vector2(2.6f, .8f), Pal.Panel, Pal.Ember, B + 10, new Vector3(7.75f, 4.05f, 0));
             Ui.Diamond(og, .26f, Pal.Ember, B + 14, new Vector3(6.85f, 4.05f, 0));
             var scrapT = Gfx.TextS(og, S.scrap.ToString(), .46f, Pal.Ember, B + 14, ScrapPos, TextAnchor.MiddleLeft);
             Gfx.Text(og, "쇠조각", .2f, Pal.Mute, B + 14, new Vector3(8.85f, 4.05f, 0), TextAnchor.MiddleRight);
 
-            var btns = new List<Btn>(); var slots = new ShopSlot[n]; int want = -1; bool wantForge = false, wantReroll = false, wantLeave = false;
+            var btns = new List<Btn>(); var slots = new ShopSlot[n]; int want = -1; bool wantReroll = false, wantLeave = false;
             bool six = n > 5;   // 6칸(스킬 충전 포함)이면 카드를 좁혀 대장장이와 안 겹치게
             var ShopCard = new Vector2(six ? 2.2f : 2.45f, 4.3f); float ShopPitch = six ? 2.35f : 2.65f, ShopCX = six ? 1.9f : 1.3f;
             float hw = ShopCard.x / 2, hh = ShopCard.y / 2;
@@ -106,17 +123,11 @@ namespace DiceKnight
                 Fill(i); Price(i); btns.Add(b); b.offPos = new Vector3(0, -8, 0); b.scaleX = 0; StartCoroutine(CardIn(b, i));
             }
 
-            // 대장장이 (누르면 눈 강화) + 말풍선
-            var glow = Gfx.GlowSpr(og, Pal.Ember, 4.6f, B + 9, SmithPos);
-            var sBtn = new Btn(og, SmithPos, new Vector2(2.8f, 3.2f), A(Pal.Panel, 0), A(Pal.Line, 0), B + 10, "smith", false);
-            sBtn.hoverScale = 1.03f; sBtn.click = () => { if (live) wantForge = true; }; btns.Add(sBtn);
-            var smSr = Gfx.Spr(sBtn.root, null, Color.white, B + 13, default, "smithSpr");
-            if (!PxArt.Show(smSr, "smith", 3.0f))
-            {
-                var sp = Gfx.Art("smith", 160);
-                if (sp != null) { smSr.sprite = sp; var bs = sp.bounds.size; smSr.transform.localScale = Vector3.one * (3.0f / Mathf.Max(bs.x, bs.y)); }
-                else Ui.LetterTile(sBtn.root, 1.6f, Pal.Ember, "대", B + 13);
-            }
+            // 상점 주인 (임시 그림: 황금 고블린, 전용 그림은 나중에) + 말풍선
+            var glow = Gfx.GlowSpr(og, Pal.Gold, 4.6f, B + 9, KeeperPos);
+            var kSr = Gfx.Spr(og, null, Color.white, B + 13, KeeperPos, "keeperSpr");
+            if (!PxArt.Show(kSr, "mon_goldgob", 2.6f)) { kSr.enabled = false; Ui.LetterTile(Gfx.Go("keeperTile", og, KeeperPos).transform, 1.6f, Pal.Gold, "상", B + 13); }
+            Gfx.Text(og, "상점 주인", .22f, Pal.Mute, B + 14, KeeperPos + new Vector3(0, -1.75f, 0));
             var bub = Gfx.Go("bubble", og, BubblePos).transform;
             Ui.MakeBox(bub, new Vector2(3.9f, 1.0f), Pal.Panel, Pal.Ember, B + 10);
             Ui.Diamond(bub, .24f, Pal.Ember, B + 11, new Vector3(-.4f, -.5f, 0)); Ui.Diamond(bub, .19f, Pal.Panel, B + 12, new Vector3(-.4f, -.47f, 0));   // 꼬리
@@ -126,10 +137,7 @@ namespace DiceKnight
                 Ui.Set(sayT, Ui.Wrap(line, .24f, 3.55f));
                 StartCoroutine(Tw.Run(.15f, Ease.OutBack, k => { if (bub) bub.localScale = Vector3.one * Mathf.LerpUnclamped(.9f, 1, k); }, bub));
             }
-            Say(SmithHi[Random.Range(0, SmithHi.Length)]);
-            var fBtn = new Btn(og, new Vector2(-7.3f, -2.15f), new Vector2(2.8f, .8f), Pal.Btn, Pal.Ember, B + 10, "forge");
-            fBtn.Label("눈 강화 [F]", .3f, Pal.Ink, new Vector3(0, .12f, 0)); fBtn.Label("이번 런 한정", .18f, Pal.Mute, new Vector3(0, -.2f, 0));
-            fBtn.enabled = () => live; fBtn.click = () => wantForge = true; btns.Add(fBtn);
+            Say(KeeperHi[Random.Range(0, KeeperHi.Length)]);
 
             // 아래 버튼: 리롤 · 떠나기
             var rBtn = new Btn(og, new Vector2(-1.3f, -3.1f), new Vector2(2.8f, .85f), Pal.Btn, Pal.Line, B + 10, "reroll");
@@ -142,7 +150,7 @@ namespace DiceKnight
             void LeaveLabel() => Ui.Set(lLab, "떠나기");
             void Refresh() { for (int i = 0; i < n; i++) Price(i); LeaveLabel(); Ui.Set(scrapT, S.scrap.ToString()); }
             LeaveLabel();
-            foreach (var bb in new[] { fBtn, rBtn, lBtn }) { bb.offPos = new Vector3(0, -1.5f, 0); StartCoroutine(Tw.Run(.3f, Ease.OutBack, k => bb.offPos = new Vector3(0, -1.5f * (1 - k), 0))); }
+            foreach (var bb in new[] { rBtn, lBtn }) { bb.offPos = new Vector3(0, -1.5f, 0); StartCoroutine(Tw.Run(.3f, Ease.OutBack, k => bb.offPos = new Vector3(0, -1.5f * (1 - k), 0))); }
             StartCoroutine(Tw.Run(.25f, null, k => dim.color = A(Layout.Dim, Layout.Dim.a * k)));
 
             float t0 = Time.unscaledTime, autoT = -1; bool tipDone = Meta.Tip("tip_shop"); int auto = 0;
@@ -151,14 +159,13 @@ namespace DiceKnight
                 float dt = Time.unscaledDeltaTime; var m = Ui.Mouse(); float now = Time.unscaledTime;
                 live = now - t0 > .5f + .08f * n;
                 foreach (var b in btns) b.Tick(m, true, dt);
-                glow.color = A(Pal.Ember, (sBtn.Hover && live ? .3f : .14f) + .05f * Mathf.Sin(now * 2f));
+                glow.color = A(Pal.Gold, .14f + .05f * Mathf.Sin(now * 2f));
                 if (!live) { yield return null; continue; }
                 // 첫 방문 안내
                 if (!tipDone) { tipDone = true; live = false; yield return ShopTip(S); yield return null; autoT = Time.unscaledTime; continue; }
                 if (autoT < 0) autoT = now;
                 for (int i = 0; i < n; i++) if (Input.GetKeyDown(KeyCode.Alpha1 + i) || Input.GetKeyDown(KeyCode.Keypad1 + i)) want = i;
                 if (Input.GetKeyDown(KeyCode.R)) wantReroll = true;
-                if (Input.GetKeyDown(KeyCode.F)) wantForge = true;
                 if (Input.GetKeyDown(KeyCode.Space) || Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter)) wantLeave = true;
                 // QA 자동 진행: 살 수 있는 첫 물건 하나 → 떠나기
                 if (Hud.AutoClick >= 0 && now - autoT >= Mathf.Max(.3f, Hud.AutoClick))
@@ -168,20 +175,14 @@ namespace DiceKnight
                     else wantLeave = true;
                 }
 
-                if (wantForge)
-                {
-                    wantForge = false; want = -1; wantReroll = wantLeave = false; live = false;
-                    yield return Forge(S); yield return null;
-                    Refresh(); hud.Sync(S); autoT = Time.unscaledTime; Say("단단히 새겼으면 됐네."); continue;
-                }
                 if (wantReroll)
                 {
                     wantReroll = false;
-                    if (!Rules.CanRerollShop(S)) { rBtn.Deny(); Ui.Snd("ui_deny"); if (S.scrap < Rules.ShopReroll) Say("리롤도 공짜는 아니지."); }
+                    if (!Rules.CanRerollShop(S)) { rBtn.Deny(); Ui.Snd("ui_deny"); if (S.scrap < Rules.ShopReroll) Say("리롤도 공짜는 아닙죠."); }
                     else
                     {
                         int before = S.scrap; var flip = new bool[n]; for (int i = 0; i < n; i++) flip[i] = !items[i].sold && (items[i].kind == "relic" || items[i].kind == "die");
-                        Rules.RerollShop(S); Ui.Snd("card_deal"); ScrapCount(scrapT, before, S.scrap); hud.Sync(S); Say("새 물건을 꺼내 왔네.");
+                        Rules.RerollShop(S); Ui.Snd("card_deal"); ScrapCount(scrapT, before, S.scrap); hud.Sync(S); Say("새 물건 꺼내 왔습니다요.");
                         StartCoroutine(PriceFly(og, "-" + Rules.ShopReroll, rBtn.root.localPosition + new Vector3(0, .5f, 0), ScrapPos, B + 40));
                         live = false;
                         for (int i = 0; i < n; i++)
@@ -199,7 +200,7 @@ namespace DiceKnight
                     if (!Rules.CanBuy(S, i))
                     {
                         slots[i].b.Deny(); Ui.Snd("ui_deny");
-                        if (!it.sold) Say(it.kind == "potion" && S.hp >= S.max ? "멀쩡한데 물약은 왜?" : it.kind == "charge" && S.charge >= Rules.ChargeCap(S) ? "충전은 이미 가득이네." : "쇠조각이 모자라는군.");
+                        if (!it.sold) Say(it.kind == "potion" && S.hp >= S.max ? "멀쩡하신데 물약은 왜요?" : it.kind == "charge" && S.charge >= Rules.ChargeCap(S) ? "충전은 이미 가득입죠." : "쇠조각이 모자라십니다요.");
                     }
                     else
                     {
@@ -218,7 +219,7 @@ namespace DiceKnight
                             ScrapCount(scrapT, before, S.scrap);
                             Gfx.Burst(new Vector3(s.b.center.x, s.b.center.y, Layout.ZOverlay), kind == "potion" ? Pal.Green : Pal.Gold, 12, 4, .14f, .5f, .5f, B + 40);
                             StartCoroutine(Flip(s.b, 0, () => { if (kind == "charge") Fill(i); Price(i); }));
-                            hud.Sync(S); Say(SmithThx[Random.Range(0, SmithThx.Length)]);
+                            hud.Sync(S); Say(KeeperThx[Random.Range(0, KeeperThx.Length)]);
                             for (int k = 0; k < n; k++) if (k != i) { if (S.shop[k].kind == "potion" && !S.shop[k].sold) Fill(k); Price(k); }   // 산 뒤 다른 물건 값·살 수 있는지 다시 표시
                             LeaveLabel(); autoT = Time.unscaledTime;
                         }
@@ -258,7 +259,7 @@ namespace DiceKnight
             var panel = Gfx.Go("panel", root).transform;
             Ui.MakeBox(panel, new Vector2(W, 7.8f), Pal.Panel, Pal.Ember, B + 1);
             float L = -W / 2 + .4f;
-            Gfx.TextS(panel, "눈 강화 · 이번 런 한정", .5f, Pal.Gold, B + 5, new Vector3(L, 3.3f, 0), TextAnchor.MiddleLeft);
+            Gfx.TextS(panel, "대장장이 · 눈 새기기", .5f, Pal.Gold, B + 5, new Vector3(L, 3.3f, 0), TextAnchor.MiddleLeft);
             Ui.Diamond(panel, .22f, Pal.Ember, B + 5, new Vector3(L + 6.6f, 3.3f, 0));
             var sc = Gfx.TextS(panel, S.scrap.ToString(), .38f, Pal.Ember, B + 5, new Vector3(L + 6.85f, 3.3f, 0), TextAnchor.MiddleLeft);
             var close = new Btn(panel, new Vector2(W / 2 - 1.15f, 3.3f), new Vector2(1.8f, .6f), Pal.Btn, Pal.Line, B + 5, "close"); close.Label("닫기 [Esc]", .26f, Pal.Ink, default); close.click = () => shut = true; btns.Add(close);
@@ -391,7 +392,7 @@ namespace DiceKnight
         {
             active++; var root = NewRoot("shopTip"); const int B = 180; bool ok = false;
             Ui.Rect(root, new Vector2(20, 12), A(Layout.Dim, .5f), B);
-            var lines = new List<string> { "물건은 쇠조각으로 산다 (유물은 이제 여기서만)", "리롤 " + Rules.ShopReroll + ": 안 팔린 물건을 새로", "대장장이를 누르면 주사위마다 눈 강화 (이번 런 한정)", "황금마차는 층을 깰 때마다 온다" };
+            var lines = new List<string> { "물건은 쇠조각으로 산다 (유물은 여기서만)", "리롤 " + Rules.ShopReroll + ": 안 팔린 유물·주사위를 새로", "눈 새기기는 대장장이에게 (쉼터에서 따로 고른다)", "층을 깰 때마다 상점·대장장이·휴식 중 하나" };
             float h = 2.4f + lines.Count * .6f, top = h / 2;
             var panel = Gfx.Go("panel", root).transform;
             Ui.MakeBox(panel, new Vector2(9.4f, h), Pal.Panel, Pal.Gold, B + 1);

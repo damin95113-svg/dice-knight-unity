@@ -186,7 +186,7 @@ namespace DiceKnight
             new RelicDef { id = "boon_home", name = "탑을 내려간다", desc = "여기서 런을 마치고 정산한 뒤 대장간으로 돌아간다", color = 0xeac481 },
         };
 
-        // 층 사이: 막 끝이면 막 보상 3택 1, 3층·6층이면 상점 (유물·주사위·회복 구매, 리롤, 대장장이 눈 강화 — Hud.Shop/ShopView)
+        // 층 사이: 막 끝이면 막 보상 3택 1, 그다음 쉼터 (상점 / 대장장이 / 휴식 중 하나 — Hud.FloorBreak/ShopView)
         public IEnumerator BetweenFloors()
         {
             string pick = null;
@@ -196,7 +196,7 @@ namespace DiceKnight
                 Rules.ActBreak(S, pick); pick = null; hud.Sync(S);
             }
             if (Rules.EliteFloor(S.stage)) yield return EliteReward();   // 각 막 3층: 엘리트 대사 → 보상 3택 1 (사용자 2026-12-21)
-            if (Rules.ShopFloor(S.stage)) { hud.Sync(S); yield return hud.Shop(S); }   // 3층·6층만. 상점: OpenShop(층 쇠조각 지급)·구매·리롤·눈 강화·LeaveShop을 안에서 한다
+            if (Rules.ShopFloor(S.stage)) { hud.Sync(S); yield return hud.FloorBreak(S); }   // 매 층: 쉼터 (상점 / 대장장이 / 휴식 중 하나, ShopView.FloorBreak)
             Rules.NextStage(S); hud.Sync(S);
         }
 

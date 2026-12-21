@@ -1,6 +1,6 @@
-// 매 층 뒤 황금마차 상점 (대장장이가 안에 있다) + 런 한정 눈 강화 (사용자 2026-12-18, design/decisions.md 16 뒤집음)
-// 매 층을 깨면 황금마차가 온다 (Rules.ShopFloor): 유물 3 + 임시 주사위 1 + 스킬 충전 1 + 회복 물약 1. 리롤 10.
-// 대장장이를 누르면 눈 강화: 이번 런 주사위에 4→5→6 눈을 새긴다. 런이 끝나면 1·2·3으로 돌아간다.
+// 층 사이 쉼터 (사용자 2026-12-21): 매 층을 깨면 황금마차(상점) · 대장장이 · 휴식 중 하나를 고른다 (Rules.Break*).
+// 황금마차: 상점 주인이 판다. 1 회복 물약 · 2 스킬 충전 · 3 임시 주사위(30) · 4·5 유물(일반 50부터, 막마다 +ActMarkup). 리롤 10. 눈 새기기는 없다.
+// 대장장이: 눈 새기기만 (이번 런 주사위에 4→5→6, 런이 끝나면 1·2·3으로). 휴식: 체력 RestAmt 회복.
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -22,7 +22,7 @@ namespace DiceKnight
         {
             int up = ActMarkup * Math.Min(Act(S.stage), 2);
             if (it.kind == "relic") return RelicPrice[Math.Max(0, Math.Min(2, Rarity(it.id)))] + up;
-            if (it.kind == "die") return DiePrice + up;
+            if (it.kind == "die") return DiePrice;   // 30 고정 (사용자 2026-12-21)
             if (it.kind == "charge") return ChargePrice;
             return PotionPrice;
         }
@@ -32,12 +32,14 @@ namespace DiceKnight
         {
             PayFloor(S); if (S.shop != null) return S.shop;
             S.shopBought = false; S.shopRerolls = 0; S.shop = new List<ShopItem>(); MarkReceipt(S);
-            foreach (var r in Offer(S)) S.shop.Add(new ShopItem { kind = "relic", id = r.id });
-            S.shop.Add(new ShopItem { kind = "die", id = DieOffer(S) });
-            S.shop.Add(new ShopItem { kind = "charge", id = "charge" });
+            // 칸 순서 고정 (사용자 2026-12-21): 1 물약 · 2 스킬 충전 · 3 임시 주사위 · 4·5 유물
             S.shop.Add(new ShopItem { kind = "potion", id = "potion" });
+            S.shop.Add(new ShopItem { kind = "charge", id = "charge" });
+            S.shop.Add(new ShopItem { kind = "die", id = DieOffer(S) });
+            foreach (var r in Offer(S).Take(ShopRelics)) S.shop.Add(new ShopItem { kind = "relic", id = r.id });
             Reprice(S); return S.shop;
         }
+        public const int ShopRelics = 2;
         static void Reprice(State S) { foreach (var it in S.shop) it.price = Price(S, it); }
 
         // 황금마차 영수증 (사용자 2026-12-18): 지난 방문 뒤 번 쇠조각을 출처별로. 상점을 열 때 누계를 찍어 둔다
@@ -56,7 +58,7 @@ namespace DiceKnight
             Add("기타", "", Gained(S) - L.Sum(x => x.v));   // 디버그 F6 등
             return L;
         }
-        static void MarkReceipt(State S) { S.rcStage = S.stage + 1; S.rcFloor = S.scrapFloor; S.rcKill = S.scrapKill; S.rcBoss = S.scrapBoss; S.rcPerfect = S.scrapPerfect; S.rcPerfects = S.perfects; S.rcGold = S.scrapGold; S.rcEarned = S.scrap + S.scrapSpent; }
+        public static void MarkReceipt(State S) { S.rcStage = S.stage + 1; S.rcFloor = S.scrapFloor; S.rcKill = S.scrapKill; S.rcBoss = S.scrapBoss; S.rcPerfect = S.scrapPerfect; S.rcPerfects = S.perfects; S.rcGold = S.scrapGold; S.rcEarned = S.scrap + S.scrapSpent; }
 
         public static bool CanBuy(State S, int i) => S.shop != null && i >= 0 && i < S.shop.Count && !S.shop[i].sold && S.scrap >= S.shop[i].price && !(S.shop[i].kind == "potion" && S.hp >= S.max) && !(S.shop[i].kind == "charge" && S.charge >= ChargeCap(S));
         // 유물 칸이 가득이면 drop(버릴 유물)을 함께 준다. 실패하면 아무것도 바뀌지 않는다
@@ -77,7 +79,7 @@ namespace DiceKnight
         {
             if (!CanRerollShop(S)) return false;
             var keep = new HashSet<string>(S.shop.Where(x => x.kind == "relic").Select(x => x.id));
-            var fresh = new List<RelicDef>(); for (int t = 0; t < 4 && fresh.Count < 3; t++) foreach (var r in Offer(S)) if (!keep.Contains(r.id) && !fresh.Any(f => f.id == r.id)) fresh.Add(r);
+            var fresh = new List<RelicDef>(); for (int t = 0; t < 4 && fresh.Count < ShopRelics; t++) foreach (var r in Offer(S)) if (!keep.Contains(r.id) && !fresh.Any(f => f.id == r.id)) fresh.Add(r);
             if (fresh.Count == 0 && !S.shop.Any(x => !x.sold && x.kind == "die")) return false;   // 바꿀 것이 없으면 돈을 받지 않는다
             S.scrap -= ShopReroll; S.scrapSpent += ShopReroll; S.shopRerolls++;
             int k = 0;
@@ -90,13 +92,17 @@ namespace DiceKnight
             Reprice(S); return true;
         }
 
-        // 떠나기: 선물은 첫 상점에서만
-        public static bool LeaveShop(State S) { S.shop = null; return false; }   // 떠나기: 그냥 떠난다, 휴식 없음 (사용자 2026-12-18)
+        // 떠나기: 그냥 떠난다. 쉬려면 쉼터에서 휴식을 골라야 한다
+        public static bool LeaveShop(State S) { S.shop = null; return false; }
+
+        // ── 층 사이 쉼터: 셋 중 하나 (사용자 2026-12-21) ──
+        // 휴식 = Rules.Rest (최대 체력 40%, 불씨 6단계 25%). 영수증은 쉼터에 들어설 때 한 번 (View가 PayFloor → Receipt → MarkReceipt)
+        public const string BreakShop = "shop", BreakSmith = "smith", BreakRest = "rest";
 
         // ── 런 한정 눈 강화: 영구 주사위마다 따로 (OwnedDice). 새로 얻은 주사위도 3부터 (사용자 2026-12-20) ──
         public static int NextRunFace(State S, int i) { SyncFaces(S); return i >= 0 && i < OwnedDice(S) ? S.faces[i] + 1 : 99; }
         public static int CarveRunCost(State S, int i) { int f = NextRunFace(S, i); return f <= FaceCap(S) ? RunFaceCost[f] : -1; }
-        public static int FaceCap(State S) => BuildAct(S) == 0 ? 5 : 6;   // 눈 6은 2막부터 (사용자 2026-12-19: 빌드가 1막에서 끝나지 않게)
+        public static int FaceCap(State S) => Act(S.paidStage == S.stage ? S.stage + 1 : S.stage) == 0 ? 5 : 6;   // 눈 6은 2막부터 (사용자 2026-12-19: 빌드가 1막에서 끝나지 않게). 1막 보스를 깬 뒤 쉼터(층 쇠조각 지급됨)부터는 새길 수 있다
         public static bool CanCarveRun(State S, int i) { int c = CarveRunCost(S, i); return c >= 0 && S.scrap >= c; }
         public static bool CarveRun(State S, int i)
         {

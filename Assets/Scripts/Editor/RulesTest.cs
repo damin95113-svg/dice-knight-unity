@@ -44,23 +44,25 @@ public static partial class RulesTest
     {
         var S = R.NewGame(7, R.RunLoadout("knight")); A(S.faces.SequenceEqual(new[] { 3, 3, 3 }) && S.marks.All(m => m.All(x => x == null)), "run starts 1-2-3");
         int fp = R.ScrapFloor(0);   // 1층 돌파 4
-        S.scrap = 100; int f0 = S.scrapFloor; var sh = R.OpenShop(S);
-        A(sh.Count == 6 && sh.Count(x => x.kind == "relic") == 3 && sh.Count(x => x.kind == "die") == 1 && sh[4].kind == "charge" && sh.Count(x => x.kind == "potion") == 1, "shop 6 goods");
-        A(S.scrapFloor == f0 + fp && S.scrap == 100 + fp, "floor scrap paid at shop");
+        S.scrap = 300; int f0 = S.scrapFloor; var sh = R.OpenShop(S);
+        // 칸 순서 (사용자 2026-12-21): 1 물약 · 2 스킬 충전 · 3 임시 주사위(30) · 4·5 유물(일반 50부터)
+        A(sh.Count == 5 && sh[0].kind == "potion" && sh[1].kind == "charge" && sh[2].kind == "die" && sh[3].kind == "relic" && sh[4].kind == "relic", "shop 5 goods in order");
+        A(sh[2].price == 30 && R.RelicPrice[0] == 50 && sh[3].price == 50 && sh[4].price == 50, "die 30, first shop common relic 50");
+        A(S.scrapFloor == f0 + fp && S.scrap == 300 + fp, "floor scrap paid at shop");
         A(R.OpenShop(S) == sh && S.scrapFloor == f0 + fp, "open shop idempotent");
         A(sh.Where(x => x.kind == "relic").All(x => x.price == R.RelicPrice[R.Rarity(x.id)]), "no gift: first shop relics full price");
-        int sc = S.scrap, nr = S.relics.Count, p0 = sh[0].price; A(R.Buy(S, 0) && S.relics.Count == nr + 1 && S.scrap == sc - p0 && sh[0].sold && S.shopBought, "relic buy pays price");
-        A(!R.Buy(S, 0), "sold twice refused");
-        var before = sh.Select(x => x.id).ToList(); sc = S.scrap; A(R.RerollShop(S) && S.scrap == sc - R.ShopReroll && sh[0].sold && sh[0].id == before[0] && sh[4].id == "charge" && sh[5].id == "potion" && sh[3].id != before[3], "reroll refreshes unsold only");
+        int sc = S.scrap, nr = S.relics.Count, p0 = sh[3].price; A(R.Buy(S, 3) && S.relics.Count == nr + 1 && S.scrap == sc - p0 && sh[3].sold && S.shopBought, "relic buy pays price");
+        A(!R.Buy(S, 3), "sold twice refused");
+        var before = sh.Select(x => x.id).ToList(); sc = S.scrap; A(R.RerollShop(S) && S.scrap == sc - R.ShopReroll && sh[3].sold && sh[3].id == before[3] && sh[0].id == "potion" && sh[1].id == "charge" && sh[4].id != before[4] && sh[2].id != before[2], "reroll refreshes unsold relic/die only");
         A(sh.Where(x => x.kind == "relic" && !x.sold).All(x => !S.relics.Contains(x.id)), "reroll no owned");
         S.hp = S.max; int pi = sh.FindIndex(x => x.kind == "potion"); A(!R.CanBuy(S, pi), "potion refused at full hp");
         S.hp = 1; sc = S.scrap; A(R.Buy(S, pi) && S.hp == 1 + R.PotionAmt(S) && S.scrap == sc - R.PotionPrice, "potion heals");
-        // 스킬 충전 +1칸: 10 고정, 가득이면 못 산다, 팔림 없이 여러 번
+        // 스킬 충전 +1칸: ChargePrice 고정, 가득이면 못 산다, 팔림 없이 여러 번
         int ci = sh.FindIndex(x => x.kind == "charge"); S.charge = R.ChargeCap(S) - 1; sc = S.scrap;
-        A(sh[ci].price == R.ChargePrice && R.Buy(S, ci) && S.charge == R.ChargeCap(S) && S.scrap == sc - 10 && !sh[ci].sold, "charge buy +1 for 10");
+        A(sh[ci].price == R.ChargePrice && R.Buy(S, ci) && S.charge == R.ChargeCap(S) && S.scrap == sc - R.ChargePrice && !sh[ci].sold, "charge buy +1");
         sc = S.scrap; A(!R.CanBuy(S, ci) && !R.Buy(S, ci) && S.charge == R.ChargeCap(S) && S.scrap == sc, "charge refused when full");
-        S.charge = 0; int sv = S.scrap; S.scrap = 9; A(!R.Buy(S, ci) && S.charge == 0 && S.scrap == 9, "charge refused without scrap"); S.scrap = sv;
-        int hp = S.hp; A(!R.LeaveShop(S) && S.hp == hp && S.shop == null, "bought → no rest");
+        S.charge = 0; int sv = S.scrap; S.scrap = R.ChargePrice - 1; A(!R.Buy(S, ci) && S.charge == 0 && S.scrap == R.ChargePrice - 1, "charge refused without scrap"); S.scrap = sv;
+        int hp = S.hp; A(!R.LeaveShop(S) && S.hp == hp && S.shop == null, "leaving shop does not rest");
         R.NextStage(S); A(S.scrapFloor == f0 + fp && S.stage == 1, "next stage does not pay twice");
         var T = R.NewGame(8, R.RunLoadout("knight")); R.OpenShop(T); T.hp = 1; A(!R.LeaveShop(T) && T.hp == 1, "leave never rests");
         T.scrap = 0; R.OpenShop(T); A(!R.CanRerollShop(T) && !R.RerollShop(T) && Enumerable.Range(0, T.shop.Count).All(i => !R.CanBuy(T, i) || T.shop[i].price == 0), "broke");
@@ -76,7 +78,11 @@ public static partial class RulesTest
           var W6 = R.NewGame(14); R.PickRelic(W6, "oath"); R.StartTurn(W6); A(W6.faces.Length == 5 && W6.faces[4] == 6, "parity loadout keeps 6-face new dice"); }
         var F = R.NewGame(10, R.RunLoadout("knight")); F.scrap = 999; while (!R.RelicFull(F)) R.PickRelic(F, R.Offer(F)[0].id); R.OpenShop(F);
         int fi = F.shop.FindIndex(x => x.kind == "relic"); var drop = F.relics.First(r => !R.UNIQUE.Any(u => u.id == r)); A(R.NeedsDrop(F, fi) && !R.Buy(F, fi) && R.Buy(F, fi, drop) && F.relics.Count == R.RelicCap(F) && !F.relics.Contains(drop), "full → swap");
-        F.stage = 7; var it = new ShopItem { kind = "relic", id = F.shop[fi].id }; A(R.Price(F, it) == R.RelicPrice[R.Rarity(it.id)] + R.ActMarkup, "act markup");
+        F.stage = 7; var it = new ShopItem { kind = "relic", id = F.shop[fi].id }; A(R.Price(F, it) == R.RelicPrice[R.Rarity(it.id)] + R.ActMarkup && R.Price(F, new ShopItem { kind = "die", id = "high" }) == R.DiePrice, "act markup on relics only");
+        // 쉼터 휴식 (사용자 2026-12-21): 상점 대신 고르면 RestAmt 회복
+        { var Rs = R.NewGame(15, R.RunLoadout("knight")); Rs.hp = 1; R.Rest(Rs); A(Rs.hp == Math.Min(Rs.max, 1 + R.RestAmt(Rs)) && R.RestAmt(Rs) > 0, "rest heals " + Rs.hp); }
+        // 1막 보스를 깬 뒤 대장장이는 6까지 새긴다 (상점을 안 열어도)
+        { var Bs = R.NewGame(16, R.RunLoadout("knight")); Bs.stage = 5; bool lo5 = R.FaceCap(Bs) == 5; R.PayFloor(Bs); A(lo5 && R.FaceCap(Bs) == 6, "smith carves 6 after act 1 boss"); }
         var L1 = One(C(L("lich"), L())); L1.hp = L1.max = 999; var lich = L1.cols[0][0]; A(R.SpecialNext(lich) == 0, "lich first action is attack");
         var acts = new List<string>();
         for (int t = 1; t <= 12; t++) { int sk0 = L1.cols.Sum(c => c.Count(x => x.t == "skel")); var ev = R.ResolveEnemies(L1); bool hit = ev.Any(e => e.k == "hit" && e.t == "lich"); bool sum = L1.cols.Sum(c => c.Count(x => x.t == "skel")) > sk0; if (hit || sum) acts.Add(t + (hit ? "A" : "") + (sum ? "S" : "")); }
@@ -104,7 +110,7 @@ public static partial class RulesTest
         { var Rc = R.NewGame(11, R.RunLoadout("knight")); Rc.stage = 2; Rc.scrapKill += 7; Rc.scrap += 7; Rc.scrapBoss += R.ScrapBoss; Rc.scrap += R.ScrapBoss; Rc.perfects += 2; Rc.scrapPerfect += 3; Rc.scrap += 3; R.PayFloor(Rc);
           var rl = R.Receipt(Rc); A(rl.Count == 4 && rl.Sum(x => x.v) == R.Gained(Rc) && R.Gained(Rc) == 7 + R.ScrapBoss + 3 + R.ScrapFloor(2) && R.ReceiptFloors(Rc) == "1~3층", "receipt sums " + string.Join(",", rl.Select(x => x.name + x.v)));
           R.OpenShop(Rc); A(R.Gained(Rc) == 0 && R.Receipt(Rc).Count == 0, "receipt resets at shop");
-          Rc.hp = 1; R.Buy(Rc, 4); A(R.Gained(Rc) == 0, "buying is not earning"); R.LeaveShop(Rc);
+          Rc.hp = 1; R.Buy(Rc, 0); A(R.Gained(Rc) == 0, "buying is not earning"); R.LeaveShop(Rc);
           Rc.stage = 5; R.PayFloor(Rc); rl = R.Receipt(Rc); A(rl.Count == 1 && rl[0].v == R.ScrapFloor(5) && R.ReceiptFloors(Rc) == "4~6층", "receipt next visit " + R.ReceiptFloors(Rc)); }
         Debug.Log("shop done, fails=" + fails);
     }
@@ -396,29 +402,32 @@ public static partial class RulesTest
         Array.Clear(TurnSum, 0, 18); Array.Clear(TurnCnt, 0, 18); NoBuild = false; BotShop = false; BotFaces = null; StartRelic = null;
     }
 
-    // 상점 봇 (Core/Shop.cs): 체력 50% 미만이면 쉰다. 아니면 눈이 5 미만인 주사위부터 강화 → 살 수 있는 첫 유물 → 남은 강화 → 유물이 가득이면 임시 주사위.
-    // 아무것도 못 샀고 쇠조각 30 이상이면 한 번 리롤해 다시 본다. 교체는 안 한다.
+    // 쉼터 봇 (Core/Shop.cs): 체력 50% 미만이면 휴식. 눈이 5 미만인 주사위가 있고 새길 돈이 있으면 대장장이(낮은 눈부터 새길 수 있는 만큼).
+    // 아니면 상점: 살 수 있는 유물 → 유물이 가득이면 임시 주사위. 아무것도 못 샀고 쇠조각 30 이상이면 한 번 리롤해 다시 본다. 교체는 안 한다.
     static bool BotShop; public static int ShopSpent, ShopRuns;
     static void ShopPolicy(State S)
     {
-        R.OpenShop(S);
-        if (S.hp < S.max * .5) { R.LeaveShop(S); return; }
-        for (int pass = 0; pass < 2; pass++)
+        R.PayFloor(S);
+        int Carvable() { int bi = -1; for (int i = 0; i < R.OwnedDice(S); i++) if (R.CanCarveRun(S, i) && (bi < 0 || S.faces[i] < S.faces[bi])) bi = i; return bi; }
+        if (S.hp < S.max * .5) R.Rest(S);
+        else if (S.faces.Min() < 5 && Carvable() >= 0) { for (int g = 0; g < 12; g++) { int bi = Carvable(); if (bi < 0) break; R.CarveRun(S, bi); } }
+        else
         {
-            for (int g = 0; g < 12; g++)
+            R.OpenShop(S);
+            for (int pass = 0; pass < 2; pass++)
             {
-                int bi = -1; for (int i = 0; i < R.OwnedDice(S); i++) if (R.CanCarveRun(S, i) && (bi < 0 || S.faces[i] < S.faces[bi])) bi = i;
-                int ri = -1; for (int i = 0; i < S.shop.Count; i++) if (S.shop[i].kind == "relic" && R.CanBuy(S, i) && !R.NeedsDrop(S, i)) { ri = i; break; }
-                if (bi >= 0 && S.faces.Min() < 5) { R.CarveRun(S, bi); continue; }
-                if (ri >= 0) { R.Buy(S, ri); continue; }
-                if (bi >= 0) { R.CarveRun(S, bi); continue; }
-                int di = S.shop.FindIndex(x => x.kind == "die"); if (R.RelicFull(S) && S.tdie == null && di >= 0 && R.CanBuy(S, di)) { R.Buy(S, di); continue; }
-                break;
+                for (int g = 0; g < 12; g++)
+                {
+                    int ri = -1; for (int i = 0; i < S.shop.Count; i++) if (S.shop[i].kind == "relic" && R.CanBuy(S, i) && !R.NeedsDrop(S, i)) { ri = i; break; }
+                    if (ri >= 0) { R.Buy(S, ri); continue; }
+                    int di = S.shop.FindIndex(x => x.kind == "die"); if (R.RelicFull(S) && S.tdie == null && di >= 0 && R.CanBuy(S, di)) { R.Buy(S, di); continue; }
+                    break;
+                }
+                if (pass == 0 && !S.shopBought && S.scrap >= 30 && R.CanRerollShop(S)) R.RerollShop(S); else break;
             }
-            if (pass == 0 && !S.shopBought && S.scrap >= 30 && R.CanRerollShop(S)) R.RerollShop(S); else break;
+            R.LeaveShop(S);
         }
         ShopSpent += S.scrapSpent; ShopRuns++;
-        R.LeaveShop(S);
     }
 
     // DK_FACES=123 (모든 주사위 1~3만), DK_CHAR=knight — 진행 단계별 밸런스 측정
