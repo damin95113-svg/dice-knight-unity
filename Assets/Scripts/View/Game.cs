@@ -50,8 +50,8 @@ namespace DiceKnight
             if (dice) dice.InputEnabled = phase == Phase.Input && !hud.Modal;
             if (S != null && board.gameObject.activeSelf) Meta.SeeBoard(S);   // 도감: 보드에 나온 몬스터 = 만난 몬스터 (튜토리얼 포함)
             if (phase != Phase.Input && !Throwing || tut.BlocksKeys || hud.Modal) { rHold = -1; return; }
+            if (DebugKeys.Tick(this)) return;   // 디버그 P 유물 창 · I 6면 해금 · U 리롤 가득 · O 층 스킵. 던지기 대기 중에도 (사용자 2026-12-20)
             if (Throwing) { if (Input.GetKeyDown(KeyCode.Escape)) StartCoroutine(hud.GetComponent<Overlays>().Pause(Leave)); else HoldKey(); return; }   // 턴 첫 던지기를 기다리는 중
-            if (DebugKeys.Tick(this)) return;   // 디버그 P 유물 창 · I 6면 해금 · U 리롤 가득 (사용자 2026-12-20)
             if (Input.GetKeyDown(KeyCode.Escape)) { StartCoroutine(hud.GetComponent<Overlays>().Pause(Leave)); return; }   // Esc 메뉴 (사용자 2026-12-19)
             // 디버그 키 (사용자 2026-12-17): F5 방 클리어 · F6 런 쇠조각 +100 · F7 체력 가득 · F8 스킬 충전 가득
             if (Input.GetKeyDown(KeyCode.F5)) { DebugClear(); return; }

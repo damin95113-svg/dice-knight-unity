@@ -22,7 +22,7 @@ namespace DiceKnight
             if (Input.GetKeyDown(KeyCode.P)) { Open = true; g.dice.InputEnabled = false; return true; }
             if (Input.GetKeyDown(KeyCode.I)) { Rules.SyncFaces(S); S.faceStart = 6; for (int i = 0; i < S.faces.Length; i++) S.faces[i] = 6; g.hud.Sync(S); g.board.Sync(S); g.hud.Log("[디버그] 주사위 6면 모두 해금"); }
             if (Input.GetKeyDown(KeyCode.U)) { S.rerolls = Rules.MaxRerolls(S); g.hud.Sync(S); g.hud.Log("[디버그] 리롤 가득 (" + S.rerolls + ")"); }
-            if (Input.GetKeyDown(KeyCode.O)) { typeof(Game).GetMethod("DebugClear", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).Invoke(g, null); g.hud.Log("[디버그] 층 스킵"); }   // F5와 같은 경로: 보드를 비우고 턴을 끝내 보통 층 클리어(보상·상점) 흐름으로
+            if (Input.GetKeyDown(KeyCode.O)) { typeof(Game).GetMethod("DebugClear", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).Invoke(g, null); g.Throwing = false; g.hud.Log("[디버그] 층 스킵"); }   // F5와 같은 경로: 보드를 비우고 턴을 끝내 보통 층 클리어(보상·상점) 흐름으로
             return false;
         }
 
@@ -31,7 +31,7 @@ namespace DiceKnight
         // 워터마크: 보드와 오른쪽 유물 칸 사이 빈자리에 흐리게. Label은 클릭을 먹지 않는다
         void DrawMark()
         {
-            if (g.phase != Phase.Input || g.hud.Modal || g.tut.BlocksKeys || !g.board.gameObject.activeSelf) return;
+            if (g.phase != Phase.Input && !g.Throwing || g.hud.Modal || g.tut.BlocksKeys || !g.board.gameObject.activeSelf) return;
             if (markSt == null) markSt = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.UpperRight, wordWrap = false };
             markSt.fontSize = Mathf.RoundToInt(Screen.height / 48f); markSt.normal.textColor = new Color(1, 1, 1, .22f);
             GUI.Label(new Rect(Screen.width * .64f, Screen.height * .12f, Screen.width * .28f, Screen.height * .32f), Mark, markSt);
