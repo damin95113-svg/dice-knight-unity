@@ -52,11 +52,6 @@ namespace DiceKnight
             if (phase != Phase.Input || tut.BlocksKeys || hud.Modal) { rHold = -1; return; }
             if (DebugKeys.Tick(this)) return;   // 디버그 P 유물 창 · I 6면 해금 · U 리롤 가득 · O 층 스킵 (사용자 2026-12-20)
             if (Input.GetKeyDown(KeyCode.Escape)) { StartCoroutine(hud.GetComponent<Overlays>().Pause(Leave)); return; }   // Esc 메뉴 (사용자 2026-12-19)
-            // 디버그 키 (사용자 2026-12-17): F5 방 클리어 · F6 런 쇠조각 +100 · F7 체력 가득 · F8 스킬 충전 가득
-            if (Input.GetKeyDown(KeyCode.F5)) { DebugClear(); return; }
-            if (Input.GetKeyDown(KeyCode.F6)) { S.scrap += 100; hud.Sync(S); hud.Log("[디버그] 쇠조각 +100 (이번 런 " + S.scrap + ")"); }   // 런 지갑 (상점용)
-            if (Input.GetKeyDown(KeyCode.F7)) { S.hp = S.max; hud.Sync(S); hud.Log("[디버그] 체력 가득"); }
-            if (Input.GetKeyDown(KeyCode.F8)) { S.charge = Rules.ChargeCap(S); hud.Sync(S); hud.Log("[디버그] 스킬 충전 가득"); }
             HoldKey();
             if (Input.GetKeyDown(KeyCode.E) || Input.GetKeyDown(KeyCode.Space)) RequestEnd();
             if (Input.GetKeyDown(KeyCode.F)) Freeze();
@@ -69,7 +64,6 @@ namespace DiceKnight
 
         // ── 꾹 눌러 던지기 (사용자 2026-12-22): 버튼은 Hud(Btn.held), R 키는 여기서 누른 시간을 잰다. 떼는 순간 던진다 (규칙 Core/Throw.cs)
         [System.NonSerialized] public float rHold = -1;
-        public bool Throwing;   // shortcut: 턴 첫 굴림이 다시 자동이라 항상 false. DebugKeys.cs(다른 스레드 작업 중)가 아직 참조 — 그쪽 정리 때 지운다
         void HoldKey()
         {
             if (Input.GetKeyDown(KeyCode.R)) rHold = 0;
@@ -382,7 +376,7 @@ namespace DiceKnight
         }
 
         // 디버그: 지금 층의 적·증원을 모두 없애고 턴을 끝내 층 클리어 흐름으로 (처치·쇠조각은 안 준다)
-        void DebugClear()
+        public void DebugClear()
         {
             foreach (var col in S.cols) col.Clear(); S.reinf.Clear(); if (S.hold != null) System.Array.Clear(S.hold, 0, S.hold.Length);
             foreach (var d in S.dice) d.at = Rules.Tray;
