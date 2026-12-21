@@ -23,7 +23,7 @@ public static partial class RulesTest
         try
         {
             BalanceTable();   // 밸런스 표 ↔ Balance.g.cs (RulesTest.Balance.cs), 값을 바꾸는 테스트보다 먼저
-            if (Environment.GetEnvironmentVariable("DK_NOTEST") != "1") { int orcHp = R.MON["orc"].hp; A(orcHp == 36, "orc hp 36 " + orcHp); R.MON["orc"].hp = 24; var atkX = (double[])R.ActAtkX.Clone(); for (int i = 0; i < 3; i++) R.ActAtkX[i] = 1; try { Parity(); Asserts(); TutorialReplay(); RuneWithinFaces(); DarkMages(); Acts(); NewRelics(); Relics50(); Rarity(); Batch1217b(); MetaTests(); EmberTests(); CharUniques(); AchTests(); Relics180(); ShopTests(); EndlessTests(); AscendTests(); KShieldTargetTests(); LuckTests(); } finally { R.MON["orc"].hp = orcHp; for (int i = 0; i < 3; i++) R.ActAtkX[i] = atkX[i]; } ActAtk(); EliteTests(); }   // 오크 = 옛 체력 24 허수아비, 막별 공격 배수 1로 단위 검사 (실제 게임: 오크 36, ActAtkX). ActAtk가 실제 배수를 잰다. DK_NOTEST=1: 봇 측정만
+            if (Environment.GetEnvironmentVariable("DK_NOTEST") != "1") { int orcHp = R.MON["orc"].hp; A(orcHp == 36, "orc hp 36 " + orcHp); R.MON["orc"].hp = 24; var atkX = (double[])R.ActAtkX.Clone(); for (int i = 0; i < 3; i++) R.ActAtkX[i] = 1; try { Parity(); Asserts(); TutorialReplay(); RuneWithinFaces(); DarkMages(); Acts(); Acts45Tests(); NewRelics(); Relics50(); Rarity(); Batch1217b(); MetaTests(); EmberTests(); CharUniques(); AchTests(); Relics180(); ShopTests(); EndlessTests(); AscendTests(); KShieldTargetTests(); LuckTests(); } finally { R.MON["orc"].hp = orcHp; for (int i = 0; i < 3; i++) R.ActAtkX[i] = atkX[i]; } ActAtk(); EliteTests(); }   // 오크 = 옛 체력 24 허수아비, 막별 공격 배수 1로 단위 검사 (실제 게임: 오크 36, ActAtkX). ActAtk가 실제 배수를 잰다. DK_NOTEST=1: 봇 측정만
             R.UniqueOn = Environment.GetEnvironmentVariable("DK_NOUNIQUE") != "1";   // 고유 유물 없이 측정 (옛 시작 유물 제안)
             var sw = Environment.GetEnvironmentVariable("DK_SWEEP");
             var rl = Environment.GetEnvironmentVariable("DK_RELICS");   // 예: DK_RELICS="none,allin,ricochet" — 시작 유물을 고정해 하나씩 잰다
@@ -103,7 +103,7 @@ public static partial class RulesTest
           var B3 = One(C(L("briar"), L())); var e3 = new List<Ev>(); R.Hit(B3, 0, 5, false, e3); A(B3.hp == 50 && !e3.Any(e => e.k == "barb") && B3.cols[0][0].hp == 6, "barb ignores non-dice damage");
           A(R.MON["rat"].every == 1 && R.MON["rat"].cost == 1 && R.MON["briar"].barb == 3, "act3 new mobs");
           A(R.Mk("rat", 15, null).hp == R.JsRound(5 * (R.HpK(15) * R.Act3HpX[3])) && R.Mk("rat", 15, null).atk == R.JsRound(2 * R.AtkK(15) * R.Act3AtkX[3]) && R.Mk("rat", 12, null).hp == R.JsRound(5 * (R.HpK(12) * R.Act3HpX[0])), "act3 floor multipliers on normal mobs");
-          A(R.Mk("slime", 9, null).hp == R.JsRound(9 * R.HpK(9)) && R.Mk("blindking", 17, null).hp == R.JsRound(125 * (R.HpK(17) * R.BossHp23)) && R.Mk("warlock", 15, null).hp == 10 && R.Mk("rat", 18, null).hp == R.JsRound(5 * R.HpK(18)), "act3 multipliers skip acts 1-2, bosses, jinx, endless");
+          A(R.Mk("slime", 9, null).hp == R.JsRound(9 * R.HpK(9)) && R.Mk("blindking", 17, null).hp == R.JsRound(125 * (R.HpK(17) * R.BossHp23)) && R.Mk("warlock", 15, null).hp == 10 && R.Mk("rat", 30, null).hp == R.JsRound(5 * R.HpK(30)), "act3 multipliers skip acts 1-2, bosses, jinx, endless");
           A(Enumerable.Range(12, 5).All(i => R.STAGES[i].pool.Contains("rat") && R.STAGES[i].pool.Contains("bat") && R.STAGES[i].pool.Contains("imp")) && Enumerable.Range(13, 4).All(i => R.STAGES[i].pool.Contains("briar")) && !R.STAGES[12].pool.Contains("briar"), "act3 pools: fast trash on 13-17, briar from 14"); }
         // 황금마차 영수증: 줄 합 = 지난 방문 뒤 번 쇠조각, 상점을 열면 0부터, 산 것은 번 것이 아니다
         { var Rc = R.NewGame(11, R.RunLoadout("knight")); Rc.stage = 2; Rc.scrapKill += 7; Rc.scrap += 7; Rc.scrapBoss += R.ScrapBoss; Rc.scrap += R.ScrapBoss; Rc.perfects += 2; Rc.scrapPerfect += 3; Rc.scrap += 3; R.PayFloor(Rc);
@@ -337,7 +337,7 @@ public static partial class RulesTest
                 TurnSum[S.stage] += S.turn; TurnCnt[S.stage]++; EarnSum[S.stage] += Earned(S) - earn0; FaceSum[S.stage] += S.faces.Sum(); RelicSum[S.stage] += S.relics.Count; HpPct[S.stage] += S.hp * 100 / Math.Max(1, S.max);
                 if (!all && S.stage == 5) return 6;
                 if (Init != null && S.stage % 6 == 5) return 6;   // 막 하나만 (BotAct)
-                if (S.stage == R.STAGES.Length - 1) return 18;
+                if (S.stage == 17 || S.stage == R.STAGES.Length - 1) return 18;   // 봇 통계는 1~3막 (4·5막 2026-12-22 뒤에도 18층 기준 유지)
                 // 막 돌파 보상은 없앴다 (사용자 2026-12-22)
                 if (!R.ShopFloor(S.stage)) { } else if (NoBuild) { if (S.hp < S.max * .45) R.Rest(S); } else if (BotShop) { ShopPolicy(S); LeftSum[S.stage] += S.scrap; } else { var o = R.Offer(S); bool full = R.RelicFull(S); if (S.hp < S.max * .45 || !full && o.Count == 0) R.Rest(S); else if (full) R.TakeDie(S, R.DieOffer(S)); else R.PickRelic(S, o[0].id); }
                 R.NextStage(S);   // 교체는 안 한다 (과소평가) earn0 = Earned(S);
@@ -513,25 +513,25 @@ public static partial class RulesTest
     // 무한 탑 (사용자 2026-12-19): 18층 뒤로 3막 배치 되풀이, 보스 순환, 세기는 계속 오른다
     static void EndlessTests()
     {
-        A(R.Stage(17) == R.STAGES[17] && R.Endless(18) && !R.Endless(17) && R.ActEnd(17), "endless stage access");
-        A(R.Stage(23).boss == "lich" && R.Stage(29).boss == "archmage" && R.Stage(35).boss == "blindking" && R.Stage(41).boss == "lich" && R.Stage(18).boss == null, "endless boss cycle");
+        A(R.Stage(29) == R.STAGES[29] && R.Endless(30) && !R.Endless(29) && R.ActEnd(29), "endless stage access");
+        A(R.Stage(35).boss == "lich" && R.Stage(41).boss == "archmage" && R.Stage(47).boss == "blindking" && R.Stage(53).boss == "bellkeeper" && R.Stage(59).boss == "fate" && R.Stage(65).boss == "lich" && R.Stage(30).boss == null, "endless boss cycle");
         int prevHp = 0;
-        for (int st = 18; st < 40; st++)
+        for (int st = 30; st < 52; st++)
         {
             var S = R.NewGame(st); S.stage = st; R.StartStage(S); int n = S.cols.Sum(c => c.Count) + S.reinf.Count;
             A(n > 0 && S.cols.Count == R.Stage(st).cols, "endless floor builds " + st);
             int hp = R.Mk("wraith", st, null).hp; A(hp > prevHp, "endless gets harder " + st + " " + hp); prevHp = hp;
         }
-        A(Math.Abs(R.HpK(20) / R.HpK(19) - R.EndlessHpX) < 1e-9 && Math.Abs(R.HpK(18) / R.HpK(17) - R.EndlessHpX) < 1e-9, "endless hp xEndlessHpX per wave");
-        A(R.Stage(18).every == 1 && R.Stage(18).pool.Contains("jailer") && R.Stage(18).pool.Contains("bomb") && !R.Stage(18).pool.Contains("lich"), "endless pours all non-boss monsters");
-        var d = new MetaData(); MetaRules.CommitRun(d, 25, true, 100, "knight");
-        A(d.best == 18 && d.endlessBest == 25 && d.wins == 1 && d.emberOpen, "endless commit keeps best 18, endless best 25");
+        A(Math.Abs(R.HpK(32) / R.HpK(31) - R.EndlessHpX) < 1e-9 && Math.Abs(R.HpK(30) / R.HpK(29) - R.EndlessHpX) < 1e-9, "endless hp xEndlessHpX per wave");
+        A(R.Stage(30).every == 1 && R.Stage(30).pool.Contains("jailer") && R.Stage(30).pool.Contains("oddeye") && !R.Stage(30).pool.Contains("lich"), "endless pours all non-boss monsters");
+        var d = new MetaData(); MetaRules.CommitRun(d, 37, true, 100, "knight");
+        A(d.best == 30 && d.endlessBest == 37 && d.wins == 1 && d.emberOpen, "endless commit keeps best 18, endless best 25");
     }
 
     static void Acts()
     {
-        A(R.STAGES.Length == 18, "18 stages");
-        for (int st = 0; st < 18; st++)
+        A(R.STAGES.Length == 30, "30 stages");
+        for (int st = 0; st < R.STAGES.Length; st++)
         {
             var G = R.STAGES[st]; A((G.boss != null && R.MON[G.boss].boss) == (st % 6 == 5), "boss floor " + st); if (st >= 6) A(G.cols == 6, "6 cols " + st);
             A(G.pool.All(t => R.MON[t].cost > 0), "no cost-0 in pool " + st);

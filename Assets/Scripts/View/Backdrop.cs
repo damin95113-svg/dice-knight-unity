@@ -13,11 +13,12 @@ namespace DiceKnight
         static readonly Color TopN = Gfx.Hex(0x5a2458, .45f), TopR = Gfx.Hex(0x4a2418, .45f), WallN = new Color(1, 1, 1, .5f), WallR = new Color(1f, .62f, .45f, .55f);
         // 녹슨 탑 (불씨 단계): 광원·벽돌은 녹빛, 횃불은 푸른 녹(파티나), 티끌은 쇳가루
         public static void Retint(bool rusted) { if (I != null) I.rustTo = rusted ? 1 : 0; }
-        // 막별 배경색 (사용자 2026-12-21): 1막은 원래 마젠타, 2막은 차가운 푸른 동굴빛, 3막은 핏빛. 무한 탑은 3막 색. 녹슨 탑(불씨)이면 녹빛이 위에 덮인다
-        static readonly Color[] ActTop = { TopN, Gfx.Hex(0x1f4f78, .5f), Gfx.Hex(0x7a1f26, .5f) };
-        static readonly Color[] ActWall = { WallN, new Color(.66f, .84f, 1f, .5f), new Color(1f, .62f, .58f, .52f) };
+        // 막별 배경색 (사용자 2026-12-21): 1막은 원래 마젠타, 2막은 차가운 푸른 동굴빛, 3막은 핏빛, 4막 톱니 시계탑은 녹청+황동, 5막 공허의 성좌는 남흑+창백한 금 (2026-12-22).
+        // 무한 탑은 마지막 막 색. 녹슨 탑(불씨)이면 녹빛이 위에 덮인다
+        static readonly Color[] ActTop = { TopN, Gfx.Hex(0x1f4f78, .5f), Gfx.Hex(0x7a1f26, .5f), Gfx.Hex(0x1e6e63, .5f), Gfx.Hex(0x2a1f66, .55f) };
+        static readonly Color[] ActWall = { WallN, new Color(.66f, .84f, 1f, .5f), new Color(1f, .62f, .58f, .52f), new Color(.86f, .78f, .52f, .5f), new Color(.82f, .8f, 1f, .48f) };
         int act = -1;
-        public static void SetAct(int a) { if (I == null) return; a = Mathf.Clamp(a, 0, 2); if (I.act == a) return; I.act = a; I.Paint(); }
+        public static void SetAct(int a) { if (I == null) return; a = Mathf.Clamp(a, 0, ActTop.Length - 1); if (I.act == a) return; I.act = a; I.Paint(); }
         void Paint() { int a = Mathf.Max(0, act); top.color = Color.Lerp(ActTop[a], TopR, rustK); foreach (var w in wall) w.color = Color.Lerp(ActWall[a], WallR, rustK); }
 
         public static void Build(Transform world)

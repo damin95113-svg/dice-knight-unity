@@ -40,7 +40,19 @@
     {"id": "lich", "name": "리치 왕", "hp": 115, "atk": 10, "every": 3, "summon": "skel", "alt": true, "boss": true, "cost": 0, "desc": "보스. 3턴마다 행동한다: 공격 → 해골 방패병 소환 → 공격 … 번갈아."},
     {"id": "orc_chief", "name": "오크 족장", "hp": 58, "atk": 10, "every": 3, "grow": 2, "elite": true, "cost": 0, "note": "엘리트 (사용자 2026-12-21): 각 막 3층 가운데 열에 홀로, 쓰러뜨리면 보상 3택 1 (무작위 유물/완전 회복/스킬 최대 충전 +1). 1막 3층 실제 체력 ×1.2·공격 ×0.715", "desc": "엘리트. 3턴마다 크게 친다. 한 턴 동안 맞지 않으면 공격 +2 (최대 +6). 쓰러뜨리면 보상을 고른다."},
     {"id": "iron_captain", "name": "철갑 대장", "hp": 64, "atk": 9, "every": 3, "armor": 6, "brittle": true, "guard": 2, "elite": true, "cost": 0, "desc": "엘리트. 갑옷 6: 한 번 뚫리면 깨져 0이 된다. 양옆 열 앞줄 적의 방어도 +2. 쓰러뜨리면 보상을 고른다."},
-    {"id": "rune_lord", "name": "룬 기사단장", "hp": 62, "atk": 8, "every": 3, "rune": true, "armor": 2, "summon": "wraith", "summonMax": 2, "elite": true, "cost": 0, "desc": "엘리트. 룬 보호막 + 방어도 2. 행동할 때마다 망령을 부른다(최대 2). 쓰러뜨리면 보상을 고른다."}
+    {"id": "rune_lord", "name": "룬 기사단장", "hp": 62, "atk": 8, "every": 3, "rune": true, "armor": 2, "summon": "wraith", "summonMax": 2, "elite": true, "cost": 0, "desc": "엘리트. 룬 보호막 + 방어도 2. 행동할 때마다 망령을 부른다(최대 2). 쓰러뜨리면 보상을 고른다."},
+    {"id": "clockwright", "name": "시계공", "hp": 12, "atk": 2, "every": 3, "cost": 5, "desc": "행동하면 다른 앞줄 적의 대기가 1씩 줄어든다(최소 1). 먼저 잡자."},
+    {"id": "keg", "name": "화약 고블린", "hp": 10, "atk": 3, "every": 3, "cost": 3, "desc": "쓰러지면 터져 양옆 열 맨 앞 적에게 자기 최대 체력의 절반만큼 피해를 준다."},
+    {"id": "watcher", "name": "감시의 눈", "hp": 13, "atk": 4, "every": 4, "cost": 4, "desc": "앞줄에 있으면 주사위를 다시 굴릴 때마다 대기가 1 줄어든다(최소 1)."},
+    {"id": "bulwark", "name": "방벽 석상", "hp": 24, "atk": 3, "every": 4, "cost": 5, "desc": "한 턴에 최대 체력의 절반까지만 피해를 받는다. 두 턴에 걸쳐 부수자."},
+    {"id": "breaker", "name": "파쇄병", "hp": 15, "atk": 3, "every": 3, "cost": 5, "desc": "공격하는 적 턴에는 방어칸의 가장 낮은 주사위 하나가 빠진다."},
+    {"id": "oddeye", "name": "홀짝 점쟁이", "hp": 15, "atk": 3, "every": 3, "cost": 5, "desc": "홀짝 방패: 표시(홀/짝)와 다른 눈이 하나라도 섞인 공격은 튕긴다. 행동할 때마다 뒤집힌다."},
+    {"id": "mirror", "name": "거울 기사", "hp": 16, "atk": 3, "every": 3, "cost": 5, "desc": "넘치게 잡으면 넘친 피해를 되돌린다(최대 10, 방어로 막힘). 딱 맞춰 잡자."},
+    {"id": "ambusher", "name": "매복 암살자", "hp": 10, "atk": 4, "every": 4, "cost": 4, "back": true, "desc": "뒷줄에서 기다리다 맨 앞에 서는 순간 다음 적 턴에 바로 공격한다."},
+    {"id": "winder", "name": "태엽 집행관", "hp": 66, "atk": 5, "every": 2, "elite": true, "desc": "엘리트. 이 열에 주사위를 표시된 개수(1→2→3 순환)만큼 정확히 놓아야 피해가 들어간다. 행동하면 다른 앞줄 적 대기 −1. 쓰러뜨리면 보상을 고른다.", "cost": 0},
+    {"id": "mirrorlord", "name": "거울 군주", "hp": 66, "atk": 5, "every": 2, "summon": "ambusher", "summonMax": 2, "elite": true, "desc": "엘리트. 홀짝 방패(행동마다 뒤집힘), 한 턴에 최대 체력의 1/4까지만 맞고 넘친 만큼 되돌린다(최대 10). 매복 암살자를 부른다. 쓰러뜨리면 보상을 고른다.", "cost": 0},
+    {"id": "bellkeeper", "name": "대종루의 종지기", "hp": 140, "atk": 8, "every": 2, "boss": true, "desc": "보스. 자정 시계가 5에서 줄어 0이 되면 종을 쳐 28 피해, 모든 적이 다음 턴에 덤빈다. 한 턴에 크게 때리면 시계가 되감긴다. 시계공·화약 고블린을 번갈아 부른다. 절반 아래면 매 턴 공격하고 한 턴 피해 상한이 생긴다.", "cost": 0},
+    {"id": "fate", "name": "마지막 눈", "hp": 150, "atk": 9, "every": 2, "boss": true, "desc": "최종 보스. 매 턴 운명의 눈을 굴린다. 1페이즈: 그 눈이 섞인 공격은 금지, 공격 = 눈×3. 2페이즈: 홀짝 방패. 3페이즈: 그 눈이 룬이 되고 매 턴 공격, 종말 카운트가 끝나면 매 턴 40.", "cost": 0}
   ],
   "stages": [
     {"floor": 1, "cols": 3, "rows": 3, "budget": 13, "start": 5, "every": 3, "pool": ["slime", "bat", "goblin", "imp"], "wide": 0, "boss": null},
@@ -60,7 +72,19 @@
     {"floor": 15, "cols": 6, "wide": 6, "rows": 4, "budget": 42, "start": 11, "every": 3, "pool": ["rat", "rat", "rat", "bat", "bat", "imp", "briar", "priest", "warden", "ghoul", "wraith", "jailer", "runeknight", "ironclad", "brute"], "boss": "rune_lord"},
     {"floor": 16, "cols": 6, "wide": 6, "rows": 4, "budget": 46, "start": 11, "every": 3, "pool": ["rat", "rat", "rat", "bat", "bat", "imp", "briar", "briar", "hexer", "orc", "bomb", "shade", "ghoul", "wraith", "jailer", "runeknight", "paladin", "thief"], "boss": null},
     {"floor": 17, "cols": 6, "wide": 6, "rows": 4, "budget": 50, "start": 12, "every": 3, "pool": ["rat", "rat", "rat", "bat", "bat", "imp", "imp", "briar", "briar", "orc", "bomb", "shade", "warden", "ghoul", "wraith", "jailer", "runeknight", "brute", "ironclad"], "boss": null},
-    {"floor": 18, "cols": 6, "wide": 4, "rows": 4, "budget": 24, "start": 5, "every": 3, "pool": ["imp", "shade", "ghoul", "wraith", "runeknight", "orc", "paladin"], "boss": "blindking"}
+    {"floor": 18, "cols": 6, "wide": 4, "rows": 4, "budget": 24, "start": 5, "every": 3, "pool": ["imp", "shade", "ghoul", "wraith", "runeknight", "orc", "paladin"], "boss": "blindking"},
+    {"floor": 19, "cols": 6, "wide": 6, "rows": 4, "budget": 48, "start": 11, "every": 3, "pool": ["clockwright", "keg", "keg", "skel", "bat", "bat", "goblin", "orc", "rat"], "boss": null, "note": ["4막 톱니 시계탑 19~24층 · 5막 공허의 성좌 25~30층 (사용자 2026-12-22 \"4막 5막도 만들어줘. 몹 기믹 더 풍부하게\", Fable 설계). 21·27층 엘리트, 24·30층 보스. 30층은 보스와 소환몹만"]},
+    {"floor": 20, "cols": 6, "wide": 6, "rows": 4, "budget": 52, "start": 11, "every": 3, "pool": ["watcher", "bulwark", "rune", "runeknight", "rat", "rat", "priest", "keg"], "boss": null},
+    {"floor": 21, "cols": 6, "wide": 6, "rows": 4, "budget": 42, "start": 10, "every": 3, "pool": ["clockwright", "keg", "skel", "bat", "rat", "imp"], "boss": "winder"},
+    {"floor": 22, "cols": 6, "wide": 6, "rows": 4, "budget": 56, "start": 12, "every": 3, "pool": ["breaker", "briar", "ghoul", "archer", "warden", "keg", "bulwark", "rat"], "boss": null},
+    {"floor": 23, "cols": 6, "wide": 6, "rows": 4, "budget": 58, "start": 12, "every": 3, "pool": ["bulwark", "clockwright", "bomb", "brute", "shade", "keg", "watcher", "imp", "rat"], "boss": null},
+    {"floor": 24, "cols": 6, "wide": 4, "rows": 4, "budget": 24, "start": 5, "every": 3, "pool": ["keg", "clockwright", "skel", "imp", "bat"], "boss": "bellkeeper"},
+    {"floor": 25, "cols": 6, "wide": 6, "rows": 4, "budget": 56, "start": 12, "every": 3, "pool": ["oddeye", "ambusher", "wraith", "ironclad", "imp", "rat", "rat", "mirror"], "boss": null},
+    {"floor": 26, "cols": 6, "wide": 6, "rows": 4, "budget": 60, "start": 12, "every": 3, "pool": ["mirror", "oddeye", "paladin", "split", "ambusher", "bat", "rat", "ghoul"], "boss": null},
+    {"floor": 27, "cols": 6, "wide": 6, "rows": 4, "budget": 46, "start": 10, "every": 3, "pool": ["ambusher", "mirror", "shade", "rat", "imp"], "boss": "mirrorlord"},
+    {"floor": 28, "cols": 6, "wide": 6, "rows": 4, "budget": 62, "start": 12, "every": 3, "pool": ["ambusher", "warden", "priest", "hexer", "bulwark", "mirror", "oddeye", "rat", "breaker"], "boss": null},
+    {"floor": 29, "cols": 6, "wide": 6, "rows": 4, "budget": 66, "start": 12, "every": 2, "pool": ["mirror", "oddeye", "watcher", "breaker", "clockwright", "bomb", "brute", "ambusher", "rat", "imp"], "boss": null},
+    {"floor": 30, "cols": 6, "wide": 4, "rows": 4, "budget": 0, "start": 0, "every": 3, "pool": ["oddeye"], "boss": "fate"}
   ],
   "chars": [
     {"id": "knight", "name": "견습 기사", "line": "한 줄을 꿰뚫는 창.", "hp": 20, "rerolls": 2, "pair": 1.5, "triple": 3, "pierce": true, "relic": "kshield", "cost": 0, "color": "0xe8c26a", "desc": "관통: 트리플 공격의 남는 피해가 뒤의 적에게 이어진다"},
@@ -78,15 +102,15 @@
     "BossHp23": 0.75,
     "Act3HpX": [1.35, 1.5, 1.17, 1.33, 1.27, 1],
     "Act3AtkX": [1, 1.25, 1.4, 1.5, 1.45, 1],
-    "ActAtkX": [0.55, 0.65, 0.55],
+    "ActAtkX": [0.55, 0.65, 0.55, 0.55, 0.55],
     "Act2Shift": 4,
     "Act2Slope": 0.5,
-    "ActArmor": [0, 3, 3]
+    "ActArmor": [0, 3, 3, 3, 3]
   },
   "endless": {
     "EndlessBudget": 36,
     "EndlessHpX": 1.2,
-    "EndlessBoss": ["lich", "archmage", "blindking"]
+    "EndlessBoss": ["lich", "archmage", "blindking", "bellkeeper", "fate"]
   },
   "combo": {
     "StraightMult": 2,

@@ -349,7 +349,7 @@ namespace DiceKnight
             yield return Tw.Wait(.5f);
             var ttl = Letters(root, s.endless ? "무한 탑 " + (s.stage + 1) + "층" : win ? Rules.MON[Rules.STAGES[Rules.STAGES.Length - 1].boss].name + " 격파!" : "쓰러졌다…", win ? 1.26f : .9f, win ? Pal.Gold : Pal.Ink, 2.5f, B + 12);
             yield return Stamp(ttl, win ? .06f : .05f, win ? 1.6f : 1f, win);
-            string line = (s.ember > 0 ? "불씨 " + s.ember + " · " : "") + (s.endless ? "눈먼 왕 격파 후 " + (s.stage + 1 - Rules.STAGES.Length) + "층 더 · 총 " + turns + "턴 · 처치 " + s.kills : win ? "체력 " + s.hp + "/" + s.max + " · 유물 " + s.relics.Count + "개 · 총 " + turns + "턴" : (s.stage + 1) + "층 " + turns + "턴 · 유물 " + s.relics.Count + "개 · 처치 " + s.kills);
+            string line = (s.ember > 0 ? "불씨 " + s.ember + " · " : "") + (s.endless ? Rules.MON[Rules.STAGES[Rules.STAGES.Length - 1].boss].name + " 격파 후 " + (s.stage + 1 - Rules.STAGES.Length) + "층 더 · 총 " + turns + "턴 · 처치 " + s.kills : win ? "체력 " + s.hp + "/" + s.max + " · 유물 " + s.relics.Count + "개 · 총 " + turns + "턴" : (s.stage + 1) + "층 " + turns + "턴 · 유물 " + s.relics.Count + "개 · 처치 " + s.kills);
             var gi = Game.I; if (gi != null && gi.S == s) line += " · 시간 " + Game.Clock(gi.RunClock);   // 런 타이머 (사용자 2026-12-21)
             Gfx.TextS(root, line, .34f, Pal.Ink, B + 12, new Vector3(0, 1.45f, 0));
             if (gi != null && gi.S == s && gi.ActSplits.Count > 0)   // 막별 시간

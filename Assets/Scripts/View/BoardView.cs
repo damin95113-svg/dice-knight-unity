@@ -761,7 +761,7 @@ namespace DiceKnight
                     case "drop": tail.Add(e); break;
                     case "rally": Sfx("armor_clank", .8f); yield return Banner("근위대, 앞으로!", "눈먼 왕이 뒤로 물러났다 — 근위대를 모두 쓰러뜨려라", Pal.Gold, .2f, .7f, .2f); break;   // 눈먼 왕 (Rules.Rally): 근위대는 Settle이 세운다
                     case "groggy": Sfx("charge_chime", .9f, .8f); yield return Banner("왕이 비틀거린다!", e.v + "턴 동안 공격 기회", Pal.Red, .2f, .7f, .2f); break;
-                    case "phase2": Sfx("armor_clank", .6f); yield return Banner("눈먼 왕의 분노", "2페이즈 — 폭탄과 룬 보호막", Pal.Red, .2f, .8f, .2f); break;
+                    case "phase2": { Sfx("armor_clank", .6f); var pb = Front(e.c); string bid = pb != null && pb.m != null ? pb.m.t : "blindking"; yield return bid == "bellkeeper" ? Banner("종지기의 분노", "2페이즈 — 매 턴 공격, 시계가 빨라진다", Pal.Red, .2f, .8f, .2f) : bid == "fate" ? Banner(e.v >= 2 ? "마지막 눈이 열린다" : "운명이 뒤집힌다", e.v >= 2 ? "3페이즈 — 운명의 눈 룬, 종말까지 남은 턴" : "2페이즈 — 홀짝 방패", Pal.Red, .2f, .8f, .2f) : Banner("눈먼 왕의 분노", "2페이즈 — 폭탄과 룬 보호막", Pal.Red, .2f, .8f, .2f); } break;
                     case "kingrune": { var kv = Front(e.c); if (kv) { Popup(kv.Center + new Vector3(0, .6f, 0), "룬 보호막 " + e.v, Pal.Violet, .32f); Ring(kv.Center, Pal.Violet, .3f, 1.4f, .3f); } } break;
                     case "fall": break;                                  // Settle이 내려앉힌다
                     case "spike": after.Add(e); break;
@@ -770,6 +770,7 @@ namespace DiceKnight
                     case "ward": Popup(new Vector3(Layout.PlayerPanel.x, Layout.PlayerPanel.y + .9f, 0), "수호 -" + e.v, Pal.Blue, .34f); Sfx("armor_clank", 1.2f); break;
                     case "delay": { var dv = Front(e.c); if (dv) { Popup(dv.Center + new Vector3(0, .6f, 0), "대기 +1", Pal.Blue, .3f); Ring(dv.Center, Pal.Blue, .3f, 1.2f, .25f); } } break;
                     case "relic": RelicProc(e.t); break;
+                    case "tick": case "crush": case "ambush": case "clock": case "gim": case "blast": case "cap": Pop45(e); break;   // 4·5막 기믹
                     case "blood": break;
                     case "confuse": ConfuseFx(e.c); break;
                     case "ice": { var iv = Front(e.c); if (iv) { Popup(iv.Center + new Vector3(0, .6f, 0), "얼어붙음", Pal.Blue, .3f); Ring(iv.Center, Pal.Blue, .3f, 1.4f, .3f); } } break;   // 서리 주사위
@@ -838,6 +839,13 @@ namespace DiceKnight
             var hp = new Vector3(Layout.HpBar.x, Layout.HpBar.y, 0); Sfx("charge_chime");
             Ring(hp, Pal.Green, .3f, 2f, .35f); Burst(hp, Pal.Green, 14, 1.4f, .15f, .6f, -1f, true); Popup(hp + new Vector3(0, .45f, 0), "+" + h, Pal.Green, .5f);
             yield return Tw.Wait(.45f);
+        }
+        // 4·5막 기믹 팝업 (Rules.Acts45): 대기 당김·방어 파쇄·매복·시계·홀짝 뒤집힘·폭발·피해 상한
+        void Pop45(Ev e)
+        {
+            var v = Front(e.c); if (!v) return; string t = e.k == "tick" ? "대기 -1" : e.k == "crush" ? "방어 -" + e.v : e.k == "ambush" ? "기습!" : e.k == "clock" ? "종 " + e.v : e.k == "blast" ? "폭발 " + e.v : e.k == "cap" ? "상한 " + e.v : Rules.Badge45(v.m) ?? "";
+            if (t.Length == 0) return; Color col = e.k == "crush" || e.k == "blast" || e.k == "ambush" ? Pal.Red : Pal.Gold;
+            Popup(v.Center + new Vector3(0, .6f, 0), t, col, .3f); Ring(v.Center, col, .3f, 1.2f, .25f);
         }
         static void Add(EGroup g, Ev e) { g.evs.Add(e); switch (e.k) { case "hit": g.hasHit = true; g.hit = e; break; case "boom": g.hasBoom = true; break; case "heal": g.hasHeal = true; break; case "hex": g.hasHex = true; break; case "summon": g.hasSummon = true; break; case "steal": g.hasSteal = true; g.steal = e; break; } }
 

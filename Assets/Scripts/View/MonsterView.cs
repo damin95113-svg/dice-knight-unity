@@ -54,6 +54,11 @@ namespace DiceKnight
             ["kg_shield"] = ("warden", new Color(1f, .84f, .45f)), ["kg_rune"] = ("runeknight", new Color(1f, .84f, .45f)), ["kg_shade"] = ("shade", new Color(1f, .84f, .45f)), ["kg_wraith"] = ("wraith", new Color(1f, .84f, .45f)), ["kg_holy"] = ("paladin", new Color(1f, .84f, .45f)),
             ["orc_chief"] = ("orc", new Color(1f, .62f, .55f)), ["iron_captain"] = ("ironclad", new Color(1f, .72f, .5f)), ["rune_lord"] = ("runeknight", new Color(1f, .6f, .75f)),   // 엘리트 (각 막 3층, 사용자 2026-12-21): 전용 그림 전 원래 몹을 붉게
             ["rat"] = ("imp", new Color(.66f, .56f, .46f)), ["briar"] = ("ironclad", new Color(.55f, .85f, .45f)),   // 3막 쥐떼·가시 기사: 전용 그림 전 임시 (사용자 2026-12-20)
+            // 4막 톱니 시계탑 (2026-12-22): 황동빛 / 5막 공허의 성좌: 보랏빛·창백한 금. 전용 그림 전 임시
+            ["clockwright"] = ("goblin", new Color(.95f, .78f, .42f)), ["keg"] = ("goblin", new Color(1f, .5f, .32f)), ["watcher"] = ("bat", new Color(.95f, .85f, .5f)), ["bulwark"] = ("skel", new Color(.72f, .78f, .7f)), ["breaker"] = ("orc", new Color(.85f, .7f, .45f)),
+            ["winder"] = ("ironclad", new Color(1f, .8f, .4f)), ["bellkeeper"] = ("lich", new Color(1f, .82f, .45f)),
+            ["oddeye"] = ("hexer", new Color(.75f, .7f, 1f)), ["mirror"] = ("paladin", new Color(.7f, .9f, 1f)), ["ambusher"] = ("shade", new Color(.6f, .5f, .95f)),
+            ["mirrorlord"] = ("paladin", new Color(.85f, .75f, 1f)), ["fate"] = ("archmage", new Color(.95f, .9f, .62f)),
         };
         public static string ArtOf(string t) => Gfx.Art("mon_" + t) == null && Stand.ContainsKey(t) ? Stand[t].art : t;
         public static Color TintOf(string t) => ArtOf(t) != t ? Stand[t].tint : Color.white;   // 대체 그림이면 그 틴트 (엘리트 대화창 초상)
@@ -112,7 +117,7 @@ namespace DiceKnight
             if (m == null) return;
             Gfx.SetText(hpTx, shownHp + "/" + m.max); Gfx.SetText(atkTx, shownAtk.ToString()); Gfx.SetText(cdTx, frozen || (Game.I && Game.I.S != null && Game.I.S.freeze && Rules.Ch(Game.I.S).skill == "freeze" && !dying && blend > .5f) ? "*" : shownCd.ToString());
             armT.gameObject.SetActive(shownArmor > 0 && blend > .5f); Gfx.SetText(armTx, shownArmor.ToString());
-            shieldG.color = new Color(Pal.Gold.r, Pal.Gold.g, Pal.Gold.b, shownShield && blend > .5f ? .45f : 0); tauntTx.gameObject.SetActive(Rules.MON[m.t].taunt && blend > .5f);
+            shieldG.color = new Color(Pal.Gold.r, Pal.Gold.g, Pal.Gold.b, shownShield && blend > .5f ? .45f : 0); { string bd = Rules.MON[m.t].taunt ? "도발" : Rules.Badge45(m); tauntTx.gameObject.SetActive(bd != null && blend > .5f); if (bd != null) { Gfx.SetText(tauntTx, bd); tauntTx.color = Rules.MON[m.t].taunt ? Pal.Red : Pal.Gold; } }   // 도발 / 4·5막 기믹 표시 (Rules.Badge45)
             runeT.gameObject.SetActive((shownRune > 0 || shownBan > 0) && blend > .5f); Gfx.SetText(runeTx, (shownRune > 0 ? shownRune : shownBan).ToString());
             atkT.gameObject.SetActive(shownAtk > 0 && blend > .5f);
             fillTarget = m.max > 0 ? Mathf.Clamp01(shownHp / (float)m.max) : 0;

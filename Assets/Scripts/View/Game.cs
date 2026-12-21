@@ -193,7 +193,7 @@ namespace DiceKnight
         }
         static readonly RelicDef[] EndlessOffer =
         {
-            new RelicDef { id = "boon_endless", name = "끝없는 탑", desc = "계속 오른다. 3막 층이 되풀이되고 막마다 몬스터가 더 세진다. 쓰러져도 승리와 쇠조각은 남는다", color = 0xff8a3d },
+            new RelicDef { id = "boon_endless", name = "끝없는 탑", desc = "계속 오른다. 모든 몬스터가 쏟아지고 층마다 더 세진다. 쓰러져도 승리와 쇠조각은 남는다", color = 0xff8a3d },
             new RelicDef { id = "boon_home", name = "탑을 내려간다", desc = "여기서 런을 마치고 정산한 뒤 대장간으로 돌아간다", color = 0xeac481 },
         };
 

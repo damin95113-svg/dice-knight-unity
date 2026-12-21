@@ -51,7 +51,7 @@ KIND = {n: k for _, n, k in CONSTS}
 SECTIONS = []
 for s, _, _ in CONSTS:
     if s not in SECTIONS: SECTIONS.append(s)
-ARRLEN = {'Act3HpX': 6, 'Act3AtkX': 6, 'ActAtkX': 3, 'EndlessBoss': 3, 'FaceCost': 7, 'RelicPrice': 3, 'RunFaces': 3, 'RunFaceCost': 7}
+ARRLEN = {'Act3HpX': 6, 'Act3AtkX': 6, 'ActAtkX': 5, 'EndlessBoss': 5, 'FaceCost': 7, 'RelicPrice': 3, 'RunFaces': 3, 'RunFaceCost': 7}
 
 # 필드 목록 (Rules.cs 클래스 정의와 같아야 한다. 새 필드를 코드에 넣으면 여기에도)
 MON_FIELDS = {'id': str, 'name': str, 'desc': str, 'hp': int, 'atk': int, 'every': int, 'cost': int, 'armor': int, 'heal': int,
@@ -61,7 +61,7 @@ MON_FIELDS = {'id': str, 'name': str, 'desc': str, 'hp': int, 'atk': int, 'every
 STAGE_FIELDS = {'cols': int, 'rows': int, 'budget': int, 'start': int, 'every': int, 'wide': int, 'pool': list, 'boss': str}
 CHAR_FIELDS = {'id': str, 'name': str, 'line': str, 'desc': str, 'relic': str, 'hp': int, 'dice': int, 'rerolls': int, 'cost': int,
                'pair': float, 'triple': float, 'pierce': bool, 'storm': bool, 'color': 'hex', 'skill': str}
-NSTAGES = 18   # Act = s/6, 3막 = 12..17 이 코드에 박혀 있다
+NSTAGES = 30   # Act = s/6: 5막 = 24..29 (4·5막 2026-12-22)
 
 # ───────────────────────── 읽기·쓰기 ─────────────────────────
 def load(path=JSON_PATH):

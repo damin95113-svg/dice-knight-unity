@@ -8,9 +8,9 @@ public static partial class RulesTest
 {
     static void EliteTests()
     {
-        var want = new[] { (2, "orc_chief"), (8, "iron_captain"), (14, "rune_lord") };
+        var want = new[] { (2, "orc_chief"), (8, "iron_captain"), (14, "rune_lord"), (20, "winder"), (26, "mirrorlord") };
         for (int st = 0; st < R.STAGES.Length; st++) { var e = want.FirstOrDefault(w => w.Item1 == st).Item2; A(R.EliteOf(st) == e && R.EliteFloor(st) == (e != null), "elite floor " + st); }
-        for (int st = 18; st < 40; st++) A(!R.EliteFloor(st), "no elite in endless " + st);
+        for (int st = 30; st < 60; st++) A(!R.EliteFloor(st), "no elite in endless " + st);
         foreach (var (st, id) in want)
         {
             A(R.MON[id].elite && !R.MON[id].boss && R.MON[id].cost == 0, "elite def " + id);
