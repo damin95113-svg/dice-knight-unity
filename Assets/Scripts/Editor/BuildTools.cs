@@ -67,11 +67,9 @@ public static class BuildTools
     public static void BuildWebAuto()
     {
         bool fast = System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-dkFast") >= 0;
-        if (fast)
-        {
-            SetWasmCodeOptimization("BuildTimes");
-            PlayerSettings.SetIl2CppCodeGeneration(UnityEditor.Build.NamedBuildTarget.WebGL, UnityEditor.Build.Il2CppCodeGeneration.OptimizeSize);
-        }
+        // 워크트리 Library 에 남은 이전 설정이 새지 않게 두 경우 모두 명시
+        SetWasmCodeOptimization(fast ? "BuildTimes" : "RuntimeSpeed");
+        PlayerSettings.SetIl2CppCodeGeneration(UnityEditor.Build.NamedBuildTarget.WebGL, fast ? UnityEditor.Build.Il2CppCodeGeneration.OptimizeSize : UnityEditor.Build.Il2CppCodeGeneration.OptimizeSpeed);
         BuildWeb();
     }
 

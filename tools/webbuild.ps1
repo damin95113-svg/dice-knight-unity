@@ -7,7 +7,7 @@
 param(
   [string]$Ref = "",
   [switch]$Release,
-  [switch]$NoCopy,
+  [switch]$CopyToProject,
   [string]$Worktree = "C:\Users\User\Documents\dk-webbuild",
   [string]$Unity = "C:\Program Files\Unity\Hub\Editor\6000.6.7f1\Editor\Unity.exe"
 )
@@ -76,7 +76,7 @@ try {
   $stamp.ok = $true
   $info = "window.DK_STAMP=" + (@{ commit = $stamp.commit; subject = $stamp.subject; built = (Get-Date).ToString("MM-dd HH:mm"); mode = $stamp.mode } | ConvertTo-Json -Compress) + ";"
   [IO.File]::WriteAllText((Join-Path $out "Build\stamp.js"), $info, [Text.Encoding]::UTF8)
-  if (-not $NoCopy) { foreach ($f in "Web.wasm", "Web.framework.js", "Web.loader.js") { Copy-Item (Join-Path $src $f) (Join-Path $proj "Build\Web\Build\$f") -Force -ErrorAction SilentlyContinue } }
+  if ($CopyToProject) { foreach ($f in "Web.wasm", "Web.framework.js", "Web.loader.js", "Web.data") { Copy-Item (Join-Path $src $f) (Join-Path $proj "Build\Web\Build\$f") -Force -ErrorAction SilentlyContinue } }
 }
 catch { $stamp.error = "$_"; Write-Host "[webbuild] FAILED: $_" }
 finally { WriteStamp; Write-Host ("[webbuild] done ok={0} total={1}s commit={2}" -f $stamp.ok, $stamp.total, $stamp.commit) }
