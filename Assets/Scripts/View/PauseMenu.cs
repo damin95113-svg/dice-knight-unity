@@ -14,7 +14,7 @@ namespace DiceKnight
         {
             active++; Paused = true; var root = NewRoot("pause"); const int B = 150; int pick = -1;
             Ui.Rect(root, new Vector2(20, 12), Layout.Dim, B);
-            Ui.MakeBox(root, new Vector2(4.6f, 4.4f), Pal.Panel, Pal.Line, B + 1);
+            Ui.ArtBox(Ui.MakeBox(root, new Vector2(4.6f, 4.4f), Pal.Panel, Pal.Line, B + 1), "ov_pause_menu");
             Gfx.TextS(root, "일시 정지", .5f, Pal.Gold, B + 5, new Vector3(0, 1.55f, 0));
             var btns = new List<Btn>(); string[] L = { "계속 [Esc]", "다시 시작", "메인화면" };
             for (int i = 0; i < 3; i++)

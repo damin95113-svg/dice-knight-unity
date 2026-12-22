@@ -472,7 +472,7 @@ namespace DiceKnight
         {
             active++; var root = NewRoot("help"); const int B = 130; var btns = new List<Btn>(); closing = false;
             Ui.Rect(root, new Vector2(20, 12), Layout.Dim, B);
-            Ui.MakeBox(root, Layout.BigPanelSize, Pal.Panel, Pal.Line, B + 1);
+            Ui.ArtBox(Ui.MakeBox(root, Layout.BigPanelSize, Pal.Panel, Pal.Line, B + 1), "ov_big_panel");
             Gfx.TextS(root, "규칙", .6f, Pal.Gold, B + 5, new Vector3(-5.6f, 3.95f, 0), TextAnchor.MiddleLeft);
             var close = new Btn(root, new Vector2(4.6f, 3.95f), new Vector2(1.9f, .62f), Pal.Btn, Pal.Line, B + 5, "close"); close.Label("닫기 [Esc]", .26f, Pal.Ink, default); close.click = () => closing = true; btns.Add(close);
             Gfx.Text(root, "마우스 휠로 스크롤 · F1 / Esc 닫기", .2f, Pal.Mute, B + 5, new Vector3(-5.6f, -4.15f, 0), TextAnchor.MiddleLeft);
@@ -509,7 +509,7 @@ namespace DiceKnight
         {
             active++; var root = NewRoot("bag"); const int B = 130; var btns = new List<Btn>(); closing = false;
             Ui.Rect(root, new Vector2(20, 12), Layout.Dim, B);
-            Ui.MakeBox(root, Layout.BigPanelSize, Pal.Panel, Pal.Line, B + 1);
+            Ui.ArtBox(Ui.MakeBox(root, Layout.BigPanelSize, Pal.Panel, Pal.Line, B + 1), "ov_big_panel");
             Gfx.TextS(root, "가방", .6f, Pal.Gold, B + 5, new Vector3(-5.6f, 3.95f, 0), TextAnchor.MiddleLeft);
             var close = new Btn(root, new Vector2(4.6f, 3.95f), new Vector2(1.9f, .62f), Pal.Btn, Pal.Line, B + 5, "close"); close.Label("닫기 [Tab / Esc]", .24f, Pal.Ink, default); close.click = () => closing = true; btns.Add(close);
             const float RX = -5.6f, CX = -1.15f, LX = 2.2f; const float Top = 3.2f;
@@ -608,7 +608,7 @@ namespace DiceKnight
         {
             active++; var root = NewRoot("ach"); const int B = 130; var btns = new List<Btn>(); closing = false; var d = Meta.D;
             Ui.Rect(root, new Vector2(20, 12), Layout.Dim, B);
-            Ui.MakeBox(root, Layout.BigPanelSize, Pal.Panel, Pal.Line, B + 1);
+            Ui.ArtBox(Ui.MakeBox(root, Layout.BigPanelSize, Pal.Panel, Pal.Line, B + 1), "ov_big_panel");
             Gfx.TextS(root, "업적", .6f, Pal.Gold, B + 5, new Vector3(-5.6f, 3.95f, 0), TextAnchor.MiddleLeft);
             Gfx.Text(root, AchRules.Unlocked(d) + " / " + AchRules.All.Count + "  ·  퍼펙트 누적 " + d.st.perfects + " · 최고 콤보 " + d.st.bestChain, .24f, Pal.Mute, B + 5, new Vector3(-4.2f, 3.92f, 0), TextAnchor.MiddleLeft);
             var close = new Btn(root, new Vector2(4.6f, 3.95f), new Vector2(1.9f, .62f), Pal.Btn, Pal.Line, B + 5, "close"); close.Label("닫기 [Esc]", .26f, Pal.Ink, default); close.click = () => closing = true; btns.Add(close);
@@ -649,7 +649,7 @@ namespace DiceKnight
         {
             active++; var root = NewRoot("codex"); const int B = 130; var btns = new List<Btn>(); closing = false;
             Ui.Rect(root, new Vector2(20, 12), Layout.Dim, B);
-            Ui.MakeBox(root, Layout.BigPanelSize, Pal.Panel, Pal.Line, B + 1);
+            Ui.ArtBox(Ui.MakeBox(root, Layout.BigPanelSize, Pal.Panel, Pal.Line, B + 1), "ov_big_panel");
             Gfx.TextS(root, "도감", .6f, Pal.Gold, B + 5, new Vector3(-5.6f, 3.95f, 0), TextAnchor.MiddleLeft);
             var close = new Btn(root, new Vector2(4.6f, 3.95f), new Vector2(1.9f, .62f), Pal.Btn, Pal.Line, B + 5, "close"); close.Label("닫기 [Esc]", .26f, Pal.Ink, default); close.click = () => closing = true; btns.Add(close);
             var card = new CardView(root, new Vector2(2.95f, .9f), 4.6f, B + 5);
