@@ -589,7 +589,9 @@ PlayerSettings:
   webWasm2023: 1
   webEnableSubmoduleStrippingCompatibility: 0
   webProgressiveAssetLoading: 0
-  scriptingDefineSymbols: {}
+  scriptingDefineSymbols:
+    Standalone: DK_FMOD
+    WebGL: DK_FMOD
   additionalCompilerArguments: {}
   platformArchitecture: {}
   scriptingBackend: {}

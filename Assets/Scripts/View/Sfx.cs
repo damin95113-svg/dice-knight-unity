@@ -21,6 +21,9 @@ namespace DiceKnight
         {
             muted = m ? 1 : 0; PlayerPrefs.SetInt("dk_mute", muted); PlayerPrefs.Save();
             AudioListener.volume = m ? 0 : 1;
+#if DK_FMOD
+            FmodSfx.SetMuted(m);
+#endif
             if (!m) return;
             for (int i = 0; i < NV; i++) if (voices != null && voices[i] != null) voices[i].Stop();
             for (int i = 0; i < 2; i++) if (mus[i] != null) mus[i].volume = 0;   // 다음 Update까지 기다리지 않고 음악도 바로
@@ -114,7 +117,14 @@ namespace DiceKnight
                 mus[i] = g.AddComponent<AudioSource>(); mus[i].playOnAwake = false; mus[i].loop = true; mus[i].spatialBlend = 0; mus[i].volume = 0;
             }
         }
-        void Start() { AudioListener.volume = Muted ? 0 : 1; StartCoroutine(Prerender()); }   // 에디터는 지난 플레이의 AudioListener.volume이 남을 수 있어 저장값으로 맞춘다
+        void Start()
+        {
+            AudioListener.volume = Muted ? 0 : 1;
+#if DK_FMOD
+            FmodSfx.Init(Muted);
+#endif
+            StartCoroutine(Prerender());
+        }   // 에디터는 지난 플레이의 AudioListener.volume이 남을 수 있어 저장값으로 맞춘다
 
         IEnumerator Prerender()
         {
@@ -159,6 +169,10 @@ namespace DiceKnight
             float now = Time.unscaledTime, lt;
             if (lastT.TryGetValue(cue, out lt) && now - lt < Gap(cue)) return;
             lastT[cue] = now;
+#if DK_FMOD
+            // FMOD 이벤트가 있으면 그쪽으로 (같은 ±5% 피치, 볼륨 × Master). 동시 발음 감쇠는 FMOD 믹서에 맡긴다.
+            if (FmodSfx.Play(cue, Mathf.Max(0.1f, pitch * Random.Range(0.95f, 1.05f)), Mathf.Clamp01(vol * Master))) return;
+#endif
             var arr = Get(cue); var clip = arr[Random.Range(0, arr.Length)];
             int pick = -1, active = 0; float oldest = float.MaxValue; int oi = 0;
             for (int i = 0; i < NV; i++)
