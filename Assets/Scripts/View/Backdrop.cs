@@ -62,9 +62,26 @@ namespace DiceKnight
             var warm = Gfx.GlowSpr(root.transform, Gfx.Hex(0xff7a30, .07f), 1, -48, new Vector3(9.6f, 1.5f, 0)); warm.transform.localScale = new Vector3(9, 12, 1);
         }
 
+        // UI 틀 마우스 광원 (사용자 2026-12-22 시안 B): 반경 4.6u, 세기 .8, 기본 밝기 62%, 높이 .8u. 터치·화면 밖이면 서서히 꺼진다
+        static readonly int MouseId = Shader.PropertyToID("_DkMouse"), LightId = Shader.PropertyToID("_DkLight");
+        float mouseOn;
+        // -qamouse: 자동 캡처용 가짜 마우스 경로 (왼쪽 패널 → 주사위 판 → 턴 종료 → 위 바), 4초 한 바퀴
+        static readonly bool qaMouse = System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-qamouse") >= 0;
+        static readonly Vector2[] QaPath = { new Vector2(-8.4f, -4f), new Vector2(-3.6f, -3.6f), new Vector2(0, -4f), new Vector2(4.4f, -3.6f), new Vector2(8f, -3.7f), new Vector2(8f, -.6f), new Vector2(6.4f, 4.9f), new Vector2(0, 5f), new Vector2(-7.2f, 4.9f) };
+        void UiLight()
+        {
+            var mp = Input.mousePosition;
+            bool on = Input.touchCount == 0 && mp.x >= 0 && mp.y >= 0 && mp.x <= Screen.width && mp.y <= Screen.height;
+            mouseOn = Mathf.MoveTowards(mouseOn, on ? 1 : 0, Time.unscaledDeltaTime * 3);
+            var m = Ui.Mouse();
+            if (qaMouse) { on = true; mouseOn = 1; float u = Mathf.Repeat(Time.realtimeSinceStartup / 4f, 1) * (QaPath.Length - 1); int k = Mathf.Min((int)u, QaPath.Length - 2); float f = u - k; f = f * f * (3 - 2 * f); m = Vector2.Lerp(QaPath[k], QaPath[k + 1], f); }
+            Shader.SetGlobalVector(MouseId, new Vector4(m.x, m.y, mouseOn, 0)); Shader.SetGlobalVector(LightId, new Vector4(4.6f, .8f, .62f, .8f));
+        }
+
         void Update()
         {
             float t = Time.time;
+            UiLight();
             if (rustK != rustTo) { rustK = Mathf.MoveTowards(rustK, rustTo, Time.unscaledDeltaTime * 1.5f); Paint(); }
             Color tc = Color.Lerp(new Color(1, .68f, .32f), new Color(.55f, 1f, .78f), rustK), gc = Color.Lerp(new Color(1, .54f, .24f), new Color(.37f, .77f, .63f), rustK), dc = Color.Lerp(new Color(1f, .82f, .45f), new Color(.95f, .55f, .35f), rustK);
             for (int n = 0; n < torch.Length; n++)

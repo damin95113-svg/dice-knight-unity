@@ -158,7 +158,13 @@ namespace DiceKnight
             var tex = Resources.Load<Texture2D>("Art/ui/atlas/" + n); if (tex) tex.filterMode = FilterMode.Point;
             return atlas[n] = tex ? Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(.5f, .5f), AtlasPPU, 0, SpriteMeshType.FullRect) : null;
         }
-        public static SpriteRenderer AtlasSpr(Transform p, string n, int order, Vector3 pos = default, string name = "art") => Gfx.Spr(p, Atlas(n), Color.white, order, pos, name);
+        static Material uiLit;   // UI 틀 조명 (노말 + 마우스 광원, Backdrop 이 _DkMouse 를 넘긴다)
+        public static SpriteRenderer AtlasSpr(Transform p, string n, int order, Vector3 pos = default, string name = "art")
+        {
+            var sr = Gfx.Spr(p, Atlas(n), Color.white, order, pos, name);
+            if (!uiLit) { var sh = Resources.Load<Shader>("Shaders/UiLit"); if (sh) uiLit = new Material(sh); }
+            if (uiLit) sr.sharedMaterial = uiLit; return sr;
+        }
         // 상자의 틀·면·그림자를 끄고 아틀라스 그림 하나로 바꾼다 (Btn 판정·글자 자리는 그대로). off: 그림 중심을 상자 중심에서 옮길 때
         public static Box ArtBox(Box b, string n, Vector2 off = default)
         {
