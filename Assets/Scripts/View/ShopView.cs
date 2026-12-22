@@ -286,7 +286,7 @@ namespace DiceKnight
                 Gfx.TextS(panel, "주사위 " + (r + 1), .3f * s, Pal.Ink, B + 5, P(-5.35f, .15f), TextAnchor.MiddleLeft);
                 cnt[r] = Gfx.Text(panel, "", .2f * s, Pal.Mute, B + 5, P(-5.35f, -.22f), TextAnchor.MiddleLeft);
                 for (int k = 0; k < 6; k++) fv[r, k] = new FaceV(panel, s, B + 5, P(-3.35f + k * 1.12f, 0));
-                var b = rb[r] = new Btn(panel, P(4.15f, 0), new Vector2(2.5f, .85f) * s, Pal.Btn, Pal.Ember, B + 5, "carve"); if (s >= 1) Ui.ArtBox(b.box, "shop_carve_btn");   // 2단(축소)은 그림 크기가 안 맞아 기존 상자
+                var b = rb[r] = new Btn(panel, P(4.15f, 0), new Vector2(2.5f, .85f) * s, Pal.Btn, Pal.Ember, B + 5, "carve"); if (s >= .78f) Ui.ArtBox(b.box, s >= 1 ? "shop_carve_btn" : "shop_carve_btn_s");   // 2단(.79배)은 작은 그림, 더 작으면 기존 상자
                 lab[r] = b.Label("", .26f * s, Pal.Ink, new Vector3(0, .16f * s, 0));
                 cdia[r] = Ui.Diamond(b.root, .14f * s, Pal.Ember, B + 8, new Vector3(-.2f * s, -.18f * s, 0)); costT[r] = b.Label("", .24f * s, Pal.Ember, new Vector3(-.05f * s, -.18f * s, 0), TextAnchor.MiddleLeft);
                 b.enabled = () => Rules.CarveRunCost(S, rr) >= 0; b.click = () => carve = rr; btns.Add(b);
