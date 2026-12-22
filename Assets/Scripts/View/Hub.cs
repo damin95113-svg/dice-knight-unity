@@ -71,13 +71,13 @@ namespace DiceKnight
             glowSr = Gfx.GlowSpr(fg, Pal.Ember, 10f, BG + 1, P(Layout.HubForgeLight, 5));
             MakeFlame(P(Layout.HubForgeLight + new Vector2(0, -.6f)));
             // 상단 바
-            Ui.MakeBox(transform, new Vector2(3.2f, Layout.ChipH), Pal.Panel, Pal.Line, 20, P(Layout.FloorChip), true, "nameChip"); nameTx = Gfx.TextS(transform, "대장간", .34f, Pal.Ink, 24, P(Layout.FloorChip));
+            Ui.ArtBox(Ui.MakeBox(transform, new Vector2(3.2f, Layout.ChipH), Pal.Panel, Pal.Line, 20, P(Layout.FloorChip), true, "nameChip"), "chip_l"); nameTx = Gfx.TextS(transform, "대장간", .34f, Pal.Ink, 24, P(Layout.FloorChip));
             scrapChip = Gfx.Go("scrapChip", transform, new Vector3(0, 5.0f, 0)).transform;
-            Ui.MakeBox(scrapChip, new Vector2(3.0f, .64f), Pal.Panel, Pal.Ember, 20, default, true, "box");
+            Ui.ArtBox(Ui.MakeBox(scrapChip, new Vector2(3.0f, .64f), Pal.Panel, Pal.Ember, 20, default, true, "box"), "chip_l");
             var icon = Gfx.Go("icon", scrapChip, new Vector3(-1.0f, 0, 0)).transform;
             for (int i = 0; i < 3; i++) { var r = Ui.Rect(icon, new Vector2(.2f, .2f), Color.Lerp(Pal.Ember, Pal.Ivory, i * .25f), 24, new Vector3((i - 1) * .13f, i == 1 ? .08f : -.05f, 0), "frag"); r.transform.localEulerAngles = new Vector3(0, 0, 30 + i * 40); }
             scrapTx = Gfx.TextS(scrapChip, "0", .6f, Pal.Ember, 25, new Vector3(.15f, -.02f, 0));
-            Ui.MakeBox(transform, new Vector2(3.4f, Layout.ChipH), Pal.Panel, Pal.Line, 20, P(new Vector2(5.4f, 5.0f)), true, "recChip");
+            Ui.ArtBox(Ui.MakeBox(transform, new Vector2(3.4f, Layout.ChipH), Pal.Panel, Pal.Line, 20, P(new Vector2(5.4f, 5.0f)), true, "recChip"), "chip_l");
             recTx = Gfx.TextS(transform, "", .3f, Pal.Mute, 24, P(new Vector2(5.4f, 5.0f)));
             // 대장장이·모루
             string[] fr = { "smith", "smith_blink", "smith_up", "smith_down" }; for (int i = 0; i < 4; i++) smithSp[i] = Gfx.Art(fr[i], 160);
@@ -108,8 +108,8 @@ namespace DiceKnight
             // 요약 + 실행 버튼
             sumTx = Gfx.Text(transform, "", .25f, Pal.Ink, 40, P(Layout.HubSummary));
             actBtn = new Btn(transform, Layout.HubActBtn, Layout.HubActBtnSize, Pal.Gold, Pal.Gold, 40, "act");
-            actBtn.enabled = () => cur.kind != K.None && cur.ok && Allow("exec"); actBtn.click = () => { if (!busy) StartCoroutine(DoAct()); };
-            actLbl = actBtn.Label("", .34f, Pal.Pip, default);
+            Ui.ArtBox(actBtn.box, "hub_name_plate"); actBtn.enabled = () => cur.kind != K.None && cur.ok && Allow("exec"); actBtn.click = () => { if (!busy) StartCoroutine(DoAct()); };
+            actLbl = actBtn.Label("", .34f, Pal.Pip, new Vector3(0, .18f, 0));   // 이름판 크림 면 가운데
             // 각인 목록
             Ui.MakeBox(fg, new Vector2(5.2f, 3.6f), Pal.Panel, Pal.Line, 2, P(Layout.HubEngraveList), true, "engrave");
             for (int r = 0; r < 3; r++)
@@ -124,19 +124,20 @@ namespace DiceKnight
                 rowPrice[r] = Gfx.TextS(fg, "", .3f, Pal.Ember, 14, new Vector3(x0 + 5.0f, y + .24f, 0), TextAnchor.MiddleRight);
             }
             // 콤보표
-            Ui.MakeBox(transform, new Vector2(5.2f, 2.0f), TealFace, Pal.Line, 2, P(Layout.HubComboTable), true, "combo");
+            Ui.ArtBox(Ui.MakeBox(transform, new Vector2(5.2f, 2.0f), TealFace, Pal.Line, 2, P(Layout.HubComboTable), true, "combo"), "hub_stat_card");
             comboTitle = Gfx.TextS(transform, "", .3f, Pal.Gold, 14, P(Layout.HubComboTable + new Vector2(-2.3f, .62f)), TextAnchor.MiddleLeft);
             comboTx = Gfx.Text(transform, "", .22f, Pal.Ink, 14, P(Layout.HubComboTable + new Vector2(-2.3f, .28f)), TextAnchor.UpperLeft);
             // 캐릭터 줄 (전투 화면의 플레이어 패널 자리)
-            Ui.MakeBox(transform, Layout.PlayerPanelSize, TealFace, Pal.Line, 2, P(Layout.PlayerPanel), true, "charPanel");
+            Ui.ArtBox(Ui.MakeBox(transform, Layout.PlayerPanelSize, TealFace, Pal.Line, 2, P(Layout.PlayerPanel), true, "charPanel"), "hub_char_panel");   // 새 UI 통짜 (사용자 2026-12-22)
+            Gfx.TextS(transform, "캐릭터", .3f, Pal.Pip, 24, P(Layout.PlayerPanel + new Vector2(0, 1.37f)));   // 그림 위쪽 크림 탭
             for (int c = 0; c < NC; c++)
             {
                 var p = new Vector3(Layout.HubCharX[c], Layout.HubCharY, 0);
                 charBuy[c] = Ui.Rect(transform, new Vector2(CB + .14f, CB + .14f), Pal.Ember, 5, p, "buy"); charBuy[c].enabled = false;
                 charBox[c] = Ui.MakeBox(transform, new Vector2(CB, CB), TealWell, Pal.Line, 6, p, true, "charBox", .03f, false);   // 패널 안쪽 칸은 얇은 선
                 charSr[c] = Gfx.Spr(transform, null, Color.white, 10, p, "portrait");
-                charName[c] = Gfx.TextS(transform, "", .19f, Pal.Ink, 14, new Vector3(p.x, -4.66f, 0));
-                charCost[c] = Gfx.TextS(transform, "", .2f, Pal.Ember, 14, new Vector3(p.x, -4.42f, 0));
+                charName[c] = Gfx.Small(Gfx.TextS(transform, "", .2f, Pal.Ink, 14, new Vector3(p.x, -4.66f, 0)));   // 칸 간격 .91이라 키울 자리가 없어 Noto
+                charCost[c] = Gfx.TextS(transform, "", .22f, Pal.Ember, 14, new Vector3(p.x, -4.42f, 0));
             }
             // 출정
             // 가운데 큰 캐릭터 idle + 양옆 화살표 (사용자 2026-12-18). 잠긴 캐릭터는 실루엣 + 영입 버튼
@@ -144,16 +145,18 @@ namespace DiceKnight
             for (int s = 0; s < 2 && !SmithOn; s++)
             {
                 int dir = s == 0 ? -1 : 1; var b = arrowBtn[s] = new Btn(transform, new Vector2(dir * 3.2f, BigY), new Vector2(1f, 1.4f), Pal.Panel, Pal.Gold, 40, "arrow");
-                b.enabled = () => !busy; b.click = () => StepChar(dir); b.Label(dir < 0 ? "◀" : "▶", .5f, Pal.Gold, default);
+                b.enabled = () => !busy; b.click = () => StepChar(dir); Ui.ArtBox(b.box, dir < 0 ? "hub_arrow_l" : "hub_arrow_r");   // 화살표는 그림에 있음
             }
             if (!SmithOn) BuildAscend();
             departBtn = new Btn(transform, Layout.EndBtn, Layout.EndBtnSize, Pal.Gold, Pal.Gold, 40, "depart");
-            departBtn.enabled = () => Allow("go") && (!dark || Meta.EmberReady); departBtn.click = () => { if (!busy) StartCoroutine(Depart()); };
-            departLbl = departBtn.Label("출정", .6f, Pal.Pip, new Vector3(0, .15f, 0)); departBtn.Label("[E]", .24f, Pal.Pip, new Vector3(0, -.65f, 0));
-            accents.Add(Ui.Rect(transform, new Vector2(2.2f, .08f), AccentOf("knight"), 49, new Vector3(Layout.EndBtn.x, Layout.EndBtn.y - 1.2f, 0), "band"));
+            Ui.ArtBox(departBtn.box, "end_turn_btn"); departBtn.enabled = () => Allow("go") && (!dark || Meta.EmberReady); departBtn.click = () => { if (!busy) StartCoroutine(Depart()); };
+            departLbl = departBtn.Label("출정", .36f, Pal.Pip, new Vector3(0, .29f, 0)); departBtn.Label("[E]", .2f, Pal.Pip, new Vector3(0, .03f, 0));   // 턴 종료와 같은 금 면 안 배치
             fg.gameObject.SetActive(SmithOn);
             acc = AccentOf("knight"); RefreshAll(true);
         }
+
+        // 할 일이 없으면 빈 크림 판을 숨긴다
+        void SetAct(string s) { Ui.Set(actLbl, s); actBtn.root.gameObject.SetActive(s != "—"); }
 
         void MakeFlame(Vector3 pos)
         {
@@ -209,7 +212,7 @@ namespace DiceKnight
             {
                 string id = Rules.CharOrder[c]; var def = Rules.CHARS[id]; bool own = Meta.Owns(id);
                 SetCharArt(c, id, own);
-                Ui.Set(charName[c], def.name); charName[c].color = own ? Pal.Ink : Pal.Mute;   // 잠겨도 이름은 보인다 (사용자 2026-12-22)
+                Ui.Set(charName[c], def.name); charName[c].transform.localScale = Vector3.one * Mathf.Min(1f, .62f / Ui.TextW(def.name, .2f))   /* Noto가 TextW보다 넓어 여유 */; charName[c].color = own ? Pal.Ink : Pal.Mute;   // 잠겨도 이름은 보인다 (사용자 2026-12-22)
                 Ui.Set(charCost[c], own ? "" : def.cost.ToString());
                 charBox[c].SetEdge(id == View ? AccentOf(id) : Pal.Line);
             }
@@ -249,8 +252,8 @@ namespace DiceKnight
         void RefreshAct()
         {
             var d = Meta.D; var a = new Act { kind = K.None }; int n = selDie + 1; string sum = n + "번 주사위 · 면을 골라 봐.";
-            if (!SmithOn && pRecruit == null) { cur = a; Ui.Set(sumTx, Ui.Wrap("캐릭터를 고르고 출정하자.", .25f, 5.8f)); sumTx.color = Pal.Ink; Ui.Set(actLbl, "—"); return; }
-            if (dark) { cur = a; Ui.Set(sumTx, Ui.Wrap(DarkSummary(), .25f, 5.8f)); sumTx.color = Meta.EmberReady ? Theme.Patina : Pal.Ink; Ui.Set(actLbl, "—"); return; }
+            if (!SmithOn && pRecruit == null) { cur = a; Ui.Set(sumTx, Ui.Wrap("캐릭터를 고르고 출정하자.", .25f, 5.8f)); sumTx.color = Pal.Ink; SetAct("—"); return; }
+            if (dark) { cur = a; Ui.Set(sumTx, Ui.Wrap(DarkSummary(), .25f, 5.8f)); sumTx.color = Meta.EmberReady ? Theme.Patina : Pal.Ink; SetAct("—"); return; }
             if (pRecruit != null) { var def = Rules.CHARS[pRecruit]; a.kind = K.Recruit; a.cost = def.cost; a.label = "영입 " + a.cost; sum = def.name + " 영입"; }
             else if (pBlue != null) { a.kind = K.Blue; a.cost = Rules.BlueprintCost; a.label = "도면 해금 " + a.cost; sum = MN(pBlue) + " 도면 해금 · " + MFx(pBlue, 1); }
             else if (selFace > Meta.Faces(selDie))
@@ -276,7 +279,7 @@ namespace DiceKnight
             else if (pMark != null) sum = n + "번 주사위 · " + MN(pMark) + "을 새길 면을 골라 봐.";
             if (a.kind != K.None) { a.ok = d.scrap >= a.cost; if (!a.ok) sum = "쇠조각 " + (a.cost - d.scrap) + " 부족"; }
             cur = a; Ui.Set(sumTx, Ui.Wrap(sum, .25f, 5.8f)); sumTx.color = a.kind != K.None && !a.ok ? Pal.Red : a.warn ? Pal.Gold : Pal.Ink;
-            Ui.Set(actLbl, a.kind == K.None ? "—" : a.label);
+            SetAct(a.kind == K.None ? "—" : a.label);
         }
 
         // ══════════ 대사 ══════════

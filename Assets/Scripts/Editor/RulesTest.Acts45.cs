@@ -14,7 +14,7 @@ public static partial class RulesTest
         for (int c = 0; c < S.cols.Count; c++) if (S.cols[c].Count > 0 && !R.Held(S, c)) for (int k = 1; k < 1 << n; k++)
         {
             var T = R.Clone(S); for (int i = 0; i < n; i++) if ((k >> i & 1) == 1 && R.CanUse(T.dice[i])) T.dice[i].at = c;
-            R.ResolvePlayer(T); long left = T.cols.Sum(x => x.Sum(m => m.hp * 10L + (m.shield ? 1 : 0) + (m.rune > 0 ? 1 : 0))); if (left < low) { low = left; bc = c; bm = k; }
+            R.ResolvePlayer(T); long left = T.cols.Sum(x => x.Sum(m => m.hp * (m.Def.elite || m.Def.boss ? 30L : 10L) + R.Plates(m) * 60L + (m.shield ? 1 : 0) + (m.rune > 0 ? 1 : 0))); if (left < low) { low = left; bc = c; bm = k; }   // 엘리트·보스 우선, 겹방패도 진척으로 (3막 이후 재밸런스)
         }
         for (int i = 0; i < n; i++) if ((bm >> i & 1) == 1 && R.CanUse(S.dice[i])) S.dice[i].at = bc;
     }
@@ -70,14 +70,14 @@ public static partial class RulesTest
           b.hp = b.max / 2; R.ResolveEnemies(S); A(b.mode == 1 && b.every == R.BellP2Every && b.atk == R.BellP2Atk, "bellkeeper phase 2");
           b.g2 = 5; S.skillOn = "freeze"; R.Post45(S, new List<Ev>()); A(b.g2 == 0, "bellkeeper cap resets on a frozen turn"); }
         // 마지막 눈: 1페이즈 금지 눈 = 운명의 눈, 체력 2/3·1/3 에서 페이즈 2·3, 3페이즈는 룬 + 종말 카운트
-        { var S = One(C(L(), L("fate"), L())); var f = S.cols[1][0]; f.cd = 9; R.ResolveEnemies(S); A(f.g1 == 0 && f.ban >= 1 && f.atk == 3 * f.ban, "fate p1 forbidden pip " + f.ban);
+        { var S = One(C(L(), L("fate"), L())); var f = S.cols[1][0]; f.cd = 9; R.ResolveEnemies(S); A(f.g1 == 0 && f.ban >= 1 && f.atk == 4 * f.ban + 4, "fate p1 forbidden pip " + f.ban);
           f.hp = f.max * 3 / 5; f.cd = 9; R.ResolveEnemies(S); A(f.g1 == 1 && f.ban == 0 && R.Parity(f) >= 0, "fate p2 parity shield");
           f.hp = f.max / 4; f.cd = 9; R.ResolveEnemies(S); A(f.g1 == 2 && f.rune >= 1 && f.g2 == R.FateDoom - 1, "fate p3 rune + doom " + f.g2); }
         // 19~30층을 층마다 끝까지 (쓰러지지 않는 체력·막 방어도 0, 난이도 아님): 페이즈·소환·종말 카운트가 진행을 막거나 터지지 않는다
         var arm = (int[])R.ActArmor.Clone(); System.Array.Clear(R.ActArmor, 0, R.ActArmor.Length); var log = new List<string>(); bool bell2 = false, fate3 = false, doom = false;
         for (int st = 18; st < 30; st++)
         {
-            var S = R.NewGame(7919 + st, new Loadout { faces = new[] { 6, 6, 6 } }); S.stage = st; S.hp = S.max = 99999; R.StartStage(S); int g = 0;
+            var S = R.NewGame(7919 + st, new Loadout { faces = new[] { 6, 6, 6 } }); S.stage = st; S.hp = S.max = 99999; S.boons.Add("boon_die"); S.boons.Add("boon_die"); R.StartStage(S); int g = 0;   // 주사위 5개 (3막 이후 재밸런스로 체력이 올라 3개로는 회복 몹을 못 넘는다. 난이도 검사 아님)
             for (; g < 400; g++)
             {
                 HitHard(S);

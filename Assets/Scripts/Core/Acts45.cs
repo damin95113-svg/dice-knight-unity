@@ -12,9 +12,9 @@ namespace DiceKnight
     public static partial class Rules
     {
         // ── 기믹 상수 ──
-        public const int BellStart = 5, BellStart2 = 3, BellDmg = 28;   // 종지기: 자정 시계 5에서 시작, 0이면 타종 28 (2페이즈는 3에서 다시)
-        public const int BellP1Atk = 8, BellP1Every = 2, BellP2Atk = 6, BellP2Every = 1, BellSummonMax = 3;
-        public const int FateP2Atk = 14, FateP3Atk = 10, FateDoom = 6, FateDoomDmg = 40, FateSummonMax = 2;
+        public const int BellStart = 5, BellStart2 = 4, BellDmg = 16;   // 2026-12-22 후반 재밸런스: 시계 5→4 (방어로 절반까지만)   // 종지기: 자정 시계 5에서 시작, 0이면 타종 28 (2페이즈는 3에서 다시)
+        public const int BellP1Atk = 8, BellP1Every = 2, BellP2Atk = 6, BellP2Every = 1, BellSummonMax = 4;
+        public const int FateP2Atk = 24, FateP3Atk = 18, FateDoom = 3, FateDoomDmg = 60, FateSummonMax = 2;   // 2026-12-22: 14/10/6/40 → 20/14/5/60
         public const int MirrorMax = 10;   // 거울 기사·거울 군주: 되돌리는 피해 상한
 
         static bool Is(Mon m, string id) => m != null && m.t == id;
@@ -34,7 +34,7 @@ namespace DiceKnight
         public static int WinderN(Mon m) => m.mode < 1 || m.mode > 3 ? 1 : m.mode;
 
         // 한 턴(내 턴 + 이어지는 적 턴)에 받는 피해 상한. g2 = 이번 턴 받은 피해. 남은 상한만큼만 들어간다
-        public static int Cap45(Mon m) => Is(m, "bulwark") ? Math.Max(1, (m.max + 1) / 2) : Is(m, "mirrorlord") ? Math.Max(1, m.max / 4) : Is(m, "bellkeeper") && m.mode == 1 ? Math.Max(1, m.max / 5) : 0;
+        public static int Cap45(Mon m) => Is(m, "bulwark") ? Math.Max(1, (m.max + 1) / 2) : Is(m, "mirrorlord") ? Math.Max(1, m.max / 4) : Is(m, "bellkeeper") && m.mode == 1 ? Math.Max(1, m.max / 6) : 0;
         public static int Cap45(State S, int c, Mon m, int d, bool dice, List<Ev> ev)
         {
             int cap = Cap45(m); if (cap <= 0) { if (Is(m, "bellkeeper")) m.g2 += d; return d; }
@@ -114,11 +114,10 @@ namespace DiceKnight
         {
             if (m.g1 <= 0) m.g1 = BellStart;
             if (m.mode == 0 && m.hp * 2 <= m.max) { m.mode = 1; m.atk = BellP2Atk; m.every = BellP2Every; m.cd = 2; m.g1 = Math.Min(m.g1, BellStart2); ev.Add(new Ev { k = "phase2", c = c }); }   // 2페이즈: 1턴 비틀거림
-            if (m.g2 >= Math.Max(1, m.max / 10) && m.g1 < BellStart) { m.g1++; ev.Add(new Ev { k = "gim", c = c, v = m.g1 }); }   // 크게 맞으면 시계가 되감긴다
+            if (m.g2 >= Math.Max(1, m.max * 3 / 20) && m.g1 < BellStart) { m.g1++; ev.Add(new Ev { k = "gim", c = c, v = m.g1 }); }   // 크게 맞으면 시계가 되감긴다
             m.g2 = 0;
             if (--m.g1 > 0) { ev.Add(new Ev { k = "clock", c = c, v = m.g1 }); return; }
-            int raw = BellDmg, b = Math.Min(S.block, raw); S.block -= b; S.hp -= raw - b;
-            ev.Add(new Ev { k = "hit", c = c, v = raw - b, b = b, t = m.t });
+            HeavyHit(S, c, m, BellDmg, ev);   // 타종: 방어로 절반까지만 (2026-12-22)
             for (int k = 0; k < S.cols.Count; k++) if (S.cols[k].Count > 0 && !Held(S, k) && S.cols[k][0] != m) S.cols[k][0].cd = 1;   // 종이 울리면 모두 다음 턴에 덤빈다
             m.g1 = m.mode == 0 ? BellStart : BellStart2;
         }
@@ -134,15 +133,17 @@ namespace DiceKnight
                 if (p == 2) { m.atk = FateP3Atk; m.every = 1; m.cd = 2; m.ban = 0; m.g2 = FateDoom; }
             }
             int n = RuneRoll(S);
-            if (m.g1 == 0) { m.ban = n; m.atk = 3 * n; }
+            if (m.g1 == 0) { m.ban = n; m.atk = 4 * n + 4; }   // 2026-12-22: 3N → 4N+4
             else if (m.g1 == 2)
             {
                 m.rune = n;
                 if (m.g2 > 0) { m.g2--; ev.Add(new Ev { k = "clock", c = c, v = m.g2 }); }
-                else { int raw = FateDoomDmg, b = Math.Min(S.block, raw); S.block -= b; S.hp -= raw - b; ev.Add(new Ev { k = "hit", c = c, v = raw - b, b = b, t = m.t }); }
+                else HeavyHit(S, c, m, FateDoomDmg, ev);   // 종말: 방어로 절반까지만 (2026-12-22)
             }
+            if (S.turn > FateRageTurn) { m.atk = (m.g1 == 0 ? 4 * n + 4 : m.g1 == 1 ? FateP2Atk : FateP3Atk) + 2 * (S.turn - FateRageTurn); }   // 소프트 격노: 오래 끌면 턴마다 공격 +2 (2026-12-22)
             ev.Add(new Ev { k = "gim", c = c, v = n });
         }
+        public const int FateRageTurn = 14;
 
         // 적 턴 맨 끝 (위층 적이 내려온 뒤): 매복 암살자 무장/기습, 피해 상한 초기화
         //  ambusher g1 = 1: 뒷줄에서 기다리는 중 → 맨 앞에 서는 순간 대기 1

@@ -47,6 +47,7 @@ CONSTS = [
     ('curve', 'Act3AtkF', 'static double'), ('curve', 'BossHp23', 'static double'),
     ('curve', 'Act3HpX', 'static readonly double[]'), ('curve', 'Act3AtkX', 'static readonly double[]'), ('curve', 'ActAtkX', 'static readonly double[]'),
     ('curve', 'AtkFixAdd', 'static readonly int[]'), ('curve', 'Act2Shift', 'static double'), ('curve', 'Act2Slope', 'static double'), ('curve', 'ActArmor', 'static readonly int[]'),
+    ('curve', 'ActHpX', 'static readonly double[]'), ('curve', 'BossHpX', 'static readonly double[]'), ('curve', 'MinDmgFrac', 'static readonly double[]'), ('curve', 'QueueTick', 'static readonly int[]'), ('curve', 'AtkFixMul', 'static readonly double[]'),
     ('endless', 'EndlessBudget', 'const int'), ('endless', 'EndlessHpX', 'const double'), ('endless', 'EndlessBoss', 'static readonly string[]'),
     ('combo', 'StraightMult', 'static double'), ('combo', 'TwoPairMult', 'const double'), ('combo', 'LongMult', 'const double'),
     ('combo', 'FullMult', 'const double'), ('combo', 'FourMult', 'const double'), ('combo', 'FiveMult', 'const double'),
@@ -57,7 +58,7 @@ CONSTS = [
     ('king', 'KingBombEvery', 'const int'), ('king', 'KingBombs', 'const int'), ('king', 'KingBombMax', 'const int'), ('king', 'KingRuneEvery', 'const int'),
     ('player', 'KillsPerCharge', 'const int'), ('player', 'MaxCharge', 'const int'),
     ('shop', 'ShopReroll', 'const int'), ('shop', 'PotionPrice', 'const int'), ('shop', 'RelicPrice', 'static readonly int[]'),
-    ('shop', 'DiePrice', 'const int'), ('shop', 'ActMarkup', 'const int'), ('shop', 'CloverPrice', 'const int'), ('shop', 'PotionPct', 'static double'),
+    ('shop', 'DiePrice', 'const int'), ('shop', 'ActMarkup', 'static readonly int[]'), ('shop', 'RelicSurcharge', 'const int'), ('shop', 'SurchargeFrom', 'const int'), ('shop', 'CloverPrice', 'const int'), ('shop', 'PotionPct', 'static double'),
     ('shop', 'RunFaces', 'static readonly int[]'), ('shop', 'RunFaceCost', 'static readonly int[]'),
     ('throw', 'TiltAmp', 'const double'), ('throw', 'LuckAmp', 'const double'), ('throw', 'LuckMax', 'const int'), ('throw', 'GaugeSec', 'const double'), ('throw', 'HitZone', 'const double'),
 ]
@@ -65,7 +66,7 @@ KIND = {n: k for _, n, k in CONSTS}
 SECTIONS = []
 for s, _, _ in CONSTS:
     if s not in SECTIONS: SECTIONS.append(s)
-ARRLEN = {'Act3HpX': 6, 'Act3AtkX': 6, 'ActAtkX': 5, 'EndlessBoss': 5, 'FaceCost': 7, 'RelicPrice': 3, 'RunFaces': 3, 'RunFaceCost': 7}
+ARRLEN = {'Act3HpX': 6, 'Act3AtkX': 6, 'ActAtkX': 5, 'EndlessBoss': 5, 'FaceCost': 7, 'RelicPrice': 3, 'RunFaces': 3, 'RunFaceCost': 7, 'ActHpX': 5, 'BossHpX': 5, 'MinDmgFrac': 5, 'QueueTick': 5, 'AtkFixMul': 5, 'ActMarkup': 5}
 
 # 필드 목록 (Rules.cs 클래스 정의와 같아야 한다. 새 필드를 코드에 넣으면 여기에도)
 MON_FIELDS = {'id': str, 'name': str, 'desc': str, 'hp': int, 'hp2': int, 'atk': int, 'atk2': int, 'every': int, 'cost': int, 'armor': int, 'heal': int,
@@ -73,7 +74,9 @@ MON_FIELDS = {'id': str, 'name': str, 'desc': str, 'hp': int, 'hp2': int, 'atk':
               'ranged': bool, 'lockDef': bool, 'tome': bool, 'ban': bool, 'alt': bool, 'dodge': int, 'guard': int, 'grow': int, 'maxFace': int,
               'summonMax': int, 'summonLag': int, 'taunt': bool, 'divine': bool, 'brittle': bool, 'bind': bool, 'royal': bool, 'kguard': bool, 'gold': bool, 'barb': int, 'elite': bool,
               # 기믹 라이브러리 (Core/Gimmicks.cs, 2026-12-22)
-              'regen': int, 'tough': int, 'leech': bool, 'drum': int, 'enrage': bool, 'undying': bool, 'phase': bool, 'hatch': str, 'portal': bool, 'twin': bool}
+              'regen': int, 'tough': int, 'leech': bool, 'drum': int, 'enrage': bool, 'undying': bool, 'phase': bool, 'hatch': str, 'portal': bool, 'twin': bool,
+              # 3막 이후 재밸런스 (Core/Late.cs, 2026-12-22)
+              'plates': int, 'sunder': bool, 'banner': bool, 'silence': bool}
 # 배치 규칙 (Core/Placement.cs PlaceDef). 이름: (타입, 설명)
 PLACE_FIELDS = {'alone': (bool, '빈 열에만 선다'), 'noStack': (bool, '같은 종류 바로 뒤에 서지 않는다'), 'colMax': (int, '한 열에 이 종류 최대 수'),
                 'boardMax': (int, '판 위 동시 최대 수 (group 이 있으면 그룹 합계)'), 'group': (str, 'boardMax 를 함께 세는 묶음 이름'),

@@ -63,6 +63,8 @@ namespace DiceKnight
             ["moss"] = ("slime", new Color(.45f, .75f, .4f)), ["beetle"] = ("skel", new Color(.7f, .6f, .45f)), ["vampbat"] = ("bat", new Color(1f, .45f, .45f)), ["drummer"] = ("goblin", new Color(1f, .75f, .55f)),
             ["berserker"] = ("orc", new Color(1f, .5f, .4f)), ["revenant"] = ("skel", new Color(.65f, .85f, .75f)), ["specter"] = ("wraith", new Color(.8f, .8f, 1f, .7f)),
             ["egg"] = ("slime", new Color(.92f, .88f, .78f)), ["spider"] = ("shade", new Color(.55f, .8f, .4f)), ["rift"] = ("hexer", new Color(.5f, .35f, 1f)), ["twin"] = ("ironclad", new Color(.8f, .65f, 1f)),
+            // 3막 이후 재밸런스 (2026-12-22, Core/Late.cs): 전용 그림 전 임시
+            ["platebearer"] = ("ironclad", new Color(.75f, .8f, .9f)), ["rammer"] = ("orc", new Color(.75f, .55f, .45f)), ["bannerman"] = ("goblin", new Color(1f, .4f, .35f)), ["mutemonk"] = ("priest", new Color(.6f, .6f, .75f)),
         };
         public static string ArtOf(string t) => Gfx.Art("mon_" + t) == null && Stand.ContainsKey(t) ? Stand[t].art : t;
         public static Color TintOf(string t) => ArtOf(t) != t ? Stand[t].tint : Color.white;   // 대체 그림이면 그 틴트 (엘리트 대화창 초상)
@@ -96,7 +98,7 @@ namespace DiceKnight
             barBg = Gfx.Panel(barT, new Vector2(1.1f, .12f), Gfx.Hex(0x0b0814, .85f), 31, Vector3.zero, 4); barTrail = Gfx.Panel(barT, new Vector2(1.1f, .12f), new Color(1, 1, 1, .7f), 32, Vector3.zero, 4);
             barFill = Gfx.Panel(barT, new Vector2(1.1f, .12f), Pal.Green, 33, Vector3.zero, 4); barProj = Gfx.Panel(barT, new Vector2(.2f, .12f), Pal.Gold, 34, Vector3.zero, 4);
             l.AddRange(new[] { barBg, barTrail, barFill, barProj });
-            hpTx = Gfx.TextS(ui, "", .22f, Pal.Ivory, 35, new Vector3(0, -.78f)); hpTx.GetComponent<MeshRenderer>().sortingOrder = 35;
+            hpTx = Gfx.TextO(ui, "", .26f, new Color(1f, .97f, .88f), 35, new Vector3(0, -.8f));   // 밝은 크림 + 8방향 진한 외곽: 돌 타일 위에서 읽히게 (사용자 2026-12-22)
             skullT = Gfx.Go("skull", barT, new Vector3(.62f, 0)).transform; skull = Gfx.Spr(skullT, Gfx.Disc(), Pal.Ivory, 35); skull.transform.localScale = Vector3.one * .2f;
             var e1 = Gfx.Spr(skullT, Gfx.Disc(), Pal.Pip, 36, new Vector3(-.04f, 0)); e1.transform.localScale = Vector3.one * .06f; var e2 = Gfx.Spr(skullT, Gfx.Disc(), Pal.Pip, 36, new Vector3(.04f, 0)); e2.transform.localScale = Vector3.one * .06f;
             skullT.gameObject.SetActive(false);
@@ -121,7 +123,7 @@ namespace DiceKnight
             if (m == null) return;
             Gfx.SetText(hpTx, shownHp + "/" + m.max); Gfx.SetText(atkTx, shownAtk.ToString()); Gfx.SetText(cdTx, frozen || (Game.I && Game.I.S != null && Game.I.S.freeze && Rules.Ch(Game.I.S).skill == "freeze" && !dying && blend > .5f) ? "*" : shownCd.ToString());
             armT.gameObject.SetActive(shownArmor > 0 && blend > .5f); Gfx.SetText(armTx, shownArmor.ToString());
-            shieldG.color = new Color(Pal.Gold.r, Pal.Gold.g, Pal.Gold.b, shownShield && blend > .5f ? .45f : 0); { string bd = Rules.MON[m.t].taunt ? "도발" : Rules.Badge45(m) ?? Rules.BadgeGim(m); tauntTx.gameObject.SetActive(bd != null && blend > .5f); if (bd != null) { Gfx.SetText(tauntTx, bd); tauntTx.color = Rules.MON[m.t].taunt ? Pal.Red : Pal.Gold; } }   // 도발 / 4·5막 기믹 표시 (Rules.Badge45)
+            shieldG.color = new Color(Pal.Gold.r, Pal.Gold.g, Pal.Gold.b, shownShield && blend > .5f ? .45f : 0); { string bd = Rules.MON[m.t].taunt ? "도발" : Rules.BadgeLate(m) ?? Rules.Badge45(m) ?? Rules.BadgeGim(m); tauntTx.gameObject.SetActive(bd != null && blend > .5f); if (bd != null) { Gfx.SetText(tauntTx, bd); tauntTx.color = Rules.MON[m.t].taunt ? Pal.Red : Pal.Gold; } }   // 도발 / 4·5막 기믹 표시 (Rules.Badge45)
             runeT.gameObject.SetActive((shownRune > 0 || shownBan > 0) && blend > .5f); Gfx.SetText(runeTx, (shownRune > 0 ? shownRune : shownBan).ToString());
             atkT.gameObject.SetActive(shownAtk > 0 && blend > .5f);
             fillTarget = m.max > 0 ? Mathf.Clamp01(shownHp / (float)m.max) : 0;
@@ -140,7 +142,7 @@ namespace DiceKnight
             shadow.transform.localScale = Vector3.one * Mathf.Max(1, Mathf.Round(size * 3)) / 3; shadow.color = new Color(0, 0, 0, .6f * Mathf.Lerp(.7f, 1, blend));   // 그림자 크게·진하게 (사용자 2026-12-19)
             spr.color = baseTint * Color.Lerp(Color.Lerp(Color.white, Pal.Abyss, .25f), Color.white, blend);
             bool f = blend > .5f;
-            barT.gameObject.SetActive(f); cdT.gameObject.SetActive(f || m.Def.ranged); hpTx.transform.localPosition = new Vector3(0, -.78f);   // 뒷줄 궁수도 쏘므로 대기 숫자를 보인다 (사용자 2026-12-21 "뒷줄 궁수가 안 쏘는 듯"). 체력바 아래 (사용자 2026-12-19)
+            barT.gameObject.SetActive(f); cdT.gameObject.SetActive(f || m.Def.ranged); hpTx.transform.localPosition = new Vector3(0, -.8f);   // 뒷줄 궁수도 쏘므로 대기 숫자를 보인다 (사용자 2026-12-21 "뒷줄 궁수가 안 쏘는 듯"). 체력바 아래 (사용자 2026-12-19)
             Gfx.SetText(hpTx, f ? shownHp + "/" + m.max : shownHp.ToString()); hpTx.gameObject.SetActive(f);   // 뒷줄은 체력 숫자 없음 (사용자 2026-12-19)
             Refresh();
             if (orbs != null) foreach (var o in orbs) o.enabled = f;

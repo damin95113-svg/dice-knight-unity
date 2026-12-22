@@ -97,7 +97,7 @@ namespace DiceKnight
             if (Has(S, "momentum") && RV(S, "momentum") > 0) cm += .25;
             if (at == first)   // 첫 공격칸 = 주사위가 놓인 가장 왼쪽 공격칸
             {
-                if (Has(S, "killstreak") && RV(S, "killstreak") > 0) cm += .25 * RV(S, "killstreak");
+                if (Has(S, "killstreak") && RV(S, "killstreak") > 0) cm += .25 * Math.Min(4, RV(S, "killstreak"));
                 if (Has(S, "stance")) flat += RV(S, "stance");
                 if (Has(S, "bastion") && RV(S, "bastion") > 0) cm += .5;
             }
@@ -189,11 +189,14 @@ namespace DiceKnight
         // ── 적 공격 하나가 들어오기 직전 (포위 뒤, 수호 부적 앞): −고정 → 절반 → 상한 → 무효 ──
         static int FxIncoming(State S, Mon m, int c, int raw, List<Ev> ev)
         {
-            if (raw <= 0) return raw;
+            if (m == null || m.atk <= 0) return raw;
+            int floor = (int)Math.Ceiling(m.atk * MinDmgFrac[Math.Min(Act(S.stage), MinDmgFrac.Length - 1)]);   // 3막부터: 감소 유물을 다 합쳐도 원래 공격의 이 비율 밑으로는 못 깎는다 (방어 주사위는 그대로 다 막음, 2026-12-22)
+            if (raw <= 0 && floor <= 0) return raw;
             if (Has(S, "shock") && (RV(S, "shock#") >> c & 1) != 0) raw = Math.Max(0, raw - 2);
             if (Has(S, "thickskin")) raw = Math.Max(0, raw - 1);
             if (Has(S, "bunker") && RV(S, "bunker#") > 0) raw = (raw + 1) / 2;
             if (Has(S, "ironwill")) raw = Math.Min(raw, 8);
+            raw = Math.Max(raw, Math.Min(m.atk, floor));
             if (raw > 0 && Has(S, "mirage") && RV(S, "mirage#") == 0) { SetRV(S, "mirage#", 1); Flash(ev, "mirage"); return 0; }
             if (raw > 0 && Has(S, "tumble")) { AddRV(S, "tumble#", 1); if (RV(S, "tumble#") % 3 == 0) { Flash(ev, "tumble"); return 0; } }
             return raw;

@@ -29,6 +29,7 @@ namespace DiceKnight
         // 1080p에서 텍셀이 정수 px가 되는 배율로 반올림 (1/3 단위)
         public static float PxStep(float k) => Mathf.Max(1, Mathf.Round(k * 3)) / 3;
         static Font font; static Material addMat;
+        public static bool PixelFont;   // 물마루(12px 격자)일 때만 정수배 크기·1픽셀 그림자
         public static float FontK = 1;   // 물마루는 대문자 높이가 em의 0.83 (Noto 0.73) → 0.88배로 맞춘다
 
         public static Color Hex(uint rgb, float a = 1) => new Color(((rgb >> 16) & 255) / 255f, ((rgb >> 8) & 255) / 255f, (rgb & 255) / 255f, a);
@@ -145,14 +146,17 @@ namespace DiceKnight
         public static void SetSize(TextMesh tm, float size)
         {
             if (FontK == 1) { tm.fontSize = 96; tm.characterSize = size / (tm.fontSize * .1f); return; }   // 폴백 폰트는 예전대로
+            if (!PixelFont) { float ppu0 = Screen.height / 10.8f; tm.fontSize = Mathf.Max(8, Mathf.RoundToInt(size * FontK * ppu0)); tm.characterSize = 10f / ppu0; return; }   // 검은고딕: 화면 픽셀 크기 그대로
             float ppu = Screen.height / 10.8f; int k = Mathf.Max(1, Mathf.RoundToInt(size * FontK * ppu / 12f));
             tm.fontSize = 12 * k; tm.characterSize = 10f / ppu;   // 글자 높이 = 12k px
         }
         public static Font KFont()
         {
             if (font) return font;
+            font = Resources.Load<Font>("Fonts/BlackHanSans");   // 검은고딕 (OFL 1.1, Fonts/BlackHanSans-OFL.txt), 없는 기호는 물마루가 폴백 (사용자 2026-12-22)
+            if (font) { FontK = .96f; return font; }
             font = Resources.Load<Font>("Fonts/Mulmaru");   // 물마루 픽셀 폰트 (OFL 1.1, Fonts/Mulmaru-OFL.txt)
-            if (font) { FontK = .88f; Point(font); Font.textureRebuilt += f => { if (f == font) Point(f); }; } else font = Resources.Load<Font>("Fonts/NotoSansKR-Regular");
+            if (font) { FontK = .88f; PixelFont = true; Point(font); Font.textureRebuilt += f => { if (f == font) Point(f); }; } else font = Resources.Load<Font>("Fonts/NotoSansKR-Regular");
             if (!font) font = Font.CreateDynamicFontFromOSFont(new[] { "Malgun Gothic", "Arial" }, 64);
             return font;
         }
@@ -173,8 +177,29 @@ namespace DiceKnight
         {
             var tm = Text(parent, s, size, col, order + 1, pos, anchor, name);
             var sh = Text(tm.transform, s, size, new Color(0, 0, 0, .55f * col.a), order, new Vector3(size * .05f, -size * .07f, 0), anchor, "shadow");
-            if (FontK != 1) { float px = tm.fontSize / 12 / (Screen.height / 10.8f); sh.transform.localPosition = new Vector3(px, -px, 0); }   // 그림자는 폰트 1픽셀만큼 (반픽셀이면 획이 깨져 보임)
+            if (PixelFont) { float px = tm.fontSize / 12 / (Screen.height / 10.8f); sh.transform.localPosition = new Vector3(px, -px, 0); }   // 그림자는 폰트 1픽셀만큼 (반픽셀이면 획이 깨져 보임)
+            else if (FontK != 1) { float px = Mathf.Max(1f, Mathf.Round(tm.fontSize / 16f)) / (Screen.height / 10.8f); sh.transform.localPosition = new Vector3(px, -px, 0); }
             sh.transform.localScale = Vector3.one; tm.gameObject.AddComponent<ShadowSync>().Bind(tm, sh);
+            return tm;
+        }
+        // 외곽선 텍스트: 진한 글자를 8방향으로 px 화면픽셀만큼 둘러 밝은 바닥(타일) 위에서도 읽힌다
+        public static TextMesh TextO(Transform parent, string s, float size, Color col, int order, Vector3 pos = default, TextAnchor anchor = TextAnchor.MiddleCenter, string name = "txt", int px = 2)
+        {
+            var tm = Text(parent, s, size, col, order + 1, pos, anchor, name);
+            float u = px / (Screen.height / 10.8f); var o = new TextMesh[8]; int k = 0;
+            for (int x = -1; x <= 1; x++) for (int y = -1; y <= 1; y++) if (x != 0 || y != 0)
+                { o[k] = Text(tm.transform, s, size, new Color(.04f, .03f, .08f, col.a), order, new Vector3(x * u, y * u, 0), anchor, "shadow"); o[k++].transform.localScale = Vector3.one; }
+            tm.gameObject.AddComponent<ShadowSync>().Bind(tm, o);
+            return tm;
+        }
+        // 칸이 좁아 키울 수 없는 작은 글자만: 획이 가는 Noto Sans KR로 (검은고딕은 1080p 14px 아래에서 뭉개진다, 사용자 2026-12-22). 그림자 자식도 같이.
+        static Font noto;
+        public static TextMesh Small(TextMesh tm)
+        {
+            if (PixelFont || FontK == 1) return tm;
+            if (!noto) noto = Resources.Load<Font>("Fonts/NotoSansKR-Regular"); if (!noto) return tm;
+            int fs = Mathf.RoundToInt(tm.fontSize / FontK);   // Noto는 em 1.0 기준 (검은고딕 .96)
+            foreach (var t in tm.GetComponentsInChildren<TextMesh>(true)) { t.font = noto; t.fontSize = fs; t.GetComponent<MeshRenderer>().sharedMaterial = noto.material; }
             return tm;
         }
 
@@ -197,10 +222,14 @@ namespace DiceKnight
     // TextS 그림자가 본문 텍스트·알파를 따라가게
     public class ShadowSync : MonoBehaviour
     {
-        TextMesh a, b; float baseA = .55f;
-        public void Bind(TextMesh main, TextMesh shadow) { a = main; b = shadow; }
-        public void Push(string s) { if (b) b.text = s; }
+        TextMesh a; TextMesh[] b; float[] baseA;
+        public void Bind(TextMesh main, params TextMesh[] shadows)
+        {
+            a = main; b = shadows; baseA = new float[b.Length];
+            for (int i = 0; i < b.Length; i++) baseA[i] = b[i].color.a / Mathf.Max(.01f, a.color.a);   // TextS 그림자 .55, TextO 외곽 1
+        }
+        public void Push(string s) { foreach (var t in b) if (t) t.text = s; }
         // 글자는 Gfx.SetText가 밀어 준다: TextMesh.text를 읽으면 매번 새 문자열이 생겨서 매 프레임 비교하지 않는다
-        void LateUpdate() { if (!a || !b) return; var c = b.color; c.a = baseA * a.color.a; b.color = c; }
+        void LateUpdate() { if (!a) return; for (int i = 0; i < b.Length; i++) { var t = b[i]; if (!t) continue; var c = t.color; c.a = baseA[i] * a.color.a; t.color = c; } }
     }
 }

@@ -57,7 +57,7 @@ namespace DkQa
             if (D.grow > 0) r += .5 * D.grow;
             return r;
         }
-        int EffHp(State T, Mon m) { int h = Math.Max(0, m.hp) + m.armor * 2; if (m.Def.split != null) h += 2 * ReinfHp(T, m.Def.split); if (m.shield) h += 4; return h; }
+        int EffHp(State T, Mon m) { int h = Math.Max(0, m.hp) + m.armor * 2; if (m.Def.split != null) h += 2 * ReinfHp(T, m.Def.split); if (m.shield) h += 4; int pl = R.Plates(m); if (pl > 0) h += pl * (6 + m.hp / 3); if (m.Def.banner) h -= 4; return h; }
         public static bool OwnHp = Environment.GetEnvironmentVariable("DKQA_OWN") != "0";   // 몹마다 제 체력으로 센다 (0 = 열 누적, 비교용)
         public const double Tau = .8;   // 한 턴이 더 걸릴 때마다 드는 기본 비용 (체력 단위): 버티기만 하는 교착을 막는다
         // 남은 적이 앞으로 줄 피해 추정: 위협/체력 비가 큰 적부터 쓰러뜨린다고 보고, 각 적의 (턴당 위협) × (그 적이 쓰러질 때까지의 턴) + 남은 일감 × Tau

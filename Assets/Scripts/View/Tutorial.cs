@@ -514,12 +514,13 @@ namespace DiceKnight
         {
             float w = Ui.TextW(Plain(text), size) + .8f, h = size + .5f; pos.x = Mathf.Clamp(pos.x, -9.5f + w / 2, 9.5f - w / 2);
             var go = Gfx.Go("bubble", root, new Vector3(pos.x, pos.y, 0));
+            var bx = Ui.MakeBox(go.transform, new Vector2(w, h), Pal.Panel, Pal.Line, OrdBubble, default, true, "box", .035f);
+            var st = Ui.StepArt(bx, "bub", Ui.BubSteps, new Vector2(w, h)); w = st.x; h = st.y; pos.x = Mathf.Clamp(pos.x, -9.5f + w / 2, 9.5f - w / 2); go.transform.localPosition = new Vector3(pos.x, pos.y, 0);   // 구운 크기 단계 통짜
             var d = tailTo - pos; if (d.sqrMagnitude > .01f)
             {
                 d.Normalize(); float tx = Mathf.Abs(d.x) < 1e-3f ? 99 : w / 2 / Mathf.Abs(d.x), ty = Mathf.Abs(d.y) < 1e-3f ? 99 : h / 2 / Mathf.Abs(d.y); var tp = d * Mathf.Min(tx, ty);
                 Ui.Diamond(go.transform, .34f, Pal.Line, OrdBubble - 2, tp, "tail"); Ui.Diamond(go.transform, .27f, Pal.Panel, OrdBubble - 1, tp, "tailfill");
             }
-            Ui.MakeBox(go.transform, new Vector2(w, h), Pal.Panel, Pal.Line, OrdBubble, default, true, "box", .035f);
             Gfx.Text(go.transform, Fmt(text), size, Pal.Ink, OrdBubble + 5);
             if (pop) { go.transform.localScale = Vector3.zero; StartCoroutine(Tw.Scale(go.transform, Vector3.one, .15f, Ease.OutBack)); }
             return go;
