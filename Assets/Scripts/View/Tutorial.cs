@@ -184,7 +184,7 @@ namespace DiceKnight
         IEnumerator TurnScript(int turn)
         {
             while (g.phase != Phase.Input) yield return null;
-            int[] codes = turn == 1 ? new[] { 11, 12, 13, 16, 17, 14, 15 } : turn == 2 ? new[] { 21, 22, 23, 24, 25, 26 } : turn == 3 ? new[] { 31, 32, 33, 34, 35 } : new[] { 41, 42, 43 };
+            int[] codes = turn == 1 ? new[] { 11, 12, 13, 16, 17, 14, 15 } : turn == 2 ? new[] { 21, 22, 23, 24, 25, 26 } : turn == 3 ? new[] { 31, 32, 33, 34, 35 } : new[] { 41, 44, 45, 42, 43 };
             foreach (int c in codes)
             {
                 yield return StepOf(c);
@@ -203,7 +203,7 @@ namespace DiceKnight
                 case 13: return Step(code, "**페어 ×1.5** — 합 6이 9가 됐다", A, new Vector2(lx1, -1.2f), H(R(new Vector3(lx1 - .2f, Layout.ProjChipY), new Vector2(1.3f, .55f))), null, auto: 1.5f, click: true);
                 case 16: SetFlag("tip_perfect"); return Step(code, "체력 **9**에 딱 **9** = **퍼펙트!**", A, Top(1), H(Lane(1)), null, auto: 2f, click: true);
                 case 17: return Step(code, "**쇠조각** + 양옆에 **파편**", A, Top(1), H(Lane(0), Lane(1), Lane(2)), null, auto: 2.5f, click: true);
-                case 14: return Step(code, "남은 주사위는 다른 적에게", A, Top(0), H(DieRects(1), Lane(0)), Drag(1, 0), (d, at) => at == 0 && S.dice[d].v == 1, cond: () => CountAt(0) >= 1);
+                case 14: { int n = SpotOf(TrayDie(1)); return Step(code, "남은 **1**은 키보드로! 왼쪽 칸에 마우스를 올리고 숫자키 **" + (n > 0 ? n.ToString() : "1~7") + "**", A, Top(0), H(DieRects(1), Lane(0)), ClickAt(g.board.SlotPos(0, 0)), (d, at) => at == 0 && S.dice[d].v == 1, keys: true, cond: () => CountAt(0) >= 1); }   // 숫자키 = 주사위 아래 번호 (사용자 2026-12-22)
                 case 15: return Step(code, "**턴 종료**를 누르면 공격한다", new Vector2(6f, -1.9f), Layout.EndBtn, H(R(Layout.EndBtn, Layout.EndBtnSize)), ClickAt(Layout.EndBtn), end: true, cond: () => g.endRequested);
                 // 2턴: 잠금 + 리롤 → 퍼펙트 둘
                 case 21: return Step(code, "지킬 눈은 **눌러서 잠금** — **3**을 눌러 보자", A, new Vector2(0, -3f), H(DieRect(0)), () => new PtrCmd { ok = true, click = true, a = g.dice.DiePos(0) }, cond: () => S.dice[0].locked);
@@ -218,6 +218,8 @@ namespace DiceKnight
                 case 34: return Step(code, "남은 건 공격에", A, Top(0), H(DieRects(3), Lane(0)), Drag(3, 0), (d, at) => at == 0 && S.dice[d].v == 3, cond: () => CountAt(0) >= 1);
                 // 4턴: 트리플 관통
                 case 41: return Step(code, "셋 다 **박쥐**에게", A, Top(2), H(DieRects(-1), Lane(2)), Drag(-1, 2), (d, at) => at == 2, cond: () => CountAt(2) >= 3);
+                case 44: return Step(code, "잘못 놓았으면 **Q** — 놓은 주사위가 한꺼번에 돌아온다", A, Top(2), H(Lane(2), R(Layout.Tray, new Vector2(4f, 1.2f))), null, (d, at) => at == Rules.Tray, keys: true, cond: () => CountAt(Rules.Tray) == S.dice.Count);   // Q 되돌리기 (사용자 2026-12-22)
+                case 45: return Step(code, "다시 셋 다 **박쥐**에게 — 숫자키로도 된다", A, Top(2), H(DieRects(-1), Lane(2)), Drag(-1, 2), (d, at) => at == 2, keys: true, cond: () => CountAt(2) >= 3);
                 case 42: return Step(code, "**트리플 ×3** — 남는 피해는 뒤까지 **관통**", A, Top(2), H(Lane(2)), null, auto: 1.8f, click: true);
                 default: return Step(code, null, A, default, H(R(Layout.EndBtn, Layout.EndBtnSize)), ClickAt(Layout.EndBtn), end: true, cond: () => g.endRequested);
             }
@@ -225,7 +227,7 @@ namespace DiceKnight
 
         // 한 단계: 강조·말풍선·손가락을 세우고 조건(또는 자동 시간/클릭)을 기다린다
         IEnumerator Step(int code, string text, Vector2 bpos, Vector2 tail, List<Rect> hi, Func<PtrCmd> ptr, Func<int, int, bool> place = null,
-            bool reroll = false, bool end = false, Func<bool> cond = null, float auto = 0, bool click = false)
+            bool reroll = false, bool end = false, Func<bool> cond = null, float auto = 0, bool click = false, bool keys = false)
         {
             curCode = code; curPlace = place; curReroll = reroll; curEnd = end; stepActive = true;
             SetHoles(hi, true);
@@ -237,6 +239,7 @@ namespace DiceKnight
             {
                 if (auto > 0 && (Time.time - t0 >= auto || click && Input.GetMouseButtonDown(0))) break;
                 if (cond != null && cond()) { met = true; break; }
+                if (keys) StepKeys();
                 if (Input.GetMouseButton(0)) { lastAct = Time.time; if (handShown) { StopPtr(); handShown = false; } }
                 else if (!handShown && ptrFn != null && Time.time - lastAct >= 3f) { StartPtr(); handShown = true; }   // 3초 가만히 있으면 시범 처음부터
                 yield return null;
@@ -251,6 +254,16 @@ namespace DiceKnight
             StopPtr(); handShown = false; stepActive = false; curPlace = null; curReroll = false; curEnd = false;
             KillBubble(ref stepBubble); SetHoles(null, false);
         }
+
+        // 키보드 단계 (대본 중엔 Game이 키를 막으므로 여기서 Game.Update와 같은 규칙으로 받는다): 칸(고른 칸 또는 마우스 아래) + 숫자키 = 그 번호 주사위, Q·Backspace = 모두 되돌리기
+        void StepKeys()
+        {
+            if (g.phase != Phase.Input || g.hud.Modal) return;
+            int tgt = g.board.selAt != -99 ? g.board.selAt : g.dice.MouseSlot();
+            if (tgt != -99) for (int k = 1; k <= 9; k++) if (Input.GetKeyDown(KeyCode.Alpha0 + k) || Input.GetKeyDown(KeyCode.Keypad0 + k)) { int i = g.dice.DieAtSpot(k); if (i >= 0) g.Place(i, tgt); else g.sfx.Play("ui_deny"); lastAct = Time.time; }
+            if (Input.GetKeyDown(KeyCode.Q) || Input.GetKeyDown(KeyCode.Backspace)) { g.RecallAll(); lastAct = Time.time; }
+        }
+        int SpotOf(int i) { if (i < 0) return 0; for (int k = 1; k <= 9; k++) if (g.dice.DieAtSpot(k) == i) return k; return 0; }
 
         // 3초 안 건드리는 사이 막았다 말풍선 (BoardView가 OnBlock을 안 불러도 동작)
         IEnumerator BlockWatch()
@@ -407,6 +420,7 @@ namespace DiceKnight
             if (code == 26) D[2].at = 0;
             if (code == 33) D[0].at = Rules.Def;
             if (code == 34) { D[0].at = Rules.Def; D[1].at = Rules.Def; }
+            if (code == 44) foreach (var d in D) d.at = 2;
             g.S = s; scripted = true; stepsDone = 0;
             g.phase = Phase.Busy; g.board.Build(s); g.hud.Sync(s); g.board.Sync(s);
             var all = new List<int>(); for (int i = 0; i < D.Count; i++) all.Add(i);

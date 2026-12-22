@@ -59,7 +59,7 @@ namespace DiceKnight
 
         static IEnumerator Tut()
         {
-            foreach (int code in new[] { 11, 12, 13, 16, 17, 20, 21, 22, 23, 24, 31, 32, 41, 42 })
+            foreach (int code in new[] { 11, 12, 13, 16, 17, 14, 20, 21, 22, 23, 24, 31, 32, 41, 44, 42 })
             {
                 yield return G.tut.QaStep(G, code); yield return Qa.ShotWait("TUT_" + code);
             }
