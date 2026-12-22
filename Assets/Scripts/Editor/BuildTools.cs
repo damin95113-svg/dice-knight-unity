@@ -63,4 +63,28 @@ public static class BuildTools
         Debug.Log("BUILD RESULT " + r.summary.result + " errors=" + r.summary.totalErrors);
         if (r.summary.result != UnityEditor.Build.Reporting.BuildResult.Succeeded) EditorApplication.Exit(1);
     }
+    // tools/webbuild.ps1 진입점. -dkFast 면 테스트용 빠른 빌드(코드 최적화 BuildTimes + IL2CPP OptimizeSize), 아니면 BuildWeb 그대로
+    public static void BuildWebAuto()
+    {
+        bool fast = System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-dkFast") >= 0;
+        if (fast)
+        {
+            SetWasmCodeOptimization("BuildTimes");
+            PlayerSettings.SetIl2CppCodeGeneration(UnityEditor.Build.NamedBuildTarget.WebGL, UnityEditor.Build.Il2CppCodeGeneration.OptimizeSize);
+        }
+        BuildWeb();
+    }
+
+    // UnityEditor.WebGL.UserBuildSettings.codeOptimization (WebGL 모듈이 없어도 컴파일되게 리플렉션)
+    static void SetWasmCodeOptimization(string value)
+    {
+        foreach (var asm in System.AppDomain.CurrentDomain.GetAssemblies())
+        {
+            var t = asm.GetType("UnityEditor.WebGL.UserBuildSettings"); if (t == null) continue;
+            var prop = t.GetProperty("codeOptimization", System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static); if (prop == null) continue;
+            prop.SetValue(null, System.Enum.Parse(prop.PropertyType, value));
+            Debug.Log("WEB CODE OPTIMIZATION " + prop.GetValue(null)); return;
+        }
+        Debug.LogWarning("WEB CODE OPTIMIZATION: UserBuildSettings not found, left as is");
+    }
 }
