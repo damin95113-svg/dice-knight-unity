@@ -1,0 +1,794 @@
+{
+ "screen_art_px": [
+  960,
+  540
+ ],
+ "art_px_to_1080p": 2,
+ "source": "ArtConcepts/ui_atlas/screen_battle/v2/battle_v2_raw.png",
+ "note": "pos = top-left on the 960x540 art-pixel screen (raw image / 1.6). content = [x,y,w,h] rect that is entirely flat face (text/icons fit inside), face = bbox of the face inside its rim (corners may be clipped by chamfers/brackets); both relative to the element. topbar / player_panel / topbar_rail_empty carry none: use their parts and *_empty. Bottom-row ornaments run past y=540 (canvas content ends at y=550).",
+ "elements": {
+  "topbar": {
+   "file": "topbar.png",
+   "size": [
+    960,
+    63
+   ],
+   "pos": [
+    0,
+    0
+   ]
+  },
+  "relic_plate": {
+   "file": "relic_plate.png",
+   "size": [
+    55,
+    213
+   ],
+   "pos": [
+    900,
+    45
+   ],
+   "contents": [
+    [
+     17,
+     26,
+     22,
+     17
+    ],
+    [
+     17,
+     55,
+     22,
+     16
+    ],
+    [
+     17,
+     83,
+     21,
+     17
+    ],
+    [
+     17,
+     112,
+     22,
+     17
+    ],
+    [
+     17,
+     140,
+     22,
+     17
+    ],
+    [
+     17,
+     169,
+     22,
+     17
+    ]
+   ],
+   "faces": [
+    [
+     15,
+     24,
+     26,
+     21
+    ],
+    [
+     15,
+     53,
+     26,
+     20
+    ],
+    [
+     15,
+     81,
+     25,
+     21
+    ],
+    [
+     15,
+     110,
+     26,
+     21
+    ],
+    [
+     15,
+     138,
+     26,
+     21
+    ],
+    [
+     15,
+     167,
+     26,
+     21
+    ]
+   ]
+  },
+  "player_panel": {
+   "file": "player_panel.png",
+   "size": [
+    293,
+    144
+   ],
+   "pos": [
+    6,
+    402
+   ]
+  },
+  "dice_tray": {
+   "file": "dice_tray.png",
+   "size": [
+    357,
+    147
+   ],
+   "pos": [
+    302,
+    403
+   ],
+   "content": [
+    23,
+    38,
+    312,
+    79
+   ],
+   "face": [
+    2,
+    14,
+    347,
+    125
+   ]
+  },
+  "gauge_frame": {
+   "file": "gauge_frame.png",
+   "size": [
+    143,
+    27
+   ],
+   "pos": [
+    666,
+    403
+   ],
+   "content": [
+    21,
+    8,
+    106,
+    10
+   ],
+   "face": [
+    13,
+    8,
+    117,
+    10
+   ]
+  },
+  "end_turn_btn": {
+   "file": "end_turn_btn.png",
+   "size": [
+    138,
+    125
+   ],
+   "pos": [
+    812,
+    413
+   ],
+   "content": [
+    25,
+    36,
+    88,
+    43
+   ],
+   "face": [
+    17,
+    36,
+    103,
+    43
+   ]
+  },
+  "reroll_btn": {
+   "file": "reroll_btn.png",
+   "size": [
+    140,
+    50
+   ],
+   "pos": [
+    667,
+    433
+   ],
+   "pip_faces": [
+    [
+     36,
+     19,
+     17,
+     16
+    ],
+    [
+     61,
+     19,
+     17,
+     16
+    ],
+    [
+     85,
+     19,
+     17,
+     16
+    ]
+   ],
+   "content": [
+    13,
+    6,
+    113,
+    36
+   ],
+   "face": [
+    6,
+    6,
+    127,
+    36
+   ]
+  },
+  "freeze_btn": {
+   "file": "freeze_btn.png",
+   "size": [
+    140,
+    45
+   ],
+   "pos": [
+    667,
+    485
+   ],
+   "content": [
+    14,
+    6,
+    112,
+    29
+   ],
+   "face": [
+    7,
+    6,
+    126,
+    29
+   ]
+  },
+  "chip_l": {
+   "file": "chip_l.png",
+   "size": [
+    165,
+    35
+   ],
+   "pos": [
+    15,
+    4
+   ],
+   "parent": "topbar",
+   "pos_in_parent": [
+    15,
+    4
+   ],
+   "content": [
+    11,
+    7,
+    143,
+    21
+   ],
+   "face": [
+    7,
+    7,
+    151,
+    21
+   ]
+  },
+  "chip_s1": {
+   "file": "chip_s1.png",
+   "size": [
+    66,
+    35
+   ],
+   "pos": [
+    188,
+    4
+   ],
+   "parent": "topbar",
+   "pos_in_parent": [
+    188,
+    4
+   ],
+   "content": [
+    11,
+    7,
+    44,
+    21
+   ],
+   "face": [
+    7,
+    7,
+    52,
+    21
+   ]
+  },
+  "chip_s2": {
+   "file": "chip_s2.png",
+   "size": [
+    76,
+    35
+   ],
+   "pos": [
+    263,
+    4
+   ],
+   "parent": "topbar",
+   "pos_in_parent": [
+    263,
+    4
+   ],
+   "content": [
+    10,
+    7,
+    53,
+    21
+   ],
+   "face": [
+    7,
+    7,
+    62,
+    21
+   ]
+  },
+  "title_plate": {
+   "file": "title_plate.png",
+   "size": [
+    271,
+    41
+   ],
+   "pos": [
+    344,
+    0
+   ],
+   "parent": "topbar",
+   "pos_in_parent": [
+    344,
+    0
+   ],
+   "content": [
+    26,
+    8,
+    220,
+    21
+   ],
+   "face": [
+    19,
+    8,
+    233,
+    21
+   ]
+  },
+  "phase_ribbon": {
+   "file": "phase_ribbon.png",
+   "size": [
+    179,
+    34
+   ],
+   "pos": [
+    620,
+    3
+   ],
+   "parent": "topbar",
+   "pos_in_parent": [
+    620,
+    3
+   ],
+   "content": [
+    21,
+    8,
+    136,
+    15
+   ],
+   "face": [
+    17,
+    7,
+    143,
+    17
+   ]
+  },
+  "topbar_rail_empty": {
+   "file": "topbar_rail_empty.png",
+   "size": [
+    960,
+    63
+   ],
+   "pos": [
+    0,
+    0
+   ],
+   "layer_of": "topbar"
+  },
+  "name_tab": {
+   "file": "name_tab.png",
+   "size": [
+    123,
+    28
+   ],
+   "pos": [
+    91,
+    402
+   ],
+   "parent": "player_panel",
+   "pos_in_parent": [
+    85,
+    0
+   ],
+   "content": [
+    22,
+    3,
+    73,
+    17
+   ],
+   "face": [
+    12,
+    3,
+    101,
+    17
+   ]
+  },
+  "portrait_socket": {
+   "file": "portrait_socket.png",
+   "size": [
+    70,
+    71
+   ],
+   "pos": [
+    18,
+    432
+   ],
+   "parent": "player_panel",
+   "pos_in_parent": [
+    12,
+    30
+   ],
+   "content": [
+    12,
+    12,
+    45,
+    47
+   ],
+   "face": [
+    7,
+    7,
+    55,
+    57
+   ]
+  },
+  "hp_bar_frame": {
+   "file": "hp_bar_frame.png",
+   "size": [
+    132,
+    31
+   ],
+   "pos": [
+    86,
+    439
+   ],
+   "parent": "player_panel",
+   "pos_in_parent": [
+    80,
+    37
+   ],
+   "content": [
+    29,
+    11,
+    92,
+    11
+   ],
+   "face": [
+    2,
+    0,
+    129,
+    29
+   ]
+  },
+  "chip_block": {
+   "file": "chip_block.png",
+   "size": [
+    67,
+    35
+   ],
+   "pos": [
+    86,
+    467
+   ],
+   "parent": "player_panel",
+   "pos_in_parent": [
+    80,
+    65
+   ],
+   "content": [
+    9,
+    8,
+    48,
+    20
+   ],
+   "face": [
+    7,
+    8,
+    53,
+    20
+   ]
+  },
+  "chip_safe": {
+   "file": "chip_safe.png",
+   "size": [
+    66,
+    35
+   ],
+   "pos": [
+    152,
+    467
+   ],
+   "parent": "player_panel",
+   "pos_in_parent": [
+    146,
+    65
+   ],
+   "content": [
+    9,
+    8,
+    48,
+    20
+   ],
+   "face": [
+    6,
+    8,
+    54,
+    20
+   ]
+  },
+  "defense_slot": {
+   "file": "defense_slot.png",
+   "size": [
+    70,
+    75
+   ],
+   "pos": [
+    216,
+    428
+   ],
+   "parent": "player_panel",
+   "pos_in_parent": [
+    210,
+    26
+   ],
+   "content": [
+    8,
+    21,
+    56,
+    40
+   ],
+   "face": [
+    1,
+    0,
+    69,
+    75
+   ]
+  },
+  "player_panel_empty": {
+   "file": "player_panel_empty.png",
+   "size": [
+    293,
+    144
+   ],
+   "pos": [
+    6,
+    402
+   ],
+   "layer_of": "player_panel",
+   "content": [
+    16,
+    39,
+    261,
+    74
+   ],
+   "face": [
+    2,
+    17,
+    289,
+    119
+   ]
+  },
+  "tray_tab": {
+   "file": "tray_tab.png",
+   "size": [
+    128,
+    26
+   ],
+   "pos": [
+    417,
+    403
+   ],
+   "parent": "dice_tray",
+   "pos_in_parent": [
+    115,
+    0
+   ],
+   "content": [
+    16,
+    5,
+    96,
+    14
+   ],
+   "face": [
+    10,
+    5,
+    107,
+    15
+   ]
+  },
+  "dice_tray_empty": {
+   "file": "dice_tray_empty.png",
+   "size": [
+    357,
+    147
+   ],
+   "pos": [
+    302,
+    403
+   ],
+   "layer_of": "dice_tray",
+   "content": [
+    23,
+    38,
+    312,
+    79
+   ],
+   "face": [
+    2,
+    14,
+    347,
+    125
+   ]
+  },
+  "attack_slot": {
+   "file": "attack_slot.png",
+   "size": [
+    71,
+    65
+   ],
+   "pos": [
+    524,
+    332
+   ],
+   "picked_instance": 2,
+   "instances": [
+    {
+     "pos": [
+      365,
+      332
+     ],
+     "size": [
+      71,
+      65
+     ]
+    },
+    {
+     "pos": [
+      444,
+      332
+     ],
+     "size": [
+      72,
+      65
+     ]
+    },
+    {
+     "pos": [
+      524,
+      332
+     ],
+     "size": [
+      71,
+      65
+     ]
+    }
+   ],
+   "content": [
+    11,
+    11,
+    49,
+    43
+   ],
+   "face": [
+    4,
+    4,
+    63,
+    57
+   ]
+  },
+  "icon_btn": {
+   "file": "icon_btn.png",
+   "size": [
+    31,
+    35
+   ],
+   "pos": [
+    885,
+    4
+   ],
+   "parent": "topbar",
+   "pos_in_parent": [
+    885,
+    4
+   ],
+   "picked_instance": 2,
+   "instances": [
+    {
+     "pos": [
+      820,
+      4
+     ],
+     "size": [
+      34,
+      35
+     ],
+     "pos_in_parent": [
+      820,
+      4
+     ]
+    },
+    {
+     "pos": [
+      854,
+      4
+     ],
+     "size": [
+      31,
+      35
+     ],
+     "pos_in_parent": [
+      854,
+      4
+     ]
+    },
+    {
+     "pos": [
+      885,
+      4
+     ],
+     "size": [
+      31,
+      35
+     ],
+     "pos_in_parent": [
+      885,
+      4
+     ]
+    },
+    {
+     "pos": [
+      916,
+      4
+     ],
+     "size": [
+      34,
+      35
+     ],
+     "pos_in_parent": [
+      916,
+      4
+     ]
+    }
+   ],
+   "content": [
+    7,
+    9,
+    18,
+    17
+   ],
+   "face": [
+    5,
+    7,
+    22,
+    21
+   ]
+  }
+ }
+}

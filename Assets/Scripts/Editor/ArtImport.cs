@@ -7,6 +7,6 @@ public class ArtImport : AssetPostprocessor
         if (!assetPath.Contains("Resources/Art")) return;
         var t = (TextureImporter)assetImporter;
         t.textureType = TextureImporterType.Default; t.npotScale = TextureImporterNPOTScale.None; t.mipmapEnabled = false; t.maxTextureSize = 4096;
-        t.filterMode = assetPath.Contains("Resources/Art/px/") ? UnityEngine.FilterMode.Point : UnityEngine.FilterMode.Bilinear; t.textureCompression = TextureImporterCompression.Uncompressed; t.alphaIsTransparency = true; t.wrapMode = UnityEngine.TextureWrapMode.Clamp;
+        t.filterMode = assetPath.Contains("Resources/Art/px/") || assetPath.Contains("Resources/Art/ui/atlas/") ? UnityEngine.FilterMode.Point : UnityEngine.FilterMode.Bilinear; t.textureCompression = TextureImporterCompression.Uncompressed; t.alphaIsTransparency = true; t.wrapMode = UnityEngine.TextureWrapMode.Clamp;
     }
 }

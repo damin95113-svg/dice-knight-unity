@@ -7,10 +7,12 @@ namespace DiceKnight
     {
         // §2.1 상단 바
         public static readonly Vector2 TopBarSize = new Vector2(19.2f, .8f);
-        public static readonly Vector2 FloorChip = new Vector2(-7.7f, 5.0f), TurnChip = new Vector2(-5.3f, 5.0f), ScrapChip = new Vector2(-3.6f, 5.0f);
-        public static readonly Vector2 ReinfQueue = new Vector2(0, 5.0f), ReinfQueueSize = new Vector2(5.0f, .64f);
-        public static readonly Vector2 PhaseRibbon = new Vector2(4.4f, 5.0f), PhaseRibbonSize = new Vector2(3.6f, .56f), BagBtn = new Vector2(6.9f, 5.0f);
-        public static readonly Vector2 SoundBtn = new Vector2(7.6f, 5.0f), HelpBtn = new Vector2(8.3f, 5.0f), CodexBtn = new Vector2(9.0f, 5.0f);
+        // 2026-12-22 통짜 아틀라스(Art/ui/atlas/atlas.json) 그림 자리에 맞춤: 그림 상자 중심. 글자는 그림의 안쪽 면(content) 안에 들어가게
+        public static readonly Vector2 FloorChip = new Vector2(-7.65f, 4.97f), TurnChip = new Vector2(-5.18f, 4.97f), ScrapChip = new Vector2(-3.6f, 4.97f);
+        public static readonly Vector2 FloorChipSize = new Vector2(3.3f, .7f), TurnChipSize = new Vector2(1.32f, .7f), ScrapChipSize = new Vector2(1.52f, .7f);
+        public static readonly Vector2 ReinfQueue = new Vector2(0, 5.03f), ReinfQueueSize = new Vector2(4.4f, .42f);   // 제목판 안쪽 면
+        public static readonly Vector2 PhaseRibbon = new Vector2(4.58f, 5.03f), PhaseRibbonSize = new Vector2(2.72f, .3f), BagBtn = new Vector2(7.06f, 4.97f);   // 리본 안쪽 면
+        public static readonly Vector2 SoundBtn = new Vector2(7.72f, 4.97f), HelpBtn = new Vector2(8.36f, 4.97f), CodexBtn = new Vector2(9.0f, 4.97f);
         public const float ChipH = .56f;
 
         // §2.2 보드: 레인 pitch 1.62, 앞줄(행 0)이 아래, 행 r 중심 y = -0.55 + 1.38r
@@ -21,10 +23,10 @@ namespace DiceKnight
         public static float LaneX(int c, int cols) => (c - (cols - 1) / 2f) * LanePitch;
         public static Vector3 TilePos(int c, int row, int cols) => new Vector3(LaneX(c, cols), FrontY + row * RowStep, 0);
         public const float MonSize = 1.0f, BossSize = 1.25f, MonBackScale = .62f;
-        public const float SlotY = -1.95f; public static readonly Vector2 SlotSize = new Vector2(1.4f, 1.25f);
-        public const float SlotGridY = -2.12f, SlotGridStep = .45f, SlotDie = .42f;   // 칸 안 2x2 주사위 격자 (좌상→우상→좌하→우하)
-        public const float ProjChipY = -1.52f;                                        // 예상 피해 칩 (레인 x - 0.2)
-        public const float DangerY = -1.6f; public static readonly Vector2 DangerSize = new Vector2(1.5f, 2.1f);
+        public const float SlotY = -1.87f; public static readonly Vector2 SlotSize = new Vector2(1.42f, 1.3f);   // 아래 줄 그림 탭에 안 닿게 .08 올림
+        public const float SlotGridY = -1.87f, SlotGridStep = .45f, SlotDie = .42f;   // 칸 안 2x2 주사위 격자 (좌상→우상→좌하→우하)
+        public const float ProjChipY = -1.02f;   // 칸 그림 위 (틀 밖에 따로 뜨는 칩)                                        // 예상 피해 칩 (레인 x - 0.2)
+        public const float DangerY = -1.52f; public static readonly Vector2 DangerSize = new Vector2(1.5f, 2.1f);
         public const float BadgeDX = .545f, BadgeTopY = 0f, BadgeBotY = -.85f, BadgeD = .32f, HpBarY = -1.10f;
         public const float DropStartY = 6.0f;
         // 칸 안 k번째 주사위 자리 (k 0..3)
@@ -33,26 +35,28 @@ namespace DiceKnight
 
         // 호버 카드(왼쪽, 호버 중에만) · 유물 아이콘 줄(오른쪽 세로 6칸). 보드 영역 중심(0,.95) 11.4 x 7.1. design/ui-declutter-1217.md §1
         public static readonly Vector2 InfoCard = new Vector2(-7.65f, 1.9f), InfoCardSize = new Vector2(3.7f, 4.6f);
-        public static readonly Vector2 RelicPlate = new Vector2(9.0f, 2.45f), RelicPlateSize = new Vector2(.8f, 3.7f);
-        public const float RelicRowH = .58f, RelicRow0Y = 3.9f, RelicIconX = 9.0f;
+        public static readonly Vector2 RelicPlate = new Vector2(8.95f, 2.37f), RelicPlateSize = new Vector2(1.1f, 4.26f);
+        public const float RelicRowH = .568f, RelicRow0Y = 4.06f, RelicIconX = 8.95f;   // 유물 판 그림의 6칸 중심
 
         // §2.5 플레이어 패널(좌하) + 방어칸
-        public static readonly Vector2 PlayerPanel = new Vector2(-6.55f, -4.05f), PlayerPanelSize = new Vector2(5.7f, 2.5f);
-        public static readonly Vector2 Portrait = new Vector2(-8.6f, -3.85f); public const float PortraitSize = 1.3f;
-        public static readonly Vector2 NameHp = new Vector2(-7.7f, -3.15f);
-        public static readonly Vector2 HpBar = new Vector2(-6.55f, -3.55f), HpBarSize = new Vector2(2.3f, .3f);
-        public static readonly Vector2 BlockChip = new Vector2(-7.25f, -4.15f), IncomingChip = new Vector2(-6.0f, -4.15f), CurseChip = new Vector2(-6.6f, -4.8f);
-        public static readonly Vector2 DefSlot = new Vector2(-4.55f, -3.75f), DefSlotSize = new Vector2(1.5f, 1.5f);
-        public const float DefGridY = -3.75f;
+        public static readonly Vector2 PlayerPanel = new Vector2(-6.55f, -3.96f), PlayerPanelSize = new Vector2(5.86f, 2.88f);
+        public static readonly Vector2 Portrait = new Vector2(-8.54f, -3.83f); public const float PortraitSize = .9f;   // 초상 홈 안쪽 면
+        public static readonly Vector2 NameHp = new Vector2(-6.61f, -2.75f);   // 패널 위 크림 이름판 가운데
+        public static readonly Vector2 HpBar = new Vector2(-6.38f, -3.59f), HpBarSize = new Vector2(1.92f, .22f);   // 하트 오른쪽 바 안쪽 면 (+.08: 채움 폭 = 크기 - .08)
+        public static readonly Vector2 HpFrame = new Vector2(-6.56f, -3.57f);
+        public static readonly Vector2 BlockChip = new Vector2(-7.21f, -4.17f), IncomingChip = new Vector2(-5.9f, -4.17f), CurseChip = new Vector2(-6.55f, -2.2f);   // 저주: 패널 위에 뜬다
+        public static readonly Vector2 DefSlot = new Vector2(-4.58f, -3.79f), DefSlotSize = new Vector2(1.4f, 1.5f);
+        public const float DefGridY = -3.86f;
 
         // §2.6 주사위 트레이
-        public static readonly Vector2 Tray = new Vector2(0, -4.05f), TraySize = new Vector2(6.6f, 2.4f);
+        public static readonly Vector2 Tray = new Vector2(0, -4.09f), TraySize = new Vector2(6.24f, 1.58f);   // 주사위 상자 안쪽 면
+        public static readonly Vector2 TrayFrame = new Vector2(.01f, -4.01f);
         public const float DieSize = .85f;
 
         // §2.7 행동 버튼
-        public static readonly Vector2 RerollBtn = new Vector2(5.2f, -3.5f), FreezeBtn = new Vector2(5.2f, -4.6f), BtnSize = new Vector2(2.6f, .95f);
-        public static readonly Vector2 Gauge = new Vector2(5.2f, -2.8f), GaugeSize = new Vector2(2.6f, .36f), LuckChip = new Vector2(7.0f, -2.8f);   // 던지기 게이지(버튼 위) · 행운
-        public static readonly Vector2 EndBtn = new Vector2(8.0f, -4.05f), EndBtnSize = new Vector2(2.4f, 2.05f);
+        public static readonly Vector2 RerollBtn = new Vector2(5.14f, -3.64f), FreezeBtn = new Vector2(5.14f, -4.63f), BtnSize = new Vector2(2.8f, 1.0f), FreezeBtnSize = new Vector2(2.8f, .9f);
+        public static readonly Vector2 Gauge = new Vector2(5.15f, -2.81f), GaugeSize = new Vector2(2.86f, .54f), LuckChip = new Vector2(5.15f, -2.3f);   // 던지기 게이지(버튼 위) · 행운
+        public static readonly Vector2 EndBtn = new Vector2(8.02f, -3.99f), EndBtnSize = new Vector2(2.76f, 2.5f);
 
         // §2.8 오버레이
         public static readonly Color Dim = new Color(11 / 255f, 8 / 255f, 20 / 255f, .85f);

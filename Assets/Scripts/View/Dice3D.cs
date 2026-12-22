@@ -301,7 +301,7 @@ namespace DiceKnight
         {
             if (trayN <= 6) return new Vector3((d.spot - (trayN - 1) / 2f) * trayStep + d.jit.x, Layout.Tray.y + d.jit.y, Layout.ZDice);
             int cols = (trayN + 1) / 2, row = d.spot / cols, col = d.spot % cols; float step = cols > 1 ? Mathf.Min(1.35f, 5.4f / (cols - 1)) : 0;
-            return new Vector3((col - (cols - 1) / 2f) * step + d.jit.x * .5f, Layout.Tray.y + (row == 0 ? .5f : -.5f) + d.jit.y * .25f, Layout.ZDice);
+            return new Vector3((col - (cols - 1) / 2f) * step + d.jit.x * .5f, Layout.Tray.y + (row == 0 ? .4f : -.4f) + d.jit.y * .25f, Layout.ZDice);
         }
         Quaternion TrayRot(D d, int v) => FaceRot(v, d.roll);
         Vector3 SlotWorld(int at, int cell) { var p = Game.I.board.SlotPos(at, Mathf.Max(0, cell)); p.z = Layout.ZDice - (cell >= 4 ? .5f : 0); return p; }
@@ -538,7 +538,7 @@ namespace DiceKnight
             bool on = handTag != "" && hand.Count > 0 && inputEnabled && !dragActive; handLabel.gameObject.SetActive(on); if (!on) return;
             float x = 0; foreach (var d in hand) x += d.pos.x; x /= hand.Count;
             if (!ReferenceEquals(handShown, handTag)) { handShown = handTag; Gfx.SetText(handLabel, handTag); }   // TextMesh.text 읽기는 매번 새 문자열이라 마지막 값을 캐시
-            handLabel.transform.localPosition = new Vector3(x, Layout.Tray.y + DIE * .82f, Layout.ZPop);
+            handLabel.transform.localPosition = new Vector3(x, Layout.Tray.y + DIE * .72f, Layout.ZPop);
             var col = handLabel.color; col.a = .75f + .25f * Mathf.Abs(Mathf.Sin(Time.time * 4.5f)); handLabel.color = col;   // 노란 깜빡임
         }
 

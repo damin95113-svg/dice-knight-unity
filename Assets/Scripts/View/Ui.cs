@@ -93,6 +93,7 @@ namespace DiceKnight
         {
             public Transform t; public SpriteRenderer shadow, edge, fill; public Vector2 size; public float bw = .03f; public bool stone = true;
             public Sprite skin;   // 면 질감 (나무·양피지, Ui.Skin). null이면 단색
+            public SpriteRenderer art;   // 통짜 아틀라스 그림 (Ui.ArtBox). 있으면 틀·면·그림자 대신 이것만 보인다
             // 강조색 바꾸기: 돌 틀이면 반만, 얇은 선 판이면 그대로
             public void SetEdge(Color c) => edge.color = stone && Mathf.Min(size.x, size.y) >= PlainBelow ? EdgeTint(c) : c;
             public void Resize(Vector2 s)
@@ -148,6 +149,24 @@ namespace DiceKnight
         public static SpriteRenderer TexRect(Transform p, Vector2 size, bool parch, Color c, int order, Vector3 pos = default, string name = "tex")
         { var s = Gfx.Spr(p, Tex(parch) ?? Gfx.Pixel(), c, order, pos, name); s.drawMode = SpriteDrawMode.Tiled; s.size = size; return s; }
         // order, order+1, order+2 를 쓴다. 안쪽 내용은 order+3 이상.
+        // ── 통짜 UI 아틀라스 (Art/ui/atlas/*.png, ArtConcepts/ui_atlas/applied_battle/snap.py). 도트 1칸 = .02u = 1080p 2px. 9-slice 없이 그린 크기 그대로 ──
+        public const float AtlasPPU = 50;
+        static readonly Dictionary<string, Sprite> atlas = new Dictionary<string, Sprite>();
+        public static Sprite Atlas(string n)
+        {
+            if (atlas.TryGetValue(n, out var sp)) return sp;
+            var tex = Resources.Load<Texture2D>("Art/ui/atlas/" + n); if (tex) tex.filterMode = FilterMode.Point;
+            return atlas[n] = tex ? Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(.5f, .5f), AtlasPPU, 0, SpriteMeshType.FullRect) : null;
+        }
+        public static SpriteRenderer AtlasSpr(Transform p, string n, int order, Vector3 pos = default, string name = "art") => Gfx.Spr(p, Atlas(n), Color.white, order, pos, name);
+        // 상자의 틀·면·그림자를 끄고 아틀라스 그림 하나로 바꾼다 (Btn 판정·글자 자리는 그대로). off: 그림 중심을 상자 중심에서 옮길 때
+        public static Box ArtBox(Box b, string n, Vector2 off = default)
+        {
+            b.shadow.enabled = b.edge.enabled = b.fill.enabled = false;
+            if (!b.art) b.art = AtlasSpr(b.t, n, b.fill.sortingOrder, off); else b.art.sprite = Atlas(n);
+            return b;
+        }
+
         public static Box MakeBox(Transform parent, Vector2 size, Color fill, Color edge, int order, Vector3 pos = default, bool shadow = true, string name = "box", float bw = .03f, bool stone = true)
         {
             var b = new Box { bw = bw, stone = stone }; b.t = Gfx.Go(name, parent, pos).transform;
@@ -397,7 +416,9 @@ namespace DiceKnight
             root.localEulerAngles = new Vector3(0, 0, offRot);
             var f = Ui.Face(face); if (hot) f = Color.Lerp(f, Pal.Ink, .1f); if (flash > 0) f = Color.Lerp(f, Pal.Red, flash);
             box.fill.color = f; box.SetEdge(hot ? Pal.Gold : (flash > 0 ? Color.Lerp(edge, Pal.Red, flash) : edge));
-            box.shadow.enabled = !Pressed; mask.enabled = live && !en;
+            if (box.art) box.art.color = flash > 0 ? Color.Lerp(Color.white, Pal.Red, flash * .6f) : Pressed ? new Color(.82f, .8f, .86f) : Color.white;   // 그림 버튼: 누르면 살짝 어둡게, 거부되면 붉게
+            else box.shadow.enabled = !Pressed;
+            mask.enabled = live && !en;
         }
     }
 }

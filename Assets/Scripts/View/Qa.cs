@@ -13,7 +13,7 @@ namespace DiceKnight
     {
         public static bool Active;
         public static int ClickFrame = -1; public static bool Clicked => Active && Time.frameCount == ClickFrame; // QA용 "아무 데나 클릭"
-        public static string Dir, Only;   // -qaonly FLOW,HUB → 그 단계만
+        public static string Dir, Only; static int W = 1280, H = 720;   // -qa1080 → 1920x1080   // -qaonly FLOW,HUB → 그 단계만
         static Qa I;
         string burst; int burstI, burstN, burstEvery, nextFrame;
 
@@ -21,7 +21,7 @@ namespace DiceKnight
         static void Parse()
         {
             var a = Environment.GetCommandLineArgs();
-            for (int i = 0; i < a.Length - 1; i++) { if (a[i] == "-autoshot") Dir = a[i + 1]; if (a[i] == "-qaonly") Only = a[i + 1]; }
+            for (int i = 0; i < a.Length - 1; i++) { if (a[i] == "-autoshot") Dir = a[i + 1]; if (a[i] == "-qaonly") Only = a[i + 1]; if (a[i] == "-qa1080") { W = 1920; H = 1080; } }
             Active = Dir != null;
             if (Active) { Directory.CreateDirectory(Dir); Meta.Prefix = "qa_"; Meta.ResetForQa(); }   // 진행 저장(플래그 포함)을 실제 저장과 분리하고 비운다
         }
@@ -65,12 +65,12 @@ namespace DiceKnight
         void Capture(string name)
         {
             var cam = Boot.Cam; var prev = RenderTexture.active;
-            var rt = RenderTexture.GetTemporary(1280, 720, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.Default, 4);
-            var img = new Texture2D(1280, 720, TextureFormat.RGB24, false);
+            var rt = RenderTexture.GetTemporary(W, H, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.Default, 4);
+            var img = new Texture2D(W, H, TextureFormat.RGB24, false);
             try
             {
                 cam.targetTexture = rt; cam.Render(); RenderTexture.active = rt;
-                img.ReadPixels(new Rect(0, 0, 1280, 720), 0, 0); img.Apply();
+                img.ReadPixels(new Rect(0, 0, W, H), 0, 0); img.Apply();
                 File.WriteAllBytes(Path.Combine(Dir, name + ".png"), img.EncodeToPNG());
             }
             finally { cam.targetTexture = null; RenderTexture.active = prev; RenderTexture.ReleaseTemporary(rt); Destroy(img); }

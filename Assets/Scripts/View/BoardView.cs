@@ -27,7 +27,7 @@ namespace DiceKnight
         class Slot
         {
             public Transform root; public Transform[] dash; public SpriteRenderer[] dsr; public Vector2 size; public float flow, hover, perim;
-            public SpriteRenderer chip; public TextMesh num, tag, label, sub; public Vector3 center;
+            public SpriteRenderer chip, art; public TextMesh num, tag, label, sub; public Vector3 center;
         }
 
         void Awake() { I = this; }
@@ -86,13 +86,15 @@ namespace DiceKnight
             s.perim = 2 * (size.x + size.y); int n = Mathf.FloorToInt(s.perim / .2f); s.dash = new Transform[n]; s.dsr = new SpriteRenderer[n];
             for (int i = 0; i < n; i++) { s.dsr[i] = Gfx.Spr(s.root, Px(), Pal.Line, 3, Vector3.zero, "d"); s.dash[i] = s.dsr[i].transform; }
             PlaceDashes(s);
+            foreach (var d in s.dsr) d.color = Color.clear;   // 칸 틀은 통짜 아틀라스 그림. 점선은 끌어다 놓을 때만 (UpdateSlot)
+            if (lane) s.art = Ui.AtlasSpr(s.root, "attack_slot", 2);   // 방어칸 그림은 플레이어 패널 그림 안에 있다
             if (lane)
             {
                 s.chip = Gfx.Panel(s.root, new Vector2(.8f, .34f), Pal.Gold, 6, new Vector3(-.2f, Layout.ProjChipY - Layout.SlotY), 8, "chip");
                 s.num = Gfx.Text(s.root, "", .3f, Pal.Pip, 7, new Vector3(-.2f, Layout.ProjChipY - Layout.SlotY));
                 s.tag = Gfx.Text(s.root, "", .2f, Pal.Gold, 7, new Vector3(.36f, Layout.ProjChipY - Layout.SlotY), TextAnchor.MiddleLeft);
-                s.label = Gfx.Text(s.root, "공격", .26f, Pal.Line, 7, new Vector3(0, Layout.ProjChipY - Layout.SlotY));
-                s.sub = Gfx.Text(s.root, "", .2f, Pal.Blue, 7, new Vector3(0, Layout.ProjChipY - Layout.SlotY - .3f));
+                s.label = Gfx.Text(s.root, "공격", .22f, Pal.Line, 7, Vector3.zero);   // 빈 칸 가운데
+                s.sub = Gfx.Text(s.root, "", .2f, Pal.Blue, 7, new Vector3(0, Layout.ProjChipY - Layout.SlotY + .28f));   // 칩 위
             }
             else
             {   // 방어칸: 오른쪽 위에 막을 양 칩
@@ -374,7 +376,7 @@ namespace DiceKnight
         {
             if (s == null) return; float tgt = hov ? 1 : 0; float old = s.hover; s.hover = Mathf.MoveTowards(s.hover, tgt, dt * 8f);
             if (s.hover > 0) { s.flow += dt * .5f; PlaceDashes(s); }
-            if (s.hover != old || hov) { var c = Color.Lerp(Pal.Line, Pal.Gold, s.hover); foreach (var d in s.dsr) d.color = c; }
+            if (s.hover != old || hov) { var c = Pal.Gold; c.a = s.hover; foreach (var d in s.dsr) d.color = c; if (s.art) s.art.color = Color.Lerp(Color.white, new Color(1.15f, 1.05f, .8f), s.hover); }
         }
 
         // ── 불꽃 / 팝업 / 링 ──
