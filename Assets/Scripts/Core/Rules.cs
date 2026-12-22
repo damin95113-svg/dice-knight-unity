@@ -814,7 +814,7 @@ namespace DiceKnight
                 if (d == 0) { ev.Add(new Ev { k = "armor", c = c }); return 0; }
                 if (m.shield) { m.shield = false; ev.Add(new Ev { k = "shield", c = c }); if (!ram && !aim) { if (!Has(S, "lightsout")) return 0; d /= 2; Flash(ev, "lightsout"); if (d <= 0) return 0; } }
                 bool ex0 = d == m.hp || PerfectPipSum && dice && !carry && vals.Sum() == m.hp;   // 퍼펙트가 될 피해 (단단한 껍질 통과·불사 막음)
-                if (LateBlock(S, c, m, ref d, ev)) return 0; if (GimBlock(S, c, m, d, ex0, ev)) return 0;   // 기믹 라이브러리: 무형·단단한 껍질 (Core/Gimmicks.cs)
+                if (LateBlock(S, c, m, ref d, dice, ev)) return 0; if (GimBlock(S, c, m, d, ex0, ev)) return 0;   // 기믹 라이브러리: 무형·단단한 껍질 (Core/Gimmicks.cs)
                 d = Gate(S, c, m, d, ev); d = Cap45(S, c, m, d, dice, ev); if (d <= 0) return 0;   // 4·5막 한 턴 피해 상한 (방벽 석상·거울 군주·종지기)
                 bool first = !carry;   // 눈 합 퍼펙트는 이 공격이 처음 맞힌 적만
                 ev.Add(new Ev { k = "dmg", c = c, v = d, b = carry ? 1 : 0 }); m.hurt = true; carry = true;

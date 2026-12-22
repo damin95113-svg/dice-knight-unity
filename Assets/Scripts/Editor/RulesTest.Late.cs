@@ -11,20 +11,21 @@ public static partial class RulesTest
     {
         int f0 = fails;
         foreach (var t in new[] { "platebearer", "rammer", "bannerman", "mutemonk" }) A(R.MON.ContainsKey(t), "late mob " + t);
-        // 겹방패: 맞을 때마다 한 겹만 벗겨지고 피해 없음, 다 벗기면 맞는다, 안 맞은 턴엔 1겹 재생
-        { var S = One(C(L("platebearer"))); var m = S.cols[0][0]; int h = m.hp; m.cd = 9;
-          R.Hit(S, 0, 50, false, new List<Ev>()); A(m.hp == h && R.Plates(m) == 1, "plate 1 stripped, no damage");
+        // 겹방패: 주사위 공격 한 번에 한 겹만 벗겨지고 피해 없음, 유물 피해는 막힘, 다 벗기면 맞는다, 안 맞은 턴엔 1겹 재생
+        { var S = One(C(L("platebearer"))); var m = S.cols[0][0]; int h = m.hp; m.cd = 9; var dv = new List<int> { 6 };
+          R.Hit(S, 0, 50, false, new List<Ev>()); A(m.hp == h && R.Plates(m) == 2, "relic damage blocked by plates");
+          R.Hit(S, 0, 50, false, new List<Ev>(), dv); A(m.hp == h && R.Plates(m) == 1, "plate 1 stripped, no damage");
           R.ResolveEnemies(S); A(R.Plates(m) == 1, "no plate regen on a hit turn " + R.Plates(m));
           R.ResolveEnemies(S); A(R.Plates(m) == 2, "plate regen when untouched " + R.Plates(m));
-          R.Hit(S, 0, 1, false, new List<Ev>()); R.Hit(S, 0, 1, false, new List<Ev>()); R.Hit(S, 0, 3, false, new List<Ev>()); A(m.hp == h - 3, "after plates, damage goes in " + m.hp); }
+          R.Hit(S, 0, 1, false, new List<Ev>(), dv); R.Hit(S, 0, 1, false, new List<Ev>(), dv); R.Hit(S, 0, 3, false, new List<Ev>(), new List<int> { 3 }); A(m.hp == h - 3, "after plates, damage goes in " + m.hp); }
         // 파갑: 방어로 절반까지만
         { var S = One(C(L("rammer"))); var m = S.cols[0][0]; m.cd = 1; m.atk = 10; S.block = 20; int h = S.hp; R.ResolveEnemies(S); A(h - S.hp == 5, "sunder: block stops only half " + (h - S.hp)); }
         // 군기: 다른 앞줄 적은 한 방에 최대 체력 절반까지만
         { var S = One(C(L("slime"), L("goblin", "bannerman"))); var m = S.cols[0][0]; int cap = (m.max + 1) / 2; R.Hit(S, 0, 999, false, new List<Ev>()); A(S.cols[0].Count == 1 && m.hp == m.max - cap, "banner caps a hit to half max " + m.hp + "/" + m.max);
           S.cols[1].Clear(); R.Hit(S, 0, 999, false, new List<Ev>()); A(S.cols[0].Count == 0, "no banner: one hit kills"); }
         // 침묵: 앞줄에서 행동하면 유물 하나가 잠든다 (고유 제외), 쓰러뜨리면 깨어난다
-        { var S = One(C(L("mutemonk")), "kshield", "thorns"); var m = S.cols[0][0]; m.cd = 1; S.block = 99; R.ResolveEnemies(S); A(S.mute == "thorns" && !R.Has(S, "thorns") && R.Has(S, "kshield"), "silence mutes a non-unique relic " + S.mute);
-          R.Hit(S, 0, 999, false, new List<Ev>()); A(S.mute == null && R.Has(S, "thorns"), "relic wakes when the monk dies"); }
+        { var S = One(C(L("mutemonk")), "kshield", "fourth", "thorns", "fang"); var m = S.cols[0][0]; m.cd = 1; S.block = 99; R.ResolveEnemies(S); A(S.mute == "fang" && !R.Has(S, "fang") && R.Has(S, "kshield") && R.Has(S, "fourth"), "silence mutes the newest eligible relic " + S.mute);
+          R.Hit(S, 0, 999, false, new List<Ev>()); A(S.mute == null && R.Has(S, "fang"), "relic wakes when the monk dies"); }
         // 감소 하한: 3막부터 정액 감소를 다 합쳐도 원래 공격의 MinDmgFrac 밑으로 못 깎는다 (방어는 그대로)
         { var S = One(C(L("goblin")), "thickskin", "ironwill"); S.stage = 24; var m = S.cols[0][0]; m.atk = 20; m.cd = 1; int h = S.hp; R.ResolveEnemies(S); int fl = (int)System.Math.Ceiling(20 * R.MinDmgFrac[4]); A(h - S.hp == System.Math.Max(8, fl), "act5 reduction floor " + (h - S.hp)); }
         // 보스 관문: 한 턴에 다음 페이즈 경계 아래로 못 내려간다

@@ -14,7 +14,7 @@ namespace DiceKnight
         // ── 기믹 상수 ──
         public const int BellStart = 5, BellStart2 = 4, BellDmg = 16;   // 2026-12-22 후반 재밸런스: 시계 5→4 (방어로 절반까지만)   // 종지기: 자정 시계 5에서 시작, 0이면 타종 28 (2페이즈는 3에서 다시)
         public const int BellP1Atk = 8, BellP1Every = 2, BellP2Atk = 6, BellP2Every = 1, BellSummonMax = 4;
-        public const int FateP2Atk = 20, FateP3Atk = 18, FateDoom = 3, FateDoomDmg = 60, FateSummonMax = 2;   // 2026-12-22: 14/10/6/40 → 20/14/5/60
+        public const int FateP2Atk = 24, FateP3Atk = 18, FateDoom = 3, FateDoomDmg = 60, FateSummonMax = 2;   // 2026-12-22: 14/10/6/40 → 20/14/5/60
         public const int MirrorMax = 10;   // 거울 기사·거울 군주: 되돌리는 피해 상한
 
         static bool Is(Mon m, string id) => m != null && m.t == id;
@@ -140,8 +140,10 @@ namespace DiceKnight
                 if (m.g2 > 0) { m.g2--; ev.Add(new Ev { k = "clock", c = c, v = m.g2 }); }
                 else HeavyHit(S, c, m, FateDoomDmg, ev);   // 종말: 방어로 절반까지만 (2026-12-22)
             }
+            if (S.turn > FateRageTurn) { m.atk = (m.g1 == 0 ? 4 * n + 4 : m.g1 == 1 ? FateP2Atk : FateP3Atk) + 2 * (S.turn - FateRageTurn); }   // 소프트 격노: 오래 끌면 턴마다 공격 +2 (2026-12-22)
             ev.Add(new Ev { k = "gim", c = c, v = n });
         }
+        public const int FateRageTurn = 14;
 
         // 적 턴 맨 끝 (위층 적이 내려온 뒤): 매복 암살자 무장/기습, 피해 상한 초기화
         //  ambusher g1 = 1: 뒷줄에서 기다리는 중 → 맨 앞에 서는 순간 대기 1
