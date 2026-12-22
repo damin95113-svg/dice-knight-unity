@@ -278,10 +278,14 @@ namespace DiceKnight
         {
             var c = Layout.Tray; int o = -30;   // 시안: 돌 틀 + 나무 테 + 양피지 바닥
             Ui.Skin(Ui.MakeBox(rBack, new Vector2(7.0f, 2.7f), Ui.Wood, Ui.Stone, o, c, true, "dicebox"), false);
-            Ui.TexRect(rBack, Layout.TraySize, true, Ui.Parch, o + 4, new Vector3(c.x, c.y, 0), "felt");
-            Ui.Rect(rBack, new Vector2(Layout.TraySize.x, .08f), new Color(.24f, .16f, .1f, .45f), o + 5, new Vector3(c.x, c.y + Layout.TraySize.y / 2 - .04f, 0), "ledge");
+            // 바닥: 양피지 → 어두운 가죽 (폴리싱 2026-12-22, 은 주사위가 가장 밝게). 양피지 결 텍스처에 어두운 색을 곱해 가죽 결로 쓴다
+            Ui.TexRect(rBack, Layout.TraySize, true, Gfx.Hex(0x3a3242), o + 4, new Vector3(c.x, c.y, 0), "felt");
+            var pool = Gfx.GlowSpr(rBack, Gfx.Hex(0xffb060, .1f), 1, o + 5, new Vector3(c.x, c.y + .1f, 0)); pool.transform.localScale = new Vector3(6.4f, 2.6f, 1);   // 주사위 밑 따뜻한 불빛
+            Ui.Rect(rBack, new Vector2(Layout.TraySize.x, .1f), new Color(.03f, .02f, .05f, .7f), o + 5, new Vector3(c.x, c.y + Layout.TraySize.y / 2 - .05f, 0), "ledge");   // 안쪽 그림자 (위·왼쪽)
+            Ui.Rect(rBack, new Vector2(.07f, Layout.TraySize.y), new Color(.03f, .02f, .05f, .5f), o + 5, new Vector3(c.x - Layout.TraySize.x / 2 + .035f, c.y, 0), "ledgeL");
+            Ui.Rect(rBack, new Vector2(Layout.TraySize.x, Gfx.Texel), Gfx.Hex(0x5a4c5e, .8f), o + 5, new Vector3(c.x, c.y - Layout.TraySize.y / 2 + Gfx.Texel / 2, 0), "lip");   // 아래 밝은 턱
             for (int i = 0; i < 4; i++) Ui.Disc(rBack, .1f, Pal.Line, o + 6, new Vector3(c.x + (i % 2 * 2 - 1) * 3.4f, c.y + (i / 2 * 2 - 1) * 1.25f, 0), "stud");
-            Gfx.Text(rBack, "클릭 고정 · 끌어 놓기 · 우클릭 방어칸 · Q 모두 되돌리기 · F1 족보", .17f, Ui.InkMute, o + 6, new Vector3(c.x, c.y - Layout.TraySize.y / 2 + .14f, 0));   // 조작 안내 (빠진 설명 보충)
+            Gfx.Text(rBack, "클릭 고정 · 끌어 놓기 · 우클릭 방어칸 · Q 모두 되돌리기 · F1 족보", .17f, Gfx.Hex(0x9a8f80), o + 6, new Vector3(c.x, c.y - Layout.TraySize.y / 2 + .14f, 0));   // 조작 안내 (빠진 설명 보충)
         }
 
         void BuildPlayer()

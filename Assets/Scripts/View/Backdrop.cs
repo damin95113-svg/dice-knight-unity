@@ -6,29 +6,32 @@ namespace DiceKnight
 {
     public class Backdrop : MonoBehaviour
     {
-        SpriteRenderer[] torch, torchGlow, dust; float[] dph; Vector3[] dbase;
+        SpriteRenderer[] torch, torchGlow, torchHalo, dust, ember; float[] dph, eph; Vector3[] dbase, ebase; SpriteRenderer furnace, baseFill;
         SpriteRenderer top; SpriteRenderer[] wall; static Backdrop I; float rustK, rustTo;
         Transform scroll; float off, climbed;   // 층 오를 때 벽(벽돌·기둥·횃불)이 아래로 흐른다. 한 장 = 10.8u, 두 장을 위아래로 이어 루프
         const float TileH = 10.8f;
-        static readonly Color TopN = Gfx.Hex(0x5a2458, .45f), TopR = Gfx.Hex(0x4a2418, .45f), WallN = new Color(1, 1, 1, .5f), WallR = new Color(1f, .62f, .45f, .55f);
+        static readonly Color TopN = Gfx.Hex(0x34508e, .42f), TopR = Gfx.Hex(0x4a2418, .45f), WallN = new Color(.86f, .94f, 1f, .55f), WallR = new Color(1f, .62f, .45f, .55f);
         // 녹슨 탑 (불씨 단계): 광원·벽돌은 녹빛, 횃불은 푸른 녹(파티나), 티끌은 쇳가루
         public static void Retint(bool rusted) { if (I != null) I.rustTo = rusted ? 1 : 0; }
         // 막별 배경색 (사용자 2026-12-21): 1막은 원래 마젠타, 2막은 차가운 푸른 동굴빛, 3막은 핏빛, 4막 톱니 시계탑은 녹청+황동, 5막 공허의 성좌는 남흑+창백한 금 (2026-12-22).
         // 무한 탑은 마지막 막 색. 녹슨 탑(불씨)이면 녹빛이 위에 덮인다
         static readonly Color[] ActTop = { TopN, Gfx.Hex(0x1f4f78, .5f), Gfx.Hex(0x7a1f26, .5f), Gfx.Hex(0x1e6e63, .5f), Gfx.Hex(0x2a1f66, .55f) };
         static readonly Color[] ActWall = { WallN, new Color(.66f, .84f, 1f, .5f), new Color(1f, .62f, .58f, .52f), new Color(.86f, .78f, .52f, .5f), new Color(.82f, .8f, 1f, .48f) };
+        // 벽 바탕색 (폴리싱 2026-12-22): 1막은 타이틀 대장간의 차가운 푸른 돌, 나머지 막은 원래 어둠(Pal.Void)
+        static readonly Color[] ActBase = { Gfx.Hex(0x1a2139), Pal.Void, Pal.Void, Pal.Void, Pal.Void };
         int act = -1;
         public static void SetAct(int a) { if (I == null) return; a = Mathf.Clamp(a, 0, ActTop.Length - 1); if (I.act == a) return; I.act = a; I.Paint(); }
-        void Paint() { int a = Mathf.Max(0, act); top.color = Color.Lerp(ActTop[a], TopR, rustK); foreach (var w in wall) w.color = Color.Lerp(ActWall[a], WallR, rustK); }
+        void Paint() { int a = Mathf.Max(0, act); baseFill.color = Color.Lerp(ActBase[a], Pal.Void, rustK); top.color = Color.Lerp(ActTop[a], TopR, rustK); foreach (var w in wall) w.color = Color.Lerp(ActWall[a], WallR, rustK); }
 
         public static void Build(Transform world)
         {
             var root = Gfx.Go("Backdrop", world, new Vector3(0, 0, Layout.ZBack)); var bd = root.AddComponent<Backdrop>(); I = bd;
             // 상단 광원: 화면 위 중앙, 반경 9u (지름 18)
+            bd.baseFill = Gfx.Spr(root.transform, Gfx.Pixel(), ActBase[0], -100, Vector3.zero, "base"); bd.baseFill.transform.localScale = new Vector3(19.6f, 11.2f, 1);
             var top = bd.top = Gfx.Spr(root.transform, Gfx.Glow(), TopN, -49, new Vector3(0, 5.4f, 0), "topLight"); top.transform.localScale = new Vector3(18, 18, 1); // 비네팅(-50) 위에 약하게 (사용자 2026-12-19)
             // 벽 묶음 (벽돌·기둥·횃불): 같은 장을 y=0, y=10.8 두 벌 만들어 스크롤 루프. 벽돌 18줄(짝수)이라 위아래 이음매가 맞는다
             bd.scroll = Gfx.Go("wallScroll", root.transform, Vector3.zero).transform; var brick = BrickSprite();
-            bd.wall = new SpriteRenderer[2]; bd.torch = new SpriteRenderer[4]; bd.torchGlow = new SpriteRenderer[4];
+            bd.wall = new SpriteRenderer[2]; bd.torch = new SpriteRenderer[4]; bd.torchGlow = new SpriteRenderer[4]; bd.torchHalo = new SpriteRenderer[4];
             for (int k = 0; k < 2; k++)
             {
                 float oy = k * TileH; var sc = bd.scroll;
@@ -40,31 +43,48 @@ namespace DiceKnight
                 {
                     int n = k * 2 + i; float x = i == 0 ? -4.9f : 4.9f; var g = Gfx.Go("torch", sc, new Vector3(x, oy + 2.9f, 0)).transform;
                     Gfx.Panel(g, new Vector2(.12f, .5f), Gfx.Hex(0x2a2038), -96, new Vector3(0, -.25f, 0), 3); Gfx.Panel(g, new Vector2(.34f, .1f), Gfx.Hex(0x3a2f4f), -96, new Vector3(0, 0, 0), 3);
-                    bd.torchGlow[n] = Gfx.GlowSpr(g, Pal.Ember, 3.2f, -95, new Vector3(0, .35f, 0)); bd.torch[n] = Gfx.GlowSpr(g, Pal.Ember, .38f, -94, new Vector3(0, .25f, 0));
+                    bd.torchHalo[n] = Gfx.GlowSpr(g, Pal.Ember, 9f, -95, new Vector3(0, .1f, 0)); bd.torchGlow[n] = Gfx.GlowSpr(g, Pal.Ember, 5.2f, -95, new Vector3(0, .35f, 0)); bd.torch[n] = Gfx.GlowSpr(g, Pal.Ember, .5f, -94, new Vector3(0, .25f, 0));   // 횃불이 벽을 실제로 비춘다 (빛 웅덩이 + 넓은 무리)
                 }
             }
             // 티끌
             bd.dust = new SpriteRenderer[14]; bd.dph = new float[14]; bd.dbase = new Vector3[14];
             for (int i = 0; i < 14; i++) { var d = Gfx.Spr(root.transform, Gfx.Disc(), new Color(.75f, .7f, .95f, .22f), -93, Vector3.zero, "dust"); d.transform.localScale = Vector3.one * Random.Range(.04f, .09f); bd.dust[i] = d; bd.dph[i] = Random.value * 60; bd.dbase[i] = new Vector3(Random.Range(-9f, 9f), Random.Range(-5f, 5f), 0); }
+            // 불씨: 오른쪽(화로 쪽, 버튼 위 빈 곳)과 횃불에서 떠오르는 주황 불티
+            bd.ember = new SpriteRenderer[12]; bd.eph = new float[12]; bd.ebase = new Vector3[12];
+            for (int i = 0; i < 12; i++) { var e = Gfx.Spr(root.transform, Gfx.Pixel(), new Color(1, .65f, .3f, 0), -47, Vector3.zero, "ember"); e.transform.localScale = Vector3.one * Gfx.Texel * (i % 3 == 0 ? 2 : 1); bd.ember[i] = e; bd.eph[i] = Random.value; bd.ebase[i] = i < 7 ? new Vector3(Random.Range(6.3f, 9.4f), -2.6f, 0) : new Vector3((i % 2 == 0 ? -4.9f : 4.9f) + Random.Range(-.25f, .25f), 3.2f, 0); }
+            // 판 가운데 은은한 조명 (경고 빨강을 해치지 않게 아주 약하게)
+            var spot = Gfx.GlowSpr(root.transform, Gfx.Hex(0xffe0b0, .07f), 1, -92, new Vector3(0, .9f, 0)); spot.transform.localScale = new Vector3(11, 8.5f, 1);
             // 비네트
             var vg = Gfx.Spr(root.transform, VignetteSprite(), Color.white, -50, Vector3.zero, "vignette"); vg.transform.localScale = new Vector3(19.2f, 19.2f, 1);   // 스프라이트가 1 x 144/256u 라 두 축 모두 19.2배 = 19.2 x 10.8
+            // 온도 대비 (타이틀 구도): 왼쪽은 차가운 돌빛, 오른쪽 아래는 화로 불빛 (턴 종료 금 버튼 쪽)
+            var cold = Gfx.GlowSpr(root.transform, Gfx.Hex(0x3050a0, .11f), 1, -48, new Vector3(-9.6f, .8f, 0)); cold.transform.localScale = new Vector3(11, 14, 1);
+            bd.furnace = Gfx.GlowSpr(root.transform, Gfx.Hex(0xff6a20, .16f), 1, -48, new Vector3(9.4f, -5.6f, 0)); bd.furnace.transform.localScale = new Vector3(13, 10, 1);
+            var warm = Gfx.GlowSpr(root.transform, Gfx.Hex(0xff7a30, .07f), 1, -48, new Vector3(9.6f, 1.5f, 0)); warm.transform.localScale = new Vector3(9, 12, 1);
         }
 
         void Update()
         {
             float t = Time.time;
             if (rustK != rustTo) { rustK = Mathf.MoveTowards(rustK, rustTo, Time.unscaledDeltaTime * 1.5f); Paint(); }
-            Color tc = Color.Lerp(new Color(1, .42f, .62f), new Color(.55f, 1f, .78f), rustK), dc = Color.Lerp(new Color(.95f, .6f, .85f), new Color(.95f, .55f, .35f), rustK);
+            Color tc = Color.Lerp(new Color(1, .68f, .32f), new Color(.55f, 1f, .78f), rustK), gc = Color.Lerp(new Color(1, .54f, .24f), new Color(.37f, .77f, .63f), rustK), dc = Color.Lerp(new Color(.72f, .8f, 1f), new Color(.95f, .55f, .35f), rustK);
             for (int n = 0; n < torch.Length; n++)
             {
                 int i = n % 2; float f = .8f + .2f * Mathf.PerlinNoise(t * 6 + i * 10, 0) + .08f * Mathf.Sin(t * 13 + i * 2);
-                torchGlow[n].color = new Color(1, .45f, .7f, .16f * f); torch[n].color = new Color(tc.r, tc.g, tc.b, .55f * f); torch[n].transform.localScale = new Vector3(.3f, .38f * f, 1);
+                torchGlow[n].color = new Color(gc.r, gc.g, gc.b, .2f * f); torchHalo[n].color = new Color(gc.r * .8f, gc.g * .5f, gc.b * .5f, .08f * f); torch[n].color = new Color(tc.r, tc.g, tc.b, .7f * f); torch[n].transform.localScale = new Vector3(.4f, .5f * f, 1);
             }
             for (int i = 0; i < dust.Length; i++)
             {
                 float tt = t * .15f + dph[i]; float y = Mathf.Repeat(dbase[i].y + 5f + t * .12f * (.6f + (i % 3) * .3f) - (climbed + off) * (1.2f + (i % 3) * .25f), 10f) - 5f;   // 오를 때 티끌은 벽보다 조금 빨리 (가까운 층)
                 dust[i].transform.localPosition = new Vector3(dbase[i].x + Mathf.Sin(tt * 3) * .4f, y, 0);
                 float edge = Mathf.Min(1, (5f - Mathf.Abs(y)) * 1.5f); dust[i].color = new Color(dc.r, dc.g, dc.b, .22f * Mathf.Clamp01(edge));
+            }
+            furnace.color = new Color(1, .42f, .13f, .14f + .03f * Mathf.PerlinNoise(t * 1.7f, 3));
+            for (int i = 0; i < ember.Length; i++)
+            {
+                bool low = i < 7; float life = low ? 5.5f : 2.2f, k = Mathf.Repeat(t / life + eph[i], 1f);
+                float y = ebase[i].y + k * (low ? 4.8f : 1.4f), x = ebase[i].x + Mathf.Sin((t + eph[i] * 9) * 2.1f) * .18f - (low ? k * .9f : 0);
+                ember[i].transform.localPosition = new Vector3(Gfx.SnapTexel(x), Gfx.SnapTexel(y), 0);
+                float a = Mathf.Sin(k * Mathf.PI); ember[i].color = Color.Lerp(new Color(tc.r, tc.g, tc.b, .85f * a), new Color(gc.r, gc.g * .6f, gc.b * .5f, .5f * a), k);
             }
         }
 

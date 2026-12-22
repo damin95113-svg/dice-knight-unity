@@ -114,7 +114,7 @@ namespace DiceKnight
             }
             void SkinFill() { if (!skin) return; var sz = fill.size; fill.sprite = skin; fill.drawMode = SpriteDrawMode.Tiled; fill.size = sz; }
         }
-        // 돌 테두리 9-slice (Art/ui/frame_*.png, ArtConcepts/ui_gemini/frames.py 가 만든다). 두께 통일: 전부 얇은 틀, 큰 오버레이 패널만 중간 틀.
+        // 돌 테두리 9-slice (Art/ui/frame_*.png, ArtConcepts/ui_gemini/frames.py 가 만든다; 2026-12-22 안쪽 금선·금 징을 PNG에 구움, 원본 ArtConcepts/backup_art/20261222_frames/). 두께 통일: 전부 얇은 틀, 큰 오버레이 패널만 중간 틀.
         // a가 b 아래가 되게 두 렌더러의 order를 맞바꾼다 (MakeBox의 order+1/+2 두 칸 안에서)
         static void Under(SpriteRenderer a, SpriteRenderer b) { if (a.sortingOrder > b.sortingOrder) { int o = a.sortingOrder; a.sortingOrder = b.sortingOrder; b.sortingOrder = o; } }
         const float MidFrameMin = 7f, PlainBelow = .45f; const int ThinOver = 3, ThinBorder = 9, MidOver = 4, MidBorder = 12;
@@ -131,10 +131,10 @@ namespace DiceKnight
         // 금색 면(턴 종료·출정·떠나기 등)은 돌 틀 시트의 황토색으로 칠한다 (사용자 2026-12-19 "안쪽 색 이걸로"). 글자·강조의 Pal.Gold 는 그대로.
         public static readonly Color GoldFace = Gfx.Hex(0xbb8d3e);
         // 패널 면은 Pal.Panel 보다 진하고 채도 있는 남보라 (사용자 2026-12-19 "좀 더 색깔있고 어둡게")
-        public static readonly Color PanelFace = Gfx.Hex(0x221a3e);
+        public static readonly Color PanelFace = Gfx.Hex(0x1c1b3c);   // 폴리싱 2026-12-22: 보라 → 남색 쪽으로 살짝 (돌 틀 금 테두리·은 주사위와 맞춤)
         public static Color Face(Color c) => c == Pal.Gold ? GoldFace : c == Pal.Panel ? PanelFace : c;
         // 전투 화면 재질 (사용자 시안 2026-12-19): 나무 판자·양피지. 질감은 흰 바탕 결이라 색은 곱해서 입힌다 (tools/art/ui_castle.py)
-        public static readonly Color Wood = Gfx.Hex(0x7a5233), WoodDark = Gfx.Hex(0x4a3222), Parch = Gfx.Hex(0xe9d6ae), Slate = Gfx.Hex(0x2f2c30), Stone = Gfx.Hex(0x8c8478);   // Stone = 돌 틀 색 (보라 Pal.Line 대신)
+        public static readonly Color Wood = Gfx.Hex(0x5f4331), WoodDark = Gfx.Hex(0x4a3222), Parch = Gfx.Hex(0xdcc69a), Slate = Gfx.Hex(0x2f2c30), Stone = Gfx.Hex(0x8c8478);   // Stone = 돌 틀 색 (보라 Pal.Line 대신)
         public static readonly Color InkDark = Gfx.Hex(0x3b2818), InkMute = Gfx.Hex(0x7d6247), InkAccent = Gfx.Hex(0x9a4a1c);
         static Sprite woodTex, parchTex;
         public static Sprite Tex(bool parch)
