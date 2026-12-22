@@ -3,7 +3,7 @@
 // 높이 = 알파 실루엣(주) + 5단 밝기(약하게). 광원 4개는 Lighting.cs가 _DkLPos/_DkLCol 전역 배열로 넣는다. Built-in·WebGL2 공용.
 Shader "DK/SpriteLit"
 {
-    Properties { [PerRendererData] _MainTex ("Sprite", 2D) = "white" {} }
+    Properties { [PerRendererData] _MainTex ("Sprite", 2D) = "white" {} _Flat ("Flat rim", Float) = .2 }
     SubShader
     {
         Tags { "Queue"="Transparent" "RenderType"="Transparent" "IgnoreProjector"="True" "PreviewType"="Plane" "CanUseSpriteAtlas"="True" }
@@ -14,7 +14,7 @@ Shader "DK/SpriteLit"
             #pragma vertex vert
             #pragma fragment frag
             #include "UnityCG.cginc"
-            sampler2D _MainTex; float4 _MainTex_TexelSize;
+            sampler2D _MainTex; float4 _MainTex_TexelSize; float _Flat;
             float4 _DkLPos[4];   // xy 월드, z 광원 높이(u), w 반경(u)
             float4 _DkLCol[4];   // rgb 색 × 세기 (0이면 꺼짐)
             struct appdata { float4 vertex : POSITION; float4 color : COLOR; float2 uv : TEXCOORD0; };
@@ -45,7 +45,7 @@ Shader "DK/SpriteLit"
                         float att = saturate(1 - length(d) / _DkLPos[j].w);   // 선형: 옆 레인까지 닿게
                         lit += _DkLCol[j].rgb * dif * att;
                     }
-                    c.rgb += tex.rgb * lit * rim * 1.4 * i.color.a + lit * rim * .2 * i.color.a;   // 알베도 곱 + 아주 약한 색 얹기 (어두운 그림도 빛을 받게)
+                    c.rgb += tex.rgb * lit * rim * 1.4 * i.color.a + lit * rim * _Flat * i.color.a;   // 알베도 곱 + 아주 약한 색 얹기 (어두운 그림도 빛을 받게)
                 }
                 c.rgb *= c.a;
                 return c;

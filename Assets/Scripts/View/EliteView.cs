@@ -16,6 +16,7 @@ namespace DiceKnight
             ["rune_lord"] = "룬이… 꺼진다…\n왕께 가려거든, 이것이라도 가져가라.",
         };
 
+        static Material rimMat;
         // 대화창: 아래쪽 긴 상자 + 왼쪽 엘리트 초상 + 이름판 + 한 글자씩 나오는 대사. 클릭·Space·Enter: 대사 다 보이기 → 닫기
         public IEnumerator EliteTalk(string id)
         {
@@ -28,10 +29,14 @@ namespace DiceKnight
             var pg = Gfx.Go("portrait", g, new Vector3(-5.2f, .55f, 0)).transform;
             var halo = Gfx.GlowSpr(pg, Pal.Red, 3.6f, B + 11);
             string a = MonsterView.ArtOf(id); var fr = Gfx.Strip("mon_" + a + "_idle", false); Sprite sp = fr != null && fr.Length > 0 ? fr[0] : Gfx.Art("mon_" + a);
-            var por = Gfx.Spr(pg, sp, MonsterView.TintOf(id), B + 13, default, "face"); if (Lighting.LitMat) por.sharedMaterial = Lighting.LitMat;
+            var por = Gfx.Spr(pg, sp, MonsterView.TintOf(id), B + 13, default, "face"); if (Lighting.LitMat) { if (!rimMat) { rimMat = new Material(Lighting.LitMat); rimMat.SetFloat("_Flat", 1.4f); } por.sharedMaterial = rimMat; }   // 초상은 윤곽에 빛 색을 직접 얹어 림이 선처럼 읽히게
             // 붉은빛이 아래에서 위로 한 번 훑고 초상 뒤에 자리잡는다, 초상 윤곽엔 붉은 림 (그래픽 2026-12-22)
             StartCoroutine(Tw.Run(.7f, Ease.OutCubic, k => { if (!halo) return; halo.transform.localPosition = new Vector3(0, Mathf.Lerp(-1.6f, 0, k), 0); halo.color = A(Pal.Red, Mathf.Lerp(.2f, 1, k)); }, halo));
-            Lighting.Pulse(pg.position + new Vector3(0, -1.4f, -.1f), Pal.Red, 3.2f, 2.2f, 1.6f, .3f, true, .3f, false);
+            Lighting.Pulse(pg.position + new Vector3(1.25f, .2f, -.1f), Pal.Red, 3.6f, 5.5f, 2.4f, .2f, true, .15f, true, B + 12);   // 오른쪽 옆에서 낮게 비추는 붉은 림 (어두운 초상의 윤곽을 따라 선다)
+            Lighting.Pulse(pg.position + new Vector3(-1.3f, 1.3f, -.1f), Pal.Ember, 3.2f, 1.6f, 2.2f, .35f, true, .3f, false);    // 왼쪽 위 따뜻한 보조 림
+            var pc = por.color;   // 초상은 어둠 속 실루엣(림만 보임)에서 색이 돌아온다 → 림이 또렷이 읽힌다
+            por.color = new Color(pc.r * .12f, pc.g * .1f, pc.b * .14f, pc.a);
+            StartCoroutine(Tw.Run(1.6f, Ease.InOutQuad, k => { k = Mathf.Clamp01((k - .3f) / .7f); if (por) por.color = new Color(pc.r * Mathf.Lerp(.12f, 1, k), pc.g * Mathf.Lerp(.1f, 1, k), pc.b * Mathf.Lerp(.14f, 1, k), pc.a); }, por));   // 앞 .5초는 실루엣+림만
             if (sp != null) { var bs = sp.bounds.size; por.transform.localScale = Vector3.one * (2.8f / Mathf.Max(.01f, Mathf.Max(bs.x, bs.y))); }
             else Ui.LetterTile(pg, 1.6f, Pal.Red, Ui.First(def.name), B + 13);
             // 이름판
