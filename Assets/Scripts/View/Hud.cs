@@ -424,6 +424,7 @@ namespace DiceKnight
         public void Log(string line) { for (int i = 0; i < logS.Length - 1; i++) logS[i] = logS[i + 1]; logS[logS.Length - 1] = line; }
         public void ClearLog() { for (int i = 0; i < logS.Length; i++) logS[i] = null; }
         readonly bool[] rkLit = new bool[RkSlots];
+        readonly bool[] rkMute = new bool[64];   // 침묵으로 흐리게 그린 칸
         public void SetLit(HashSet<string> ids) { for (int i = 0; i < RkSlots; i++) rkLit[i] = rkId[i] != null && ids.Contains(rkId[i]); }   // 배치 중 칸 값에 기여하는 유물
         public void PulseRelic(string id) { for (int i = 0; i < RkSlots; i++) if (rkId[i] == id) { rkPulse[i] = 1; for (int j = i % RkCol; j < RkSlots; j += RkCol) rkName[j].gameObject.SetActive(false); /* 같은 높이의 이름은 한 자리에 뜬다: 마지막 것만 */ var d = Rules.Relic(id); Gfx.SetText(rkName[i], d.name); rkName[i].color = Gfx.Hex(d.color); rkName[i].gameObject.SetActive(true); } }   // 18개 넘는 유물은 칸이 없어 펄스 생략
         public Vector3 RelicPos(string id) { for (int i = 0; i < RkSlots; i++) if (rkId[i] == id) return RkPos(i); return RkPos(Mathf.Min(relicCount, RkSlots - 1)); }
@@ -495,6 +496,8 @@ namespace DiceKnight
                     }
                 }
                 if (has) rkHot[i].d = RelicDesc(s, id, Rules.Relic(id).desc);
+                bool mu = has && s.mute == id; if (rkMute[i] != mu) { rkMute[i] = mu; foreach (var sr in rkTile[i].GetComponentsInChildren<SpriteRenderer>(true)) { var cc = sr.color; cc.a = mu ? .3f : 1f; sr.color = cc; } }   // 침묵 수도승: 잠든 유물은 흐리게 (Core/Late.cs)
+                if (mu) rkHot[i].d = "[침묵] 침묵 수도승이 잠재웠다. 쓰러뜨리면 깨어난다.\n" + rkHot[i].d;
                 else rkEmpty[i].gameObject.SetActive(i < cols * RkCol);   // 빈칸은 쓰는 줄만
             }
             // 플레이어

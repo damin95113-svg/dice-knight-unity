@@ -1,0 +1,120 @@
+// 3막 이후 재밸런스 기믹 (사용자 2026-12-22 "3막부터 밸런스 다시짜 … 새로운 기믹 마음껏", Fable 설계).
+// 커진 빌드(주사위 수·유물 수·한 칸 몰빵·광역 삭제·방어 쌓기)에 적이 하나씩 답하게 한다. 필드는 MonDef라 balance.json 어느 몹에도 붙는다.
+//  plates N 겹방패: 주사위 공격 한 번에 한 겹만 벗겨지고 피해는 없다 (유물 피해는 막힘). 다 벗기면 그때부터 맞는다. 한 턴 동안 안 맞으면 적 턴 끝에 1겹 다시 (최대 N)
+//  sunder   파갑:   이 적의 공격은 방어 주사위로 절반까지만 막힌다 (나머지는 그대로 들어온다)
+//  banner   군기:   살아 있는 동안 다른 앞줄 적은 한 번에 최대 체력의 절반까지만 맞는다 (한 방에 못 잡는다)
+//  silence  침묵:   앞줄에서 행동할 때마다 가장 최근에 얻은 유물 하나를 잠재운다 (고유·주사위 수·최대 체력 유물 제외). 이 적이 앞줄에서 사라지면 깨어난다
+// 보스 관문 (Gate): 보스는 한 턴에 다음 페이즈 경계 아래로 내려가지 않는다 (페이즈를 건너뛰지 못함)
+// 강타 (Sunder 상수): 종지기 타종·마지막 눈 종말은 방어로 절반까지만 막는다
+// Rules.cs 쪽 훅: Hit(LateBlock·Gate) · ResolveEnemies(Sundered·LateAct·LateEnd) · StartTurn(LateTurn) · Has(S.mute)
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace DiceKnight
+{
+    public partial class MonDef
+    {
+        public int plates;     // 겹방패 수
+        public bool sunder;    // 파갑 공격
+        public bool banner;    // 군기 (다른 앞줄 적 한 방 피해 상한 = 최대 체력 절반)
+        public bool silence;   // 침묵 (유물 하나 잠재움)
+    }
+    public partial class Mon { public int pl = -1; }   // 남은 겹방패 (-1 = 아직 안 셌다)
+    public partial class State { public string mute; }  // 침묵으로 잠든 유물 id (null = 없음)
+
+    public static partial class Rules
+    {
+        public static int Plates(Mon m) { if (m.pl < 0) m.pl = MON[m.t].plates; return m.pl; }
+        public static bool BannerOn(State S) => S.cols.Any(col => col.Any(x => MON[x.t].banner));
+
+        // Hit: 방어도·보호막 뒤, 기믹 라이브러리 앞. true = 이 피해는 통째로 막혔다 (겹방패)
+        public static bool LateBlock(State S, int c, Mon m, ref int d, bool dice, List<Ev> ev)
+        {
+            var T = MON[m.t];
+            if (T.plates > 0 && Plates(m) > 0 && !dice) { ev.Add(new Ev { k = "miss", c = c, t = "겹방패" }); return true; }   // 유물 피해는 겹방패에 막힌다 (벗기는 건 주사위 공격만)
+            if (T.plates > 0 && Plates(m) > 0) { m.pl--; m.hurt = true; ev.Add(new Ev { k = "miss", c = c, t = m.pl > 0 ? "겹방패 " + m.pl : "방패 깨짐" }); return true; }
+            if (!T.banner && !T.boss && d > 1 && BannerOn(S)) { int cap = Math.Max(1, (m.max + 1) / 2); if (d > cap) { d = cap; ev.Add(new Ev { k = "cap", c = c, v = cap }); } }
+            return false;
+        }
+
+        // 보스 관문: 이번 페이즈의 바닥 체력 (0 = 없음). 페이즈가 바뀌는 건 적 턴 끝이라, 그 전까지 이 밑으로는 안 내려간다
+        public static int GateFloor(Mon m)
+        {
+            if (m.t == "fate") return m.g1 == 0 ? m.max * 2 / 3 : m.g1 == 1 ? m.max / 3 : 0;
+            if (m.t == "bellkeeper") return m.mode == 0 ? m.max / 2 : 0;
+            if (MON[m.t].royal) return m.mode != 2 ? m.max / 2 : 0;
+            if (m.t == "archmage") return 0;
+            return 0;
+        }
+        public static int Gate(State S, int c, Mon m, int d, List<Ev> ev)
+        {
+            int f = GateFloor(m); if (f <= 0 || m.hp <= f) return d;
+            if (m.hp - d >= f) return d;
+            ev.Add(new Ev { k = "pop", c = c, t = "관문", b = 3 }); return m.hp - f;
+        }
+
+        // 적 공격이 방어에 막히는 양. 파갑이면 절반까지만
+        public static int Sundered(State S, Mon m, int raw) => MON[m.t].sunder ? Math.Min(S.block, (raw + 1) / 2) : Math.Min(S.block, raw);
+        // 보스 강타 (방어로 절반까지만)
+        public static int HeavyHit(State S, int c, Mon m, int raw, List<Ev> ev)
+        {
+            int b = Math.Min(S.block, (raw + 1) / 2); S.block -= b; S.hp -= raw - b;
+            ev.Add(new Ev { k = "hit", c = c, v = raw - b, b = b, t = m.t }); return raw - b;
+        }
+
+        // 적 행동 하나 뒤 (GimAct 옆): 침묵
+        public static void LateAct(State S, int c, int r, Mon m, List<Ev> ev)
+        {
+            if (!MON[m.t].silence || r != 0) return;
+            if (MON[m.t].elite && (m.gx++ & 1) == 1) return;   // 엘리트(거울 군주)는 두 번 행동에 한 번
+            string pick = null; for (int i = S.relics.Count - 1; i >= 0 && pick == null; i--) { var id = S.relics[i]; if (id != S.mute && !MuteImmune.Contains(id) && UNIQUE.All(u => u.id != id) && RELICS.Any(x => x.id == id)) pick = id; }
+            if (pick == null) return; S.mute = pick;   // 가장 최근에 얻은 유물부터 (예측할 수 있게)
+            ev.Add(new Ev { k = "pop", c = c, t = "침묵: " + Relic(S.mute).name, b = 3 });
+        }
+        // 침묵이 건드리지 않는 유물: 주사위 수·최대 체력을 바꾸는 것 (전투 중 주사위 수가 바뀌거나 맹세가 꺼져 오히려 이득이 되지 않게)
+        static readonly HashSet<string> MuteImmune = new HashSet<string> { "fourth", "shadow", "tiny", "bigdie", "oath", "grail", "brim" };
+        // 적 턴 끝 (GimEnd 옆, hurt 초기화 전): 이번 턴 안 맞은 겹방패 1겹 재생
+        public static void LateEnd(State S, List<Ev> ev)
+        {
+            for (int c = 0; c < S.cols.Count; c++)
+            {
+                var col = S.cols[c]; if (col.Count == 0) continue; var m = col[0]; int n = MON[m.t].plates;
+                if (n > 0 && Plates(m) < n && !m.hurt && !Held(S, c)) { m.pl++; ev.Add(new Ev { k = "pop", c = c, t = "겹방패 " + m.pl, b = 3 }); }
+            }
+            LateMuteCheck(S);
+        }
+        // 침묵한 적이 앞줄에 없으면 유물이 깨어난다 (턴 시작·처치 뒤)
+        public static void LateMuteCheck(State S)
+        {
+            if (S.mute == null) return;
+            bool any = false; for (int c = 0; c < S.cols.Count; c++) if (S.cols[c].Count > 0 && MON[S.cols[c][0].t].silence) any = true;
+            if (!any) S.mute = null;
+        }
+
+        // 층 시작: 3막부터(QueueTick 막) 일반 몹의 첫 대기를 열·줄마다 엇갈리게 (2 … every). 뒷줄 대기가 흐르는 막이라 다 같이 덤비는 한 방을 막는다
+        public static void LateStagger(State S)
+        {
+            if (QueueTick[Math.Min(Act(S.stage), QueueTick.Length - 1)] <= 0) return;
+            for (int c = 0; c < S.cols.Count; c++) for (int r = 0; r < S.cols[c].Count; r++)
+            {
+                var m = S.cols[c][r]; var T = MON[m.t]; if (T.boss || T.elite || T.royal || T.kguard || m.every <= 2) continue;   // 근위대는 창을 세운 채(대기 1) 나온다
+                m.cd = 2 + (c + r) % (m.every - 1);
+            }
+        }
+
+        // 2막부터 고정 공격 = atk2 × 막 배율 + 막 덧셈 (배율은 3막 이후 재밸런스 2026-12-22: 덧셈만 쓰면 매 턴 무는 쥐·임프가 너무 세진다)
+        public static int AtkFix(int atk2, int s) { int a = Math.Min(Act(s), AtkFixAdd.Length - 1); return JsRound(atk2 * AtkFixMul[Math.Min(a, AtkFixMul.Length - 1)]) + AtkFixAdd[a]; }
+
+        // 머리 위 표시 (Badge45·BadgeGim 앞)
+        public static string BadgeLate(Mon m)
+        {
+            var T = MON[m.t];
+            if (T.plates > 0) return Plates(m) > 0 ? "겹방패 " + m.pl : null;
+            if (T.banner) return "군기";
+            if (T.silence) return "침묵";
+            if (T.sunder) return "파갑";
+            return null;
+        }
+    }
+}
