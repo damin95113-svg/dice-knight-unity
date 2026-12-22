@@ -10,15 +10,26 @@ namespace DiceKnight
     {
         static readonly Dictionary<string, FMOD.Studio.EventDescription> desc = new Dictionary<string, FMOD.Studio.EventDescription>();
 
-        public static void Init(bool muted) { RuntimeManager.MuteAllEvents(muted); }   // RuntimeManager를 깨워 뱅크 로드를 시작
+        static bool dead;   // FMOD 초기화 실패 → 이후 전부 기존 경로
 
-        public static void SetMuted(bool m) { RuntimeManager.MuteAllEvents(m); }
+        public static void Init(bool muted) { SetMuted(muted); }   // RuntimeManager를 깨워 뱅크 로드를 시작
+
+        public static void SetMuted(bool m)
+        {
+            if (dead) return;
+            try { RuntimeManager.MuteAllEvents(m); }
+            catch (System.Exception e) { dead = true; UnityEngine.Debug.LogWarning("[FmodSfx] FMOD off: " + e.Message); }
+        }
 
         public static bool Play(string cue, float pitch, float vol)
         {
-            if (!RuntimeManager.IsInitialized || !RuntimeManager.HaveAllBanksLoaded) return false;
+            if (dead || !RuntimeManager.IsInitialized || !RuntimeManager.HaveAllBanksLoaded) return false;
             FMOD.Studio.EventDescription d;
-            if (!desc.TryGetValue(cue, out d)) { RuntimeManager.StudioSystem.getEvent("event:/SFX/" + cue, out d); desc[cue] = d; }
+            if (!desc.TryGetValue(cue, out d))
+            {
+                RuntimeManager.StudioSystem.getEvent("event:/SFX/" + cue, out d); desc[cue] = d;
+                if (!d.isValid() && cue != "special_ready") UnityEngine.Debug.LogWarning("[FmodSfx] no event:/SFX/" + cue + " — using WAV");
+            }
             if (!d.isValid()) return false;
             FMOD.Studio.EventInstance e;
             if (d.createInstance(out e) != FMOD.RESULT.OK) return false;
