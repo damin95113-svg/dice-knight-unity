@@ -47,7 +47,12 @@ namespace DiceKnight
             };
         }
 
-        static IEnumerator Title() { Qa.Burst("B01", 16, 12); yield return G.hud.Title(); }
+        static IEnumerator Title()
+        {
+            Qa.Burst("B01", 40, 6); yield return G.hud.Title();   // 풀 인트로 0.1초 간격 프레임 (단계 샷 B01_intro_*는 Overlays가 찍는다)
+            Overlays.IntroSeen = false; G.StartCoroutine(ClickAt(1.2f)); yield return G.hud.Title();   // 인트로 도중 클릭 → 끝 상태로 건너뜀 (B01_skip_*)
+        }
+        static IEnumerator ClickAt(float s) { yield return Wait(s); Qa.ClickFrame = Time.frameCount; }
 
         static IEnumerator Tut()
         {
