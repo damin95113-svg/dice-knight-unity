@@ -21,7 +21,17 @@ namespace DiceKnight
         static readonly Color[] ActBase = { Gfx.Hex(0x2a1020), Pal.Void, Pal.Void, Pal.Void, Pal.Void };
         int act = -1;
         public static void SetAct(int a) { if (I == null) return; a = Mathf.Clamp(a, 0, ActTop.Length - 1); if (I.act == a) return; I.act = a; I.Paint(); }
-        void Paint() { int a = Mathf.Max(0, act); baseFill.color = Color.Lerp(ActBase[a], Pal.Void, rustK); top.color = Color.Lerp(ActTop[a], TopR, rustK); var wc = a == 0 ? Color.white : ActWall[a]; wc.a = 1; var wr = WallR; wr.a = 1; foreach (var w in wall) w.color = Color.Lerp(wc, wr, rustK); }   // 석판 벽 그림 (사용자 2026-12-22): 1막은 그림 색 그대로, 다른 막은 막 색을 곱한다
+        void Paint()   // 석판 벽 그림 (사용자 2026-12-22): 1막은 그림 색 그대로, 다른 막은 막 색을 곱한다
+        {
+            int a = Mathf.Max(0, act); baseFill.color = Color.Lerp(ActBase[a], Pal.Void, rustK);
+            var tc = Color.Lerp(Color.Lerp(ActTop[a], TopR, rustK), TopGold, gold); tc.a *= dim; top.color = tc;
+            var wc = a == 0 ? Color.white : ActWall[a]; wc.a = 1; var wr = WallR; wr.a = 1; float wd = Mathf.Lerp(.35f, 1, dim);
+            foreach (var w in wall) { var c = Color.Lerp(wc, wr, rustK) * wd; c.a = 1; w.color = c; }
+        }
+        // 보스 장면 (그래픽 업그레이드 2026-12-22): 배경을 잠깐 가라앉혔다(dim<1) 되돌린다 — 밝기는 올리지 않고 대비로만. gold = 상단광 색을 금빛 쪽으로 (보스 처치)
+        float dim = 1, dimTo = 1, dimSpd = 4, gold, goldTo, safety; static readonly Color TopGold = Gfx.Hex(0xffc860, .3f);
+        public static void Dim(float to, float speed = 4) { if (I != null) { I.dimTo = Mathf.Clamp01(to); I.dimSpd = speed; I.safety = to < 1 ? 4 : 0; } }   // 연출이 끊겨도 4초 뒤엔 저절로 복귀
+        public static void Gold(float to) { if (I != null) I.goldTo = Mathf.Clamp01(to); }
 
         public static void Build(Transform world)
         {
@@ -82,11 +92,12 @@ namespace DiceKnight
         {
             float t = Time.time;
             UiLight();
-            if (rustK != rustTo) { rustK = Mathf.MoveTowards(rustK, rustTo, Time.unscaledDeltaTime * 1.5f); Paint(); }
+            if (safety > 0 && (safety -= Time.unscaledDeltaTime) <= 0) { dimTo = 1; goldTo = 0; dimSpd = 1.5f; }
+            if (rustK != rustTo || dim != dimTo || gold != goldTo) { rustK = Mathf.MoveTowards(rustK, rustTo, Time.unscaledDeltaTime * 1.5f); dim = Mathf.MoveTowards(dim, dimTo, Time.unscaledDeltaTime * dimSpd); gold = Mathf.MoveTowards(gold, goldTo, Time.unscaledDeltaTime * 2); Paint(); }
             Color tc = Color.Lerp(new Color(1, .68f, .32f), new Color(.55f, 1f, .78f), rustK), gc = Color.Lerp(new Color(1, .54f, .24f), new Color(.37f, .77f, .63f), rustK), dc = Color.Lerp(new Color(1f, .82f, .45f), new Color(.95f, .55f, .35f), rustK);
             for (int n = 0; n < torch.Length; n++)
             {
-                int i = n % 2; float f = .8f + .2f * Mathf.PerlinNoise(t * 6 + i * 10, 0) + .08f * Mathf.Sin(t * 13 + i * 2);
+                int i = n % 2; float f = (.8f + .2f * Mathf.PerlinNoise(t * 6 + i * 10, 0) + .08f * Mathf.Sin(t * 13 + i * 2)) * (.15f + .85f * dim);   // 보스 장면엔 횃불도 잦아든다
                 torchGlow[n].color = new Color(gc.r, gc.g, gc.b, .19f * f); torchHalo[n].color = new Color(gc.r * .8f, gc.g * .5f, gc.b * .5f, .15f * f); torch[n].color = new Color(tc.r, tc.g, tc.b, .7f * f); torch[n].transform.localScale = new Vector3(.4f, .5f * f, 1);
             }
             for (int i = 0; i < dust.Length; i++)

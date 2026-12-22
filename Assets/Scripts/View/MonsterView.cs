@@ -82,7 +82,7 @@ namespace DiceKnight
             glow = Gfx.GlowSpr(pivot, Pal.Red, 1.6f, 20); glow.color = new Color(1, 1, 1, 0);
             aura = Gfx.GlowSpr(pivot, Color.white, 1.6f, 19); aura.sharedMaterial = Gfx.Additive(); aura.color = new Color(1, 1, 1, 0);
             baseTint = a == t || fIdle != null && !borrow ? Color.white : Stand[t].tint;   // 자기 그림(스틸이나 픽셀 스트립)이 있으면 대체 틴트 없음
-            spr = Gfx.Spr(pivot, sIdle, baseTint, 22, Vector3.zero, "body");
+            spr = Gfx.Spr(pivot, sIdle, baseTint, 22, Vector3.zero, "body"); if (Lighting.LitMat) spr.sharedMaterial = Lighting.LitMat;   // 사건 림 라이트 (광원 없으면 Sprites/Default와 같은 색)
             tintSpr = Gfx.Spr(pivot, sIdle, new Color(1, 1, 1, 0), 23, Vector3.zero, "tint");
             flash = Gfx.Spr(pivot, sIdle, new Color(1, 1, 1, 0), 24, Vector3.zero, "flash"); flash.sharedMaterial = Gfx.Additive();
             ui = Gfx.Go("ui", transform).transform;
@@ -167,6 +167,8 @@ namespace DiceKnight
         }
         IEnumerator FlashTo(float a, float dur) { yield return Tw.Run(dur, null, k => flashA = Mathf.Lerp(a, 0, k), this); flashA = 0; }
         public void Flash(float a, float dur = .12f) { StartCoroutine(FlashTo(a, dur)); }
+        // 보스 등장 실루엣 (그래픽 업그레이드 2026-12-22): k=0 검은 그림자(림 라이트만 받는다) → 1 원래 색
+        public void Silhouette(float k) { var c = baseTint * Color.Lerp(Color.Lerp(Color.white, Pal.Abyss, .25f), Color.white, blend); spr.color = Color.Lerp(new Color(.05f, .03f, .08f, c.a), c, k); }
         public IEnumerator Wobble(float deg) { yield return Tw.Run(.3f, null, k => fx.localEulerAngles = new Vector3(0, 0, deg * Mathf.Sin(k * 18) * (1 - k)), this); fx.localEulerAngles = Vector3.zero; }
         public IEnumerator Squash(float sx, float sy, float dur = .06f, float back = .25f)
         {

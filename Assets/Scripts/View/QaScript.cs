@@ -28,6 +28,7 @@ namespace DiceKnight
                 ("B11_attack", Attack()),
                 ("PL_polish", Polish()),
                 ("FX_combo", FxCombo()),
+                ("GFX_hit", GfxHit()),
                 ("FX_boss", FxBossDie(false)),
                 ("FX_elite", FxBossDie(true)),
                 ("PL_calc", Calc()),
@@ -160,6 +161,17 @@ namespace DiceKnight
             S.pchain = 0; Qa.Burst("FX_break", 24, 2); yield return Wait(1f);
         }
         // 보스·엘리트 처치 연출: 체력 1로 두고 주사위를 그 열에 놓아 처치
+        // 그래픽 스레드 GIF용: 보스층 등장 → 레인마다 6 주사위로 타격 (30fps 연속 프레임)
+        static IEnumerator GfxHit()
+        {
+            G.S = Rules.NewGame(2, new Loadout { faces = new[] { 6, 6, 6 }, ch = "knight" }); for (int s = 0; s < 5; s++) Rules.NextStage(G.S);
+            G.ShowBattle(true); G.phase = Phase.Busy; G.hud.Sync(S); G.board.Build(S); G.dice.Sync(S);
+            Qa.Burst("GFX_intro", 75, 2); yield return G.board.FloorIntro(S); yield return Wait(.3f);
+            int k = 0; foreach (var d in S.dice) { d.locked = false; d.v = 6; d.at = (k++ * 2) % S.cols.Count; }
+            G.phase = Phase.Input; G.AfterChange(); yield return Wait(.3f);
+            G.phase = Phase.Busy; Qa.Burst("GFX_hit", 60, 2); yield return G.Resolve(); yield return Wait(.5f);
+        }
+
         static IEnumerator FxBossDie(bool elite)
         {
             int st = elite ? Enumerable.Range(0, 30).First(Rules.EliteFloor) : 5;
