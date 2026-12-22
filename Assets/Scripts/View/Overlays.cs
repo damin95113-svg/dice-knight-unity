@@ -155,6 +155,7 @@ namespace DiceKnight
             var bRule = new Btn(root, new Vector2(-3.6f, -4.4f), new Vector2(1.5f, .62f), Pal.Btn, Pal.Line, B + 14, "rules"); bRule.Label("규칙", .3f, Pal.Ink, default);
             var start = new Btn(root, new Vector2(0, -4.4f), new Vector2(3.2f, .9f), Pal.Gold, Pal.Dark(Pal.Gold), B + 14, "start"); start.Label("모험 시작", .42f, Pal.Pip, default); start.pulseAmp = .02f;
             var bCodex = new Btn(root, new Vector2(3.6f, -4.4f), new Vector2(1.5f, .62f), Pal.Btn, Pal.Line, B + 14, "codex"); bCodex.Label("도감", .3f, Pal.Ink, default);
+            Ui.ArtBox(bRule.box, "chip_s2"); Ui.ArtBox(start.box, "start_btn"); Ui.ArtBox(bCodex.box, "chip_s2");   // 새 UI 통짜 그림 (사용자 2026-12-22)
             var btns = new[] { bRule, start, bCodex }; var fade = Array.ConvertAll(btns, b => new Fader(b.root));
             bool go = false, wantHelp = false, wantCodex = false, ready = false, slammed = !full, skipShot = false;
             start.click = () => go = true; bRule.click = () => wantHelp = true; bCodex.click = () => wantCodex = true;
