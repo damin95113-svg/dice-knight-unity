@@ -96,7 +96,7 @@ namespace DiceKnight
             barBg = Gfx.Panel(barT, new Vector2(1.1f, .12f), Gfx.Hex(0x0b0814, .85f), 31, Vector3.zero, 4); barTrail = Gfx.Panel(barT, new Vector2(1.1f, .12f), new Color(1, 1, 1, .7f), 32, Vector3.zero, 4);
             barFill = Gfx.Panel(barT, new Vector2(1.1f, .12f), Pal.Green, 33, Vector3.zero, 4); barProj = Gfx.Panel(barT, new Vector2(.2f, .12f), Pal.Gold, 34, Vector3.zero, 4);
             l.AddRange(new[] { barBg, barTrail, barFill, barProj });
-            hpTx = Gfx.TextS(ui, "", .22f, Pal.Ivory, 35, new Vector3(0, -.78f)); hpTx.GetComponent<MeshRenderer>().sortingOrder = 35;
+            hpTx = Gfx.TextO(ui, "", .26f, new Color(1f, .97f, .88f), 35, new Vector3(0, -.8f));   // 밝은 크림 + 8방향 진한 외곽: 돌 타일 위에서 읽히게 (사용자 2026-12-22)
             skullT = Gfx.Go("skull", barT, new Vector3(.62f, 0)).transform; skull = Gfx.Spr(skullT, Gfx.Disc(), Pal.Ivory, 35); skull.transform.localScale = Vector3.one * .2f;
             var e1 = Gfx.Spr(skullT, Gfx.Disc(), Pal.Pip, 36, new Vector3(-.04f, 0)); e1.transform.localScale = Vector3.one * .06f; var e2 = Gfx.Spr(skullT, Gfx.Disc(), Pal.Pip, 36, new Vector3(.04f, 0)); e2.transform.localScale = Vector3.one * .06f;
             skullT.gameObject.SetActive(false);
@@ -140,7 +140,7 @@ namespace DiceKnight
             shadow.transform.localScale = Vector3.one * Mathf.Max(1, Mathf.Round(size * 3)) / 3; shadow.color = new Color(0, 0, 0, .6f * Mathf.Lerp(.7f, 1, blend));   // 그림자 크게·진하게 (사용자 2026-12-19)
             spr.color = baseTint * Color.Lerp(Color.Lerp(Color.white, Pal.Abyss, .25f), Color.white, blend);
             bool f = blend > .5f;
-            barT.gameObject.SetActive(f); cdT.gameObject.SetActive(f || m.Def.ranged); hpTx.transform.localPosition = new Vector3(0, -.78f);   // 뒷줄 궁수도 쏘므로 대기 숫자를 보인다 (사용자 2026-12-21 "뒷줄 궁수가 안 쏘는 듯"). 체력바 아래 (사용자 2026-12-19)
+            barT.gameObject.SetActive(f); cdT.gameObject.SetActive(f || m.Def.ranged); hpTx.transform.localPosition = new Vector3(0, -.8f);   // 뒷줄 궁수도 쏘므로 대기 숫자를 보인다 (사용자 2026-12-21 "뒷줄 궁수가 안 쏘는 듯"). 체력바 아래 (사용자 2026-12-19)
             Gfx.SetText(hpTx, f ? shownHp + "/" + m.max : shownHp.ToString()); hpTx.gameObject.SetActive(f);   // 뒷줄은 체력 숫자 없음 (사용자 2026-12-19)
             Refresh();
             if (orbs != null) foreach (var o in orbs) o.enabled = f;

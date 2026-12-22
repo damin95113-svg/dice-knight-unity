@@ -63,7 +63,7 @@ namespace DiceKnight
             Ui.MakeBox(og, new Vector2(2.6f, .8f), Pal.Panel, Pal.Ember, B + 10, new Vector3(7.75f, 4.05f, 0));
             Ui.Diamond(og, .26f, Pal.Ember, B + 14, new Vector3(6.85f, 4.05f, 0));
             var scrapT = Gfx.TextS(og, S.scrap.ToString(), .46f, Pal.Ember, B + 14, ScrapPos, TextAnchor.MiddleLeft);
-            Gfx.Text(og, "쇠조각", .2f, Pal.Mute, B + 14, new Vector3(8.85f, 4.05f, 0), TextAnchor.MiddleRight);
+            Gfx.Text(og, "쇠조각", .26f, Pal.Mute, B + 14, new Vector3(8.85f, 4.05f, 0), TextAnchor.MiddleRight);
 
             var btns = new List<Btn>(); var slots = new ShopSlot[n]; int want = -1; bool wantReroll = false, wantLeave = false;
             bool six = n > 5;   // 6칸이면 카드를 좁혀 대장장이와 안 겹치게
@@ -101,7 +101,7 @@ namespace DiceKnight
                     Ui.Rect(ig, new Vector2(.3f, .08f), Pal.Ivory, B + 25, new Vector3(0, .44f, 0)); Ui.Disc(ig, .14f, A(Pal.Ivory, .7f), B + 25, new Vector3(-.13f, 0, 0));
                 }
                 s.b.edge = edge;
-                Gfx.Text(cg, tag, .18f, tagCol, B + 24, new Vector3(hw - .18f, hh - .25f, 0), TextAnchor.MiddleRight);
+                Gfx.Text(cg, tag, .22f, tagCol, B + 24, new Vector3(hw - .18f, hh - .25f, 0), TextAnchor.MiddleRight);
                 Gfx.TextS(cg, Ui.Fit(name, .3f, ShopCard.x - .25f), .3f, Pal.Ink, B + 24, new Vector3(0, hh - 1.5f, 0));
                 Ui.Rect(cg, new Vector2(1.8f, .025f), A(Pal.Line, .9f), B + 24, new Vector3(0, hh - 1.73f, 0));   // 이름과 설명 사이 구분선
                 float sz = .22f, top = hh - 1.85f; var w = Ui.WrapFit(desc, ref sz, ShopCard.x - .3f, top - (-hh + .7f), .16f, Ui.DescSpacing);
@@ -122,7 +122,7 @@ namespace DiceKnight
                 int ii = i; var s = slots[i] = new ShopSlot();
                 var b = s.b = new Btn(og, new Vector2(ShopCX + (i - (n - 1) / 2f) * ShopPitch, ShopCY), ShopCard, Pal.Panel, Pal.Line, B + 20, "card");
                 b.hoverLift = .12f; b.hoverScale = 1.04f; b.enabled = () => live && !items[ii].sold; b.click = () => { if (want < 0) want = ii; };
-                Gfx.Text(b.root, "[" + (i + 1) + "]", .2f, Pal.Mute, B + 24, new Vector3(-hw + .18f, hh - .25f, 0), TextAnchor.MiddleLeft);
+                Gfx.Text(b.root, "[" + (i + 1) + "]", .22f, Pal.Mute, B + 24, new Vector3(-hw + .18f, hh - .25f, 0), TextAnchor.MiddleLeft);
                 s.pg = Gfx.Go("price", b.root, new Vector3(0, -hh + .4f, 0)).transform;
                 Ui.MakeBox(s.pg, new Vector2(1.7f, .46f), Pal.Lane, Pal.Line, B + 23, default, false);
                 s.dia = Ui.Diamond(s.pg, .17f, Pal.Ember, B + 26); s.price = Gfx.TextS(s.pg, "", .3f, Pal.Ember, B + 26);

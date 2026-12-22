@@ -182,6 +182,26 @@ namespace DiceKnight
             sh.transform.localScale = Vector3.one; tm.gameObject.AddComponent<ShadowSync>().Bind(tm, sh);
             return tm;
         }
+        // 외곽선 텍스트: 진한 글자를 8방향으로 px 화면픽셀만큼 둘러 밝은 바닥(타일) 위에서도 읽힌다
+        public static TextMesh TextO(Transform parent, string s, float size, Color col, int order, Vector3 pos = default, TextAnchor anchor = TextAnchor.MiddleCenter, string name = "txt", int px = 2)
+        {
+            var tm = Text(parent, s, size, col, order + 1, pos, anchor, name);
+            float u = px / (Screen.height / 10.8f); var o = new TextMesh[8]; int k = 0;
+            for (int x = -1; x <= 1; x++) for (int y = -1; y <= 1; y++) if (x != 0 || y != 0)
+                { o[k] = Text(tm.transform, s, size, new Color(.04f, .03f, .08f, col.a), order, new Vector3(x * u, y * u, 0), anchor, "shadow"); o[k++].transform.localScale = Vector3.one; }
+            tm.gameObject.AddComponent<ShadowSync>().Bind(tm, o);
+            return tm;
+        }
+        // 칸이 좁아 키울 수 없는 작은 글자만: 획이 가는 Noto Sans KR로 (검은고딕은 1080p 14px 아래에서 뭉개진다, 사용자 2026-12-22). 그림자 자식도 같이.
+        static Font noto;
+        public static TextMesh Small(TextMesh tm)
+        {
+            if (PixelFont || FontK == 1) return tm;
+            if (!noto) noto = Resources.Load<Font>("Fonts/NotoSansKR-Regular"); if (!noto) return tm;
+            int fs = Mathf.RoundToInt(tm.fontSize / FontK);   // Noto는 em 1.0 기준 (검은고딕 .96)
+            foreach (var t in tm.GetComponentsInChildren<TextMesh>(true)) { t.font = noto; t.fontSize = fs; t.GetComponent<MeshRenderer>().sharedMaterial = noto.material; }
+            return tm;
+        }
 
         // 파티클 버스트 (한 번 뿌리고 자동 삭제). 색·개수·속도·크기·수명·중력.
         public static ParticleSystem Burst(Vector3 pos, Color col, int count, float speed, float size, float life, float gravity = 0, int order = 60, bool additive = true, Sprite sprite = null)
@@ -202,10 +222,14 @@ namespace DiceKnight
     // TextS 그림자가 본문 텍스트·알파를 따라가게
     public class ShadowSync : MonoBehaviour
     {
-        TextMesh a, b; float baseA = .55f;
-        public void Bind(TextMesh main, TextMesh shadow) { a = main; b = shadow; }
-        public void Push(string s) { if (b) b.text = s; }
+        TextMesh a; TextMesh[] b; float[] baseA;
+        public void Bind(TextMesh main, params TextMesh[] shadows)
+        {
+            a = main; b = shadows; baseA = new float[b.Length];
+            for (int i = 0; i < b.Length; i++) baseA[i] = b[i].color.a / Mathf.Max(.01f, a.color.a);   // TextS 그림자 .55, TextO 외곽 1
+        }
+        public void Push(string s) { foreach (var t in b) if (t) t.text = s; }
         // 글자는 Gfx.SetText가 밀어 준다: TextMesh.text를 읽으면 매번 새 문자열이 생겨서 매 프레임 비교하지 않는다
-        void LateUpdate() { if (!a || !b) return; var c = b.color; c.a = baseA * a.color.a; b.color = c; }
+        void LateUpdate() { if (!a) return; for (int i = 0; i < b.Length; i++) { var t = b[i]; if (!t) continue; var c = t.color; c.a = baseA[i] * a.color.a; t.color = c; } }
     }
 }

@@ -135,8 +135,8 @@ namespace DiceKnight
                 charBuy[c] = Ui.Rect(transform, new Vector2(CB + .14f, CB + .14f), Pal.Ember, 5, p, "buy"); charBuy[c].enabled = false;
                 charBox[c] = Ui.MakeBox(transform, new Vector2(CB, CB), TealWell, Pal.Line, 6, p, true, "charBox", .03f, false);   // 패널 안쪽 칸은 얇은 선
                 charSr[c] = Gfx.Spr(transform, null, Color.white, 10, p, "portrait");
-                charName[c] = Gfx.TextS(transform, "", .19f, Pal.Ink, 14, new Vector3(p.x, -4.66f, 0));
-                charCost[c] = Gfx.TextS(transform, "", .2f, Pal.Ember, 14, new Vector3(p.x, -4.42f, 0));
+                charName[c] = Gfx.Small(Gfx.TextS(transform, "", .2f, Pal.Ink, 14, new Vector3(p.x, -4.66f, 0)));   // 칸 간격 .91이라 키울 자리가 없어 Noto
+                charCost[c] = Gfx.TextS(transform, "", .22f, Pal.Ember, 14, new Vector3(p.x, -4.42f, 0));
             }
             // 출정
             // 가운데 큰 캐릭터 idle + 양옆 화살표 (사용자 2026-12-18). 잠긴 캐릭터는 실루엣 + 영입 버튼

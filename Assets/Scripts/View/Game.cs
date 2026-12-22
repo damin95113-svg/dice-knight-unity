@@ -32,7 +32,7 @@ namespace DiceKnight
             hud.Build();
             hub = Gfx.Go("HubRoot", transform).AddComponent<Hub>(); hub.gameObject.SetActive(false); // Hud 다음 (Hub.Build가 hud 칩을 쓴다)
             // 빌드 번호: 타이틀·대장간·전투 어디서나 오른쪽 아래 맨 위층에 작게 (BuildTools가 빌드 시각으로 찍음, 사용자 2026-12-19)
-            buildLbl = Gfx.Text(transform, "빌드 " + Application.version, .16f, new Color(Pal.Mute.r, Pal.Mute.g, Pal.Mute.b, .55f), 1000, new Vector3(9.52f, -5.37f, 0), TextAnchor.LowerRight, "build");
+            buildLbl = Gfx.Text(transform, "빌드 " + Application.version, .2f, new Color(Pal.Mute.r, Pal.Mute.g, Pal.Mute.b, .8f), 1000, new Vector3(9.52f, -5.37f, 0), TextAnchor.LowerRight, "build");
             dice.OnPlace += Place; dice.OnToggleLock += ToggleLock;
             hud.OnReroll += Throw; hud.OnEnd += RequestEnd; hud.OnFreeze += Freeze;
         }
@@ -43,7 +43,7 @@ namespace DiceKnight
         void Update()
         {
             TickClock();
-            if (hub.gameObject.activeInHierarchy != buildAtHub) { buildAtHub = !buildAtHub; buildLbl.transform.localPosition = new Vector3(buildAtHub ? 6.75f : 9.52f, -5.37f, 0); }
+            if (hub.gameObject.activeInHierarchy != buildAtHub) { buildAtHub = !buildAtHub; buildLbl.transform.localPosition = new Vector3(buildAtHub ? 6.5f : 9.52f, -5.37f, 0); }
             // 빨리 감기: 공격·적 턴 연출 중 누르고 있으면 연출 시계 2.5배 (감속·정지는 없음)
             float ts = resolving && !hud.Modal && Input.GetMouseButton(0) ? 2.5f : 1f;
             if (stopT > 0) { stopT -= Time.unscaledDeltaTime; ts = stopScale; }   // 히트스톱·슬로모션 (퍼펙트·보스 처치)
