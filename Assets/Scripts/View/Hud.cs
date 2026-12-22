@@ -92,9 +92,11 @@ namespace DiceKnight
         int totalTurns; bool bannerAnim;
         // 업적 (대장간 상단 버튼 + 해금 알림)
         Transform rHub; Btn bAch; TextMesh achLbl; bool toasting; Hot achHot;
-        // 퍼펙트 스택 (전투 화면 오른쪽, 이번 층 퍼펙트마다 금 막대 하나, 위에 콤보)
-        const int PfMax = 10; readonly SpriteRenderer[] pfBar = new SpriteRenderer[PfMax]; readonly float[] pfPop = new float[PfMax]; TextMesh pfCombo, pfMore, pfFloor; int pfShown = -1, pfChain = -1; float pfPulse;
-        public static readonly Vector2 PfPanel = new Vector2(8.35f, -1.25f), PfSize = new Vector2(1.7f, 3.3f);
+        // 퍼펙트 콤보 카운터 (전투 화면 오른쪽): 상자 없이 큰 숫자만 — 퍼펙트마다 금빛 불씨가 날아와 쾅 박히고, 끊기면 부서져 떨어진다 (사용자 2026-12-22)
+        Transform pfG, pfNumT; TextMesh pfNum, pfX, pfLbl; readonly TextMesh[] pfOl = new TextMesh[4]; SpriteRenderer pfGlow; Hot pfHot;
+        int pfShown, pfStage = -1, pfGen; State pfS; float pfSlam, pfFlash, pfAge; bool pfOuting;
+        public static readonly Vector2 PfPanel = new Vector2(8.3f, -.95f), PfSize = new Vector2(1.9f, 1.9f);
+        public static Vector3 PfAnchor => new Vector3(PfPanel.x, PfPanel.y + .25f, 0);   // 퍼펙트 불씨가 날아올 자리 (BoardView)
 
         // ───────────────────────── Build ─────────────────────────
         public void Build()
@@ -170,25 +172,76 @@ namespace DiceKnight
         }
         void BuildPerfect()
         {
-            var c = PfPanel; Ui.Skin(Ui.MakeBox(rBattle, PfSize, Ui.Parch, Ui.InkMute, O, c, true, "perfect", .03f, false), true);   // 두루마리: 양피지 + 위아래 나무 축
-            float top = c.y + PfSize.y / 2;
-            for (int k = -1; k <= 1; k += 2) { var ry = c.y + k * PfSize.y / 2; Ui.TexRect(rBattle, new Vector2(PfSize.x + .3f, .2f), false, Ui.Wood, O + 3, new Vector3(c.x, ry, 0), "rod"); Ui.Rect(rBattle, new Vector2(.12f, .28f), Ui.WoodDark, O + 3, new Vector3(c.x - PfSize.x / 2 - .2f, ry, 0), "knob"); Ui.Rect(rBattle, new Vector2(.12f, .28f), Ui.WoodDark, O + 3, new Vector3(c.x + PfSize.x / 2 + .2f, ry, 0), "knob"); }
-            Gfx.Text(rBattle, "퍼펙트", .22f, Ui.InkDark, O + 4, new Vector3(c.x, top - .3f, 0));
-            pfCombo = Gfx.Text(rBattle, "", .5f, Ui.InkAccent, O + 4, new Vector3(c.x, top - .74f, 0));
-            pfFloor = Gfx.Text(rBattle, "", .17f, Ui.InkMute, O + 4, new Vector3(c.x, top - 1.1f, 0));
-            float y0 = c.y - PfSize.y / 2 + .2f;
-            for (int i = 0; i < PfMax; i++) { pfBar[i] = Ui.Rect(rBattle, new Vector2(1.2f, .13f), Pal.Gold, O + 4, new Vector3(c.x, y0 + i * .19f, 0), "pf"); pfBar[i].enabled = false; }
-            pfMore = Gfx.TextS(rBattle, "", .2f, Pal.Gold, O + 4, new Vector3(c.x, y0 + PfMax * .19f + .02f, 0));
-            AddHot(c, PfSize, "퍼펙트 스택", "콤보 스택", "적의 남은 체력과 똑같은 피해로 처치하면 퍼펙트 (또는 주사위 눈의 합이 남은 체력과 같을 때). 피해의 절반이 양옆 적에게 튀고, 이어진 퍼펙트가 금 막대로 쌓인다. 주사위로 넘치게 잡으면 끊기고, 층을 넘어가면 0부터 새로 쌓인다. 퍼펙트마다 쇠조각 = 콤보(최대 2).");
+            var c = PfPanel; pfG = Gfx.Go("pfcombo", rBattle, new Vector3(c.x, c.y, 0)).transform;
+            pfGlow = Gfx.GlowSpr(pfG, Pal.Gold, 2.6f, O + 2, new Vector3(0, .25f, 0));
+            pfNumT = Gfx.Go("num", pfG, new Vector3(0, .25f, 0)).transform;
+            var ink = Gfx.Hex(0x1a0e08);
+            for (int i = 0; i < 4; i++) pfOl[i] = Gfx.Text(pfNumT, "", 1.15f, ink, O + 5, new Vector3((i % 2 * 2 - 1) * .045f, (i / 2 * 2 - 1) * .045f, 0));   // 두꺼운 외곽선 (픽셀 폰트를 4방향으로)
+            pfNum = Gfx.Text(pfNumT, "", 1.15f, Pal.Gold, O + 6);
+            pfX = Gfx.TextS(pfNumT, "×", .5f, Pal.Gold, O + 6, new Vector3(-.4f, -.18f, 0), TextAnchor.MiddleRight);
+            pfLbl = Gfx.TextS(pfG, "퍼펙트 콤보", .26f, Pal.Ivory, O + 6, new Vector3(0, -.55f, 0));
+            pfHot = AddHot(c, PfSize, "퍼펙트 콤보", "이어진 퍼펙트 수", "적의 남은 체력과 똑같은 피해로 처치하면 퍼펙트 (또는 주사위 눈의 합이 남은 체력과 같을 때). 피해의 절반이 양옆 적에게 튀고, 이어질수록 콤보가 오른다. 주사위로 넘치게 잡으면 끊기고, 층을 넘어가면 0부터 새로. 퍼펙트마다 쇠조각 = 콤보(최대 2).");
+            pfHot.on = false; pfG.gameObject.SetActive(false);
+        }
+        // 콤보 단계 색: 금 → 불씨 → 붉은 불꽃 → 무지개
+        static Color PfTier(int n) => n >= 8 ? Color.HSVToRGB(Time.time * .6f % 1, .45f, 1) : n >= 5 ? Gfx.Hex(0xff5a3c) : n >= 3 ? Pal.Ember : Pal.Gold;
+        // BoardView가 퍼펙트 처치 박자에 부른다 (n = 그 처치로 이어진 콤보)
+        public void PfBump(int n) { if (pfG == null || n <= 0) return; PfSet(n, true); }
+        void PfSet(int n, bool slam)
+        {
+            bool restart = n < pfShown; pfShown = n; pfGen++; pfOuting = false; pfAge = 0;
+            pfG.gameObject.SetActive(true); pfHot.on = true; pfG.localScale = Vector3.one;
+            var s = n.ToString(); Ui.Set(pfNum, s); foreach (var o in pfOl) o.text = s;
+            pfX.transform.localPosition = new Vector3(-.36f * s.Length - .04f, -.18f, 0);
+            Ui.Set(pfLbl, n >= 10 ? "퍼펙트 콤보!!" : n >= 5 ? "퍼펙트 콤보!" : "퍼펙트 콤보");
+            if (!slam) { pfSlam = .25f; return; }
+            pfSlam = 1; pfFlash = 1; var col = PfTier(n); var at = pfNumT.position;
+            Gfx.Burst(at, col, 12 + 3 * Mathf.Min(n, 8), 3.2f + .3f * Mathf.Min(n, 6), .3f, .5f, .4f, O + 8);
+            Gfx.Burst(at, Color.white, 6, 1.6f, .22f, .25f, 0, O + 8);
+            StartCoroutine(PfRing(col, n >= 5 ? 3.4f : 2.6f, 0)); if (n >= 3) StartCoroutine(PfRing(Color.white, 2f, .06f));
+            if (restart && Game.I) Game.I.Shake(.03f, .1f);
+            if (Game.I && Game.I.sfx) Game.I.sfx.Play("combo_pair", 1 + .06f * Mathf.Min(n - 1, 8), .55f);
+        }
+        IEnumerator PfRing(Color c, float d1, float delay)
+        {
+            if (delay > 0) yield return Tw.Wait(delay);
+            var r = Gfx.Spr(pfG, Gfx.Ring(), c, O + 7, new Vector3(0, .25f, 0), "ring"); r.sharedMaterial = Gfx.Additive();
+            yield return Tw.Run(.32f, Ease.OutCubic, k => { r.transform.localScale = Vector3.one * Mathf.Lerp(.6f, d1, k); var cc = c; cc.a = .9f * (1 - k); r.color = cc; }, r);
+            if (r) Destroy(r.gameObject);
+        }
+        // 콤보가 사라질 때: 끊김(broke) = 회색으로 금 가며 떨어짐, 새 층 = 조용히 흐려짐
+        IEnumerator PfOut(bool broke)
+        {
+            int gen = ++pfGen; pfOuting = true; pfHot.on = false; pfShown = 0;
+            if (broke) { Ui.Set(pfLbl, "콤보 끊김"); pfLbl.color = Pal.Red; Gfx.Burst(pfNumT.position, Pal.Mute, 10, 2.2f, .2f, .5f, 2f, O + 8, false); if (Game.I && Game.I.sfx) Game.I.sfx.Play("rune_shatter", .9f, .5f); }
+            var p0 = pfNumT.localPosition; float dur = broke ? .7f : .35f;
+            for (float t = 0; t < dur; t += Time.deltaTime)
+            {
+                if (gen != pfGen || !pfNumT) yield break; float k = t / dur;
+                if (broke) { float jit = k < .25f ? .05f * (1 - k / .25f) : 0; pfNumT.localPosition = p0 + new Vector3(UnityEngine.Random.Range(-jit, jit), k < .25f ? 0 : -1.1f * Mathf.Pow((k - .25f) / .75f, 2), 0); pfNumT.localEulerAngles = new Vector3(0, 0, k < .25f ? 0 : -28 * (k - .25f) / .75f); }
+                float a = broke ? (k < .4f ? 1 : 1 - (k - .4f) / .6f) : 1 - k; var g = Color.Lerp(Pal.Gold, Pal.Mute, broke ? Mathf.Min(1, k * 4) : 0); g.a = a;
+                pfNum.color = g; pfX.color = g; foreach (var o in pfOl) { var oc = o.color; oc.a = a; o.color = oc; } var lc = pfLbl.color; lc.a = a; pfLbl.color = lc; var gc = pfGlow.color; gc.a = .3f * a * (broke ? 1 - k : 1); pfGlow.color = gc;
+                yield return null;
+            }
+            if (gen != pfGen) yield break;
+            pfG.gameObject.SetActive(false); pfNumT.localPosition = p0; pfNumT.localEulerAngles = Vector3.zero; pfLbl.color = Pal.Ivory; foreach (var o in pfOl) { var oc = o.color; oc.a = 1; o.color = oc; } pfOuting = false;
         }
         void TickPerfect(float dt)
         {
-            if (pfCombo == null || S == null) return;
-            int n = S.pchain, ch = S.pchain;   // 막대 = 지금 콤보 (층마다 새로)
-            if (n != pfShown) { for (int i = 0; i < PfMax; i++) { bool on = i < n; if (on && !pfBar[i].enabled && pfShown >= 0) pfPop[i] = 1; pfBar[i].enabled = on; } pfShown = n; Ui.Set(pfMore, n > PfMax ? "+" + (n - PfMax) : ""); Ui.Set(pfFloor, "이번 층 퍼펙트 " + S.pfloor); }
-            if (ch != pfChain) { if (ch > pfChain && pfChain >= 0) pfPulse = 1; pfChain = ch; Ui.Set(pfCombo, ch > 0 ? "×" + ch : "—"); pfCombo.color = ch > 0 ? Ui.InkAccent : Ui.InkMute; }
-            for (int i = 0; i < PfMax; i++) { if (pfPop[i] <= 0) continue; pfPop[i] = Mathf.Max(0, pfPop[i] - dt * 3); float k = pfPop[i]; pfBar[i].transform.localScale = new Vector3(1.2f * (1 + .5f * k), .13f * (1 + 1.2f * k), 1); pfBar[i].color = Color.Lerp(Pal.Gold, Pal.Ivory, k); }
-            if (pfPulse > 0) { pfPulse = Mathf.Max(0, pfPulse - dt * 2.5f); pfCombo.transform.localScale = Vector3.one * (1 + .5f * pfPulse); }
+            if (pfG == null || S == null) return;
+            if (S != pfS || S.stage != pfStage) { pfS = S; pfStage = S.stage; if (pfShown > 0) StartCoroutine(PfOut(false)); pfShown = 0; }   // 새 층·새 런: 0부터
+            else if (!(Game.I && Game.I.resolving) && S.pchain != pfShown && !pfOuting)   // 연출이 끝난 뒤 실제 값과 맞춘다 (끊김은 여기서)
+            { if (S.pchain == 0) StartCoroutine(PfOut(true)); else PfSet(S.pchain, S.pchain > pfShown); }
+            if (!pfG.gameObject.activeSelf || pfOuting) return;
+            pfAge += dt; pfSlam = Mathf.Max(0, pfSlam - dt * 3.4f); pfFlash = Mathf.Max(0, pfFlash - dt * 4f);
+            float k = pfSlam, beat = 4.5f + .4f * Mathf.Min(pfShown, 8);
+            float sc = 1 + 1.3f * k * k; if (k < .02f) sc = 1;   // 쾅: 크게 박혔다가 제자리 (쉴 때는 정확히 1배 — 픽셀 폰트 획이 고르게)
+            pfNumT.localScale = Vector3.one * sc;
+            float jit = k > .4f ? .07f * k : 0; pfNumT.localPosition = new Vector3(UnityEngine.Random.Range(-jit, jit), .25f + UnityEngine.Random.Range(-jit, jit), 0);
+            pfNumT.localEulerAngles = new Vector3(0, 0, k > .02f ? 12 * k * Mathf.Sin(pfAge * 55) : 0);   // 박힐 때만 떨림 (쉴 때 기울이면 픽셀 글자가 깨진다)
+            var tier = PfTier(pfShown); var nc = Color.Lerp(tier, Color.white, pfFlash); pfNum.color = nc; pfX.color = nc;
+            var gl = tier; gl.a = .28f + .08f * Mathf.Sin(pfAge * beat) + .5f * pfFlash + .04f * Mathf.Min(pfShown, 6); pfGlow.color = gl; pfGlow.transform.localScale = Vector3.one * (2.6f + 1.4f * k);
+            var lc = Color.Lerp(Pal.Ivory, tier, .35f + .25f * Mathf.Sin(pfAge * 3)); pfLbl.color = lc;
         }
         public void OpenAch() { if (!Modal) StartCoroutine(ov.Achievements()); }
         void RefreshAch() { if (achLbl != null) Ui.Set(achLbl, "업적 " + AchRules.Unlocked(Meta.D) + "/" + AchRules.All.Count); }

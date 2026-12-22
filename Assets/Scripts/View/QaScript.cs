@@ -27,6 +27,9 @@ namespace DiceKnight
                 ("B10_telegraph", Telegraph()),
                 ("B11_attack", Attack()),
                 ("PL_polish", Polish()),
+                ("FX_combo", FxCombo()),
+                ("FX_boss", FxBossDie(false)),
+                ("FX_elite", FxBossDie(true)),
                 ("PL_calc", Calc()),
                 ("SEAL", Seal()),
                 ("CAST", Cast()),
@@ -146,6 +149,25 @@ namespace DiceKnight
             G.ShowBattle(true); G.board.Build(S); G.hud.Sync(S); G.dice.Sync(S);
             G.phase = Phase.Input; G.AfterChange(); yield return Wait(.5f); yield return Qa.BurstWait("PL_preview", 6, 6);
             G.phase = Phase.Busy; Qa.Burst("PL_attack", 48, 3); yield return G.Resolve(); yield return Wait(.4f);
+        }
+
+        // 퍼펙트 콤보 카운터: 4콤보로 쾅 → 끊김 (사용자 2026-12-22 "박스 말고 콤보 카운트처럼")
+        static IEnumerator FxCombo()
+        {
+            if (S == null) yield return Polish();
+            G.phase = Phase.Busy; S.pchain = 4; Qa.Burst("FX_combo4", 20, 2); yield return Wait(.9f); yield return Qa.ShotWait("FX_combo4_rest");
+            S.pchain = 9; Qa.Burst("FX_combo9", 12, 2); yield return Wait(.7f);
+            S.pchain = 0; Qa.Burst("FX_break", 24, 2); yield return Wait(1f);
+        }
+        // 보스·엘리트 처치 연출: 체력 1로 두고 주사위를 그 열에 놓아 처치
+        static IEnumerator FxBossDie(bool elite)
+        {
+            int st = elite ? Enumerable.Range(0, 30).First(Rules.EliteFloor) : 5;
+            yield return NewFloor(2, new[] { 6, 6, 6 }, "knight", st); yield return Wait(.3f);
+            int bc = S.bossCol < 0 ? 0 : S.bossCol; var b = S.cols[bc][0]; b.hp = 1; b.max = Mathf.Max(b.max, 1);
+            foreach (var d in S.dice) { d.at = Rules.Tray; d.locked = false; } foreach (var d in S.dice) { d.v = 6; d.at = bc; }   // 갑옷·룬이 있어도 넉넉히
+            G.phase = Phase.Input; G.AfterChange(); yield return Wait(.3f);
+            G.phase = Phase.Busy; Qa.Burst(elite ? "FX_elite" : "FX_boss", 50, 3); yield return G.Resolve(); yield return Wait(.5f);
         }
 
         // 연산식 패널: 기사 + 방패(다 막은 다음 턴) + 따라쟁이 포카드 2222, 작은 고추 1-1 페어 / 주사위 정보

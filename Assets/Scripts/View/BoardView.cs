@@ -394,8 +394,8 @@ namespace DiceKnight
             var tm = Gfx.TextS(fxRoot, s, size, c, 50); var tr = tm.transform; float x0 = pos.x + Random.Range(-.15f, .15f); tr.position = new Vector3(x0, pos.y, Layout.ZPop);
             yield return Tw.Run(.7f, null, k =>
             {
-                float t = k * .7f; float sc = t < .1f ? 1.3f * Ease.OutQuad(t / .1f) : t < .15f ? Mathf.Lerp(1.3f, 1, (t - .1f) / .05f) : 1; tr.localScale = Vector3.one * sc;
-                tr.position = new Vector3(x0, pos.y + .6f * Ease.OutCubic(k), Layout.ZPop); var cc = tm.color; cc.a = t > .45f ? 1 - (t - .45f) / .25f : 1; tm.color = cc;
+                float t = k * .7f; float pk = size >= .55f ? 1.55f : 1.3f; float sc = t < .1f ? pk * Ease.OutQuad(t / .1f) : t < .15f ? Mathf.Lerp(pk, 1, (t - .1f) / .05f) : 1; tr.localScale = Vector3.one * sc;
+                tr.position = new Vector3(x0, pos.y + .6f * Ease.OutCubic(k), Layout.ZPop); var cc = size >= .55f && t < .12f ? Color.Lerp(Color.white, c, t / .12f) : c; cc.a = t > .45f ? 1 - (t - .45f) / .25f : 1; tm.color = cc;   // 큰 숫자는 흰빛으로 번쩍였다가 제 색
             }, tm);
             if (tm) Destroy(tm.gameObject);
         }
@@ -416,6 +416,58 @@ namespace DiceKnight
             var g = Gfx.GlowSpr(fxRoot, c, size, 62, a); float nextS = 0;
             yield return Tw.Run(dur, Ease.InOutQuad, k => { var p = Vector3.Lerp(a, b, k); p.y += arc * Mathf.Sin(k * 3.14f); p.z = Layout.ZPop + .4f; g.transform.position = p; if (Time.time > nextS) { nextS = Time.time + .03f; Spark(p, Vector2.zero, c, size * .5f, .25f, 0, true, true); } }, g);
             if (g) Destroy(g.gameObject);
+        }
+
+        // 화면 전체 번쩍임 (가산): 퍼펙트 금빛 · 큰 피해 붉은빛 · 보스 처치 흰빛
+        public void ScreenFlash(Color c, float a, float dur)
+        {
+            var f = Gfx.Spr(fxRoot, Px(), c, 96, new Vector3(0, 0, Layout.ZOverlay + .5f), "flash"); f.sharedMaterial = Gfx.Additive(); f.transform.localScale = new Vector3(24 / .04f, 14 / .04f, 1);
+            StartCoroutine(Tw.Run(dur, Ease.OutQuad, k => { var cc = c; cc.a = a * (1 - k); f.color = cc; }, f)); Destroy(f.gameObject, dur + .05f);
+        }
+        // 퍼펙트 처치 → 금빛 불씨가 오른쪽 콤보 카운터로 날아가 숫자를 올린다
+        IEnumerator PerfectFly(Vector3 from, int n)
+        {
+            yield return Fly(from + new Vector3(0, .3f, 0), Hud.PfAnchor, Pal.Gold, .38f, 1.1f, .45f);
+            if (Game.I && Game.I.hud) Game.I.hud.PfBump(n);
+        }
+        // 보스·엘리트 처치: 멈칫 → 몸 곳곳에서 연쇄 폭발 (보스는 빛줄기) → 큰 충격파와 함께 쓰러짐. 엘리트는 짧고 덜 화려하게
+        IEnumerator BossDeath(MonsterView v, Vector3 ctr, Color mc, bool elite)
+        {
+            v.dying = true; Game.I.HitStop(elite ? .12f : .2f); ScreenFlash(Color.white, elite ? .3f : .55f, elite ? .2f : .3f); Sfx("kill_pop", .6f); Sfx("armor_clank", .5f, .6f);
+            if (!elite) { StartCoroutine(GodRays(ctr, mc, 1.5f)); Popup(ctr + new Vector3(0, 1.6f, 0), "격파!", Pal.Gold, .7f); }
+            int n = elite ? 3 : 7; float step = elite ? .15f : .17f; var home = v.transform.localPosition; float rx = elite ? .55f : .8f, ry = elite ? .6f : .9f;
+            for (int i = 0; i < n; i++)
+            {
+                yield return Tw.Wait(.05f); if (!v) break;
+                var p = ctr + new Vector3(Random.Range(-rx, rx), Random.Range(-ry * .6f, ry), 0); float g = (i + 1f) / n;
+                Burst(p, mc, 8, 1.8f, .14f, .4f, 2f); Burst(p, i % 2 == 0 ? Pal.Ember : Pal.Gold, 8, 2.2f, .12f, .35f, 0, true); Flare(p, Pal.Ivory, elite ? 1f : 1.3f, .14f); Ring(p, Pal.Ember, .2f, elite ? 1.1f : 1.5f, .25f);
+                v.Flash(1, .06f); Game.I.Shake(.03f + .03f * g * (elite ? .5f : 1), .12f); Sfx("kill_pop", .65f + .06f * i, .7f);
+                float t0 = 0; while (t0 < step - .05f && v) { t0 += Time.deltaTime; float j = .05f + .06f * g; v.transform.localPosition = home + new Vector3(Random.Range(-j, j), Random.Range(-j, j) * .5f, 0); yield return null; }
+            }
+            if (v) v.transform.localPosition = home;
+            // 마지막 한 방
+            Game.I.HitStop(elite ? .08f : .14f); ScreenFlash(Color.white, elite ? .35f : .8f, elite ? .3f : .55f);
+            Ring(ctr, Pal.Gold, .4f, elite ? 4f : 8f, elite ? .4f : .55f); Ring(ctr, Color.white, .2f, elite ? 2.8f : 5f, .35f, .9f, .05f); if (!elite) Ring(ctr, mc, .3f, 6f, .5f, .8f, .12f);
+            Burst(ctr, mc, elite ? 18 : 32, elite ? 2.6f : 3.4f, .2f, .8f, 2.5f); Burst(ctr, Pal.Gold, elite ? 14 : 28, elite ? 3f : 4f, .14f, .7f, 0, true); Burst(ctr, Pal.Ivory, 10, 2f, .1f, .5f, 0, true);
+            PxFx.Play(fxRoot, "fx_kill", Z(ctr + new Vector3(0, -.15f, 0)), elite ? 1.8f : 2.6f, new Color(1, 1, 1, .9f), 62, 16);
+            if (!elite) for (int i = 0; i < 26; i++) { float a = Random.Range(.2f, 2.94f); Spark(ctr, new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * Random.Range(2.5f, 5f), i % 3 == 0 ? Pal.Ivory : Pal.Ember, Random.Range(.06f, .12f), Random.Range(.9f, 1.6f), 4.5f, true, true); }   // 하늘로 튀었다 떨어지는 불티
+            Game.I.Shake(elite ? .1f : .2f, elite ? .3f : .5f); Sfx("rune_shatter", elite ? .85f : .65f); Sfx("kill_pop", .5f);
+            if (v) v.StartCoroutine(v.Die());
+        }
+        IEnumerator GodRays(Vector3 ctr, Color mc, float dur)
+        {
+            const int N = 9; var rays = new SpriteRenderer[N]; var ang = new float[N]; var col = Color.Lerp(mc, Color.white, .6f);
+            for (int i = 0; i < N; i++) { rays[i] = Gfx.Spr(fxRoot, Px(), col, 61, new Vector3(ctr.x, ctr.y, Layout.ZPop + .45f), "ray"); rays[i].sharedMaterial = Gfx.Additive(); ang[i] = i * 360f / N + Random.Range(-12f, 12f); }
+            yield return Tw.Run(dur, null, k =>
+            {
+                for (int i = 0; i < N; i++)
+                {
+                    if (!rays[i]) continue; float len = Mathf.Lerp(.5f, 6f, Ease.OutCubic(k)) * (i % 2 == 0 ? 1 : .7f), w = Mathf.Lerp(.06f, .3f, k), a = ang[i] + 25 * k;
+                    var tr = rays[i].transform; tr.localEulerAngles = new Vector3(0, 0, a); var d = Quaternion.Euler(0, 0, a) * Vector3.right; tr.position = new Vector3(ctr.x, ctr.y, Layout.ZPop + .45f) + d * len / 2; tr.localScale = new Vector3(len / .04f, w / .04f, 1);
+                    var cc = col; cc.a = (k < .8f ? Mathf.Min(1, k * 3) : (1 - k) / .2f) * .4f; rays[i].color = cc;
+                }
+            });
+            foreach (var r in rays) if (r) Destroy(r.gameObject);
         }
 
         // ═══ 층 도입 B02 ═══
@@ -489,7 +541,7 @@ namespace DiceKnight
         {
             Sync(S);
             for (int c = 0; c < cols; c++) StartCoroutine(TileWave(c, c * .04f));
-            yield return Tw.Wait(.2f); Sfx("floor_clear");
+            yield return Tw.Wait(.2f); Sfx("floor_clear"); ScreenFlash(Pal.Gold, .12f, .4f);
             Color[] cc = { Pal.Gold, Pal.Gold, Pal.Ivory, Pal.Blue, Pal.Green, Pal.Red };
             for (int i = 0; i < 40; i++) { float x = Random.Range(-8f, 8f); var cl = cc[i % cc.Length]; Spark(new Vector3(x, 5.6f + Random.Range(0, 1.5f), 0), new Vector2(Random.Range(-.4f, .4f), -Random.Range(1.5f, 2.6f)), cl, .09f, 2.2f, 0, false); }
             yield return Tw.Wait(.1f);
@@ -583,7 +635,7 @@ namespace DiceKnight
                         StartCoroutine(v.Hit(weak ? .5f : 1, dmg >= 10)); v.Flash(1, .08f); PxFx.Play(fxRoot, "fx_hit", Z(ctr), weak || pierce ? .8f : dmg >= 10 ? 1.4f : 1.05f, tint ?? Color.white, 63, 24);
                         Flare(ctr, Pal.Ivory, weak || pierce ? .8f : 1.4f, .12f); Burst(ctr, enemy ? Pal.Green : combo ? Pal.Gold : Pal.Ivory, weak ? 5 : 10, 1.2f, .13f, .35f, 1.5f, true);
                         Sfx("hit", dmg >= 10 ? .8f : 1f); if (enemy) Sfx("thorns");
-                        if (dmg >= 20) Game.I.Shake(.06f, .16f); else if (dmg >= 10) Game.I.Shake(.03f, .1f);
+                        if (dmg >= 20) { Game.I.Shake(.06f, .16f); Game.I.HitStop(.05f); } else if (dmg >= 10) Game.I.Shake(.03f, .1f);
                         return w + (weak ? .04f : 0);
                     }
                 case "backhit":   // 투석기: 뒷줄 적 피해 (1은 남긴다)
@@ -610,15 +662,20 @@ namespace DiceKnight
                 case "kill":
                     {
                         if (!v) return 0; L[c].RemoveAt(0); var ctr = v.Center; var mc = Gfx.Hex(MonColor(v.t));
-                        Burst(ctr, mc, 12, 1.5f, .16f, .45f, 2f); Burst(ctr, Pal.Ivory, 4, .8f, .1f, .5f, 0, true); v.StartCoroutine(v.Die()); PxFx.Play(fxRoot, "fx_kill", Z(ctr + new Vector3(0, -.15f, 0)), 1.0f, new Color(1, 1, 1, .85f), 62, 16);
+                        bool big = v.boss && v.m != null && (v.m.Def.boss || v.m.Def.elite), elite = big && !v.m.Def.boss; float bigW = 0;
+                        if (big) bigW = elite ? .6f : 1.45f;   // 보스·엘리트: 연쇄 폭발 뒤 쓰러진다 (BossDeath가 Die를 부른다, 사용자 2026-12-22)
+                        Burst(ctr, mc, 12, 1.5f, .16f, .45f, 2f); Burst(ctr, Pal.Ivory, 4, .8f, .1f, .5f, 0, true); if (big) StartCoroutine(BossDeath(v, ctr, mc, elite)); else { v.StartCoroutine(v.Die()); PxFx.Play(fxRoot, "fx_kill", Z(ctr + new Vector3(0, -.15f, 0)), 1.0f, new Color(1, 1, 1, .85f), 62, 16); }
                         if (e.b > 0) PxFx.Play(fxRoot, "fx_perfect", Z(ctr), 2.6f, Color.white, 64, 16);
                         if (!enemy) turnKills++; Sfx("kill_pop", 1 + .07f * Mathf.Min(Mathf.Max(0, turnKills - 1), 6)); Game.I.Shake(e.b > 0 ? .05f : .025f, e.b > 0 ? .18f : .1f);   // 이번 턴 처치가 이어질수록 높게
                         if (!enemy && turnKills >= 2) StreakPop(turnKills, ctr);
                         if (e.b > 0)   // 퍼펙트: 남은 체력과 똑같은 피해 (b = 콤보)
-                        { Popup(ctr + new Vector3(0, 1.05f, 0), e.b > 1 ? "퍼펙트 ×" + e.b : "퍼펙트!", Pal.Gold, e.b > 1 ? .42f : .38f); Ring(ctr, Pal.Gold, .3f, 1.9f, .3f); Burst(ctr, Pal.Gold, 10, 1.8f, .12f, .45f, 0, true); Sfx("charge_chime", 1.2f + .08f * Mathf.Min(e.b, 6)); }
+                        {
+                            Popup(ctr + new Vector3(0, 1.05f, 0), "퍼펙트!", Pal.Gold, .42f); Ring(ctr, Pal.Gold, .3f, 1.9f, .3f); Ring(ctr, Color.white, .2f, 1.3f, .2f, .9f); Burst(ctr, Pal.Gold, 10, 1.8f, .12f, .45f, 0, true); Sfx("charge_chime", 1.2f + .08f * Mathf.Min(e.b, 6));
+                            Game.I.HitStop(.07f); ScreenFlash(Pal.Gold, .16f, .22f); StartCoroutine(PerfectFly(ctr, e.b));   // 콤보 숫자는 오른쪽 카운터로 (금빛 불씨가 날아가 쾅)
+                        }
                         if (!enemy) { StartCoroutine(Fly(ctr, new Vector3(Layout.FreezeBtn.x - .9f, Layout.FreezeBtn.y, 0), Pal.Ivory, .45f, .8f, .25f)); Sfx("soul_collect", 1, .5f); StartCoroutine(Fly(ctr, new Vector3(Layout.ScrapChip.x, Layout.ScrapChip.y, 0), Pal.Ember, .35f, .3f, .2f)); }
                         if (Rules.Has(S, "fang") && !enemy) { RelicProc("fang"); StartCoroutine(Fly(ctr, new Vector3(Layout.HpBar.x, Layout.HpBar.y, 0), Pal.Red, .3f, .3f, .2f)); Popup(new Vector3(Layout.HpBar.x, Layout.HpBar.y + .4f, 0), "+3", Pal.Green, .34f); }
-                        return .1f;
+                        return .1f + bigW;
                     }
                 case "split":
                     {
@@ -939,7 +996,7 @@ namespace DiceKnight
             if (v > 0)
             {
                 Burst(pos, Pal.Red, 14, 1.8f, .16f, .5f, 2f, false); Popup(pos + new Vector3(0, b > 0 ? -.3f : .3f, 0), "-" + v, Pal.Red, v >= 10 ? .6f : .34f); Sfx("hurt");
-                if (v >= 10) Game.I.Shake(.12f, .28f); else Game.I.Shake(.06f, .16f);
+                if (v >= 10) { Game.I.Shake(.12f, .28f); Game.I.HitStop(.06f); ScreenFlash(Pal.Red, .28f, .35f); } else { Game.I.Shake(.06f, .16f); ScreenFlash(Pal.Red, .12f, .22f); }
             }
         }
         // 황금 고블린: 쇠조각을 빨아들이고 옆으로 내달려 사라진다 (Ev steal v = 훔친 양, 뒤따르는 flee)
