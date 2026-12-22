@@ -32,7 +32,7 @@ namespace DiceKnight
     public class Loadout { public int[] faces = { 6, 6, 6 }; public Mark[][] marks; public string ch = "knight"; public int ember; public int[] rust; }   // ember: 불씨 단계, rust: 주사위별 녹슨 면 비트
 
     public class StageDef { public int cols, rows, budget, start, every, wide;   // wide: 동시에 몬스터가 서는 열 수 상한 (0 = 제한 없음)
-        public string[] pool; public string boss; }
+        public string[] pool; public string boss; public string[] once; }   // once: 이 층 한 전투에 (처음 판 + 증원 합쳐) 한 마리만 나오는 몹 (사용자 2026-12-22 "1막 보스에서 오크 한마리")
     public class RelicDef { public string id, name, desc, tag; public uint color; public int rar, act; public Func<State, bool> cond; }   // rar 0 일반 / 1 희귀 / 2 전설, tag 대표 빌드, cond 제안 조건, act 첫 제안 막 (design/relics-50.md)
 
     public partial class Mon { public string t; public int hp, max, atk, every, cd, armor, heal, rune, ban, mode, grown, sc; public bool noScrap, hurt, rage, shield, gated, kindled, met; public MonDef Def => Rules.MON[t]; }
@@ -503,8 +503,9 @@ namespace DiceKnight
             for (; ; )
             {
                 bool front = placed < G.start && (G.wide > 0 ? S.cols.Count(c => c.Count > 0) < G.wide : S.cols.Where((c, i) => i != S.bossCol && c.Count == 0).Any());
-                var opts = G.pool.Where(t => MON[t].cost <= b && !(front && (MON[t].back || MON[t].reinfOnly))).ToList();
-                if (opts.Count == 0) opts = G.pool.Where(t => MON[t].cost <= b).ToList();
+                bool Used(string t) => G.once != null && G.once.Contains(t) && (S.reinf.Contains(t) || S.cols.Any(col => col.Any(m => m.t == t)));
+                var opts = G.pool.Where(t => MON[t].cost <= b && !Used(t) && !(front && (MON[t].back || MON[t].reinfOnly))).ToList();
+                if (opts.Count == 0) opts = G.pool.Where(t => MON[t].cost <= b && !Used(t)).ToList();
                 if (opts.Count == 0) break;
                 string pick = PickR(S, opts); b -= MON[pick].cost;
                 int c2 = placed < G.start ? SlotFor(S, pick, true) : -1;

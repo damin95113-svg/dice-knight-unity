@@ -82,7 +82,7 @@ PLACE_FIELDS = {'alone': (bool, '빈 열에만 선다'), 'noStack': (bool, '같�
                 'pair': (bool, '둘이 한 쌍으로 선다 (짝은 예산 밖)')}
 LANES = ('any', 'edge', 'center', 'near', 'far')
 INJECT_FIELDS = {'id': str, 'mobs': list, 'acts': list, 'floors': list, 'first': int, 'spacing': int}
-STAGE_FIELDS = {'cols': int, 'rows': int, 'budget': int, 'start': int, 'every': int, 'wide': int, 'pool': list, 'boss': str}
+STAGE_FIELDS = {'cols': int, 'rows': int, 'budget': int, 'start': int, 'every': int, 'wide': int, 'pool': list, 'boss': str, 'once': list}
 CHAR_FIELDS = {'id': str, 'name': str, 'line': str, 'desc': str, 'relic': str, 'hp': int, 'dice': int, 'rerolls': int, 'cost': int,
                'pair': float, 'triple': float, 'pierce': bool, 'storm': bool, 'color': 'hex', 'skill': str}
 NSTAGES = 30   # Act = s/6: 5막 = 24..29 (4·5막 2026-12-22)
@@ -164,6 +164,8 @@ def validate(B):
         if s.get('wide', 0) > s.get('cols', 0): E.append('%d층: wide > cols' % f)
         if s.get('every', 0) < 1: E.append('%d층: every 는 1 이상' % f)
         if not s.get('pool'): E.append('%d층: 풀이 비었음' % f)
+        for p in s.get('once') or []:
+            if p not in s.get('pool', []): E.append('%d층 once: %s 는 그 층 풀에 없음' % (f, p))
     for c in B['chars']:
         for k in c:
             if k not in CHAR_FIELDS and k != 'note': E.append('캐릭터 %s: 모르는 필드 %s' % (c.get('id'), k))

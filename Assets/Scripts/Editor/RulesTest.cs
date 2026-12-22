@@ -136,7 +136,7 @@ public static partial class RulesTest
     static void Parity()
     {
         var o = new List<string>(); int[] web = { 18, 28, 40, 50, 64, 46 }, mine = R.STAGES.Select(g => g.budget).ToArray();
-        R.DarkOn = false; for (int i = 0; i < 6; i++) R.STAGES[i].budget = web[i]; var elite3 = R.STAGES[2].boss; R.STAGES[2].boss = null;   // 웹판엔 엘리트 없음   // 웹판 예산·리치 체력으로 대조
+        R.DarkOn = false; for (int i = 0; i < 6; i++) R.STAGES[i].budget = web[i]; var elite3 = R.STAGES[2].boss; R.STAGES[2].boss = null; var once5 = R.STAGES[5].once; R.STAGES[5].once = null;   // 웹판엔 엘리트 없음   // 웹판 예산·리치 체력으로 대조
         int lich = R.MON["lich"].hp; R.MON["lich"].hp = 150; var ax = (double[])R.ActAtkX.Clone(); for (int i = 0; i < 3; i++) R.ActAtkX[i] = 1; var hpF = R.Act1HpF; R.Act1HpF = .2;   // 웹판엔 막별 공격 배수가 없고 1막 체력 곡선은 층당 +20%
         var pools = R.STAGES.Take(6).Select(g => g.pool).ToArray(); var place = new Dictionary<string, PlaceDef>(R.PLACE);   // 웹판엔 기믹 라이브러리 몹·새 배치 규칙이 없다 (2026-12-22)
         for (int i = 0; i < 6; i++) R.STAGES[i].pool = pools[i].Where(t => !GimLib.Contains(t)).ToArray(); R.PLACE.Clear(); foreach (var k in new[] { "orc", "bomb", "warlock", "witch" }) if (place.ContainsKey(k)) R.PLACE[k] = new PlaceDef { colMax = place[k].colMax, noStack = place[k].noStack, alone = place[k].alone, boardMax = place[k].boardMax, group = place[k].group };
@@ -151,7 +151,7 @@ public static partial class RulesTest
                 o.Add($"s{seed}/{st} " + string.Join("|", S.cols.Select(c => string.Join(",", c.Select(m => $"{m.t}:{m.hp}:{m.atk}:{m.cd}:{m.rune}")))) + " R " + string.Join(",", S.reinf) + " D " + string.Concat(S.dice.Select(d => d.v)));
             }
         }
-        } finally { for (int i = 0; i < 6; i++) R.STAGES[i].pool = pools[i]; R.PLACE.Clear(); foreach (var kv in place) R.PLACE[kv.Key] = kv.Value; R.DarkOn = true; R.STAGES[2].boss = elite3; for (int i = 0; i < 6; i++) R.STAGES[i].budget = mine[i]; R.MON["lich"].hp = lich; for (int i = 0; i < 3; i++) R.ActAtkX[i] = ax[i]; R.Act1HpF = hpF; }
+        } finally { for (int i = 0; i < 6; i++) R.STAGES[i].pool = pools[i]; R.PLACE.Clear(); foreach (var kv in place) R.PLACE[kv.Key] = kv.Value; R.DarkOn = true; R.STAGES[2].boss = elite3; R.STAGES[5].once = once5; for (int i = 0; i < 6; i++) R.STAGES[i].budget = mine[i]; R.MON["lich"].hp = lich; for (int i = 0; i < 3; i++) R.ActAtkX[i] = ax[i]; R.Act1HpF = hpF; }
         var T = R.NewGame(1); T.relics.Clear(); T.dice = new List<Die> { new Die { v = 3, at = 0 }, new Die { v = 3, at = 0 }, new Die { v = 1, at = 0 } }; o.Add("round " + R.PowerAt(T, 0).val);
         var js = File.ReadAllLines("tools/parity_js.txt");
         int bad = 0; for (int i = 0; i < Math.Max(js.Length, o.Count); i++) { var a = i < js.Length ? js[i] : "<none>"; var b = i < o.Count ? o[i] : "<none>"; if (a != b && bad++ < 3) Debug.LogError($"PARITY line {i}\n js: {a}\n cs: {b}"); }

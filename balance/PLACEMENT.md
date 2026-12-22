@@ -19,6 +19,7 @@
 | 광전사는 앞 두 줄 안에서만 | `place berserker maxRow 2` |
 | 사제는 저주술사 있는 열엔 서지 마 | `place priest avoid hexer` (여럿: `avoid hexer,thief`) |
 | 쌍둥이는 붙어서 둘이 같이 | `place twin pair on lane near boardMax 2` |
+| 6층(1막 보스)엔 오크가 한 전투에 한 마리만 | balance.json 그 층 줄에 `"once": ["orc"]` 를 넣고 `python tools/bal.py gen` (처음 판+증원 합쳐 1, 층별) |
 | 그 규칙 빼 | `place orc -colMax` / 다 빼기 `place orc clear` |
 | 처음 판엔 말고 증원으로만 | `set imp.reinfOnly true` |
 | 앞에 누가 있어야 선다 (뒷줄형) | `set priest.back true` |
