@@ -246,7 +246,7 @@ namespace DiceKnight
             {
                 bool rest = i == offer.Count, tmp = !rest && offer[i].id.StartsWith("die_"); var rd = rest ? null : offer[i]; Color col = rest ? Pal.Green : Gfx.Hex(rd.color); int ii = i;
                 int rare = rest || tmp || rd.id.StartsWith("boon_") || rd.id.StartsWith("elite_") ? -1 : Rules.Rarity(rd.id); Color edge = rare < 0 ? col : RareCol(rare);   // 테두리 = 등급색
-                var b = new Btn(og, new Vector2((i - (n - 1) / 2f) * Layout.RewardPitch, 0), Layout.RewardCardSize, Pal.Panel, edge, B + 20, "card"); Ui.ArtBox(b.box, "card_reward");
+                var b = new Btn(og, new Vector2((i - (n - 1) / 2f) * Layout.RewardPitch, 0), Layout.RewardCardSize, Pal.Panel, edge, B + 20, "card"); Ui.ArtBox(b.box, "card_reward"); for (int g = -1; g <= 1; g += 2) Ui.Diamond(b.root, .2f, edge, B + 22, new Vector3(0, g * 2.05f, 0), "rareGem");   // 위·아래 보석 = 등급색
                 float hx = Layout.RewardCardSize.x / 2 - .36f, hy = Layout.RewardCardSize.y / 2 - .68f;   // 위 장식 아래   // 카드 모서리 글자 자리
                 if (rare >= 0) Gfx.Text(b.root, Rules.RarityName[rare] + (string.IsNullOrEmpty(rd.tag) ? "" : " · " + rd.tag), .22f, edge, B + 24, new Vector3(hx, hy, 0), TextAnchor.MiddleRight);
                 else if (tmp) Gfx.Text(b.root, "임시", .2f, Pal.Mute, B + 24, new Vector3(hx, hy, 0), TextAnchor.MiddleRight);
@@ -357,6 +357,8 @@ namespace DiceKnight
             active++; var root = NewRoot("over"); const int B = 100; bool fast = false;
             var dim = Ui.Rect(root, new Vector2(20, 12), A(win ? Layout.Dim : Pal.Abyss, 0), B);
             StartCoroutine(Tw.Run(.8f, Ease.OutCubic, k => dim.color = A(win ? Layout.Dim : Pal.Abyss, (win ? .85f : .78f) * k)));
+            Ui.ArtBox(Ui.MakeBox(root, Layout.BigPanelSize, Pal.Panel, Pal.Line, B + 2, new Vector3(0, -.35f, 0)), "ov_big_panel");   // 결과 판 (사용자 2026-12-22 새 UI)
+            Gfx.TextS(root, win ? "승리" : "패배", .42f, Pal.Pip, B + 5, new Vector3(0, 3.89f, 0));
             Ui.Snd(win ? "victory" : "defeat");
             // 색종이 (승리)
             Transform[] conf = new Transform[win ? 60 : 0]; var cv = new Vector3[conf.Length];
@@ -385,7 +387,7 @@ namespace DiceKnight
             if (s.ember > 0) rows.Add(new[] { "불씨 " + s.ember + "단계", "-1", "+" + (s.ember * 10) + "%" });
             var tms = new TextMesh[rows.Count];
             float rowY0 = rows.Count > 4 ? .75f : .55f, rowStep = rows.Count > 4 ? .46f : .55f;   // 줄이 많으면 촘촘히 (합계 줄 -2.35와 겹치지 않게)
-            for (int i = 0; i < rows.Count; i++) { tms[i] = Gfx.TextS(root, "", .34f, Pal.Ember, B + 12, new Vector3(-3.5f, rowY0 - i * rowStep, 0)); tms[i].gameObject.SetActive(false); }
+            for (int i = 0; i < rows.Count; i++) { tms[i] = Gfx.TextS(root, "", .34f, Pal.Ember, B + 12, new Vector3(0, rowY0 - i * rowStep, 0)); tms[i].gameObject.SetActive(false); }
             var totalT = Gfx.TextS(root, "쇠조각 +" + total, .9f, Pal.Ember, B + 12, new Vector3(0, -2.35f, 0)); totalT.gameObject.SetActive(false);
             var btn = new Btn(root, new Vector2(0, -3.95f), new Vector2(3.4f, .9f), Pal.Gold, Pal.Dark(Pal.Gold), B + 14, "next"); Ui.ArtBox(btn.box, "start_btn"); btn.Label("돌아가기", .42f, Pal.Pip, default); btn.root.gameObject.SetActive(false);
             bool revealed = false, clicked = false; btn.click = () => clicked = true; LastScrap = total;
@@ -395,7 +397,7 @@ namespace DiceKnight
                 for (int i = 0; i < rows.Count; i++)
                 {
                     var tm = tms[i]; var r = rows[i]; tm.gameObject.SetActive(true); int cnt = int.Parse(r[1]); int val; bool num = int.TryParse(r[2], out val); Ui.Snd("scrap_tally");
-                    float x0 = -4.5f, x1 = -2.2f;
+                    float x0 = -1.2f, x1 = 0;   // 가운데 정렬
                     for (float t = 0; t < .35f; t += Time.deltaTime * (fast ? 30 : 1))
                     {
                         float k = Mathf.Clamp01(t / .35f); tm.transform.localPosition = new Vector3(Mathf.Lerp(x0, x1, Ease.OutCubic(Mathf.Min(1, k * 2))), tm.transform.localPosition.y, 0);

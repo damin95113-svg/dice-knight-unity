@@ -63,7 +63,7 @@ namespace DiceKnight
             Ui.ArtBox(Ui.MakeBox(og, new Vector2(2.6f, .8f), Pal.Panel, Pal.Ember, B + 10, new Vector3(7.75f, 4.05f, 0)), "shop_scrap_chip");
             Ui.Diamond(og, .26f, Pal.Ember, B + 14, new Vector3(6.85f, 4.05f, 0));
             var scrapT = Gfx.TextS(og, S.scrap.ToString(), .46f, Pal.Ember, B + 14, ScrapPos, TextAnchor.MiddleLeft);
-            Gfx.Text(og, "쇠조각", .26f, Pal.Mute, B + 14, new Vector3(8.85f, 4.05f, 0), TextAnchor.MiddleRight);
+            Gfx.Text(og, "쇠조각", .22f, Pal.Mute, B + 14, new Vector3(8.62f, 4.05f, 0), TextAnchor.MiddleRight);
 
             var btns = new List<Btn>(); var slots = new ShopSlot[n]; int want = -1; bool wantReroll = false, wantLeave = false;
             bool six = n > 5;   // 6칸이면 카드를 좁혀 대장장이와 안 겹치게
@@ -114,7 +114,7 @@ namespace DiceKnight
                 bool full = it.kind == "potion" && S.hp >= S.max, cfull = it.kind == "clover" && S.luck >= Rules.LuckMax; full |= cfull;
                 string txt = cfull ? "행운 가득" : full ? "체력 가득" : it.price.ToString(); bool dia = !full;
                 Gfx.SetText(s.price, txt); s.price.color = full ? Pal.Mute : S.scrap >= it.price ? Pal.Ember : Pal.Red;
-                float tw = Ui.TextW(txt, .3f); s.price.transform.localPosition = new Vector3(dia ? .12f : 0, 0, 0);
+                float tw = Ui.TextW(txt, .3f); s.price.transform.localScale = Vector3.one * (full ? .72f : 1f); s.price.transform.localPosition = new Vector3(dia ? .12f : 0, 0, 0);
                 s.dia.enabled = dia; s.dia.transform.localPosition = new Vector3(.12f - tw / 2 - .2f, 0, 0); s.dia.color = s.price.color;
             }
             for (int i = 0; i < n; i++)
@@ -147,11 +147,11 @@ namespace DiceKnight
 
             // 아래 버튼: 리롤 · 떠나기
             var rBtn = new Btn(og, new Vector2(-1.3f, -3.1f), new Vector2(2.8f, .85f), Pal.Btn, Pal.Line, B + 10, "reroll");
-            rBtn.Label("리롤", .32f, Pal.Ink, new Vector3(-.7f, 0, 0)); Ui.Diamond(rBtn.root, .16f, Pal.Ember, B + 13, new Vector3(-.1f, 0, 0));
+            Ui.ArtBox(rBtn.box, "shop_carve_btn"); rBtn.Label("리롤", .32f, Pal.Ink, new Vector3(-.7f, 0, 0)); Ui.Diamond(rBtn.root, .16f, Pal.Ember, B + 13, new Vector3(-.1f, 0, 0));
             rBtn.Label(Rules.ShopReroll.ToString(), .32f, Pal.Ember, new Vector3(.08f, 0, 0), TextAnchor.MiddleLeft); rBtn.Label("[R]", .2f, Pal.Mute, new Vector3(1.05f, 0, 0));
             rBtn.enabled = () => live && Rules.CanRerollShop(S); rBtn.click = () => wantReroll = true; btns.Add(rBtn);
-            var lBtn = new Btn(og, new Vector2(3.6f, -3.1f), new Vector2(5.0f, .85f), Pal.Gold, Pal.Dark(Pal.Gold), B + 10, "leave");
-            var lLab = lBtn.Label("", .3f, Pal.Pip, new Vector3(-.5f, 0, 0)); lBtn.Label("[Space]", .2f, Pal.Pip, new Vector3(1.95f, 0, 0));
+            var lBtn = new Btn(og, new Vector2(1.9f, -3.1f), new Vector2(2.8f, .9f), Pal.Gold, Pal.Dark(Pal.Gold), B + 10, "leave"); Ui.ArtBox(lBtn.box, "start_btn");   // 금 버튼 그림
+            var lLab = lBtn.Label("", .3f, Pal.Pip, new Vector3(-.35f, .02f, 0)); lBtn.Label("[Space]", .18f, Pal.Pip, new Vector3(.75f, .02f, 0));
             lBtn.enabled = () => live; lBtn.click = () => wantLeave = true; btns.Add(lBtn);
             void LeaveLabel() => Ui.Set(lLab, "떠나기");
             void Refresh() { for (int i = 0; i < n; i++) Price(i); LeaveLabel(); Ui.Set(scrapT, S.scrap.ToString()); }
@@ -277,11 +277,11 @@ namespace DiceKnight
             Ui.Diamond(panel, .22f, Pal.Ember, B + 5, new Vector3(L + 6.6f, 2.9f, 0));
             var sc = Gfx.TextS(panel, S.scrap.ToString(), .38f, Pal.Ember, B + 5, new Vector3(L + 6.85f, 2.9f, 0), TextAnchor.MiddleLeft);
             var close = new Btn(panel, new Vector2(W / 2 - 1.15f, 3.3f), new Vector2(1.8f, .6f), Pal.Btn, Pal.Line, B + 5, "close"); Ui.ArtBox(close.box, "shop_close_btn"); close.Label("닫기 [Esc]", .26f, Pal.Ink, default); close.click = () => shut = true; btns.Add(close);
-            Gfx.Text(panel, "주사위마다 따로 · 새 주사위는 1~3부터 · 이번 런 한정 · 1~" + Mathf.Min(N, 9) + " 키", .22f, Pal.Mute, B + 5, new Vector3(0, -2.95f, 0));
+            Gfx.Text(panel, "주사위마다 따로 · 새 주사위는 1~3부터 · 이번 런 한정 · 1~" + Mathf.Min(N, 9) + " 키", .22f, Pal.Mute, B + 5, new Vector3(0, -2.6f, 0));
             var fv = new FaceV[N, 6]; var rb = new Btn[N]; var lab = new TextMesh[N]; var cnt = new TextMesh[N]; var costT = new TextMesh[N]; var cdia = new SpriteRenderer[N];
             for (int r = 0; r < N; r++)
             {
-                int rr = r; float cx = cols == 1 ? 0 : (r / rows == 0 ? -W / 4 : W / 4) - .1f, y = y0 - (r % rows) * pitch;
+                int rr = r; float cx = cols == 1 ? 0 : (r / rows == 0 ? -W / 4 + .2f : W / 4 - .1f),   /* 2단 왼쪽 글자가 틀에 붙지 않게 */ y = y0 - (r % rows) * pitch;
                 Vector3 P(float x, float yy) => new Vector3(cx + x * s, y + yy * s, 0);
                 Gfx.TextS(panel, "주사위 " + (r + 1), .3f * s, Pal.Ink, B + 5, P(-5.35f, .15f), TextAnchor.MiddleLeft);
                 cnt[r] = Gfx.Text(panel, "", .2f * s, Pal.Mute, B + 5, P(-5.35f, -.22f), TextAnchor.MiddleLeft);

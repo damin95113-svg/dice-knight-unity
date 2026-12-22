@@ -150,7 +150,7 @@ namespace DiceKnight
             if (!SmithOn) BuildAscend();
             departBtn = new Btn(transform, Layout.EndBtn, Layout.EndBtnSize, Pal.Gold, Pal.Gold, 40, "depart");
             Ui.ArtBox(departBtn.box, "end_turn_btn"); departBtn.enabled = () => Allow("go") && (!dark || Meta.EmberReady); departBtn.click = () => { if (!busy) StartCoroutine(Depart()); };
-            departLbl = departBtn.Label("출정", .44f, Pal.Pip, new Vector3(0, .34f, 0)); departBtn.Label("[E]", .2f, Pal.Pip, new Vector3(0, .03f, 0));   // 턴 종료와 같은 금 면 안 배치
+            departLbl = departBtn.Label("출정", .36f, Pal.Pip, new Vector3(0, .29f, 0)); departBtn.Label("[E]", .2f, Pal.Pip, new Vector3(0, .03f, 0));   // 턴 종료와 같은 금 면 안 배치
             fg.gameObject.SetActive(SmithOn);
             acc = AccentOf("knight"); RefreshAll(true);
         }

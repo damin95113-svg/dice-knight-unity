@@ -173,6 +173,15 @@ namespace DiceKnight
             return b;
         }
 
+        // 크기가 바뀌는 판: 미리 구운 고정 크기 단계(<pre>_0..n, screens_v2/steps/bake.py) 중 s를 덮는 가장 작은 것. 런타임 9-slice 아님
+        public static readonly Vector2[] TipSteps = { new Vector2(3.7f, 2.2f), new Vector2(3.7f, 3f), new Vector2(3.7f, 3.8f), new Vector2(3.7f, 4.6f), new Vector2(3.7f, 5.4f), new Vector2(3.7f, 6.2f), new Vector2(3.7f, 7f) };
+        public static readonly Vector2[] BubSteps = { new Vector2(3f, .88f), new Vector2(4.5f, .88f), new Vector2(6f, .88f), new Vector2(7.5f, .88f), new Vector2(9f, .88f), new Vector2(10.5f, .88f), new Vector2(12f, .88f), new Vector2(14f, .88f) };
+        public static Vector2 StepArt(Box b, string pre, Vector2[] steps, Vector2 s)
+        {
+            int i = 0; while (i < steps.Length - 1 && (steps[i].x < s.x - .05f || steps[i].y < s.y - .05f)) i++;
+            ArtBox(b, pre + "_" + i); return steps[i];
+        }
+
         public static Box MakeBox(Transform parent, Vector2 size, Color fill, Color edge, int order, Vector3 pos = default, bool shadow = true, string name = "box", float bw = .03f, bool stone = true)
         {
             var b = new Box { bw = bw, stone = stone }; b.t = Gfx.Go(name, parent, pos).transform;

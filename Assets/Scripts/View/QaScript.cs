@@ -49,7 +49,7 @@ namespace DiceKnight
                 ("FLOW", Flow()),
                 ("PAUSE", PauseShot()),
                 ("UI_forge", UiShot("UI_forge", new[] { 4, 4, 3 }, ov => ov.QaForge(S))),
-                ("UI_forge2", UiShot("UI_forge2", new[] { 4, 4, 3, 3, 2 }, ov => ov.QaForge(S))),
+                ("UI_forge2", UiShot("UI_forge2", new[] { 4, 4, 3 }, ov => { S.relics.Add("oath"); S.relics.Add("fourth"); return ov.QaForge(S); })),   // 주사위 6개 → 2단
                 ("UI_confirm", UiShot("UI_confirm", new[] { 4, 4, 3 }, ov => ov.QaConfirm())),
                 ("UI_help", UiShot("UI_help", new[] { 4, 4, 3 }, ov => ov.Help())),
                 ("UI_bag", UiShot("UI_bag", new[] { 4, 4, 3 }, ov => ov.Bag(S, new string[0]))),
