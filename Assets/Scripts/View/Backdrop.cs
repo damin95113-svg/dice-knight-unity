@@ -36,8 +36,8 @@ namespace DiceKnight
             {
                 float oy = k * TileH; var sc = bd.scroll;
                 bd.wall[k] = Gfx.Spr(sc, brick, Color.white, -99, new Vector3(0, oy, 0), "wall");
-                // 기둥·아치 그림자 (기둥은 두 장 높이 한 개라 이음매가 없다)
-                for (int i = -1; i <= 1; i += 2) { if (k == 0) Gfx.Panel(sc, new Vector2(.7f, TileH * 2 + .4f), Gfx.Hex(0x0f0d22, .55f), -98, new Vector3(i * 5.0f, TileH * .5f, 0), 6, "pillar"); Gfx.Panel(sc, new Vector2(1.0f, .3f), Gfx.Hex(0x1d1a33, .6f), -97, new Vector3(i * 5.0f, oy + 3.3f, 0), 4, "cap"); }
+                // 횃불 받침 (기둥 세로 그림자는 석판 벽에서 세로줄로 보여 뺌, 사용자 2026-12-22)
+                for (int i = -1; i <= 1; i += 2) { Gfx.Panel(sc, new Vector2(1.0f, .3f), Gfx.Hex(0x1d1a33, .6f), -97, new Vector3(i * 5.0f, oy + 3.3f, 0), 4, "cap"); }
                 // 횃불 두 개
                 for (int i = 0; i < 2; i++)
                 {
