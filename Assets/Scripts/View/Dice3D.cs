@@ -72,7 +72,7 @@ namespace DiceKnight
 
         // 주사위 번호별 색 (빨주노초파남보). 대장간에서 깎은 주사위가 전투에서도 같은 색
         static readonly Color[] Rainbow = { new Color(.92f, .22f, .26f), new Color(.98f, .55f, .12f), new Color(.98f, .90f, .20f), new Color(.36f, .75f, .42f), new Color(.30f, .56f, .88f), new Color(.36f, .37f, .78f), new Color(.61f, .42f, .84f) };
-        public static Color DieTint(int i) => Color.Lerp(Color.white, Rainbow[((i % 7) + 7) % 7], .78f);
+        public static Color DieTint(int i) => Color.white;   // 은·금 주사위: 색 구분 없음 (2026-12-22, Rainbow 는 미사용)
         public static void Tint(GameObject die, Color c)
         {
             var r = die ? die.GetComponentInChildren<MeshRenderer>() : null; if (!r) return; var b = new MaterialPropertyBlock(); r.GetPropertyBlock(b); b.SetColor("_Color", c); r.SetPropertyBlock(b);
@@ -92,7 +92,7 @@ namespace DiceKnight
             mesh = BuildMesh(); atlas = BuildAtlas(6, null);
             var sh = Shader.Find("Standard"); if (!sh) sh = Shader.Find("Legacy Shaders/Diffuse"); if (!sh) sh = Shader.Find("Sprites/Default");
             matIvory = new Material(sh) { name = "DieIvory", mainTexture = atlas };
-            matIvory.SetFloat("_Glossiness", .22f); matIvory.SetFloat("_Metallic", 0f);
+            matIvory.SetFloat("_Glossiness", .38f); matIvory.SetFloat("_Metallic", 0f);
             matIvory.EnableKeyword("_EMISSION"); matIvory.SetColor("_EmissionColor", Color.black);
             mpb = new MaterialPropertyBlock();
         }
@@ -133,7 +133,8 @@ namespace DiceKnight
         static Texture2D BuildAtlas(int faces, Mark[] marks)
         {
             const int C = 192; var px = new Color32[C * 3 * C * 2];
-            Color ivory = Pal.Ivory, edge = Gfx.Hex(0xd6c7a4), pip = Pal.Pip, iron = Gfx.Hex(0x5d6b84), shieldPip = Color.Lerp(Pal.Blue, Pal.Abyss, .35f);
+            // 은 면 + 금 테두리(베벨·팔각 모서리) + 붉은 갈색 음각 스페이드 (참고: 은·금 카드 주사위)
+            Color ivory = Gfx.Hex(0xe9e7ee), edge = Gfx.Hex(0xa9a6b4), pip = Gfx.Hex(0x9a3b24), iron = Gfx.Hex(0x5d6b84), shieldPip = Color.Lerp(Pal.Blue, Pal.Abyss, .35f);
             var pc = new Vector2[7][];
             float a = .25f, m = .5f;
             pc[1] = new[] { new Vector2(m, m) };
@@ -159,10 +160,21 @@ namespace DiceKnight
                             ic = Color.Lerp(ic, iron * .55f, ham * .8f); ic = Color.Lerp(ic, Pal.Line, Mathf.Clamp01((.03f - e) * 40f));
                             ic.a = 1; px[(oy + y) * C * 3 + ox + x] = ic; continue;
                         }
-                        float t = Mathf.Clamp01(e / .17f); t = t * t * (3 - 2 * t);               // 0=가장자리
-                        Color col = Color.Lerp(edge * .86f, ivory, t);
-                        col = Color.Lerp(col, edge, .30f * (1 - fb) * (1 - fb) * t);               // 아랫쪽 음영
-                        col *= 1 + nz * .025f;
+                        float t = Mathf.Clamp01((e - .085f) / .14f); t = t * t * (3 - 2 * t);       // 0=금 테 안쪽 경계
+                        Color col = Color.Lerp(edge, ivory, t);
+                        col = Color.Lerp(col, edge, .35f * (1 - fb) * (1 - fb) * t);               // 아랫쪽 음영
+                        float scuff = Mathf.Sin(fa * 9.1f + v * 2.3f + Mathf.Sin(fb * 7.3f + v) * 1.7f) * Mathf.Sin(fb * 8.3f - v * 1.1f + Mathf.Sin(fa * 5.9f) * 1.3f);
+                        col = Color.Lerp(col, edge * .9f, Mathf.Clamp01(scuff - .35f) * .9f);      // 닳은 얼룩
+                        col *= 1 + nz * .05f;
+                        {   // 금 테: 베벨 띠 + 팔각 모서리
+                            float gx = Mathf.Min(fa, 1 - fa), gy = Mathf.Min(fb, 1 - fb), gd = Mathf.Min(e - .085f, (gx + gy - .3f) * .707f);
+                            if (gd < 0)
+                            {
+                                Color gold = Color.Lerp(Gfx.Hex(0x9c7a32), Gfx.Hex(0xe2c46e), Mathf.Clamp01(.55f + (fa - fb) * .6f + nz * .25f));
+                                gold = Color.Lerp(gold, Gfx.Hex(0x5e4720), Mathf.Clamp01((.025f - e) * 40f));   // 바깥 끝 어둡게
+                                col = Color.Lerp(gold, Gfx.Hex(0x6b5326), Mathf.Clamp01((gd + .018f) * 55f)); // 안쪽 경계선
+                            }
+                        }
                         if (mt == "shield")
                         {   // 방패꼴 프레임 (Lv2는 두 겹)
                             float band = Mathf.Clamp01((.012f - Mathf.Abs(e - .13f)) * 90f); if (lv >= 2) band = Mathf.Max(band, Mathf.Clamp01((.01f - Mathf.Abs(e - .095f)) * 90f));
@@ -189,22 +201,32 @@ namespace DiceKnight
                             pc2 = Color.Lerp(Pal.Violet, Pal.Violet * .6f, Mathf.Clamp01(-u.y * .5f));
                         }
                         else
-                        {
-                            cov = Mathf.Clamp01(R - best + .5f); float tt = best / R; Vector2 dir = off / R; float k = Vector2.Dot(dir, new Vector2(.707f, -.707f));
+                        {   // 음각 스페이드: 왼쪽 위 테두리는 그늘, 오른쪽 아래는 밝게
+                            float sc = R * (v == 1 ? 2.5f : 1.32f); Vector2 u = off / sc;
+                            cov = Spade(u) ? 1 : 0;
                             Color pb = mt == "shield" ? shieldPip : pip;
-                            pc2 = pb * (1 - Mathf.Clamp01(-k) * .25f * tt * tt);
-                            pc2 = Color.Lerp(pc2, ivory, Mathf.Clamp01(k) * tt * tt * tt * .38f);
-                            pc2 = Color.Lerp(pc2, pb * .6f, Mathf.Clamp01((tt - .86f) / .14f) * .5f);
+                            pc2 = pb * (1 + nz * .08f);
+                            if (!Spade(u + new Vector2(-3f, 3f) / sc)) pc2 = pb * .55f;
+                            else if (!Spade(u + new Vector2(3f, -3f) / sc)) pc2 = Color.Lerp(pb, Gfx.Hex(0xd9826a), .45f);
                         }
                         if (cov > 0) col = Color.Lerp(col, pc2, cov);
                         col.a = 1; px[(oy + y) * C * 3 + ox + x] = col;
                     }
             }
-            // 픽셀 면: 8px 블록마다 가운데 색 하나 → 면당 24텍셀, 점 필터 (design/pixel-art.md)
-            const int B = 8; int W = C * 3; var bp = new Color32[px.Length];
+            // 픽셀 면: 4px 블록마다 가운데 색 하나 → 면당 48텍셀 (스페이드가 읽히도록 8→4), 점 필터 (design/pixel-art.md)
+            const int B = 4; int W = C * 3; var bp = new Color32[px.Length];
             for (int y = 0; y < C * 2; y++) for (int x = 0; x < W; x++) bp[y * W + x] = px[(y / B * B + B / 2) * W + x / B * B + B / 2];
             var tex = new Texture2D(W, C * 2, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Point, name = "DieAtlas" };
             tex.SetPixels32(bp); tex.Apply(false, true); return tex;
+        }
+
+        // 스페이드 (단위 좌표, 위로 뾰족, 대략 -1..1)
+        static bool Spade(Vector2 u)
+        {
+            if ((u - new Vector2(-.44f, -.22f)).sqrMagnitude < .2025f || (u - new Vector2(.44f, -.22f)).sqrMagnitude < .2025f) return true;
+            if (u.y >= -.3f && u.y <= 1f && Mathf.Abs(u.x) <= .86f * (1f - u.y) / 1.3f) return true;           // 위 삼각
+            if (u.y >= -1f && u.y <= -.2f && Mathf.Abs(u.x) <= .34f * (-.2f - u.y) / .8f + .08f) return true;  // 꼬리
+            return false;
         }
 
         static Sprite RingRR(int radius, int thick)
