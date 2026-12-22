@@ -30,6 +30,7 @@ namespace DiceKnight
                 ("FX_combo", FxCombo()),
                 ("GFX_hit", GfxHit()),
                 ("GFX_mood", GfxMood()),
+                ("GFX_hurt", GfxHurt()),
                 ("FX_boss", FxBossDie(false)),
                 ("FX_elite", FxBossDie(true)),
                 ("PL_calc", Calc()),
@@ -171,6 +172,19 @@ namespace DiceKnight
             int k = 0; foreach (var d in S.dice) { d.locked = false; d.v = 6; d.at = (k++ * 2) % S.cols.Count; }
             G.phase = Phase.Input; G.AfterChange(); yield return Wait(.3f);
             G.phase = Phase.Busy; Qa.Burst("GFX_hit", 60, 2); yield return G.Resolve(); yield return Wait(.5f);
+        }
+
+        // 그래픽 스레드: 적 공격이 플레이어에게 맞는 장면 (1턴: 방어 없이 피격 / 2턴: 방어칸 6·6으로 막음)
+        static IEnumerator GfxHurt()
+        {
+            yield return NewFloor(7, new[] { 4, 4, 3 }, "knight", 0); yield return Wait(.3f);
+            for (int pass = 0; pass < 2; pass++)
+            {
+                foreach (var col in S.cols) foreach (var m in col) { m.cd = 1; m.atk = pass == 0 ? Mathf.Max(m.atk, 12) : 2; }   // 2턴은 방어로 전부 막히게
+                foreach (var d in S.dice) { d.locked = false; d.v = 6; d.at = pass == 0 ? Rules.Tray : Rules.Def; }
+                S.hp = S.max; G.phase = Phase.Input; G.AfterChange(); yield return Wait(.3f);
+                G.phase = Phase.Busy; Qa.Burst(pass == 0 ? "GFX_hurt" : "GFX_block", 45, 2); yield return G.Resolve(); yield return Wait(.4f);
+            }
         }
 
         // 그래픽 스레드: 엘리트 대화 초상 빛 + 막별 배경 교차 (1→5막, 막마다 1.2초)

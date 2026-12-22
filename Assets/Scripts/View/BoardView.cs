@@ -1027,7 +1027,7 @@ namespace DiceKnight
         void ImpactPlayer(Ev hit, Vector3 pos)
         {
             int v = hit.v, b = hit.b;
-            if (v > 0 || b > 0) Lighting.Pulse(pos, v > 0 ? Pal.Red : Pal.Blue, v >= 10 ? 4.5f : 3.2f, v >= 10 ? 1.1f : .8f, .35f, .08f, false, .8f);   // 피격·막음 빛이 아래에서 올라온다
+            if (v > 0 || b > 0) Lighting.Pulse(new Vector3(0, Layout.FrontY - 2.6f, pos.z), v > 0 ? Pal.Red : Pal.Blue, v >= 10 ? 6f : 5f, v <= 0 ? 1.6f : v >= 10 ? 1.4f : 1f, .4f, .08f, false, .8f);   // 피격·막음 빛이 판 아래(플레이어 쪽)에서 올라와 앞줄 윤곽을 물들인다. HUD(위 정렬)엔 안 번진다
             if (b > 0) { Ring(pos, Pal.Blue, .3f, 1.8f, .3f); Burst(pos, Pal.Blue, 10, 1.6f, .15f, .4f, 1, true); Popup(pos + new Vector3(0, .3f, 0), "막음 " + b, Pal.Blue, .34f); Sfx("block_clang"); Game.I.Shake(.03f, .1f); }
             if (v > 0)
             {
