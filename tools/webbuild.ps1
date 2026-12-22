@@ -68,14 +68,18 @@ try {
         'window.DK_DATA_READY=new Response(new Blob([a]).stream().pipeThrough(new DecompressionStream("gzip"))).blob().then(b=>window.DK_DATA_URL=URL.createObjectURL(b));}'
   [IO.File]::WriteAllText((Join-Path $out "Build\data.js"), $js, [Text.Encoding]::ASCII)
   foreach ($f in "Web.wasm", "Web.framework.js", "Web.loader.js") { Copy-Item (Join-Path $src $f) (Join-Path $out "Build\$f") -Force }
+  # banks.js: FMOD banks as base64 (public artifact links do not serve .bank files); index.html maps StreamingAssets/*.bank to blobs
+  $banks = [ordered]@{}
+  foreach ($b in Get-ChildItem (Join-Path $Worktree "Build\Web\StreamingAssets") -Filter *.bank -ErrorAction SilentlyContinue) { $banks[$b.Name] = [Convert]::ToBase64String([IO.File]::ReadAllBytes($b.FullName)) }
+  [IO.File]::WriteAllText((Join-Path $out "Build\banks.js"), "window.DK_BANKS=" + ($banks | ConvertTo-Json -Compress) + ";", [Text.Encoding]::ASCII)
   Lap "datajs"
 
+  $info = "window.DK_STAMP=" + (@{ commit = $stamp.commit; subject = $stamp.subject; built = (Get-Date).ToString("MM-dd HH:mm"); mode = $stamp.mode } | ConvertTo-Json -Compress) + ";"
+  [IO.File]::WriteAllText((Join-Path $out "Build\stamp.js"), $info, (New-Object Text.UTF8Encoding $false))
   $stamp.files = [ordered]@{}
   foreach ($f in Get-ChildItem (Join-Path $out "Build") -File) { $stamp.files[$f.Name] = [ordered]@{ bytes = $f.Length; sha = (Get-FileHash $f.FullName -Algorithm SHA256).Hash.Substring(0, 16) } }
   $stamp.dataRawBytes = $raw.Length
   $stamp.ok = $true
-  $info = "window.DK_STAMP=" + (@{ commit = $stamp.commit; subject = $stamp.subject; built = (Get-Date).ToString("MM-dd HH:mm"); mode = $stamp.mode } | ConvertTo-Json -Compress) + ";"
-  [IO.File]::WriteAllText((Join-Path $out "Build\stamp.js"), $info, [Text.Encoding]::UTF8)
   if ($CopyToProject) { foreach ($f in "Web.wasm", "Web.framework.js", "Web.loader.js", "Web.data") { Copy-Item (Join-Path $src $f) (Join-Path $proj "Build\Web\Build\$f") -Force -ErrorAction SilentlyContinue } }
 }
 catch { $stamp.error = "$_"; Write-Host "[webbuild] FAILED: $_" }

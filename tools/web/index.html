@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>Dice Knight 테스트판</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="claude:search" content="Test build of Dice Knight, a turn-based roguelite dice game played in the browser. Roll dice, place them in attack or defense slots and defeat pixel-art monsters on a dungeon board. Built with Unity WebGL; the footer shows which commit and build time this test version comes from.">
+<style>
+  body { margin: 0; background: #141416; color: #d8d2c4; font-family: system-ui, sans-serif }
+  #wrap { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%) }
+  #wrap.mobile { position: fixed; left: 0; top: 0; transform: none; width: 100%; height: 100% }
+  #box { position: relative; width: 1280px; height: 720px }
+  .mobile #box { width: 100%; height: 100% }
+  #unity-canvas { position: absolute; width: 100%; height: 100%; background: #1F1F20 }
+  #loading { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 10px; font-size: 14px }
+  #bar { width: 240px; height: 8px; background: #333; border-radius: 4px; overflow: hidden }
+  #fill { width: 0; height: 100%; background: #c9a54a; transition: width .2s }
+  #foot { display: flex; justify-content: space-between; align-items: center; font-size: 13px; padding: 6px 2px; color: #9a9384 }
+  .mobile #foot { display: none }
+  #fs { cursor: pointer; border: 1px solid #555; padding: 2px 8px; border-radius: 4px }
+  #warn { position: absolute; left: 50%; top: 5%; transform: translate(-50%); display: none }
+  #warn div { padding: 10px; background: #e7c84a; color: #000 }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <div id="box">
+    <canvas id="unity-canvas" width="1280" height="720" tabindex="-1"></canvas>
+    <div id="loading"><div id="bar"><div id="fill"></div></div><div id="msg">불러오는 중</div></div>
+    <div id="warn"></div>
+  </div>
+  <div id="foot"><span id="stamp">테스트판</span><span id="fs">전체 화면</span></div>
+</div>
+<script>
+  // 임베드된 프레임에서는 오디오가 사용자 입력 안에서만 깨어나므로, 모든 AudioContext를 추적해 입력마다 resume
+  (function () {
+    var O = window.AudioContext || window.webkitAudioContext; if (!O) return;
+    var all = [];
+    function W() { var c = new (Function.prototype.bind.apply(O, [null].concat([].slice.call(arguments))))(); all.push(c); return c; }
+    W.prototype = O.prototype; window.AudioContext = W; if (window.webkitAudioContext) window.webkitAudioContext = W;
+    function wake() { all.forEach(function (c) { if (c.state !== 'running' && c.state !== 'closed') c.resume().catch(function () {}); }); }
+    ['pointerdown', 'pointerup', 'touchend', 'keydown', 'click'].forEach(function (e) { window.addEventListener(e, wake, true); });
+  })();
+</script>
+<script src="Build/banks.js"></script>
+<script>
+  // FMOD 뱅크는 Build/banks.js에 base64로 (공개 링크에서는 .bank 파일이 안 내려온다). StreamingAssets/*.bank 요청을 blob URL로 돌린다
+  (function () {
+    var B = window.DK_BANKS || {}, U = {};
+    Object.keys(B).forEach(function (k) { var s = atob(B[k]), a = new Uint8Array(s.length); for (var i = 0; i < s.length; i++) a[i] = s.charCodeAt(i); U[k] = URL.createObjectURL(new Blob([a])); });
+    function map(u) { var m = /StreamingAssets\/([^\/?#]+\.bank)(?:[?#].*)?$/.exec(String(u)); return m && U[m[1]] ? U[m[1]] : u; }
+    var open = XMLHttpRequest.prototype.open;
+    XMLHttpRequest.prototype.open = function (method, url) { var a = [].slice.call(arguments); a[1] = map(url); return open.apply(this, a); };
+    var f = window.fetch;
+    window.fetch = function (input, init) { return f.call(this, typeof input === 'string' || input instanceof URL ? map(input) : input, init); };
+  })();
+</script>
+<script src="Build/stamp.js"></script>
+<script src="Build/data.js"></script>
+<script>
+  var st = window.DK_STAMP;
+  if (st) document.getElementById('stamp').textContent = '테스트판 · ' + st.commit + ' · ' + st.built + ' · ' + st.subject;
+  var canvas = document.getElementById('unity-canvas');
+  function banner(msg, type) {
+    var w = document.getElementById('warn'), d = document.createElement('div');
+    d.textContent = msg; if (type == 'error') d.style.background = '#c33';
+    w.appendChild(d); w.style.display = 'block';
+    if (type != 'error') setTimeout(function () { w.removeChild(d); if (!w.children.length) w.style.display = 'none'; }, 5000);
+  }
+  if (/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)) {
+    var m = document.createElement('meta'); m.name = 'viewport';
+    m.content = 'width=device-width, height=device-height, initial-scale=1.0, user-scalable=no, shrink-to-fit=yes';
+    document.head.appendChild(m); document.getElementById('wrap').className = 'mobile';
+  }
+  Promise.resolve(window.DK_DATA_READY).then(function () {
+    var config = {
+      arguments: [],
+      dataUrl: window.DK_DATA_URL,   // Web.data는 Build/data.js에 gzip+base64로 (호스팅이 .data를 안 받음)
+      cacheControl: function () { return "no-store"; },
+      frameworkUrl: "Build/Web.framework.js",
+      codeUrl: "Build/Web.wasm",
+      streamingAssetsUrl: "StreamingAssets",
+      fullscreenElementID: "box",
+      companyName: "DiceKnight", productName: "Dice Knight", productVersion: "1.0",
+      showBanner: banner,
+    };
+    var s = document.createElement('script'); s.src = "Build/Web.loader.js";
+    s.onload = function () {
+      createUnityInstance(canvas, config, function (p) {
+        document.getElementById('fill').style.width = (100 * p) + '%';
+        if (p >= 1) document.getElementById('loading').style.display = 'none';
+      }).then(function (u) {
+        document.getElementById('fs').addEventListener('click', function () { u.SetFullscreen(1); });
+      }).catch(function (e) { banner(String(e), 'error'); });
+    };
+    document.body.appendChild(s);
+  });
+</script>
+</body>
+</html>
