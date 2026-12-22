@@ -94,6 +94,10 @@ namespace DiceKnight
         // 떠나기: 그냥 떠난다. 쉬려면 쉼터에서 휴식을 골라야 한다
         public static bool LeaveShop(State S) { S.shop = null; return false; }
 
+        // 쓰지 않고 떠나면 확인창 (사용자 2026-12-22). 살 것·새길 것이 하나도 없으면 묻지 않는다. 리롤만 한 것은 안 산 것
+        public static bool ShopUnused(State S) { if (S.shop == null || S.shopBought) return false; for (int i = 0; i < S.shop.Count; i++) if (CanBuy(S, i)) return true; return false; }
+        public static bool ForgeUnused(State S, bool carved) { if (carved) return false; for (int i = 0, n = OwnedDice(S); i < n; i++) if (CanCarveRun(S, i)) return true; return false; }
+
         // ── 층 사이 쉼터: 셋 중 하나 (사용자 2026-12-21) ──
         // 휴식 = Rules.Rest (최대 체력 40%, 불씨 6단계 25%). 영수증은 쉼터에 들어설 때 한 번 (View가 PayFloor → Receipt → MarkReceipt)
         public const string BreakShop = "shop", BreakSmith = "smith", BreakRest = "rest";

@@ -51,8 +51,10 @@ public static partial class RulesTest
         A(S.scrapFloor == f0 + fp && S.scrap == 300 + fp, "floor scrap paid at shop");
         A(R.OpenShop(S) == sh && S.scrapFloor == f0 + fp, "open shop idempotent");
         A(sh.Where(x => x.kind == "relic").All(x => x.price == R.RelicPrice[R.Rarity(x.id)]), "no gift: first shop relics full price");
+        { int s0 = S.scrap; S.scrap = 0; A(!R.ShopUnused(S), "no warn when nothing affordable"); S.scrap = s0; A(R.ShopUnused(S), "warn when leaving with buyable goods"); }
         int sc = S.scrap, nr = S.relics.Count, p0 = sh[3].price; A(R.Buy(S, 3) && S.relics.Count == nr + 1 && S.scrap == sc - p0 && sh[3].sold && S.shopBought, "relic buy pays price");
         A(!R.Buy(S, 3), "sold twice refused");
+        A(!R.ShopUnused(S), "no warn after a purchase"); A(R.ForgeUnused(S, false) && !R.ForgeUnused(S, true), "forge warns until carved");
         var before = sh.Select(x => x.id).ToList(); sc = S.scrap; A(R.RerollShop(S) && S.scrap == sc - R.ShopReroll && sh[3].sold && sh[3].id == before[3] && sh[0].id == "potion" && sh[1].id == "clover" && sh[4].id != before[4] && sh[2].id != before[2], "reroll refreshes unsold relics only");
         A(sh.Where(x => x.kind == "relic" && !x.sold).All(x => !S.relics.Contains(x.id)), "reroll no owned");
         S.hp = S.max; int pi = sh.FindIndex(x => x.kind == "potion"); A(!R.CanBuy(S, pi), "potion refused at full hp");

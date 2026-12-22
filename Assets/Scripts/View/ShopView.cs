@@ -27,7 +27,14 @@ namespace DiceKnight
             Rules.PayFloor(S); hud.Sync(S);
             if (!Qa.Active) yield return Receipt(S);   // 지난 쉼터 뒤 번 쇠조각 (층 쇠조각 포함)
             Rules.MarkReceipt(S);
-            string pick = "?"; yield return PickRelic(new List<RelicDef>(BreakOffer), true, id => pick = id, "쉼터", "하나만 고른다: 상점 · 대장장이 · 휴식");
+            string pick = "?";
+            while (true)
+            {
+                yield return PickRelic(new List<RelicDef>(BreakOffer), true, id => pick = id, "쉼터", "하나만 고른다: 상점 · 대장장이 · 휴식");
+                if (pick == BreakOffer[0].id || pick == BreakOffer[1].id || S.hp < S.max) break;
+                bool go = false; yield return ConfirmLeave("체력이 가득하다. 그래도 쉴까?", "쉬어도 회복할 체력이 없다. 상점이나 대장장이를 고를 수도 있다.", "쉰다", "다시 고른다", r => go = r);
+                if (go) break;
+            }
             if (pick == BreakOffer[0].id) yield return Shop(S);
             else if (pick == BreakOffer[1].id) { yield return Forge(S); hud.Sync(S); }
             else { Rules.Rest(S); hud.Sync(S); }   // 휴식 카드 (소리는 PickRelic이 낸다)
@@ -226,7 +233,12 @@ namespace DiceKnight
                         else if (ok) { slots[i].b.Deny(); Ui.Snd("ui_deny"); }
                     }
                 }
-                if (wantLeave) break;
+                if (wantLeave)
+                {
+                    wantLeave = false; if (!Rules.ShopUnused(S)) break;
+                    bool go = false; yield return ConfirmLeave("아무것도 사지 않고 떠날까?", "이번 쉼터에서는 상점만 들를 수 있다. 떠나면 대장장이·휴식도 고를 수 없다.", "떠난다", "더 둘러본다", r => go = r);
+                    if (go) break; autoT = Time.unscaledTime;
+                }
                 yield return null;
             }
             // 퇴장
@@ -251,7 +263,7 @@ namespace DiceKnight
         // ───────────────────────── 눈 강화 (이번 런 한정) ─────────────────────────
         IEnumerator Forge(State S)
         {
-            active++; var root = NewRoot("forge"); const int B = 160; bool shut = false; int carve = -1; var btns = new List<Btn>();
+            active++; var root = NewRoot("forge"); const int B = 160; bool shut = false, carved = false; int carve = -1; var btns = new List<Btn>();
             // 주사위마다 한 줄 (사용자 2026-12-20). 4개부터 두 단, 줄이 많으면 줄을 줄인다. Btn 판정이 panel 좌표라 부모를 늘이지 않고 크기를 직접 곱한다
             Rules.SyncFaces(S); int N = Rules.OwnedDice(S), cols = N > 3 ? 2 : 1, rows = (N + cols - 1) / cols;
             float W = cols == 1 ? 11.6f : 18.6f, s = cols == 1 ? 1 : Mathf.Min(.79f, 5f / ((rows - 1) * 1.7f + 1)), pitch = 1.7f * s, y0 = cols == 1 ? 1.8f : 2.3f - .5f * s;
@@ -289,10 +301,15 @@ namespace DiceKnight
             StartCoroutine(Tw.Run(.18f, Ease.OutBack, k => { if (panel) panel.localScale = Vector3.one * Mathf.LerpUnclamped(.92f, 1, k); }, panel));
             Ui.Snd("forge_whoosh", 1, .5f);
             yield return null; float fT = Time.unscaledTime;
-            while (!shut)
+            while (true)
             {
                 float dt = Time.unscaledDeltaTime; var m = Ui.Mouse(); foreach (var b in btns) b.Tick(m, true, dt);
-                if (Input.GetKeyDown(KeyCode.Escape) || Input.GetKeyDown(KeyCode.F)) break;
+                if (shut || Input.GetKeyDown(KeyCode.Escape) || Input.GetKeyDown(KeyCode.F))
+                {
+                    shut = false; if (!Rules.ForgeUnused(S, carved)) break;
+                    bool go = false; yield return ConfirmLeave("눈을 새기지 않고 떠날까?", "이번 쉼터에서는 대장장이만 들를 수 있다. 떠나면 상점·휴식도 고를 수 없다.", "떠난다", "더 둘러본다", r => go = r);
+                    if (go) break; yield return null; continue;   // 같은 프레임의 Esc로 다시 열리지 않게
+                }
                 for (int r = 0; r < N && r < 9; r++) if (Input.GetKeyDown(KeyCode.Alpha1 + r) || Input.GetKeyDown(KeyCode.Keypad1 + r)) carve = r;
                 if (Hud.AutoClick >= 0 && Time.unscaledTime - fT >= Hud.AutoClick) break;
                 if (carve >= 0)
@@ -301,7 +318,7 @@ namespace DiceKnight
                     if (!Rules.CanCarveRun(S, r)) { rb[r].Deny(); Ui.Snd("ui_deny"); }
                     else
                     {
-                        int before = S.scrap; Rules.CarveRun(S, r); Ui.Snd("anvil_strike"); Ui.Snd("forge_whoosh", 1.2f, .6f);
+                        int before = S.scrap; Rules.CarveRun(S, r); carved = true; Ui.Snd("anvil_strike"); Ui.Snd("forge_whoosh", 1.2f, .6f);
                         for (int q = 0; q < N; q++) Row(q);
                         var ft = fv[r, S.faces[r] - 1].t; StartCoroutine(Tw.Run(.25f, Ease.OutBack, k => { if (ft) ft.localScale = Vector3.one * Mathf.LerpUnclamped(1.35f, 1, k); }, ft));
                         Gfx.Burst(new Vector3(ft.position.x, ft.position.y, Layout.ZOverlay), Pal.Ember, 14, 4, .14f, .5f, .6f, B + 20);
@@ -385,6 +402,32 @@ namespace DiceKnight
             for (float w = 0; w < delay; w += Time.unscaledDeltaTime) yield return null;
             yield return Tw.Run(.45f, Ease.InQuad, k => { if (!tr) return; tr.localPosition = Vector3.Lerp(Vector3.Lerp(from, mid, k), Vector3.Lerp(mid, to, k), k); tr.localScale = s0 * (1 - .5f * k); }, d);
             if (tr) Destroy(tr.gameObject);
+        }
+
+        // ───────────────────────── 쓰지 않고 떠나기 확인 (사용자 2026-12-22) ─────────────────────────
+        // Enter = 떠난다(예), Esc = 취소. QA 자동 진행이면 묻지 않고 예
+        IEnumerator ConfirmLeave(string title, string body, string yes, string no, System.Action<bool> done)
+        {
+            if (Hud.AutoClick >= 0) { done(true); yield break; }
+            active++; var root = NewRoot("confirmLeave"); const int B = 260; int res = -1;
+            Ui.Rect(root, new Vector2(20, 12), A(Layout.Dim, .5f), B);
+            var panel = Gfx.Go("panel", root).transform;
+            Ui.MakeBox(panel, new Vector2(9.4f, 3.7f), Pal.Panel, Pal.Ember, B + 1);
+            Gfx.TextS(panel, title, .44f, Pal.Gold, B + 5, new Vector3(0, 1.2f, 0));
+            Gfx.Text(panel, Ui.Wrap(body, .26f, 8.4f), .26f, Pal.Ink, B + 5, new Vector3(0, .3f, 0));
+            var yb = new Btn(panel, new Vector2(-2.1f, -1.15f), new Vector2(3.6f, .8f), Pal.Gold, Pal.Dark(Pal.Gold), B + 5, "yes"); yb.Label(yes + " [Enter]", .28f, Pal.Pip, default); yb.click = () => res = 1;
+            var nb = new Btn(panel, new Vector2(2.1f, -1.15f), new Vector2(3.6f, .8f), Pal.Btn, Pal.Line, B + 5, "no"); nb.Label(no + " [Esc]", .28f, Pal.Ink, default); nb.click = () => res = 0;
+            StartCoroutine(Tw.Run(.18f, Ease.OutBack, k => { if (panel) panel.localScale = Vector3.one * Mathf.LerpUnclamped(.92f, 1, k); }, panel));
+            Ui.Snd("card_deal");
+            yield return null;
+            while (res < 0)
+            {
+                var m = Ui.Mouse(); float dt = Time.unscaledDeltaTime; yb.Tick(m, true, dt); nb.Tick(m, true, dt);
+                if (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter)) res = 1;
+                if (Input.GetKeyDown(KeyCode.Escape)) res = 0;
+                yield return null;
+            }
+            Ui.Snd("ui_click"); Destroy(root.gameObject); active--; done(res == 1);
         }
 
         // ───────────────────────── 상점 안내 (첫 방문 한 번) ─────────────────────────
