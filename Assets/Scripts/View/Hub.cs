@@ -109,7 +109,7 @@ namespace DiceKnight
             sumTx = Gfx.Text(transform, "", .25f, Pal.Ink, 40, P(Layout.HubSummary));
             actBtn = new Btn(transform, Layout.HubActBtn, Layout.HubActBtnSize, Pal.Gold, Pal.Gold, 40, "act");
             Ui.ArtBox(actBtn.box, "hub_name_plate"); actBtn.enabled = () => cur.kind != K.None && cur.ok && Allow("exec"); actBtn.click = () => { if (!busy) StartCoroutine(DoAct()); };
-            actLbl = actBtn.Label("", .34f, Pal.Pip, default);
+            actLbl = actBtn.Label("", .34f, Pal.Pip, new Vector3(0, .18f, 0));   // 이름판 크림 면 가운데
             // 각인 목록
             Ui.MakeBox(fg, new Vector2(5.2f, 3.6f), Pal.Panel, Pal.Line, 2, P(Layout.HubEngraveList), true, "engrave");
             for (int r = 0; r < 3; r++)
@@ -150,11 +150,13 @@ namespace DiceKnight
             if (!SmithOn) BuildAscend();
             departBtn = new Btn(transform, Layout.EndBtn, Layout.EndBtnSize, Pal.Gold, Pal.Gold, 40, "depart");
             Ui.ArtBox(departBtn.box, "end_turn_btn"); departBtn.enabled = () => Allow("go") && (!dark || Meta.EmberReady); departBtn.click = () => { if (!busy) StartCoroutine(Depart()); };
-            departLbl = departBtn.Label("출정", .6f, Pal.Pip, new Vector3(0, .15f, 0)); departBtn.Label("[E]", .24f, Pal.Pip, new Vector3(0, -.65f, 0));
-            accents.Add(Ui.Rect(transform, new Vector2(2.2f, .08f), AccentOf("knight"), 49, new Vector3(Layout.EndBtn.x, Layout.EndBtn.y - 1.2f, 0), "band"));
+            departLbl = departBtn.Label("출정", .44f, Pal.Pip, new Vector3(0, .34f, 0)); departBtn.Label("[E]", .2f, Pal.Pip, new Vector3(0, .03f, 0));   // 턴 종료와 같은 금 면 안 배치
             fg.gameObject.SetActive(SmithOn);
             acc = AccentOf("knight"); RefreshAll(true);
         }
+
+        // 할 일이 없으면 빈 크림 판을 숨긴다
+        void SetAct(string s) { Ui.Set(actLbl, s); actBtn.root.gameObject.SetActive(s != "—"); }
 
         void MakeFlame(Vector3 pos)
         {
@@ -210,7 +212,7 @@ namespace DiceKnight
             {
                 string id = Rules.CharOrder[c]; var def = Rules.CHARS[id]; bool own = Meta.Owns(id);
                 SetCharArt(c, id, own);
-                Ui.Set(charName[c], def.name); charName[c].color = own ? Pal.Ink : Pal.Mute;   // 잠겨도 이름은 보인다 (사용자 2026-12-22)
+                Ui.Set(charName[c], def.name); charName[c].transform.localScale = Vector3.one * Mathf.Min(1f, .62f / Ui.TextW(def.name, .2f))   /* Noto가 TextW보다 넓어 여유 */; charName[c].color = own ? Pal.Ink : Pal.Mute;   // 잠겨도 이름은 보인다 (사용자 2026-12-22)
                 Ui.Set(charCost[c], own ? "" : def.cost.ToString());
                 charBox[c].SetEdge(id == View ? AccentOf(id) : Pal.Line);
             }
@@ -250,8 +252,8 @@ namespace DiceKnight
         void RefreshAct()
         {
             var d = Meta.D; var a = new Act { kind = K.None }; int n = selDie + 1; string sum = n + "번 주사위 · 면을 골라 봐.";
-            if (!SmithOn && pRecruit == null) { cur = a; Ui.Set(sumTx, Ui.Wrap("캐릭터를 고르고 출정하자.", .25f, 5.8f)); sumTx.color = Pal.Ink; Ui.Set(actLbl, "—"); return; }
-            if (dark) { cur = a; Ui.Set(sumTx, Ui.Wrap(DarkSummary(), .25f, 5.8f)); sumTx.color = Meta.EmberReady ? Theme.Patina : Pal.Ink; Ui.Set(actLbl, "—"); return; }
+            if (!SmithOn && pRecruit == null) { cur = a; Ui.Set(sumTx, Ui.Wrap("캐릭터를 고르고 출정하자.", .25f, 5.8f)); sumTx.color = Pal.Ink; SetAct("—"); return; }
+            if (dark) { cur = a; Ui.Set(sumTx, Ui.Wrap(DarkSummary(), .25f, 5.8f)); sumTx.color = Meta.EmberReady ? Theme.Patina : Pal.Ink; SetAct("—"); return; }
             if (pRecruit != null) { var def = Rules.CHARS[pRecruit]; a.kind = K.Recruit; a.cost = def.cost; a.label = "영입 " + a.cost; sum = def.name + " 영입"; }
             else if (pBlue != null) { a.kind = K.Blue; a.cost = Rules.BlueprintCost; a.label = "도면 해금 " + a.cost; sum = MN(pBlue) + " 도면 해금 · " + MFx(pBlue, 1); }
             else if (selFace > Meta.Faces(selDie))
@@ -277,7 +279,7 @@ namespace DiceKnight
             else if (pMark != null) sum = n + "번 주사위 · " + MN(pMark) + "을 새길 면을 골라 봐.";
             if (a.kind != K.None) { a.ok = d.scrap >= a.cost; if (!a.ok) sum = "쇠조각 " + (a.cost - d.scrap) + " 부족"; }
             cur = a; Ui.Set(sumTx, Ui.Wrap(sum, .25f, 5.8f)); sumTx.color = a.kind != K.None && !a.ok ? Pal.Red : a.warn ? Pal.Gold : Pal.Ink;
-            Ui.Set(actLbl, a.kind == K.None ? "—" : a.label);
+            SetAct(a.kind == K.None ? "—" : a.label);
         }
 
         // ══════════ 대사 ══════════

@@ -47,6 +47,7 @@ namespace DiceKnight
                 ("CODEX", Codex()),
                 ("HUB", HubTour()),
                 ("FLOW", Flow()),
+                ("PAUSE", PauseShot()),
             };
         }
 
@@ -393,6 +394,12 @@ namespace DiceKnight
         }
 
         // 도감 미발견 "?": 절반만 만난 상태로 첫 줄(만남) → 첫 줄을 안 만난 것으로 바꿔 다시
+        // ESC 메뉴 한 장 (닫지 않는다: -qaonly 맨 끝에 둘 것)
+        static IEnumerator PauseShot()
+        {
+            var ov = G.hud.GetComponent<Overlays>(); G.StartCoroutine(ov.Pause(_ => { })); yield return Wait(.6f); yield return Qa.ShotWait("PAUSE_menu");
+        }
+
         static IEnumerator Codex()
         {
             G.ShowBattle(false); var ov = G.hud.GetComponent<Overlays>(); var ids = new List<string>(Rules.MON.Keys);

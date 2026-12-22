@@ -15,12 +15,12 @@ namespace DiceKnight
             active++; Paused = true; var root = NewRoot("pause"); const int B = 150; int pick = -1;
             Ui.Rect(root, new Vector2(20, 12), Layout.Dim, B);
             Ui.ArtBox(Ui.MakeBox(root, new Vector2(4.6f, 4.4f), Pal.Panel, Pal.Line, B + 1), "ov_pause_menu");
-            Gfx.TextS(root, "일시 정지", .5f, Pal.Gold, B + 5, new Vector3(0, 1.55f, 0));
+            Gfx.TextS(root, "일시 정지", .34f, Pal.Pip, B + 5, new Vector3(0, 1.72f, 0));   // 그림 위 크림 판
             var btns = new List<Btn>(); string[] L = { "계속 [Esc]", "다시 시작", "메인화면" };
             for (int i = 0; i < 3; i++)
             {
                 int ii = i; var b = new Btn(root, new Vector2(0, .6f - i * 1.05f), new Vector2(3.4f, .85f), Pal.Btn, Pal.Line, B + 5, "pause" + i);
-                b.Label(L[i], .3f, Pal.Ink, default); b.click = () => { if (pick < 0) pick = ii; }; btns.Add(b);
+                Ui.ArtBox(b.box, "shop_carve_btn"); b.Label(L[i], .3f, Pal.Ink, default); b.click = () => { if (pick < 0) pick = ii; }; btns.Add(b);
             }
             yield return null;
             while (pick < 0)

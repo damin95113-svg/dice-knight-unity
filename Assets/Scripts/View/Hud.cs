@@ -162,7 +162,7 @@ namespace DiceKnight
             rHub = Gfx.Go("hubOnly", transform).transform; rHub.gameObject.SetActive(false);
             var c = new Vector2(-4.2f, 5.0f);
             bAch = new Btn(rHub, c, new Vector2(2.3f, Layout.ChipH), Pal.Btn, Pal.Gold, O, "ach"); btns.Add(bAch);
-            bAch.enabled = () => !Modal && Game.I != null && Game.I.hub != null && !Game.I.hub.Busy && !Game.I.hub.TutorialMode;
+            Ui.ArtBox(bAch.box, "chip_l"); bAch.enabled = () => !Modal && Game.I != null && Game.I.hub != null && !Game.I.hub.Busy && !Game.I.hub.TutorialMode;
             bAch.click = OpenAch;
             var g = Gfx.Go("cup", bAch.root, new Vector3(-.82f, 0, 0)).transform;
             Ui.Rect(g, new Vector2(.2f, .14f), Pal.Gold, O + 4, new Vector3(0, .05f, 0)); Ui.Rect(g, new Vector2(.28f, .05f), Pal.Gold, O + 4, new Vector3(0, .11f, 0));
