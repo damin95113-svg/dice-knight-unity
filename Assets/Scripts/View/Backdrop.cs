@@ -21,7 +21,7 @@ namespace DiceKnight
         static readonly Color[] ActBase = { Gfx.Hex(0x1a2139), Pal.Void, Pal.Void, Pal.Void, Pal.Void };
         int act = -1;
         public static void SetAct(int a) { if (I == null) return; a = Mathf.Clamp(a, 0, ActTop.Length - 1); if (I.act == a) return; I.act = a; I.Paint(); }
-        void Paint() { int a = Mathf.Max(0, act); baseFill.color = Color.Lerp(ActBase[a], Pal.Void, rustK); top.color = Color.Lerp(ActTop[a], TopR, rustK); foreach (var w in wall) w.color = Color.Lerp(ActWall[a], WallR, rustK); }
+        void Paint() { int a = Mathf.Max(0, act); baseFill.color = Color.Lerp(ActBase[a], Pal.Void, rustK); top.color = Color.Lerp(ActTop[a], TopR, rustK); var wc = a == 0 ? Color.white : ActWall[a]; wc.a = 1; var wr = WallR; wr.a = 1; foreach (var w in wall) w.color = Color.Lerp(wc, wr, rustK); }   // 석판 벽 그림 (사용자 2026-12-22): 1막은 그림 색 그대로, 다른 막은 막 색을 곱한다
 
         public static void Build(Transform world)
         {
@@ -35,7 +35,7 @@ namespace DiceKnight
             for (int k = 0; k < 2; k++)
             {
                 float oy = k * TileH; var sc = bd.scroll;
-                bd.wall[k] = Gfx.Spr(sc, brick, WallN, -99, new Vector3(0, oy, 0), "wall");
+                bd.wall[k] = Gfx.Spr(sc, brick, Color.white, -99, new Vector3(0, oy, 0), "wall");
                 // 기둥·아치 그림자 (기둥은 두 장 높이 한 개라 이음매가 없다)
                 for (int i = -1; i <= 1; i += 2) { if (k == 0) Gfx.Panel(sc, new Vector2(.7f, TileH * 2 + .4f), Gfx.Hex(0x0f0d22, .55f), -98, new Vector3(i * 5.0f, TileH * .5f, 0), 6, "pillar"); Gfx.Panel(sc, new Vector2(1.0f, .3f), Gfx.Hex(0x1d1a33, .6f), -97, new Vector3(i * 5.0f, oy + 3.3f, 0), 4, "cap"); }
                 // 횃불 두 개
@@ -98,6 +98,9 @@ namespace DiceKnight
 
         static Sprite BrickSprite()
         {
+            // 석판 벽 그림 (도트 1칸 = 1080p 2px, 화면 한 장 크기 960×540). 없으면 예전 코드 벽돌
+            var art = Resources.Load<Texture2D>("Art/px/wall_slab");
+            if (art != null) { art.filterMode = FilterMode.Point; art.wrapMode = TextureWrapMode.Clamp; return Sprite.Create(art, new Rect(0, 0, art.width, art.height), new Vector2(.5f, .5f), art.width / 19.2f, 0, SpriteMeshType.FullRect); }
             const int W = 960, H = 540; var tex = new Texture2D(W, H, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Point }; var px = new Color32[W * H];
             int bw = 64, bh = 30; var line = new Color32(12, 10, 28, 90); Color32 tone = new Color32(78, 82, 112, 26), face = new Color32(78, 82, 112, 8), hi = new Color32(150, 152, 196, 46), sh = new Color32(6, 4, 16, 80), shB = new Color32(3, 2, 8, 175);   // 서브웨이 타일 면취: 위·왼쪽 밝은 모서리, 아래·오른쪽 그림자
             for (int y = 0; y < H; y++) for (int x = 0; x < W; x++)
