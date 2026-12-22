@@ -10,7 +10,7 @@ namespace DiceKnight
         SpriteRenderer top; SpriteRenderer[] wall; static Backdrop I; float rustK, rustTo;
         Transform scroll; float off, climbed;   // 층 오를 때 벽(벽돌·기둥·횃불)이 아래로 흐른다. 한 장 = 10.8u, 두 장을 위아래로 이어 루프
         const float TileH = 10.8f;
-        static readonly Color TopN = Gfx.Hex(0x34508e, .42f), TopR = Gfx.Hex(0x4a2418, .45f), WallN = new Color(.86f, .94f, 1f, .55f), WallR = new Color(1f, .62f, .45f, .55f);
+        static readonly Color TopN = Gfx.Hex(0x6a4bb4, .24f), TopR = Gfx.Hex(0x4a2418, .45f), WallN = new Color(.86f, .94f, 1f, .55f), WallR = new Color(1f, .62f, .45f, .55f);
         // 녹슨 탑 (불씨 단계): 광원·벽돌은 녹빛, 횃불은 푸른 녹(파티나), 티끌은 쇳가루
         public static void Retint(bool rusted) { if (I != null) I.rustTo = rusted ? 1 : 0; }
         // 막별 배경색 (사용자 2026-12-21): 1막은 원래 마젠타, 2막은 차가운 푸른 동굴빛, 3막은 핏빛, 4막 톱니 시계탑은 녹청+황동, 5막 공허의 성좌는 남흑+창백한 금 (2026-12-22).
@@ -18,7 +18,7 @@ namespace DiceKnight
         static readonly Color[] ActTop = { TopN, Gfx.Hex(0x1f4f78, .5f), Gfx.Hex(0x7a1f26, .5f), Gfx.Hex(0x1e6e63, .5f), Gfx.Hex(0x2a1f66, .55f) };
         static readonly Color[] ActWall = { WallN, new Color(.66f, .84f, 1f, .5f), new Color(1f, .62f, .58f, .52f), new Color(.86f, .78f, .52f, .5f), new Color(.82f, .8f, 1f, .48f) };
         // 벽 바탕색 (폴리싱 2026-12-22): 1막은 타이틀 대장간의 차가운 푸른 돌, 나머지 막은 원래 어둠(Pal.Void)
-        static readonly Color[] ActBase = { Gfx.Hex(0x1a2139), Pal.Void, Pal.Void, Pal.Void, Pal.Void };
+        static readonly Color[] ActBase = { Gfx.Hex(0x04200e), Pal.Void, Pal.Void, Pal.Void, Pal.Void };
         int act = -1;
         public static void SetAct(int a) { if (I == null) return; a = Mathf.Clamp(a, 0, ActTop.Length - 1); if (I.act == a) return; I.act = a; I.Paint(); }
         void Paint() { int a = Mathf.Max(0, act); baseFill.color = Color.Lerp(ActBase[a], Pal.Void, rustK); top.color = Color.Lerp(ActTop[a], TopR, rustK); var wc = a == 0 ? Color.white : ActWall[a]; wc.a = 1; var wr = WallR; wr.a = 1; foreach (var w in wall) w.color = Color.Lerp(wc, wr, rustK); }   // 석판 벽 그림 (사용자 2026-12-22): 1막은 그림 색 그대로, 다른 막은 막 색을 곱한다
@@ -57,7 +57,7 @@ namespace DiceKnight
             // 비네트
             var vg = Gfx.Spr(root.transform, VignetteSprite(), Color.white, -50, Vector3.zero, "vignette"); vg.transform.localScale = new Vector3(19.2f, 19.2f, 1);   // 스프라이트가 1 x 144/256u 라 두 축 모두 19.2배 = 19.2 x 10.8
             // 온도 대비 (타이틀 구도): 왼쪽은 차가운 돌빛, 오른쪽 아래는 화로 불빛 (턴 종료 금 버튼 쪽)
-            var cold = Gfx.GlowSpr(root.transform, Gfx.Hex(0x3050a0, .11f), 1, -48, new Vector3(-9.6f, .8f, 0)); cold.transform.localScale = new Vector3(11, 14, 1);
+            var cold = Gfx.GlowSpr(root.transform, Gfx.Hex(0x5e3f7d, .11f), 1, -48, new Vector3(-9.6f, .8f, 0)); cold.transform.localScale = new Vector3(11, 14, 1);
             bd.furnace = Gfx.GlowSpr(root.transform, Gfx.Hex(0xff6a20, .16f), 1, -48, new Vector3(9.4f, -5.6f, 0)); bd.furnace.transform.localScale = new Vector3(13, 10, 1);
             var warm = Gfx.GlowSpr(root.transform, Gfx.Hex(0xff7a30, .07f), 1, -48, new Vector3(9.6f, 1.5f, 0)); warm.transform.localScale = new Vector3(9, 12, 1);
         }
