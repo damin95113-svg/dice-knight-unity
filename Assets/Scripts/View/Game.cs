@@ -93,17 +93,18 @@ namespace DiceKnight
         // 타이틀 → 허브(캐릭터 선택) → 출정 → 런(층 사이 상점) → 정산 → 허브 … 첫 출정은 튜토리얼 판
         public IEnumerator Flow()
         {
-            Meta.Load(); ShowBattle(true);
+            Meta.Load();
             int nx = Next; Next = 0;   // Esc 메뉴에서 왔으면 타이틀을 건너뛴다 (1이면 허브도)
-            if (nx == 0) { phase = Phase.Title; yield return hud.Title(); }
-            sfx.PlayMusic("battle");
+            ShowBattle(nx == 1);   // 타이틀이 걷힐 때 빈 전투 보드가 비치지 않게 (사용자 2026-12-22)
+            if (nx == 0) { phase = Phase.Title; yield return hud.Title(EnterHub); }   // 검은 화면 뒤에서 허브를 깔아 둔다
+            if (nx == 1) sfx.PlayMusic("battle");
             for (; ; )   // 허브에서 시작 → 출정. 첫 출정은 튜토리얼 판
             {
                 if (nx != 1) yield return HubVisit();
                 nx = 0;
                 if (!Tutorial.Done) yield return tut.Run(this);
                 else { var lo = Rules.RunLoadout(Meta.D.selectedChar); lo.ember = Meta.RunEmber; lo.rust = MetaRules.AutoRust(lo.ember); yield return Run(seed != 0 ? seed : System.Environment.TickCount, lo); }   // 승천(불씨) 단계는 허브 패널에서 고른다   // 눈은 런마다 1·2·3에서 (3층·6층 뒤 대장장이에서 강화)
-                Settle();
+                Settle(); if (Qa.Active) Qa.Burst("RUNHUB", 24, 3); yield return hud.Fade(true, .4f); hubDark = true;   // 런 끝 → 검은 화면 → 허브
             }
         }
 
@@ -129,9 +130,11 @@ namespace DiceKnight
         // 안전망: 결과 화면 없이 끝난 경로가 있어도 정산은 한 번 된다
         public void Settle() => CommitRun(lastWin);
 
+        bool hubDark;
+        void EnterHub() { phase = Phase.Busy; ShowBattle(false); hub.gameObject.SetActive(true); hub.Show(true); sfx.PlayMusic("hub"); }
         public IEnumerator HubVisit()
         {
-            phase = Phase.Busy; ShowBattle(false); hub.gameObject.SetActive(true); hub.Show(true); sfx.PlayMusic("hub");
+            EnterHub(); if (hubDark) { hubDark = false; StartCoroutine(hud.Fade(false, .45f)); }
             if (pendingSettle > 0) { if (Hub.SmithOn) yield return hub.Settle(pendingSettle); pendingSettle = 0; }
             Meta.CheckAch();   // 대장간 업적 + 예전 저장 소급 해금 (승리·불씨·눈 새기기)
             if (Tutorial.HubPending) StartCoroutine(tut.HubIntro(hub));

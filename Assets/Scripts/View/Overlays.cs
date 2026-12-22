@@ -107,7 +107,7 @@ namespace DiceKnight
             public void Set(float k) { for (int i = 0; i < s.Length; i++) s[i].color = A(s[i].color, sa[i] * k); for (int i = 0; i < t.Length; i++) t[i].color = A(t[i].color, ta[i] * k); }
         }
 
-        public IEnumerator Title()
+        public IEnumerator Title(Action covered = null)
         {
             active++; var root = NewRoot("title"); const int B = 100;
             bool full = !IntroSeen; IntroSeen = true; int startFrame = Time.frameCount;
@@ -217,13 +217,14 @@ namespace DiceKnight
                 }
                 yield return null;
             }
-            // 퇴장: 로고가 사라짐 → 와이프
+            // 퇴장: 로고가 사라짐 → 검은 페이드 → (검은 화면 뒤에서 covered가 다음 화면을 깐다) → 걷힘
             Ui.Snd("ui_click");
+            if (Qa.Active) Qa.Burst("TRANS", 60, 6);   // 모험 시작 뒤 6초를 0.1초 간격으로 (전환 검수)
             foreach (var b in btns) b.root.gameObject.SetActive(false);
             yield return Tw.Run(.25f, Ease.OutCubic, k => logo.color = A(Color.white, 1 - k));
-            yield return Wipe(true);
+            yield return Fade(true, .35f);
             Destroy(root.gameObject); active--;
-            yield return Wipe(false);
+            covered?.Invoke(); StartCoroutine(Fade(false, .45f));   // 걷히는 동안 다음 화면(허브) 진입 연출이 바로 돈다
         }
 
         // ───────────────────────── 보상 선택 (B18) ─────────────────────────

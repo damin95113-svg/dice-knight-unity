@@ -299,6 +299,7 @@ namespace DiceKnight
         {
             Meta.ResetForQa();
             G.hud.ClearLog(); G.S = null;
+            if (System.Environment.GetEnvironmentVariable("DK_QASKIP") != null) G.StartCoroutine(ClickAt(1.2f));   // 인트로 건너뛰기 경로
             var flow = G.StartCoroutine(G.Flow());
             float t0 = Time.time; string last = ""; int battles = 0; bool inHub = false, sawHubIntro = false; float stuck = 0; string stuckSig = "";
             void Mile(string m) { if (m == last) return; last = m; Debug.Log($"QA flow {Time.time - t0:0.0}s: {m}"); }

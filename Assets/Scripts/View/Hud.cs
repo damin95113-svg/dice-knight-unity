@@ -385,7 +385,7 @@ namespace DiceKnight
         bool CanBag() => !hub && Game.I != null && Game.I.phase == Phase.Input && !Modal;
         public void OpenBag() { if (CanBag() && S != null) StartCoroutine(ov.Bag(S, logS)); }
         public void OpenCodex() { if (!Modal) StartCoroutine(ov.Codex()); }
-        public IEnumerator Title() => ov.Title();
+        public IEnumerator Title(System.Action covered = null) => ov.Title(covered);
         public IEnumerator PickRelic(List<RelicDef> offer, bool canRest, Action<string> done, string title = null, string sub = null, Action<string> onDiscard = null) => ov.PickRelic(offer, canRest, done, title, sub, onDiscard);
         public IEnumerator GameOver(State s, bool win) => ov.GameOver(s, win, totalTurns);
         // 매 층 뒤 황금마차: 열기(층 쇠조각 지급) → 사기·리롤·눈 강화 → 떠나기. 끝나면 S.shop = null
