@@ -211,6 +211,7 @@ namespace DiceKnight
                 {
                     if (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter) || Input.GetKeyDown(KeyCode.Space)) go = true;
                     if (Input.GetKeyDown(KeyCode.F1)) wantHelp = true;
+                    if (Input.GetKeyDown(KeyCode.F9)) { Story.Force = true; Ui.Snd("ui_click"); }   // 디버그: 다음 모험 시작 때 스토리를 다시 본다
                     if (Hud.AutoClick >= 0 && now - tStart >= Hud.AutoClick) go = true;
                     if (wantHelp) { wantHelp = false; yield return Help(); }
                     if (wantCodex) { wantCodex = false; yield return Codex(); }
@@ -224,6 +225,7 @@ namespace DiceKnight
             yield return Tw.Run(.25f, Ease.OutCubic, k => logo.color = A(Color.white, 1 - k));
             yield return Fade(true, .35f);
             Destroy(root.gameObject); active--;
+            if (Story.Pending) yield return PlayStory();   // 스토리 컷신 (처음 한 번): 검정에서 시작해 검정으로 끝난다 (사용자 2026-12-22)
             covered?.Invoke(); StartCoroutine(Fade(false, .45f));   // 걷히는 동안 다음 화면(허브) 진입 연출이 바로 돈다
         }
 
