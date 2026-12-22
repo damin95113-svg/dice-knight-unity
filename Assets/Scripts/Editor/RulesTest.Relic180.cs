@@ -69,7 +69,7 @@ public static partial class RulesTest
         S = One(C(L("goblin")), "tempered"); S.cols[0][0].cd = 1; S.dice = D((1, T0)); R.ResolvePlayer(S); R.ResolveEnemies(S); R.StartTurn(S); A(S.block == 1, "tempered +1 " + S.block);
         S = One(C(L("goblin")), "stance"); S.dice = D((1, DF), (1, DF)); R.ResolvePlayer(S); R.ResolveEnemies(S); R.StartTurn(S); S.dice = D((4, 0)); A(R.PowerAt(S, 0).val == 8, "stance +4 " + R.PowerAt(S, 0).val);
         S = One(C(L("goblin"), L("orc")), "bastion"); S.cols[0][0].cd = 1; S.dice = D((5, DF)); R.ResolvePlayer(S); R.ResolveEnemies(S); R.StartTurn(S); S.dice = D((4, 1)); A(R.PowerAt(S, 1).val == 6, "bastion x1.5 after clean");
-        S = One(C(L("goblin")), "overflowheal", "fang"); S.cols[0][0].hp = 1; Play1(S, (2, 0)); A(S.block == 3, "overflowheal fang 3 -> block " + S.block);
+        S = One(C(L("goblin")), "overflowheal", "fang"); S.cols[0][0].hp = 1; Play1(S, (2, 0)); A(S.block == 2, "overflowheal fang 2 -> block " + S.block);
         S = One(C(L("orc")), "secondwind"); S.hp = 15; S.cols[0][0].cd = 1; S.dice = D((1, T0)); R.ResolvePlayer(S); R.ResolveEnemies(S); A(S.hp == 12, "secondwind 15-11+8 " + S.hp);
         S = One(C(L("goblin")), "pilgrim"); S.hp = 40; Play1(S, (2, DF), (2, DF)); A(S.hp == 42, "pilgrim");
 
@@ -91,7 +91,7 @@ public static partial class RulesTest
         S = Play1(Fat(C(L("orc"), L("orc")), "quake"), (3, 0), (3, 0), (3, 0)); A(Lost(S, 1) == 9 && Lost(S, 0) == 36, "quake sum 9 " + Lost(S, 1));
         S = Play1(Fat(C(L("orc"), L("orc"), L("orc")), "splash"), (6, 1), (6, 1)); A(Lost(S, 0) == 3 && Lost(S, 2) == 3, "splash 1/5");
         S = Fat(C(L("orc"), L("orc")), "nova"); Arm(S); S.block = 20; Play1(S, (1, T0)); A(Lost(S, 0) == 8, "nova half block cap 8 " + Lost(S, 0));
-        S = Play1(Fat(C(L("orc"), L("orc")), "echo", "stormcloud"), (6, 0), (3, 1)); A(Lost(S, 1) == 3 + 6, "stormcloud +3 to echo " + Lost(S, 1));
+        S = Play1(Fat(C(L("orc"), L("orc")), "echo", "stormcloud"), (6, 0), (3, 1)); A(Lost(S, 1) == 3 + 5, "stormcloud +3 to echo " + Lost(S, 1));
         S = One(C(L("goblin")), "echo", "shock"); S.cols[0][0].cd = 1; S.dice = D((6, T0), (3, T0)); R.ResolvePlayer(S); R.ResolveEnemies(S); A(S.hp == 47, "shock -2 " + S.hp);
 
         // 리롤

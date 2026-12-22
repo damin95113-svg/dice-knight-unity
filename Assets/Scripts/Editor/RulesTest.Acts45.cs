@@ -70,7 +70,7 @@ public static partial class RulesTest
           b.hp = b.max / 2; R.ResolveEnemies(S); A(b.mode == 1 && b.every == R.BellP2Every && b.atk == R.BellP2Atk, "bellkeeper phase 2");
           b.g2 = 5; S.skillOn = "freeze"; R.Post45(S, new List<Ev>()); A(b.g2 == 0, "bellkeeper cap resets on a frozen turn"); }
         // 마지막 눈: 1페이즈 금지 눈 = 운명의 눈, 체력 2/3·1/3 에서 페이즈 2·3, 3페이즈는 룬 + 종말 카운트
-        { var S = One(C(L(), L("fate"), L())); var f = S.cols[1][0]; f.cd = 9; R.ResolveEnemies(S); A(f.g1 == 0 && f.ban >= 1 && f.atk == 3 * f.ban, "fate p1 forbidden pip " + f.ban);
+        { var S = One(C(L(), L("fate"), L())); var f = S.cols[1][0]; f.cd = 9; R.ResolveEnemies(S); A(f.g1 == 0 && f.ban >= 1 && f.atk == 4 * f.ban + 4, "fate p1 forbidden pip " + f.ban);
           f.hp = f.max * 3 / 5; f.cd = 9; R.ResolveEnemies(S); A(f.g1 == 1 && f.ban == 0 && R.Parity(f) >= 0, "fate p2 parity shield");
           f.hp = f.max / 4; f.cd = 9; R.ResolveEnemies(S); A(f.g1 == 2 && f.rune >= 1 && f.g2 == R.FateDoom - 1, "fate p3 rune + doom " + f.g2); }
         // 19~30층을 층마다 끝까지 (쓰러지지 않는 체력·막 방어도 0, 난이도 아님): 페이즈·소환·종말 카운트가 진행을 막거나 터지지 않는다

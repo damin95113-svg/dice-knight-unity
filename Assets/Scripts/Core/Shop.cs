@@ -20,7 +20,7 @@ namespace DiceKnight
         public static int PotionAmt(State S) => JsRound(S.max * PotionPct);
         public static int Price(State S, ShopItem it)
         {
-            int up = ActMarkup * Math.Min(Act(S.stage), 2);
+            int up = ActMarkup[Math.Min(Act(S.stage), ActMarkup.Length - 1)] + RelicSurcharge * Math.Max(0, S.relics.Count - SurchargeFrom + 1);   // 막별 할증 + 유물 SurchargeFrom개째부터 개당 할증 (2026-12-22)
             if (it.kind == "relic") return RelicPrice[Math.Max(0, Math.Min(2, Rarity(it.id)))] + up;
             if (it.kind == "die") return DiePrice;   // 30 고정 (사용자 2026-12-21)
             if (it.kind == "clover") return CloverPrice;
