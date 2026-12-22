@@ -98,7 +98,7 @@ namespace DiceKnight
             if (QueueTick[Math.Min(Act(S.stage), QueueTick.Length - 1)] <= 0) return;
             for (int c = 0; c < S.cols.Count; c++) for (int r = 0; r < S.cols[c].Count; r++)
             {
-                var m = S.cols[c][r]; var T = MON[m.t]; if (T.boss || T.elite || T.royal || m.every <= 2) continue;
+                var m = S.cols[c][r]; var T = MON[m.t]; if (T.boss || T.elite || T.royal || T.kguard || m.every <= 2) continue;   // 근위대는 창을 세운 채(대기 1) 나온다
                 m.cd = 2 + (c + r) % (m.every - 1);
             }
         }

@@ -14,7 +14,7 @@ public static partial class RulesTest
         for (int c = 0; c < S.cols.Count; c++) if (S.cols[c].Count > 0 && !R.Held(S, c)) for (int k = 1; k < 1 << n; k++)
         {
             var T = R.Clone(S); for (int i = 0; i < n; i++) if ((k >> i & 1) == 1 && R.CanUse(T.dice[i])) T.dice[i].at = c;
-            R.ResolvePlayer(T); long left = T.cols.Sum(x => x.Sum(m => m.hp * 10L + (m.shield ? 1 : 0) + (m.rune > 0 ? 1 : 0))); if (left < low) { low = left; bc = c; bm = k; }
+            R.ResolvePlayer(T); long left = T.cols.Sum(x => x.Sum(m => m.hp * (m.Def.elite || m.Def.boss ? 30L : 10L) + R.Plates(m) * 60L + (m.shield ? 1 : 0) + (m.rune > 0 ? 1 : 0))); if (left < low) { low = left; bc = c; bm = k; }   // 엘리트·보스 우선, 겹방패도 진척으로 (3막 이후 재밸런스)
         }
         for (int i = 0; i < n; i++) if ((bm >> i & 1) == 1 && R.CanUse(S.dice[i])) S.dice[i].at = bc;
     }
@@ -77,7 +77,7 @@ public static partial class RulesTest
         var arm = (int[])R.ActArmor.Clone(); System.Array.Clear(R.ActArmor, 0, R.ActArmor.Length); var log = new List<string>(); bool bell2 = false, fate3 = false, doom = false;
         for (int st = 18; st < 30; st++)
         {
-            var S = R.NewGame(7919 + st, new Loadout { faces = new[] { 6, 6, 6 } }); S.stage = st; S.hp = S.max = 99999; R.StartStage(S); int g = 0;
+            var S = R.NewGame(7919 + st, new Loadout { faces = new[] { 6, 6, 6 } }); S.stage = st; S.hp = S.max = 99999; S.boons.Add("boon_die"); S.boons.Add("boon_die"); R.StartStage(S); int g = 0;   // 주사위 5개 (3막 이후 재밸런스로 체력이 올라 3개로는 회복 몹을 못 넘는다. 난이도 검사 아님)
             for (; g < 400; g++)
             {
                 HitHard(S);
