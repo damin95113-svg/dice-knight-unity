@@ -458,10 +458,10 @@ namespace DiceKnight
             if (!elite) for (int i = 0; i < 26; i++) { float a = Random.Range(.2f, 2.94f); Spark(ctr, new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * Random.Range(2.5f, 5f), i % 3 == 0 ? Pal.Ivory : Pal.Ember, Random.Range(.06f, .12f), Random.Range(.9f, 1.6f), 4.5f, true, true); }   // 하늘로 튀었다 떨어지는 불티
             Game.I.Shake(elite ? .1f : .2f, elite ? .3f : .5f); Sfx("rune_shatter", elite ? .85f : .65f); Sfx("kill_pop", .5f);
             Lighting.Pulse(ctr + new Vector3(0, 0, -.3f), Pal.Gold, elite ? 5f : 7f, elite ? 1.3f : 1.6f, elite ? .7f : 1.1f, .04f, false, .6f);   // 마지막 한 방: 판 전체가 금빛으로 물들었다 가라앉는다
-            if (!elite) Backdrop.Gold(1); Backdrop.Sparkle(); StartCoroutine(BackdropBack(elite ? .3f : .9f));
+            if (!elite) Backdrop.Gold(1); Backdrop.Sparkle(); StartCoroutine(BackdropBack(elite ? .3f : .9f, elite ? .75f : .6f));
             if (v) v.StartCoroutine(v.Die());
         }
-        IEnumerator BackdropBack(float delay) { yield return Tw.Wait(delay); Backdrop.Gold(0); Backdrop.Dim(1, 1.5f); yield return TileDim(.65f, 1, .6f); }   // 보스 장면 뒤 배경을 원래 값으로
+        IEnumerator BackdropBack(float delay, float from) { yield return Tw.Wait(delay); Backdrop.Gold(0); Backdrop.Dim(1, 1.5f); yield return TileDim(from, 1, .6f); }   // 보스 장면 뒤 배경을 원래 값으로
         // 판 돌을 a→b 로 가라앉혔다 올린다 (1 = 원래 색). 보스 장면 대비용, 끝은 늘 원래 색
         IEnumerator TileDim(float a, float b, float dur)
         {
