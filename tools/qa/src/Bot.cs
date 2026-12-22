@@ -40,6 +40,7 @@ namespace DkQa
 
         // ───────── 평가 ─────────
         double rate = 10;   // 우리 턴당 평균 피해 (추정, 런 동안 갱신)
+        public int Idle;   // 이번 층에서 연속으로 피해·처치가 없던 턴 수. 3턴째부터 진척(피해·처치)에 가산점 → 불사·보호막 몹 앞 교착 방지
         public void Observe(int dealt) => rate = Math.Max(3, rate * .85 + dealt * .15);
         Dictionary<string, int> reinfHp = new Dictionary<string, int>();
         Dictionary<string, Mon> proto = new Dictionary<string, Mon>();
@@ -98,7 +99,7 @@ namespace DkQa
             List<Ev> eev = null;
             if (!R.Cleared(T)) { int hp = T.hp; r.block = T.block; eev = R.ResolveEnemies(T); foreach (var e in eev) { if (e.k == "hit") r.threat += e.v + e.b; else if (e.k == "pparry") r.parry = true; } r.hpLoss = Math.Max(0, hp - T.hp); }
             else r.cleared = true;
-            r.v = Value(T); if (keep) { r.T = T; r.pev = pev; r.eev = eev; }
+            r.v = Value(T) + (Idle > 2 ? (Idle - 2) * (.5 * r.dealt + 6 * r.kills) : 0); if (keep) { r.T = T; r.pev = pev; r.eev = eev; }
             return r;
         }
 

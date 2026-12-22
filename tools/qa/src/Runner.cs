@@ -100,6 +100,7 @@ namespace DkQa
                             if (off.Count == 0) { R.EliteReward(S, "elite_heal"); L.picks.Add((S.stage + 1) + ":heal"); }
                             else { var id = bot.PickRelic(S, off); R.PickRelic(S, id); L.picks.Add((S.stage + 1) + ":" + id + "/" + string.Join("|", off.Select(x => x.id))); }
                         }
+                        if (R.ActDieBoon(S.stage)) { R.ActBreak(S, "boon_die"); L.picks.Add((S.stage + 1) + ":boon_die"); }   // 1·2막 끝: 뼈 주사위 +1 (Game.BetweenFloors)
                         if (R.ShopFloor(S.stage)) L.breaks.Add((S.stage + 1) + ":" + bot.Break(S, L));
                         R.NextStage(S); floorTurns = 0; floorHp0 = S.hp;
                         continue;
@@ -169,7 +170,7 @@ namespace DkQa
                 foreach (var e in eev) { if (e.k == "hit") { T.threat += e.v + e.b; if (e.c >= 0 && e.c < S.cols.Count && S.cols[e.c].Count > 0) T.hits.Add(S.cols[e.c][0].t); } else if (e.k == "pparry") T.parry = true; else if (e.k == "charge") L.chargesGot++; }
             }
             else T.cleared = true;
-            bot.Observe(T.dealt);
+            bot.Observe(T.dealt); bot.Idle = T.cleared || T.dealt > 0 || T.kills > 0 ? 0 : bot.Idle + 1;
             T.perfTaken = T.perfects > 0; T.hp1 = S.hp; T.charge1 = S.charge;
             if (T.perfAvail) L.perfAvail++; if (T.perfTaken) L.perfTaken++; if (T.parryAvail) L.parryAvail++; if (T.parry) L.parries++;
             if (T.auditReroll >= 0) { L.auditRerollSum += T.auditReroll; L.auditN++; }
