@@ -433,9 +433,11 @@ namespace DiceKnight
             if (Game.I && Game.I.hud) Game.I.hud.PfBump(n);
         }
         // 보스·엘리트 처치: 멈칫 → 몸 곳곳에서 연쇄 폭발 (보스는 빛줄기) → 큰 충격파와 함께 쓰러짐. 엘리트는 짧고 덜 화려하게
+        // 보스·엘리트 처치 화면 번쩍임 (그래픽 2026-12-22): 금빛 조명이 묻히지 않게 세기 절반, 흰빛 대신 크림·금빛. 되돌리려면 K=1, 색=Color.white
+        static readonly Color BossFlashC = Gfx.Hex(0xffe2a8); const float BossFlashK = .5f;
         IEnumerator BossDeath(MonsterView v, Vector3 ctr, Color mc, bool elite)
         {
-            v.dying = true; Backdrop.Dim(elite ? .6f : .4f, 8); StartCoroutine(TileDim(1, elite ? .75f : .6f, .15f)); Game.I.HitStop(elite ? .12f : .2f); ScreenFlash(Color.white, elite ? .3f : .55f, elite ? .2f : .3f); Sfx("kill_pop", .6f); Sfx("armor_clank", .5f, .6f);
+            v.dying = true; Backdrop.Dim(elite ? .6f : .4f, 8); StartCoroutine(TileDim(1, elite ? .75f : .6f, .15f)); Game.I.HitStop(elite ? .12f : .2f); ScreenFlash(BossFlashC, (elite ? .3f : .55f) * BossFlashK, elite ? .2f : .3f); Sfx("kill_pop", .6f); Sfx("armor_clank", .5f, .6f);
             if (!elite) { StartCoroutine(GodRays(ctr, mc, 1.5f)); Popup(ctr + new Vector3(0, 1.6f, 0), "격파!", Pal.Gold, .7f); }
             int n = elite ? 3 : 7; float step = elite ? .15f : .17f; var home = v.transform.localPosition; float rx = elite ? .55f : .8f, ry = elite ? .6f : .9f;
             for (int i = 0; i < n; i++)
@@ -449,14 +451,14 @@ namespace DiceKnight
             }
             if (v) v.transform.localPosition = home;
             // 마지막 한 방
-            Game.I.HitStop(elite ? .08f : .14f); ScreenFlash(Color.white, elite ? .35f : .8f, elite ? .3f : .55f);
+            Game.I.HitStop(elite ? .08f : .14f); ScreenFlash(BossFlashC, (elite ? .35f : .8f) * BossFlashK, elite ? .3f : .55f);
             Ring(ctr, Pal.Gold, .4f, elite ? 4f : 8f, elite ? .4f : .55f); Ring(ctr, Color.white, .2f, elite ? 2.8f : 5f, .35f, .9f, .05f); if (!elite) Ring(ctr, mc, .3f, 6f, .5f, .8f, .12f);
             Burst(ctr, mc, elite ? 18 : 32, elite ? 2.6f : 3.4f, .2f, .8f, 2.5f); Burst(ctr, Pal.Gold, elite ? 14 : 28, elite ? 3f : 4f, .14f, .7f, 0, true); Burst(ctr, Pal.Ivory, 10, 2f, .1f, .5f, 0, true);
             PxFx.Play(fxRoot, "fx_kill", Z(ctr + new Vector3(0, -.15f, 0)), elite ? 1.8f : 2.6f, new Color(1, 1, 1, .9f), 62, 16);
             if (!elite) for (int i = 0; i < 26; i++) { float a = Random.Range(.2f, 2.94f); Spark(ctr, new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * Random.Range(2.5f, 5f), i % 3 == 0 ? Pal.Ivory : Pal.Ember, Random.Range(.06f, .12f), Random.Range(.9f, 1.6f), 4.5f, true, true); }   // 하늘로 튀었다 떨어지는 불티
             Game.I.Shake(elite ? .1f : .2f, elite ? .3f : .5f); Sfx("rune_shatter", elite ? .85f : .65f); Sfx("kill_pop", .5f);
             Lighting.Pulse(ctr + new Vector3(0, 0, -.3f), Pal.Gold, elite ? 5f : 7f, elite ? 1.3f : 1.6f, elite ? .7f : 1.1f, .04f, false, .6f);   // 마지막 한 방: 판 전체가 금빛으로 물들었다 가라앉는다
-            if (!elite) Backdrop.Gold(1); StartCoroutine(BackdropBack(elite ? .3f : .9f));
+            if (!elite) Backdrop.Gold(1); Backdrop.Sparkle(); StartCoroutine(BackdropBack(elite ? .3f : .9f));
             if (v) v.StartCoroutine(v.Die());
         }
         IEnumerator BackdropBack(float delay) { yield return Tw.Wait(delay); Backdrop.Gold(0); Backdrop.Dim(1, 1.5f); yield return TileDim(.65f, 1, .6f); }   // 보스 장면 뒤 배경을 원래 값으로
@@ -704,7 +706,7 @@ namespace DiceKnight
                         if (e.b > 0)   // 퍼펙트: 남은 체력과 똑같은 피해 (b = 콤보)
                         {
                             Popup(ctr + new Vector3(0, 1.05f, 0), "퍼펙트!", Pal.Gold, .42f); Ring(ctr, Pal.Gold, .3f, 1.9f, .3f); Ring(ctr, Color.white, .2f, 1.3f, .2f, .9f); Burst(ctr, Pal.Gold, 10, 1.8f, .12f, .45f, 0, true); Sfx("charge_chime", 1.2f + .08f * Mathf.Min(e.b, 6));
-                            Game.I.HitStop(.07f); ScreenFlash(Pal.Gold, .16f, .22f); StartCoroutine(PerfectFly(ctr, e.b)); Lighting.Pulse(ctr, Pal.Gold, 4f, 1.3f, .45f);   // 콤보 숫자는 오른쪽 카운터로 (금빛 불씨가 날아가 쾅)
+                            Game.I.HitStop(.07f); ScreenFlash(Pal.Gold, .16f, .22f); StartCoroutine(PerfectFly(ctr, e.b)); Lighting.Pulse(ctr, Pal.Gold, 4f, 1.3f, .45f); Backdrop.Sparkle();   // 콤보 숫자는 오른쪽 카운터로 (금빛 불씨가 날아가 쾅)
                         }
                         if (!enemy) { StartCoroutine(Fly(ctr, new Vector3(Layout.FreezeBtn.x - .9f, Layout.FreezeBtn.y, 0), Pal.Ivory, .45f, .8f, .25f)); Sfx("soul_collect", 1, .5f); StartCoroutine(Fly(ctr, new Vector3(Layout.ScrapChip.x, Layout.ScrapChip.y, 0), Pal.Ember, .35f, .3f, .2f)); }
                         if (Rules.Has(S, "fang") && !enemy) { RelicProc("fang"); StartCoroutine(Fly(ctr, new Vector3(Layout.HpBar.x, Layout.HpBar.y, 0), Pal.Red, .3f, .3f, .2f)); Popup(new Vector3(Layout.HpBar.x, Layout.HpBar.y + .4f, 0), "+3", Pal.Green, .34f); }

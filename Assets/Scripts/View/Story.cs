@@ -60,6 +60,7 @@ namespace DiceKnight
                 line.color = vow ? Pal.Gold : Pal.Ink; lineBg.enabled = !vow;
                 float typeDur = full.Length * .055f, dur = Mathf.Max(4.6f, .5f + typeDur + 2.6f), t = 0; int shown = -1, shot = 0; bool next = false;
                 Ui.Snd("card_deal", .7f, .6f);
+                if (Qa.Active) Qa.Burst("STORY" + (c + 1), Mathf.Min(99, (int)(dur * 10)), 6);   // GIF용 연속 프레임 (10fps)
                 while (!next && !skip)
                 {
                     float dt = Time.unscaledDeltaTime; t += dt; clock += dt;
@@ -85,7 +86,7 @@ namespace DiceKnight
             }
             // 건너뛰었으면 현재 컷 위로 빠르게 검정 → 정리. 끝은 언제나 검정 (뒤에서 허브가 깔리고 타이틀의 페이드가 걷는다)
             if (skip) { Ui.Snd("ui_click"); float a0 = veil.color.a; for (float k = 0; k < .3f; k += Time.unscaledDeltaTime) { veil.color = A(Color.black, Mathf.Lerp(a0, 1, k / .3f)); yield return null; } }
-            Story.MarkSeen();
+            Story.MarkSeen(); Lighting.Clear();
             Destroy(root.gameObject); active--;
         }
 
@@ -126,7 +127,7 @@ namespace DiceKnight
         { var g = Gfx.Spr(p, Gfx.Glow(), c, order, pos, "glow"); g.transform.localScale = Vector3.one * s; g.sharedMaterial = Gfx.Additive(); return g; }
         static SpriteRenderer StActor(Transform p, string strip, float h, int order, Vector3 pos, out Sprite[] frames)
         {
-            frames = Gfx.Strip(strip); var sr = Gfx.Spr(p, frames != null ? frames[0] : null, Color.white, order, pos, strip);
+            frames = Gfx.Strip(strip); var sr = Gfx.Spr(p, frames != null ? frames[0] : null, Color.white, order, pos, strip); if (Lighting.LitMat) sr.sharedMaterial = Lighting.LitMat;   // 인물은 컷의 빛에서 림을 받는다
             if (frames != null) { float k = h / frames[0].bounds.size.y; sr.transform.localScale = new Vector3(k, k, 1); }
             return sr;
         }
@@ -144,7 +145,7 @@ namespace DiceKnight
                 {
                     float k = Mathf.Clamp01((t - .6f - i * .35f) / .55f), y = .6f + 8 * (1 - Ease.OutBounce(k));
                     dice[i].localPosition = new Vector3((i - 1) * 2.4f, y, 0); dice[i].localEulerAngles = new Vector3(0, 0, (1 - Ease.OutCubic(k)) * (i == 1 ? -200 : 160));
-                    if (!landed[i] && k >= .36f) { landed[i] = true; Ui.Snd("dice_land", 1 + i * .06f); }
+                    if (!landed[i] && k >= .36f) { landed[i] = true; Ui.Snd("dice_land", 1 + i * .06f); Lighting.Pulse(dice[i].position + new Vector3(0, -.6f, 0), Pal.Gold, 3f, 1.2f, .7f, .08f, true, .5f, true, StB + 3); }   // 닿는 자리마다 금빛이 번진다
                 }
                 glow.color = A(Pal.Gold, .22f * Mathf.Clamp01((t - 1.8f) / 1f) * (.85f + .15f * Mathf.Sin(t * 2)));
             };
@@ -175,7 +176,7 @@ namespace DiceKnight
             {
                 for (int i = 0; i < NS; i++) star[i].color = A(Pal.Ink, .25f + .35f * (.5f + .5f * Mathf.Sin(t * 1.7f + sp[i])));
                 fate.color = A(Pal.Violet, .35f * Mathf.Clamp01((t - .3f) / 1.2f) * (.8f + .2f * Mathf.Sin(t * 3)));
-                if (!sang && t > .9f) { sang = true; Ui.Snd("hex_cast", .8f); }
+                if (!sang && t > .9f) { sang = true; Ui.Snd("hex_cast", .8f); Lighting.Pulse(fate.transform.position, Pal.Violet, 6f, 1f, 3.2f, .35f, true, 1f, true, StB + 2); }   // 운명이 내려오는 빛
                 int f = 0;
                 for (int n = 0; n < NP; n++)
                 {
@@ -205,9 +206,11 @@ namespace DiceKnight
                 StAnim(king, fk, t, 5); StAnim(lich, fl, t + .3f, 5); StAnim(mage, fm, t + .6f, 5);
                 for (int i = 0; i < 3; i++)
                 {
-                    float k = Mathf.Clamp01((t - .7f - i * .7f) / .9f);
-                    who[i].color = Color.Lerp(new Color(0, 0, 0, 0), new Color(.92f, .9f, 1, 1), Ease.OutCubic(k));
-                    if (!rose[i] && k > 0) { rose[i] = true; Ui.Snd(i == 2 ? "summon_rise" : "enemy_windup", i == 2 ? .8f : 1); }
+                    // 어둠 속 실루엣이 뒤쪽 보랏빛 림으로 먼저 서고, 그다음 색이 돌아온다 (그래픽 2026-12-22)
+                    float k = Mathf.Clamp01((t - .7f - i * .7f) / .9f), kc = Mathf.Clamp01((t - 1.2f - i * .7f) / 1.1f);
+                    var lit = new Color(.92f, .9f, 1, 1); who[i].color = new Color(lit.r * Ease.OutCubic(kc) + .04f, lit.g * Ease.OutCubic(kc) + .03f, lit.b * Ease.OutCubic(kc) + .06f, Ease.OutCubic(k));
+                    if (!rose[i] && k > 0) { rose[i] = true; Ui.Snd(i == 2 ? "summon_rise" : "enemy_windup", i == 2 ? .8f : 1); Lighting.Pulse(who[i].transform.position + new Vector3(0, i == 2 ? 2.7f : 2.0f, .05f),   // 머리 위 뒤쪽 낮은 광원 → 머리·어깨 윤곽 림
+ i == 2 ? Pal.Violet : Gfx.Hex(0x40b0c0), i == 2 ? 3.4f : 2.6f, 3f, 2.4f, .25f, true, .12f, true, StB + 3); }
                 }
                 aura.color = A(Pal.Violet, .3f * Mathf.Clamp01((t - 2.1f) / 1f) * (.8f + .2f * Mathf.Sin(t * 2.4f)));
             };
@@ -229,7 +232,7 @@ namespace DiceKnight
                 {
                     nextSpark += 1.6f; Ui.Snd("anvil_strike", 1, .45f);
                     var p = bg.transform.TransformPoint(new Vector3((1330 - 836) / 100f, (470.5f - 640) / 100f, 0)); p.z = r.position.z - .1f;
-                    Gfx.Burst(p, Pal.Ember, 14, 4, .09f, .6f, 1.2f, StB + 8, true, Gfx.Pixel());
+                    Gfx.Burst(p, Pal.Ember, 14, 4, .09f, .6f, 1.2f, StB + 8, true, Gfx.Pixel()); Lighting.Pulse(p, Pal.Ember, 3.2f, 1.3f, .5f, .06f, true, .5f, true, StB + 3);   // 모루 불티가 대장간을 한 번씩 비춘다
                 }
             };
         }
@@ -253,7 +256,7 @@ namespace DiceKnight
                     var a = new Vector3(7 + i * 1.2f, 3.5f - i * 1.3f, -.03f); var b = new Vector3((i - 1) * 1.05f, 1.6f + (i == 1 ? .25f : 0), -.03f);
                     var p = Vector3.Lerp(a, b, e); p.y += Mathf.Sin(k * Mathf.PI) * 1.2f + (k >= 1 ? .08f * Mathf.Sin(t * 2.4f + i) : 0);
                     dice[i].localPosition = p; dice[i].localEulerAngles = new Vector3(0, 0, (1 - e) * 300);
-                    if (!got[i] && k >= 1) { got[i] = true; Ui.Snd("relic_get", 1 + i * .08f, .6f); Gfx.Burst(dice[i].position + new Vector3(0, 0, -.1f), Pal.Gold, 10, 2.5f, .08f, .45f, 0, StB + 9, true, Gfx.Pixel()); }
+                    if (!got[i] && k >= 1) { got[i] = true; Ui.Snd("relic_get", 1 + i * .08f, .6f); Lighting.Pulse(dice[i].position, Pal.Gold, 3.4f, 1.8f, .8f, .08f, true, .3f, true, StB + 3); Gfx.Burst(dice[i].position + new Vector3(0, 0, -.1f), Pal.Gold, 10, 2.5f, .08f, .45f, 0, StB + 9, true, Gfx.Pixel()); }   // 손에 닿을 때 기사 윤곽에 금빛 림
                 }
             };
         }
@@ -271,7 +274,7 @@ namespace DiceKnight
             bool whoosh = false;
             return (t, dt) =>
             {
-                if (!whoosh && t > .3f) { whoosh = true; Ui.Snd("forge_whoosh", .9f, .7f); }
+                if (!whoosh && t > .3f) { whoosh = true; Ui.Snd("forge_whoosh", .9f, .7f); Lighting.Pulse(r.position + new Vector3(0, -5.8f, 0), Pal.Ember, 7f, .9f, 5f, .45f, true, 1f, true, StB + 2); }   // 아래에서 불씨의 온기가 차올랐다 잦아든다
                 for (int i = 0; i < NE; i++)
                 {
                     age[i] += dt; if (age[i] >= life[i]) age[i] -= life[i];

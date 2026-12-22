@@ -45,7 +45,7 @@ Shader "DK/SpriteLit"
                         float att = saturate(1 - length(d) / _DkLPos[j].w);   // 선형: 옆 레인까지 닿게
                         lit += _DkLCol[j].rgb * dif * att;
                     }
-                    c.rgb += tex.rgb * lit * rim * 1.4 * i.color.a + lit * rim * .12 * i.color.a;   // 알베도 곱 + 아주 약한 색 얹기 (어두운 그림도 빛을 받게)
+                    c.rgb += tex.rgb * lit * rim * 1.4 * i.color.a + lit * rim * .2 * i.color.a;   // 알베도 곱 + 아주 약한 색 얹기 (어두운 그림도 빛을 받게)
                 }
                 c.rgb *= c.a;
                 return c;

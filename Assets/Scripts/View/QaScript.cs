@@ -29,6 +29,7 @@ namespace DiceKnight
                 ("PL_polish", Polish()),
                 ("FX_combo", FxCombo()),
                 ("GFX_hit", GfxHit()),
+                ("GFX_mood", GfxMood()),
                 ("FX_boss", FxBossDie(false)),
                 ("FX_elite", FxBossDie(true)),
                 ("PL_calc", Calc()),
@@ -170,6 +171,16 @@ namespace DiceKnight
             int k = 0; foreach (var d in S.dice) { d.locked = false; d.v = 6; d.at = (k++ * 2) % S.cols.Count; }
             G.phase = Phase.Input; G.AfterChange(); yield return Wait(.3f);
             G.phase = Phase.Busy; Qa.Burst("GFX_hit", 60, 2); yield return G.Resolve(); yield return Wait(.5f);
+        }
+
+        // 그래픽 스레드: 엘리트 대화 초상 빛 + 막별 배경 교차 (1→5막, 막마다 1.2초)
+        static IEnumerator GfxMood()
+        {
+            yield return NewFloor(7, new[] { 4, 4, 3 }, "knight", 0); yield return Wait(.3f);
+            Qa.Burst("GFX_elite", 40, 3); yield return G.hud.EliteTalk(Enumerable.Range(0, 30).Where(Rules.EliteFloor).Select(Rules.EliteOf).First());
+            Qa.Burst("GFX_mood", 75, 6);
+            for (int a = 1; a < 5; a++) { Backdrop.SetAct(a); yield return Wait(1.2f); }
+            Backdrop.SetAct(0); yield return Wait(1.4f);
         }
 
         static IEnumerator FxBossDie(bool elite)

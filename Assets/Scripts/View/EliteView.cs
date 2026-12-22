@@ -26,9 +26,12 @@ namespace DiceKnight
             Ui.MakeBox(g, new Vector2(13.2f, 2.7f), Pal.Panel, Pal.Red, B + 10);
             // 초상: 몬스터 그림(대체 그림이면 틴트까지), 상자 왼쪽 위로 살짝 올라온다
             var pg = Gfx.Go("portrait", g, new Vector3(-5.2f, .55f, 0)).transform;
-            Gfx.GlowSpr(pg, Pal.Red, 3.6f, B + 11);
+            var halo = Gfx.GlowSpr(pg, Pal.Red, 3.6f, B + 11);
             string a = MonsterView.ArtOf(id); var fr = Gfx.Strip("mon_" + a + "_idle", false); Sprite sp = fr != null && fr.Length > 0 ? fr[0] : Gfx.Art("mon_" + a);
-            var por = Gfx.Spr(pg, sp, MonsterView.TintOf(id), B + 13, default, "face");
+            var por = Gfx.Spr(pg, sp, MonsterView.TintOf(id), B + 13, default, "face"); if (Lighting.LitMat) por.sharedMaterial = Lighting.LitMat;
+            // 붉은빛이 아래에서 위로 한 번 훑고 초상 뒤에 자리잡는다, 초상 윤곽엔 붉은 림 (그래픽 2026-12-22)
+            StartCoroutine(Tw.Run(.7f, Ease.OutCubic, k => { if (!halo) return; halo.transform.localPosition = new Vector3(0, Mathf.Lerp(-1.6f, 0, k), 0); halo.color = A(Pal.Red, Mathf.Lerp(.2f, 1, k)); }, halo));
+            Lighting.Pulse(pg.position + new Vector3(0, -1.4f, -.1f), Pal.Red, 3.2f, 2.2f, 1.6f, .3f, true, .3f, false);
             if (sp != null) { var bs = sp.bounds.size; por.transform.localScale = Vector3.one * (2.8f / Mathf.Max(.01f, Mathf.Max(bs.x, bs.y))); }
             else Ui.LetterTile(pg, 1.6f, Pal.Red, Ui.First(def.name), B + 13);
             // 이름판
