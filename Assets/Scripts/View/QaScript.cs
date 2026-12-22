@@ -48,6 +48,15 @@ namespace DiceKnight
                 ("HUB", HubTour()),
                 ("FLOW", Flow()),
                 ("PAUSE", PauseShot()),
+                ("UI_forge", UiShot("UI_forge", new[] { 4, 4, 3 }, ov => ov.QaForge(S))),
+                ("UI_forge2", UiShot("UI_forge2", new[] { 4, 4, 3, 3, 2 }, ov => ov.QaForge(S))),
+                ("UI_confirm", UiShot("UI_confirm", new[] { 4, 4, 3 }, ov => ov.QaConfirm())),
+                ("UI_help", UiShot("UI_help", new[] { 4, 4, 3 }, ov => ov.Help())),
+                ("UI_bag", UiShot("UI_bag", new[] { 4, 4, 3 }, ov => ov.Bag(S, new string[0]))),
+                ("UI_ach", UiShot("UI_ach", new[] { 4, 4, 3 }, ov => ov.Achievements())),
+                ("UI_relic", UiShot("UI_relic", new[] { 4, 4, 3 }, ov => ov.PickRelic(Rules.Offer(S), true, _ => { }))),
+                ("UI_lose", UiShot("UI_lose", new[] { 4, 4, 3 }, ov => ov.GameOver(S, false, 12))),
+                ("UI_win", UiShot("UI_win", new[] { 4, 4, 3 }, ov => ov.GameOver(S, true, 30))),
             };
         }
 
@@ -394,6 +403,13 @@ namespace DiceKnight
         }
 
         // 도감 미발견 "?": 절반만 만난 상태로 첫 줄(만남) → 첫 줄을 안 만난 것으로 바꿔 다시
+        // 화면 하나를 열고 한 장 (닫지 않는다: -qaonly에 이 비트 하나만)
+        static IEnumerator UiShot(string name, int[] faces, System.Func<Overlays, IEnumerator> open)
+        {
+            if (S == null) yield return NewFloor(7, faces, "knight", 0);
+            G.StartCoroutine(open(G.hud.GetComponent<Overlays>())); yield return Wait(2.5f); yield return Qa.ShotWait(name);
+        }
+
         // ESC 메뉴 한 장 (닫지 않는다: -qaonly 맨 끝에 둘 것)
         static IEnumerator PauseShot()
         {
