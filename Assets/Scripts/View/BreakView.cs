@@ -32,7 +32,7 @@ namespace DiceKnight
             {
                 var rd = BreakCards[i]; Color col = Gfx.Hex(rd.color);
                 var b = cards[i] = new Btn(root, new Vector2((i - 1) * Layout.RewardPitch, BreakCardY), Layout.RewardCardSize, Pal.Panel, col, B + 20, "card");
-                b.enabled = () => false; RelicFace(b, rd, col, col, null, (i + 1).ToString(), Pal.Gold, B);
+                RelicFace(b, rd, col, col, null, (i + 1).ToString(), Pal.Gold, B);
                 b.offPos = new Vector3(0, -8, 0); b.scaleX = 0; StartCoroutine(CardIn(b, i));
             }
             IEnumerator TickCards() { while (alive) { foreach (var b in cards) b.Tick(new Vector2(99, 99), true, Time.unscaledDeltaTime); yield return null; } }
