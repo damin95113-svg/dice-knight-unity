@@ -120,6 +120,10 @@ namespace DiceKnight
                 g.transform.localScale = Vector3.one * s; g.sharedMaterial = Gfx.Additive(); return g;
             }
             var furnace = Light(1560, 470, 9); var core = Light(1590, 500, 3.6f); var torchA = Light(45, 405, 1.5f); var torchB = Light(345, 485, 1.5f);
+            // 검정 속 횃불 불꽃 (사용자 2026-12-23 오프닝 연출): 막(B+3) 위라 방이 열리기 전에 왼쪽·오른쪽 차례로 켜진다
+            var flA = Light(45, 405, .9f); var flB = Light(345, 485, .9f); flA.sortingOrder = flB.sortingOrder = B + 4;
+            var ring = Gfx.Spr(root, Gfx.Glow(), Color.clear, B + 11, new Vector3(0, LogoY - .4f, 0), "slamRing"); ring.sharedMaterial = Gfx.Additive();   // 로고 쾅 금빛 고리
+            bool[] lit2 = { !full, !full };
             var reveal = Gfx.Spr(root, Ramp(), Color.white, B + 3, default, "reveal"); reveal.transform.localScale = new Vector3(60, 14 * 96, 1);
             // 불씨: 풀 (아래에서 떠올라 흔들리며 사라짐). 매 프레임 할당 없음
             const int NM = 40; var em = new SpriteRenderer[NM]; var eAge = new float[NM]; var eLife = new float[NM]; var eV = new Vector3[NM]; float spawn = 0;
@@ -165,7 +169,15 @@ namespace DiceKnight
             {
                 float dt = Time.unscaledDeltaTime, now = Time.unscaledTime; t += dt; age += dt;
                 // 건너뛰기: 아무 키·클릭·터치 → 끝 상태. 이 입력은 여기서 소비 (손을 뗀 다음 프레임부터 버튼이 산다)
-                if (t < IntroEnd && (Input.anyKeyDown || Qa.Active && Qa.ClickFrame > startFrame)) { t = IntroEnd; slammed = true; skipFrame = Time.frameCount; skipAge = age; }
+                if (t < IntroEnd && (Input.anyKeyDown || Qa.Active && Qa.ClickFrame > startFrame)) { t = IntroEnd; slammed = true; lit2[0] = lit2[1] = true; skipFrame = Time.frameCount; skipAge = age; }
+                // 횃불 점화: .3초 왼쪽, .55초 오른쪽. 켜질 때 한 번 확 타올랐다(×2.2) 가라앉는다
+                for (int f = 0; f < 2; f++)
+                {
+                    float t0 = f == 0 ? .3f : .55f, s = t - t0, on = Mathf.Clamp01(s / .08f), flare = 1 + 1.2f * Mathf.Clamp01(1 - s / .45f);
+                    var fs = f == 0 ? flA : flB; float flick = .75f + .25f * Mathf.PerlinNoise(now * 7, f * 3.1f);
+                    fs.color = A(Pal.Ember, s < 0 ? 0 : .42f * on * flare * flick); fs.transform.localScale = Vector3.one * (.9f * (s < 0 ? 1 : flare * .6f + .4f));
+                    if (!lit2[f] && s >= 0) { lit2[f] = true; Ui.Snd("forge_whoosh", 1.25f + .15f * f, .35f); Gfx.Burst(fs.transform.position, Pal.Ember, 7, 2.2f, .06f, .45f, 1.2f, B + 5, true, Gfx.Pixel()); }
+                }
                 // 배경: 오른쪽부터 열리는 검은 막 + 1.08→1 줌아웃
                 float rev = Ease.InOutQuad(Mathf.Clamp01((t - .8f) / 1.4f));
                 reveal.transform.localPosition = new Vector3(-40 * rev, 0, 0); reveal.enabled = rev < 1;
@@ -182,6 +194,7 @@ namespace DiceKnight
                 logo.transform.localScale = Vector3.one * (ls * Mathf.Lerp(1.3f, 1, lk * lk) * (1 - .06f * sq));
                 titleGlow.color = A(Pal.Gold, since < 0 ? 0 : (.08f + .05f * Mathf.Sin(now * 1.6f)) * Mathf.Clamp01(since / .3f) + .4f * (1 - Mathf.Clamp01(since / .4f)));
                 flash.color = A(Color.white, since < 0 || since > .1f ? 0 : .75f * (1 - since / .1f));
+                { float rk = Mathf.Clamp01(since / .55f); ring.color = A(Pal.Gold, since < 0 || rk >= 1 ? 0 : .38f * (1 - rk) * (1 - rk)); ring.transform.localScale = new Vector3(3 + 15 * Ease.OutCubic(rk), 1.2f + 4.5f * Ease.OutCubic(rk), 1); }   // 쾅 → 금빛 고리가 퍼지며 사라진다
                 if (!slammed && since >= 0)
                 {
                     slammed = true; Ui.Snd("anvil_strike"); StartCoroutine(Tw.Shake(root, .1f, .28f));
