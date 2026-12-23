@@ -273,7 +273,7 @@ namespace DiceKnight
             var panel = Gfx.Go("panel", root).transform;
             Ui.ArtBox(Ui.MakeBox(panel, new Vector2(W, 7.8f), Pal.Panel, Pal.Ember, B + 1), "shop_forge_panel");
             float L = -W / 2 + .4f;
-            Gfx.TextS(panel, "대장장이 · 눈 새기기", .28f, Pal.Pip, B + 5, new Vector3(-6.6f, 3.38f, 0));   // 판 그림 왼쪽 위 크림 판
+            Gfx.TextS(panel, "대장장이 · 눈 새기기", .28f, Pal.Pip, B + 5, new Vector3(-6.6f, 3.33f, 0));   // 판 그림 왼쪽 위 크림 판
             Ui.Diamond(panel, .22f, Pal.Ember, B + 5, new Vector3(L + 6.6f, 2.9f, 0));
             var sc = Gfx.TextS(panel, S.scrap.ToString(), .38f, Pal.Ember, B + 5, new Vector3(L + 6.85f, 2.9f, 0), TextAnchor.MiddleLeft);
             var close = new Btn(panel, new Vector2(W / 2 - 1.15f, 3.3f), new Vector2(1.8f, .6f), Pal.Btn, Pal.Line, B + 5, "close"); Ui.ArtBox(close.box, "shop_close_btn"); close.Label("닫기 [Esc]", .26f, Pal.Ink, default); close.click = () => shut = true; btns.Add(close);

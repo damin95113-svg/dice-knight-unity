@@ -38,7 +38,7 @@ namespace DiceKnight
         FaceV[] rowSample = new FaceV[3]; TextMesh[] rowName = new TextMesh[3], rowFx = new TextMesh[3], rowPrice = new TextMesh[3]; SpriteRenderer[] rowBuy = new SpriteRenderer[3], rowSel = new SpriteRenderer[3];
         // 캐릭터 선택창·스탯창 면: 돌 틀 시트의 청록 판 (사용자 2026-12-19 "괜찮은 색감 채워줘"), 칸은 한 단 어둡게
         static readonly Color TealFace = Gfx.Hex(0x3a5052), TealWell = Gfx.Hex(0x263838);
-        static readonly int NC = Rules.CharOrder.Length; const float CB = .82f;   // 캐릭터 칸 수·크기 (6칸이 플레이어 패널에 들어가게)
+        static readonly int NC = Rules.CharOrder.Length; const float CB = .74f;   // 캐릭터 칸 수·크기 (6칸이 플레이어 패널에 들어가게)
         Ui.Box[] charBox = new Ui.Box[NC]; SpriteRenderer[] charSr = new SpriteRenderer[NC], charBuy = new SpriteRenderer[NC]; TextMesh[] charName = new TextMesh[NC], charCost = new TextMesh[NC];
         Btn actBtn, departBtn; List<SpriteRenderer> accents = new List<SpriteRenderer>();
         float[] faceSc = { 1, 1, 1, 1, 1, 1 }, charSc = { 1, 1, 1, 1, 1, 1 };
@@ -61,15 +61,17 @@ namespace DiceKnight
             if (Game.I && Game.I.hud) Game.I.hud.SetMode(on);
         }
 
+        static readonly Color HubBg = Gfx.Hex(0x23162a);   // 전투 벽(황혼 장미) 기본 보라
         void Build()
         {
             if (built) return; built = true;
             Vector3 P(Vector2 v, float z = 0) => new Vector3(v.x, v.y, z);
-            bgSr = Ui.Rect(transform, new Vector2(21, 12), Pal.Abyss, BG, new Vector3(0, 0, 6), "bg");
+            bgSr = Ui.Rect(transform, new Vector2(21, 12), HubBg, BG, new Vector3(0, 0, 6), "bg");
             bgArt = Gfx.Backdrop(transform, "title_bg", BG, .45f, 5.9f);   // 타이틀과 같은 대장간 그림, UI 가독성 위해 더 어둡게
             fg = Gfx.Go("forge", transform).transform;
             glowSr = Gfx.GlowSpr(fg, Pal.Ember, 10f, BG + 1, P(Layout.HubForgeLight, 5));
             MakeFlame(P(Layout.HubForgeLight + new Vector2(0, -.6f)));
+            bgArt.gameObject.SetActive(false); fg.gameObject.SetActive(false);   // 배경은 전투 필드 보라빛 단색 (사용자 2026-12-23 "배경 그냥 단색으로 가자 필드 보라빛")
             // 상단 바
             Ui.ArtBox(Ui.MakeBox(transform, new Vector2(3.2f, Layout.ChipH), Pal.Panel, Pal.Line, 20, P(Layout.FloorChip), true, "nameChip"), "chip_l"); nameTx = Gfx.TextS(transform, "대장간", .34f, Pal.Ink, 24, P(Layout.FloorChip));
             scrapChip = Gfx.Go("scrapChip", transform, new Vector3(0, 5.0f, 0)).transform;
@@ -209,7 +211,7 @@ namespace DiceKnight
         // 이름은 모두 24px: 칸(.91)보다 긴 이름은 두 줄로 ("견습 기사" → 견습/기사, "폭풍술사" → 폭풍/술사)
         static string NameLines(string n)
         {
-            if (Ui.TextW(n, .24f) <= .86f) return n;
+            if (Ui.TextW(n, .24f) <= .76f) return n;
             int sp = n.IndexOf(' ');
             return sp > 0 ? n.Substring(0, sp) + "\n" + n.Substring(sp + 1) : n.Substring(0, n.Length / 2) + "\n" + n.Substring(n.Length / 2);
         }
@@ -418,7 +420,7 @@ namespace DiceKnight
             glowK = Mathf.MoveTowards(glowK, entered ? 1 : 0, dt * 2.5f);
             darkK = Mathf.MoveTowards(darkK, dark ? 1 : 0, dt * 2f); var gc = Color.Lerp(Pal.Ember, Theme.Patina, darkK);
             glowSr.color = new Color(gc.r, gc.g, gc.b, Mathf.Lerp(.30f, .38f, Mathf.PerlinNoise(tt * 2.2f, 3.1f)) * glowK);
-            smithSr.color = Color.Lerp(Color.white, Theme.DarkSmith, darkK); bgSr.color = Color.Lerp(Pal.Abyss, Theme.HubDark, darkK); if (bgArt) { var bc = Color.Lerp(new Color(.55f, .55f, .55f), Theme.DarkSmith * .55f, darkK); bc.a = 1; bgArt.color = bc; Gfx.Cover(bgArt); }
+            smithSr.color = Color.Lerp(Color.white, Theme.DarkSmith, darkK); bgSr.color = Color.Lerp(HubBg, Theme.HubDark, darkK); if (bgArt) { var bc = Color.Lerp(new Color(.55f, .55f, .55f), Theme.DarkSmith * .55f, darkK); bc.a = 1; bgArt.color = bc; Gfx.Cover(bgArt); }
             if (!busy)
             {
                 if (smithPx == null) smith.localScale = new Vector3(1, 1 + .015f * (1 + Mathf.Sin(tt * 6.2832f / 2.6f)), 1);

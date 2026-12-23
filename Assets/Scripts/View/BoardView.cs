@@ -138,7 +138,7 @@ namespace DiceKnight
         static Texture2D MakeStripe()
         {
             const int n = 32; var tex = new Texture2D(n, n, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Repeat, filterMode = FilterMode.Bilinear }; var px = new Color32[n * n];
-            for (int y = 0; y < n; y++) for (int x = 0; x < n; x++) px[y * n + x] = new Color32(255, 255, 255, (byte)(((x + y) % 16) < 8 ? 255 : 0));
+            for (int y = 0; y < n; y++) for (int x = 0; x < n; x++) px[y * n + x] = new Color32(255, 255, 255, 128);   // 줄무늬 없이 단색 채움, 진하기는 예전 줄무늬 평균 (사용자 2026-12-23)
             tex.SetPixels32(px); tex.Apply(); return tex;
         }
 

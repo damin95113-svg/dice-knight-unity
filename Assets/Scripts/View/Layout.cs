@@ -68,7 +68,7 @@ namespace DiceKnight
         public static readonly float[] HubShelfX = { -1.6f, 0, 1.6f }; public const float HubShelfY = 3.4f;
         public static readonly Vector2 HubSummary = new Vector2(0, -2.5f), HubActBtn = new Vector2(0, -3.4f), HubActBtnSize = new Vector2(3.4f, .95f);
         public static readonly Vector2 HubEngraveList = new Vector2(6.6f, 1.6f), HubComboTable = new Vector2(6.6f, -1.5f);
-        public static readonly float[] HubCharX = { -8.82f, -7.91f, -7.0f, -6.09f, -5.18f, -4.27f }; public const float HubCharY = -3.8f;   // 돌 틀 안쪽(.09u)에 들어가게
+        public static readonly float[] HubCharX = { -8.545f, -7.745f, -6.945f, -6.145f, -5.345f, -4.545f };  public const float HubCharY = -3.8f;   // 돌 틀 안쪽(.09u)에 들어가게
         // 면 전개도 (십자): 면 번호(1~6) → 위치
         public static Vector2 NetFace(int face) => face switch { 1 => new Vector2(-2.1f, .2f), 2 => new Vector2(-.7f, .2f), 6 => new Vector2(.7f, .2f), 5 => new Vector2(2.1f, .2f), 3 => new Vector2(-.7f, 1.6f), _ => new Vector2(-.7f, -1.2f) };
         public const float NetFaceSize = 1.3f;

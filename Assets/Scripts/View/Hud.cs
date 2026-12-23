@@ -345,7 +345,7 @@ namespace DiceKnight
             var pc = Layout.Portrait;
             pArt = Gfx.Spr(rBattle, null, Color.white, O + 3, pc, "portrait");
             pFb = Ui.Disc(rBattle, .8f, Pal.Ivory, O + 3, pc); pLet = Gfx.Text(rBattle, "", .5f, Pal.Pip, O + 4, pc);
-            pName = Gfx.Text(rBattle, "", .26f, Ui.InkDark, O + 4, Layout.NameHp);   // 크림 이름판 (안쪽 면 1.46 x .34)
+            pName = Gfx.Text(rBattle, "", .26f, Ui.InkDark, O + 4, (Vector3)Layout.NameHp + new Vector3(0, -.03f, 0));   // 크림 이름판 (안쪽 면 1.46 x .34), 그림 면이 아래로 3px 치우쳐 맞춤
             pHp = Gfx.TextS(rBattle, "", .2f, Pal.Ink, O + 7, new Vector3(Layout.HpBar.x + Layout.HpBarSize.x / 2 - .1f, Layout.HpBar.y, 0), TextAnchor.MiddleRight);   // 바 안쪽 오른쪽
             var hb = Layout.HpBar;
             hpG = Ui.Rect(rBattle, new Vector2(1, .18f), Pal.Green, O + 4, default, "hpG"); hpR = Ui.Rect(rBattle, new Vector2(1, .18f), Pal.Red, O + 5, default, "hpR");
