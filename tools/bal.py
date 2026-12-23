@@ -47,7 +47,7 @@ CONSTS = [
     ('curve', 'Act3AtkF', 'static double'), ('curve', 'BossHp23', 'static double'),
     ('curve', 'Act3HpX', 'static readonly double[]'), ('curve', 'Act3AtkX', 'static readonly double[]'), ('curve', 'ActAtkX', 'static readonly double[]'),
     ('curve', 'AtkFixAdd', 'static readonly int[]'), ('curve', 'Act2Shift', 'static double'), ('curve', 'Act2Slope', 'static double'), ('curve', 'ActArmor', 'static readonly int[]'),
-    ('curve', 'ActHpX', 'static readonly double[]'), ('curve', 'BossHpX', 'static readonly double[]'), ('curve', 'MinDmgFrac', 'static readonly double[]'), ('curve', 'QueueTick', 'static readonly int[]'), ('curve', 'AtkFixMul', 'static readonly double[]'),
+    ('curve', 'ActHpX', 'static readonly double[]'), ('curve', 'BossHpX', 'static readonly double[]'), ('curve', 'MinDmgFrac', 'static readonly double[]'), ('curve', 'QueueTick', 'static readonly int[]'), ('curve', 'AtkFixMul', 'static readonly double[]'), ('curve', 'ActFlat', 'static readonly int[]'),
     ('endless', 'EndlessBudget', 'const int'), ('endless', 'EndlessHpX', 'const double'), ('endless', 'EndlessBoss', 'static readonly string[]'),
     ('combo', 'StraightMult', 'static double'), ('combo', 'TwoPairMult', 'const double'), ('combo', 'LongMult', 'const double'),
     ('combo', 'FullMult', 'const double'), ('combo', 'FourMult', 'const double'), ('combo', 'FiveMult', 'const double'),
@@ -66,7 +66,7 @@ KIND = {n: k for _, n, k in CONSTS}
 SECTIONS = []
 for s, _, _ in CONSTS:
     if s not in SECTIONS: SECTIONS.append(s)
-ARRLEN = {'Act3HpX': 6, 'Act3AtkX': 6, 'ActAtkX': 5, 'EndlessBoss': 5, 'FaceCost': 7, 'RelicPrice': 3, 'RunFaces': 3, 'RunFaceCost': 7, 'ActHpX': 5, 'BossHpX': 5, 'MinDmgFrac': 5, 'QueueTick': 5, 'AtkFixMul': 5, 'ActMarkup': 5}
+ARRLEN = {'Act3HpX': 6, 'Act3AtkX': 6, 'ActAtkX': 5, 'EndlessBoss': 5, 'FaceCost': 7, 'RelicPrice': 3, 'RunFaces': 3, 'RunFaceCost': 7, 'ActHpX': 5, 'BossHpX': 5, 'MinDmgFrac': 5, 'QueueTick': 5, 'AtkFixMul': 5, 'ActMarkup': 5, 'ActFlat': 5}
 
 # 필드 목록 (Rules.cs 클래스 정의와 같아야 한다. 새 필드를 코드에 넣으면 여기에도)
 MON_FIELDS = {'id': str, 'name': str, 'desc': str, 'hp': int, 'hp2': int, 'atk': int, 'atk2': int, 'every': int, 'cost': int, 'armor': int, 'heal': int,
