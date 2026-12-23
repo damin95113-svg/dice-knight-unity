@@ -136,8 +136,8 @@ namespace DiceKnight
                 charBuy[c] = Ui.Rect(transform, new Vector2(CB + .14f, CB + .14f), Pal.Ember, 5, p, "buy"); charBuy[c].enabled = false;
                 charBox[c] = Ui.MakeBox(transform, new Vector2(CB, CB), TealWell, Pal.Line, 6, p, true, "charBox", .03f, false);   // 패널 안쪽 칸은 얇은 선
                 charSr[c] = Gfx.Spr(transform, null, Color.white, 10, p, "portrait");
-                charName[c] = Gfx.TextS(transform, "", .19f, Pal.Ink, 14, new Vector3(p.x, -4.66f, 0));
-                charCost[c] = Gfx.TextS(transform, "", .2f, Pal.Ember, 14, new Vector3(p.x, -4.42f, 0));
+                charName[c] = Gfx.TextS(transform, "", .24f, Pal.Ink, 14, new Vector3(p.x, -4.66f, 0));
+                charCost[c] = Gfx.TextS(transform, "", .24f, Pal.Ember, 14, new Vector3(p.x, -4.42f, 0));
             }
             // 출정
             // 가운데 큰 캐릭터 idle + 양옆 화살표 (사용자 2026-12-18). 잠긴 캐릭터는 실루엣 + 영입 버튼
@@ -150,7 +150,7 @@ namespace DiceKnight
             if (!SmithOn) BuildAscend();
             departBtn = new Btn(transform, Layout.EndBtn, Layout.EndBtnSize, Pal.Gold, Pal.Gold, 40, "depart");
             Ui.ArtBox(departBtn.box, "end_turn_btn"); departBtn.enabled = () => Allow("go") && (!dark || Meta.EmberReady); departBtn.click = () => { if (!busy) StartCoroutine(Depart()); };
-            departLbl = Gfx.Display(departBtn.Label("출정", .36f, Pal.Pip, new Vector3(0, .29f, 0))); departBtn.Label("[E]", .2f, Pal.Pip, new Vector3(0, .03f, 0));   // 턴 종료와 같은 금 면 안 배치
+            departLbl = Gfx.Display(departBtn.Label("출정", .36f, Pal.Pip, new Vector3(0, .29f, 0))); departBtn.Label("[E]", .24f, Pal.Pip, new Vector3(0, .03f, 0));   // 턴 종료와 같은 금 면 안 배치
             fg.gameObject.SetActive(SmithOn);
             acc = AccentOf("knight"); RefreshAll(true);
         }
@@ -206,13 +206,18 @@ namespace DiceKnight
                 rowSel[r].enabled = pMark == tp || pBlue == tp;
             }
         }
+        static void SizeName(TextMesh t, float size)   // 그림자 자식까지 같은 크기, 그림자는 폰트 1픽셀
+        {
+            foreach (var m in t.GetComponentsInChildren<TextMesh>(true)) Gfx.SetSize(m, size);
+            var sh = t.transform.Find("shadow"); if (sh) { float px = t.fontSize / 12 / (Screen.height / 10.8f); sh.localPosition = new Vector3(px, -px, 0); }
+        }
         void RefreshChars()
         {
             for (int c = 0; c < NC; c++)
             {
                 string id = Rules.CharOrder[c]; var def = Rules.CHARS[id]; bool own = Meta.Owns(id);
                 SetCharArt(c, id, own);
-                Ui.Set(charName[c], def.name); charName[c].transform.localScale = Vector3.one * Mathf.Min(1f, .86f / Ui.TextW(def.name, .19f))   /* 칸 간격 .91 */; charName[c].color = own ? Pal.Ink : Pal.Mute;   // 잠겨도 이름은 보인다 (사용자 2026-12-22)
+                Ui.Set(charName[c], def.name); SizeName(charName[c], Ui.TextW(def.name, .24f) <= .86f ? .24f : .19f);   /* 칸 간격 .91: 긴 이름만 한 단계 작게 */ charName[c].color = own ? Pal.Ink : Pal.Mute;   // 잠겨도 이름은 보인다 (사용자 2026-12-22)
                 Ui.Set(charCost[c], own ? "" : def.cost.ToString());
                 charBox[c].SetEdge(id == View ? AccentOf(id) : Pal.Line);
             }

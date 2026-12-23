@@ -268,7 +268,7 @@ namespace DiceKnight
                     float sz = .24f, top = .02f; var w = Ui.WrapFit(Ui.Desc(rd.desc), ref sz, 2.4f, top + 1.1f, .19f, Ui.DescSpacing);   // 아래 홈 위까지
                     Ui.SetDesc(Gfx.Text(b.root, "", .24f, Pal.Ink, B + 24, new Vector3(0, top, 0), TextAnchor.UpperCenter), w, .24f, sz);
                 }
-                Gfx.Text(b.root, "[" + (i + 1) + "]", .2f, Pal.Mute, B + 24, new Vector3(0, -Layout.RewardCardSize.y * .333f, 0));   // 그림 아래 홈 안
+                Gfx.Text(b.root, "[" + (i + 1) + "]", .24f, Pal.Mute, B + 24, new Vector3(0, -Layout.RewardCardSize.y * .333f, 0));   // 그림 아래 홈 안
                 cards.Add(b); b.offPos = new Vector3(0, -8, 0); b.scaleX = 0; StartCoroutine(CardIn(b, i));
             }
             StartCoroutine(Tw.Run(.25f, null, k => dim.color = A(Layout.Dim, Layout.Dim.a * k)));

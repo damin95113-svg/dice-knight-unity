@@ -369,9 +369,9 @@ namespace DiceKnight
             bReroll.enabled = bFreeze.enabled = bEnd.enabled = can;
             bReroll.click = () => OnReroll?.Invoke(bReroll.held); bFreeze.click = () => OnFreeze?.Invoke(); bEnd.click = () => OnEnd?.Invoke();
             // 글자·표시는 그림의 안쪽 면 안에만 (다시 굴리기 2.26 x .72, 빙결 2.24 x .58, 턴 종료 금 면 1.76 x .86)
-            bReroll.Label("다시 굴리기", .22f, Pal.Ink, new Vector3(-.25f, .27f, 0)); bReroll.Label("[R]", .16f, Pal.Mute, new Vector3(.85f, .27f, 0)); rrTag = bReroll.Label("", .17f, Pal.Green, new Vector3(.86f, -.04f, 0));
+            bReroll.Label("다시 굴리기", .22f, Pal.Ink, new Vector3(-.25f, .27f, 0)); bReroll.Label("[R]", .24f, Pal.Mute, new Vector3(.85f, .27f, 0)); rrTag = bReroll.Label("", .24f, Pal.Green, new Vector3(.86f, -.04f, 0));
             rrSeal = Gfx.Spr(bReroll.root, Ui.SealChains(new Vector2(2.2f, .7f)), Color.white, O + 7, new Vector3(0, .02f, 0), "seal"); rrSeal.enabled = false;   // 봉인: X자 사슬 (안쪽 면 크기)
-            fzLab = bFreeze.Label("빙결", .24f, Pal.Ink, new Vector3(-.8f, .05f, 0)); fzKey = bFreeze.Label("[F]", .16f, Pal.Mute, new Vector3(.92f, .05f, 0));
+            fzLab = bFreeze.Label("빙결", .24f, Pal.Ink, new Vector3(-.8f, .05f, 0)); fzKey = bFreeze.Label("[F]", .24f, Pal.Mute, new Vector3(.92f, .05f, 0));
             for (int i = 0; i < 3; i++)
             {
                 rrOn[i] = Ui.Disc(bReroll.root, .2f, Pal.Ivory, O + 5, new Vector3(-.51f + i * .49f, -.04f, 0));   // 그림의 pip 홈 3개 위
@@ -380,7 +380,7 @@ namespace DiceKnight
                 fzKill[i] = Ui.Disc(bFreeze.root, .09f, Pal.Ivory, O + 5, new Vector3(.3f + i * .16f, .05f, 0));
                 fzOff[3 + i] = Ui.Ring(bFreeze.root, .13f, Pal.Line, O + 4, new Vector3(.3f + i * .16f, .05f, 0));
             }
-            endLab = Gfx.Display(bEnd.Label("턴 종료", .34f, Pal.Pip, new Vector3(0, .3f, 0))); bEnd.Label("[E]", .18f, Pal.Pip, new Vector3(0, .02f, 0));
+            endLab = Gfx.Display(bEnd.Label("턴 종료", .34f, Pal.Pip, new Vector3(0, .3f, 0))); bEnd.Label("[E]", .18f, Pal.Pip, new Vector3(0, .02f, 0));   // 턴 종료 판은 24px 세 줄이 안 들어가 12px
             endHint = bEnd.Label("", .16f, Pal.Pip, new Vector3(0, -.18f, 0));
             // 던지기 게이지 (버튼 위, 상시): 눈금자 + 바늘. 양끝 강조 칸 = 명중 구간(Rules.HitZone), 왼쪽 파랑 = 낮은 눈, 오른쪽 주황 = 높은 눈
             gaG = Gfx.Go("gauge", rBattle, Layout.Gauge).transform; Ui.AtlasSpr(gaG, "gauge_frame", O + 6);   // 안쪽 면 2.12 x .2 (중심 +.05)
