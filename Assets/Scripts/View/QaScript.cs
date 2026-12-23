@@ -52,6 +52,7 @@ namespace DiceKnight
                 ("ASCEND", Ascend()),
                 ("CODEX", Codex()),
                 ("HUB", HubTour()),
+                ("HUB_bust", HubBust()),   // 반실사 상반신 6명 + 연출 프레임 + 잠긴 실루엣
                 ("FLOW", Flow()),
                 ("PAUSE", PauseShot()),
                 ("UI_forge", UiShot("UI_forge", new[] { 4, 4, 3 }, ov => ov.QaForge(S))),
@@ -520,6 +521,20 @@ namespace DiceKnight
                 while (!done) yield return null;
             }
             Meta.ResetForQa(); G.ShowBattle(true);
+        }
+
+        static IEnumerator HubBust()
+        {
+            var hub = G.hub; G.ShowBattle(false); hub.gameObject.SetActive(true); bool go = false; G.StartCoroutine(hub.Run(d => go = d)); yield return Wait(1.5f);
+            var had = new List<string>(Meta.D.chars); foreach (var id in Rules.CharOrder) if (!Meta.Owns(id)) Meta.D.chars.Add(id);
+            for (int c = 0; c < Rules.CharOrder.Length; c++)
+            {
+                string id = Rules.CharOrder[c]; hub.ClickChar(c); yield return Wait(1.2f); yield return Qa.ShotWait("HUBB_" + id);
+                yield return Qa.BurstWait("HUBFX_" + id, 36, 5);   // 12fps 연출 3초치
+            }
+            Meta.D.chars.Clear(); Meta.D.chars.AddRange(had); string lk = System.Array.Find(Rules.CharOrder, i => !Meta.Owns(i));
+            if (lk != null) { hub.ClickChar(System.Array.IndexOf(Rules.CharOrder, lk)); yield return Wait(.8f); yield return Qa.ShotWait("HUBB_locked_" + lk); }
+            hub.Show(false); hub.gameObject.SetActive(false); G.ShowBattle(true);
         }
 
         static IEnumerator HubTour()

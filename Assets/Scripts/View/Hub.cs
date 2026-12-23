@@ -233,14 +233,17 @@ namespace DiceKnight
         }
         // 가운데 큰 캐릭터: 보유면 idle 반복, 잠겼으면 실루엣 한 장
         const float BigY = 1.2f, BigFit = 5f, BustH = 9.62f;   // BustH: 962px = 1080 - 118
-        SpriteRenderer bigSr; Btn[] arrowBtn = new Btn[2];
+        SpriteRenderer bigSr; HubBustFx bustFx; Btn[] arrowBtn = new Btn[2];
         string View => pRecruit ?? Cur;
         void RefreshBig()
         {
             if (!bigSr) return; string id = View;
             // 새 도트 상반신 (사용자 2026-12-23): 위끝 ≈ y=118px(상단 바 아래) ~ 화면 맨 아래, 가운데. 잠겼으면 같은 그림 실루엣
             var bust = Gfx.Art("px/hub_bust/" + id + (Meta.Owns(id) ? "" : "_sil"), 100);
-            if (bust) { PxAnim.On(bigSr, null); bigSr.sprite = bust; float h = bust.bounds.size.y, k = Mathf.Max(1, Mathf.Floor(BustH / h)); bigSr.transform.localScale = Vector3.one * k; bigSr.transform.localPosition = new Vector3(0, -5.4f + h * k / 2, 0); return; }   // 도트: 1080p에서 아트 1px = 화면 k px (정수배), 아래끝은 화면 맨 아래
+            if (!bustFx) bustFx = Gfx.Go("bustFx", bigSr.transform).AddComponent<HubBustFx>();
+            if (bust) { PxAnim.On(bigSr, null); bigSr.sprite = bust; float h = bust.bounds.size.y, k = Mathf.Max(1, Mathf.Floor(BustH / h)); bigSr.transform.localScale = Vector3.one * k; bigSr.transform.localPosition = new Vector3(0, -5.4f + h * k / 2, 0); }   // 도트: 1080p에서 아트 1px = 화면 k px (정수배), 아래끝은 화면 맨 아래
+            bool fx = bust && Meta.Owns(id); bigSr.enabled = !fx; if (fx) bustFx.Set(id, bust); else bustFx.Off();   // 보유: 숨쉬기·빛·후광·파티클 (HubBustFx 가 상반신을 두 조각으로 그림). 잠김: 실루엣 한 장, 연출 끔
+            if (bust) return;
             bigSr.transform.localPosition = new Vector3(0, BigY, 0);
             // 큰 상반신 (160px 셀): 보유면 idle 반복, 잠겼으면 같은 그림의 실루엣. 없으면 아래 예전 초상으로
             if (Meta.Owns(id) ? PxArt.Show(bigSr, "char_" + id + "_big", BigFit) : ShowStill(Gfx.Strip("char_" + id + "_big_sil", false))) return;
@@ -590,10 +593,13 @@ namespace DiceKnight
         // 캐릭터 카드 그림: 픽셀 스트립(2/3배 = 1080p 2px 텍셀)이 있으면 idle 반복, 잠긴 캐릭터는 실루엣 한 장
         void SetCharArt(int c, string id, bool own)
         {
+            var th = Gfx.Art("px/hub_thumb/" + id, 50);   // 반실사 썸네일 36px → 72px (1080p 2배 nearest, 사용자 2026-12-23). 잠기면 어둡게
+            if (th) { PxAnim.On(charSr[c], null); charSr[c].sprite = th; charSr[c].color = own ? Color.white : LockedThumb; return; }
             var f = Gfx.Strip("char_" + id + (own ? "_idle" : "_sil"), false, PxArt.Frames("char_" + id + "_big") != null ? 1 / 3f : .5f);   // 칸(.82u) 안에 내용물(72px셀 68px, 48px셀 45px)이 ~.68u로 들어가게 (예전 4/9·2/3은 .9u라 칸 밖으로 튐)
             PxAnim.On(charSr[c], own ? f : null);
             charSr[c].sprite = f != null ? f[0] : Gfx.Art("char_" + id + (own ? "" : "_sil"), 512f / .8f);
         }
+        static readonly Color LockedThumb = new Color(.28f, .24f, .34f, 1);
         const float SmithK = 2;   // 대장장이 픽셀 배율 (1080p 6px 텍셀, 허브 전경 인물이라 크게). 모루는 5/3
         Sprite[] smithPx;
 
