@@ -400,6 +400,7 @@ namespace DiceKnight
             hotEnd = AddHot(Layout.EndBtn, Layout.EndBtnSize, "턴 종료 [E / Space]", "", "놓은 주사위로 공격과 방어를 한꺼번에 해결하고 적 턴을 시작한다. 놓지 않은 주사위는 쓰이지 않는다.");
         }
         // 다시 굴리기 글자 줄 (버튼 위 바깥): "다시 굴리기 [R] (+ 공짜·체력 3)" 묶음을 버튼 가운데에. 잉크 폭 110 · 사이 12 · 32px (가운데 기준 글자의 잉크는 기준점 1px 왼쪽)
+        public void HideRrCaption(bool hide) { rrLab.gameObject.SetActive(!hide); rrKey.gameObject.SetActive(!hide); rrTag.gameObject.SetActive(!hide); }   // 쉼터 굴리기 버튼이 같은 자리에 제 글자 줄을 띄울 때 (BreakView)
         void RrCaption(string tag)
         {
             Ui.Set(rrTag, tag); float dx = tag == "" ? 0 : -Mathf.Round((Ds.S12 + Ui.TextW(tag, Ds.T24) - .04f) * 50) / 100;   // 꼬리표가 붙으면 그 폭(잉크 ≈ TextW - 4px)의 반만큼 왼쪽으로

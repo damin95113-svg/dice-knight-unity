@@ -56,6 +56,7 @@ namespace DiceKnight
                 ("PAUSE", PauseShot()),
                 ("UI_forge", UiShot("UI_forge", new[] { 4, 4, 3 }, ov => ov.QaForge(S))),
                 ("UI_forge2", UiShot("UI_forge2", new[] { 4, 4, 3 }, ov => { S.relics.Add("oath"); S.relics.Add("fourth"); return ov.QaForge(S); })),   // 주사위 6개 → 2단
+                ("UI_break", BreakShot()),   // 쉼터 주사위: 3(보물상자)이 나온 뒤
                 ("UI_confirm", UiShot("UI_confirm", new[] { 4, 4, 3 }, ov => ov.QaConfirm())),
                 ("UI_help", UiShot("UI_help", new[] { 4, 4, 3 }, ov => ov.Help())),
                 ("UI_bag", UiShot("UI_bag", new[] { 4, 4, 3 }, ov => ov.Bag(S, new string[0]))),
@@ -473,6 +474,12 @@ namespace DiceKnight
         {
             if (S == null) yield return NewFloor(7, faces, "knight", 0);
             G.StartCoroutine(open(G.hud.GetComponent<Overlays>())); yield return Wait(2.5f); yield return Qa.ShotWait(name);
+        }
+
+        static IEnumerator BreakShot()
+        {
+            if (S == null) yield return NewFloor(7, new[] { 4, 4, 3 }, "knight", 0);
+            Overlays.QaBreakRoll = 3; Overlays.QaBreakLit = false; Qa.Burst("ROLL", 110, 3); G.StartCoroutine(G.hud.GetComponent<Overlays>().QaBreak(S)); while (!Overlays.QaBreakLit) yield return null; yield return Wait(.3f); yield return Qa.ShotWait("UI_break"); yield return Wait(3f); Overlays.QaBreakRoll = -1;
         }
 
         // ESC 메뉴 한 장 (닫지 않는다: -qaonly 맨 끝에 둘 것)

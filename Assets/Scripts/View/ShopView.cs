@@ -1,4 +1,4 @@
-// 층 사이 쉼터 (사용자 2026-12-21): 영수증 → 황금마차 / 대장장이 / 휴식 중 하나.
+// 층 사이 쉼터 (사용자 2026-12-21, 12-23 주사위): 영수증 → 1·2·3 주사위로 황금마차 / 대장장이 / 보물상자 중 하나.
 // 황금마차: 상점 주인(임시로 황금 고블린 그림)이 판다. 1 물약 · 2 네잎클로버 · 3·4·5 유물 · 리롤 10 · 첫 방문 안내창. 눈 새기기는 대장장이에서만.
 // Overlays의 partial: active·NewRoot·DiscardStep·CardIn을 같이 쓴다. 규칙은 Core/Shop.cs (Rules.OpenShop/Buy/RerollShop/LeaveShop/CarveRun).
 using System.Collections;
@@ -16,28 +16,18 @@ namespace DiceKnight
         static readonly string[] KeeperHi = { "황금마차에 어서 옵쇼!", "쇠조각만 있으면 뭐든 드립죠.", "오늘 물건은 쓸 만합니다요.", "둘러보세요. 흥정은 안 받습니다요.", "유물은 귀하신 몸이라 좀 비쌉죠." };
         static readonly string[] KeeperThx = { "탁월한 안목이십니다요!", "잘 쓰시라굽쇼.", "거래 감사합니다요." };
 
-        // ───────────────────────── 층 사이 쉼터: 셋 중 하나 (Game.BetweenFloors → Hud.FloorBreak → 여기) ─────────────────────────
-        static readonly RelicDef[] BreakOffer =   // id가 boon_ 으로 시작해야 PickRelic이 등급 표시를 안 한다
-        {
-            new RelicDef { id = "boon_break_" + Rules.BreakShop, name = "황금마차", desc = "상점 주인에게 산다: 회복 물약 · 네잎클로버 · 유물 3", color = 0xe8c26a },
-            new RelicDef { id = "boon_break_" + Rules.BreakSmith, name = "대장장이", desc = "주사위에 눈을 새긴다 (이번 런 한정)", color = 0xff8a3d },
-        };
+        // ───────────────────────── 층 사이 쉼터: 주사위로 셋 중 하나 (Game.BetweenFloors → Hud.FloorBreak → 여기, 굴림 화면은 BreakView.cs) ─────────────────────────
         public IEnumerator FloorBreak(State S)
         {
             Rules.PayFloor(S); hud.Sync(S);
             if (!Qa.Active) yield return Receipt(S);   // 지난 쉼터 뒤 번 쇠조각 (층 쇠조각 포함)
             Rules.MarkReceipt(S);
-            string pick = "?";
-            while (true)
-            {
-                yield return PickRelic(new List<RelicDef>(BreakOffer), true, id => pick = id, "쉼터", "하나만 고른다: 상점 · 대장장이 · 휴식");
-                if (pick == BreakOffer[0].id || pick == BreakOffer[1].id || S.hp < S.max) break;
-                bool go = false; yield return ConfirmLeave("체력이 가득하다. 그래도 쉴까?", "쉬어도 회복할 체력이 없다. 상점이나 대장장이를 고를 수도 있다.", "쉰다", "다시 고른다", r => go = r);
-                if (go) break;
-            }
-            if (pick == BreakOffer[0].id) yield return Shop(S);
-            else if (pick == BreakOffer[1].id) { yield return Forge(S); hud.Sync(S); }
-            else { Rules.Rest(S); hud.Sync(S); }   // 휴식 카드 (소리는 PickRelic이 낸다)
+            int roll = 1; yield return BreakRoll(S, r => roll = r);   // 1 황금마차 · 2 대장장이 · 3 보물상자 (사용자 2026-12-23, 휴식 없음)
+            string dest = Rules.BreakOf(roll);
+            if (dest == Rules.BreakShop) yield return Shop(S);
+            else if (dest == Rules.BreakSmith) yield return Forge(S);
+            else yield return BreakChest(S);
+            hud.Sync(S);
         }
 
         // 쇠조각 숫자를 .3초 동안 세어 내린다
