@@ -202,7 +202,8 @@ namespace DiceKnight
         // ═══ 상시 갱신 (애니메이션 없이 즉시) ═══
         public void Sync(State S)
         {
-            st = S; if (L == null || S.cols.Count != cols) return;
+            st = S; if (freezeArmed && !S.freeze) SetFreezeArmed(false);   // 빙결이 적 턴에 쓰이면 서리 테두리도 끈다 (예전엔 층 끝·영수증까지 남았다, 사용자 2026-12-23)
+            if (L == null || S.cols.Count != cols) return;
             if (thawIn > 0 && --thawIn == 0) Thaw();
             SyncDef(S); SyncLit(S);
             for (int c = 0; c < cols; c++)

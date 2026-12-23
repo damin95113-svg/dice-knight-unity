@@ -235,6 +235,8 @@ namespace DiceKnight
             G.S = Rules.NewGame(7, new Loadout { faces = new[] { 5, 6, 4 }, ch = "knight" }); S.relics.Add("toss"); foreach (var d in S.dice) { d.at = Rules.Tray; d.locked = false; }
             G.ShowBattle(true); G.board.Build(S); G.hud.Sync(S); G.dice.Sync(S); G.phase = Phase.Input; G.AfterChange(); yield return Wait(.5f); yield return Qa.ShotWait("BTN_toss");
             S.relics.Add("blood"); S.rerolls = 0; S.charge = 1; S.freeze = true; G.AfterChange(); yield return Wait(.3f); yield return Qa.ShotWait("BTN_blood_freeze");
+            G.board.SetFreezeArmed(true); yield return Wait(.2f); yield return Qa.ShotWait("FROST_armed");   // 서리 테두리: 켜짐 → 빙결을 쓴 뒤(적 턴 소모) 꺼짐
+            S.freeze = false; G.AfterChange(); yield return Wait(.2f); yield return Qa.ShotWait("FROST_used");
         }
         static IEnumerator Calc()
         {
