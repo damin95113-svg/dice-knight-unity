@@ -535,12 +535,12 @@ namespace DiceKnight
             luckG.gameObject.SetActive(s.luck > 0); hotLuck.on = s.luck > 0; Ui.Set(luckT, s.luck.ToString());
             hotLuck.s = "행운 " + s.luck + " · 게이지 끝 칸에서 확률 +" + Ui.Num(100 * Rules.TiltAmp * (1 + Rules.LuckAmp * s.luck)) + "%p";
             { bool toss = Rules.TossNext(s), blood = !toss && Rules.BloodNext(s); RrCaption(toss ? "공짜" : blood ? "체력 3" : ""); rrTag.color = toss ? Pal.Green : Pal.Red; }
-            var skc = SkillColor(ch.skill); int cap = Rules.ChargeCap(s), need = Rules.KillsNeed(s); bool byKill = Rules.ChargeByKill(s);   // 도적·도박사는 퍼펙트로 충전: 처치 칸 없음 for (int i = 0; i < 3; i++) { fzOn[i].enabled = i < s.charge; fzOn[i].color = skc; fzKill[i].enabled = byKill && s.charge < cap && i < s.ck; fzOff[i].enabled = i < cap; fzOff[3 + i].enabled = byKill && i < need; }   // 환술사는 결정 1칸·처치 2칸
+            var skc = SkillColor(ch.skill); int cap = Rules.ChargeCap(s), need = Rules.KillsNeed(s); bool byKill = Rules.ChargeByKill(s); /* 도적·도박사는 퍼펙트로 충전: 처치 칸 없음 */ for (int i = 0; i < 3; i++) { fzOn[i].enabled = i < s.charge; fzOn[i].color = skc; fzKill[i].enabled = byKill && s.charge < cap && i < s.ck; fzOff[i].enabled = i < cap; fzOff[3 + i].enabled = byKill && i < need; }   // 환술사는 결정 1칸·처치 2칸
             string skn = Rules.SkillName(ch.skill);
             bFreeze.face = s.freeze ? skc : Color.Lerp(Ui.Wood, skc, .38f); foreach (var o in fzOff) o.color = Color.Lerp(bFreeze.face, Pal.Abyss, .5f); fzLab.color = s.freeze ? skc : Pal.Ink; Ui.Set(fzLab, skn); /* 켜짐 = 스킬 색 글자: 통짜 그림 면은 어두워 Pip 글자가 안 보였고 " 중"은 결정 칸까지 70px에 안 들어간다 */   // 스킬마다 패널 색 (사용자 2026-12-19), 빈 칸 표시는 패널보다 어둡게
             int left = 0; foreach (var d in s.dice) if (d.at == Rules.Tray) left++;
             Ui.Set(endHint, left > 0 ? "주사위 " + left + "개 남음" : ""); endLab.transform.localPosition = left > 0 ? Ds.EndTwoTitle : Ds.EndOne;
-            hotRr.s = s.seal ? "봉인됨 · 건 적을 쓰러뜨리면 풀린다" : "남은 횟수 " + s.rerolls + "/" + slots; hotFz.t = skn + " [F]"; hotFz.d = SkillDesc(ch.skill);
+            hotRr.s = s.seal ? "봉인됨 · 건 적을 쓰러뜨리면 풀린다" : "남은 횟수 " + s.rerolls + "/" + slots; hotFz.t = skn + " [F]"; hotFz.d = SkillDesc(ch, s);
             hotFz.s = "결정 " + s.charge + "/" + Rules.ChargeCap(s) + (Rules.ChargeByKill(s) ? " · 처치 " + s.ck + "/" + Rules.KillsNeed(s) : " · 퍼펙트마다 충전") + (s.freeze ? " · 켜짐" : "");
             hotEnd.s = left > 0 ? "놓지 않은 주사위 " + left + "개" : "모든 주사위를 놓았다";
         }
@@ -565,13 +565,18 @@ namespace DiceKnight
             var ch = Rules.CHARS[S != null ? S.ch : "knight"]; double pair = ch.pair * (S != null && Rules.Has(S, "mirror") ? 1.5 : 1), tri = ch.triple * (S != null && Rules.Has(S, "crown") ? 1.5 : 1);
             return "같은 칸 안 족보: 페어 ×" + Ui.Num(pair) + " · 트리플 ×" + Ui.Num(tri) + (Rules.StraightOn ? " · 스트레이트(연속 3) ×" + Ui.Num(Rules.StraightMult) : "") + " · 투페어 ×" + Ui.Num(Rules.TwoPairMult) + " · 풀하우스 ×" + Ui.Num(Rules.FullMult) + " · 포카드 ×" + Ui.Num(Rules.FourMult) + ". 전체 표는 F1.";
         }
-        public static string SkillDesc(string sk) => sk == "vital" ? "퍼펙트 처치마다 결정 1개 (최대 2). 켜 두고 턴을 끝내면 이번 턴 공격 피해 ×2."
-            : sk == "reroll" ? "퍼펙트 처치마다 결정 1개 (최대 2). 누르면 바로 리롤 +1."
-            : sk == "focus" ? "처치 3번마다 결정 1개. 켜 두고 턴을 끝내면 이번 턴 공격 피해 ×2."
-            : sk == "joker" ? "처치 3번마다 결정 1개. 누르면 바로 조커 주사위 하나를 가져온다: 족보에서는 아무 눈, 합은 굴린 눈. 칸에 놓아 쓸 때까지 다음 턴에도 남는다."
-            : sk == "aim" ? "처치 3번마다 결정 1개. 켜 두고 턴을 끝내면 이번 턴 공격칸에 혼자 놓인 주사위는 피해 ×2, 방어도·천상 보호막·금지 눈·통과를 무시한다."
-            : sk == "bolt" ? "처치 3번마다 결정 1개 (최대 2). 켜 두고 턴을 끝내면 공격칸 피해 총합의 1/3이 주사위를 놓지 않은 열의 앞 적에게 떨어진다."
-            : "처치 3번마다 결정 1개. 켜 두고 턴을 끝내면 " + (sk == "confuse" ? "이번 적 턴에 공격하려던 적이 넘어가고 대기가 처음부터 다시 시작한다." : sk == "heal" ? "적 턴이 오기 전 체력 " + Rules.MonkHeal + "을 회복한다." : "이번 적 턴이 통째로 멈춘다.");
+        // 스킬 설명. 충전 방식·최대 충전은 코드 값(chargeBy·ChargeCap·KillsNeed)에서 읽는다. s == null 이면 캐릭터 기본값
+        public static string SkillDesc(CharDef ch, State s)
+        {
+            string sk = ch.skill; int cap = s != null ? Rules.ChargeCap(s) : ch.charges, need = s != null ? Rules.KillsNeed(s) : Rules.KillsPerCharge;
+            string head = (ch.chargeBy == "perfect" ? "퍼펙트 처치마다" : "처치 " + need + "번마다") + " 결정 1개" + (cap > 1 ? " (최대 " + cap + ")" : "") + ". ";
+            return head + (sk == "vital" || sk == "focus" ? "켜 두고 턴을 끝내면 이번 턴 공격 피해 ×2 (독·유물 피해는 그대로)."
+                : sk == "reroll" ? "누르면 바로 리롤 +1."
+                : sk == "joker" ? "누르면 바로 조커 주사위 하나를 가져온다: 족보에서는 아무 눈, 합은 굴린 눈. 칸에 놓아 쓸 때까지 다음 턴에도 남는다."
+                : sk == "aim" ? "켜 두고 턴을 끝내면 이번 턴 공격칸에 혼자 놓인 주사위는 피해 ×2, 방어도·천상 보호막·금지 눈·통과를 무시한다."
+                : sk == "bolt" ? "켜 두고 턴을 끝내면 공격칸 피해 총합의 1/3이 주사위를 놓지 않은 열의 앞 적에게 떨어진다."
+                : "켜 두고 턴을 끝내면 " + (sk == "confuse" ? "이번 적 턴에 공격하려던 적이 넘어가고 대기가 처음부터 다시 시작한다." : sk == "heal" ? "적 턴이 오기 전 체력 " + (s != null ? Rules.HealAmt(s).ToString() : ch.id == "monk" ? Rules.MonkHeal.ToString() : "최대치의 30%") + "을 회복한다." : "이번 적 턴이 통째로 멈춘다."));
+        }
         // 가방 창 콤보표: 이 런의 실제 배수 (유물 반영)
         public static List<string[]> Combos(State s)
         {

@@ -70,6 +70,9 @@ namespace DiceKnight
                 ("UI_help", UiShot("UI_help", new[] { 4, 4, 3 }, ov => { Overlays.QaHelpOff = 0; return ov.Help(); })),
                 ("UI_help2", UiShot("UI_help2", new[] { 4, 4, 3 }, ov => { Overlays.QaHelpOff = 9.5f; return ov.Help(); })),
                 ("UI_help3", UiShot("UI_help3", new[] { 4, 4, 3 }, ov => { Overlays.QaHelpOff = 15.5f; return ov.Help(); })),   // 층과 막 ~ 조작
+                ("UI_help4", UiShot("UI_help4", new[] { 4, 4, 3 }, ov => { Overlays.QaHelpOff = 40f; return ov.Help(); })),   // 맨 아래 (스크롤 끝에서 멈춘다)
+                ("UI_help_hunter", UiShot("UI_help_hunter", new[] { 4, 4, 3 }, ov => { S.ch = "hunter"; Overlays.QaHelpOff = 15.5f; return ov.Help(); })),   // 사냥꾼: 방어도·룬 관통 문단
+                ("UI_help_rogue", UiShot("UI_help_rogue", new[] { 4, 4, 3 }, ov => { S.ch = "mystic"; Overlays.QaHelpOff = 15.5f; return ov.Help(); })),   // 도적: 급소 충전·독 문단
                 ("UI_bag", UiShot("UI_bag", new[] { 4, 4, 3 }, ov => ov.Bag(S, new string[0]))),
                 ("UI_ach", UiShot("UI_ach", new[] { 4, 4, 3 }, ov => ov.Achievements())),
                 ("UI_relic", UiShot("UI_relic", new[] { 4, 4, 3 }, ov => ov.PickRelic(Rules.Offer(S), true, _ => { }))),

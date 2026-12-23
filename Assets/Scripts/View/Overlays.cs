@@ -495,7 +495,7 @@ namespace DiceKnight
             doc.P("턴이 시작되면 주사위가 저절로 한 번 굴러간다. 아래 트레이의 주사위를 위쪽 공격칸(열마다 하나)이나 왼쪽 방어칸으로 끌어다 놓는다.", Ds.T24, Pal.Ink, W, X, Ds.S12);
             doc.P("턴을 끝내면 놓은 주사위가 한꺼번에 해결된다. 공격칸은 눈의 합 × 족보 배수만큼 그 열 맨 앞 몬스터를 친다. 방어칸은 눈의 합이 그대로 방어가 되어(족보 배수 없음, 방패 각인 눈은 2배) 이번 적 턴의 피해를 먼저 막고, 적 턴이 끝나면 사라진다.", Ds.T24, Pal.Ink, W, X, Ds.S12);
             doc.P("몬스터의 숫자(행동 대기)가 1이면 이번 적 턴에 행동한다. 그 적이 실제로 때리는 차례일 때만 아래 공격칸이 빨갛게 빛난다(소환·회복·부화만 하는 차례엔 없음). 왼쪽 아래 붉은 칩이 받을 공격의 합이고, 방어가 그 이상이면 파란 '안전'이 뜬다.", Ds.T24, Pal.Ink, W, X, Ds.S12);
-            doc.P("트레이의 주사위를 짧게 클릭하면 고정되어 다시 굴려도 눈이 바뀌지 않는다. " + Hud.SkillDesc(ch.skill).Replace("결정", Rules.SkillName(ch.skill) + " 결정"), Ds.T24, Pal.Ink, W, X, Ds.S12);
+            doc.P("트레이의 주사위를 짧게 클릭하면 고정되어 다시 굴려도 눈이 바뀌지 않는다. " + Hud.SkillDesc(ch, S).Replace("결정", Rules.SkillName(ch.skill) + " 결정"), Ds.T24, Pal.Ink, W, X, Ds.S12);
             doc.P("다시 굴리기", Ds.T36, Pal.Gold, W, X, Ds.S32);
             doc.P("턴마다 " + (S != null ? Rules.MaxRerolls(S) : ch.rerolls) + "번 (캐릭터·유물에 따라 다르다). 고정하지 않은 주사위만 다시 굴린다. " + Hud.GaugeDesc, Ds.T24, Pal.Ink, W, X, Ds.S12);
             doc.P("콤보 (같은 공격칸 안의 주사위끼리)", Ds.T36, Pal.Gold, W, X, Ds.S32);
@@ -506,6 +506,12 @@ namespace DiceKnight
             doc.P("보상: 쇠조각 = 콤보 (최대 " + Rules.PerfectCap + "), 파편 — 쓰러진 적 체력의 절반이 양옆 열 맨 앞 적에게 튄다(파편으로 또 퍼펙트가 나면 이어서 튄다). 퍼펙트가 이어지면 콤보가 쌓이고(오른쪽 금 막대), 주사위 공격으로 넘치게 처치하면 끊긴다(유물 피해로는 안 끊김). 콤보는 층마다 0부터.", Ds.T24, Pal.Ink, W, X, Ds.S12);
             doc.P("퍼펙트 패링", Ds.T36, Pal.Gold, W, X, Ds.S32);
             doc.P("적 턴 공격의 합이 방어(1 이상)와 딱 같으면 피해 0. 공격하고 그 열 맨 앞에 남은 적마다 자기 공격만큼 되맞는다(뒷줄 궁수·터진 폭탄벌레는 없음). 되맞은 피해가 남은 체력과 딱 같으면 그것도 퍼펙트. 방어 칩이 금색 '패링 가능'으로 바뀌면 성립.", Ds.T24, Pal.Ink, W, X, Ds.S12);
+            doc.P("방어도와 룬", Ds.T36, Pal.Gold, W, X, Ds.S32);
+            doc.P("방어도: 맞을 때마다 피해에서 그만큼 빠진다." + (ch.apen > 0 ? " " + ch.name + "의 주사위 공격은 방어도 " + ch.apen + "를 뚫는다." : ""), Ds.T24, Pal.Ink, W, X, Ds.S12);
+            doc.P(ch.rpen > 0 ? "룬 = 마법 방어. 룬 숫자와 같은 눈이 그 칸에 있으면 룬이 깨지고 피해가 모두 들어간다. " + ch.name + "은 룬 " + ch.rpen + "를 뚫어, 눈을 못 맞춰도 피해 − (룬 숫자 − " + ch.rpen + ")가 들어가고 룬은 남는다(주사위 공격만)."
+                : "룬: 룬 숫자와 같은 눈이 그 칸에 있어야 룬이 깨지고 피해가 들어간다. 못 맞추면 0 (사냥꾼은 룬을 마법 방어로 보고 일부 뚫는다).", Ds.T24, Pal.Ink, W, X, Ds.S12);
+            doc.P(ch.name, Ds.T36, Pal.Gold, W, X, Ds.S32);
+            doc.P(ch.desc + "." + (ch.relic == "venom" || S != null && Rules.Has(S, "venom") ? " 독: 주사위로 때린 적은 " + Rules.VenomTurns + "턴 동안 적 턴이 시작할 때마다 " + Rules.VenomDmg + " 피해 (방어도 무시, 다시 맞으면 " + Rules.VenomTurns + "턴으로 갱신, 뒷줄은 체력 1까지). 독으로 딱 맞게 잡아도 퍼펙트." : ""), Ds.T24, Pal.Ink, W, X, Ds.S12);
             doc.P("층과 막", Ds.T36, Pal.Gold, W, X, Ds.S32);
             doc.P("보스를 쓰러뜨리면 그 층은 바로 끝난다(남은 몬스터·증원은 보상 없이 사라진다). 엘리트 층은 몬스터를 모두 치워야 끝난다. 보스·엘리트 층을 깨면 보물상자에서 유물 3개 중 하나를 고른다.", Ds.T24, Pal.Ink, W, X, Ds.S12);
             doc.P("보통 층을 깨면 쉼터: 주사위를 굴려 1 황금마차(상점) · 2 대장장이(눈 새기기) · 3 보물상자 중 나온 곳에 들른다. 보스·엘리트 층 뒤에는 쉼터가 없다.", Ds.T24, Pal.Ink, W, X, Ds.S12);
