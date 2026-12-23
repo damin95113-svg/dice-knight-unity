@@ -84,7 +84,7 @@ namespace DiceKnight
             {
                 float h = 4 * k * (1 - k), st = .2f * (1 - Mathf.Min(1, k * 4));   // 카드 아래(-1.4)에 닿지 않게 .8까지
                 g.localPosition = home + new Vector3(0, .8f * h, 0); g.localScale = new Vector3(1 - st * .5f, 1 + st, 1); Shade(h);
-                g.localEulerAngles = new Vector3(0, 0, Mathf.Round(540 * (1 - Ease.OutCubic(k)) / 15) * 15);   // 15도씩 끊어 돈다 (픽셀 그림이 뭉개지지 않게)
+                g.localEulerAngles = new Vector3(0, 0, Mathf.Round(720 * (1 - Ease.OutCubic(k)) / 15) * 15);   // 15도씩 끊어 돈다 (픽셀 그림이 뭉개지지 않게)
                 while (step < N && k >= .9f * Mathf.Pow(step / (N - 1f), 1.5f))
                 {
                     int f = ((roll - 1 - (N - 1 - step)) % 3 + 3) % 3;   // 마지막 칸이 나온 눈
@@ -128,17 +128,18 @@ namespace DiceKnight
             StartCoroutine(Tw.Run(.3f, Ease.OutBack, k => { cb.offPos = new Vector3(0, .3f * k, 0); pop[roll - 1] = 1 + .06f * k; }));
             StartCoroutine(Tw.Run(.25f, Ease.OutCubic, k => { for (int i = 0; i < 3; i++) if (shades[i]) { shades[i].color = A(Layout.Dim, .65f * k); cards[i].offPos = new Vector3(0, -.18f * k, 0); pop[i] = 1 - .05f * k; } }, dim));
             QaBreakLit = true;
-            for (float t = 0; t < .55f && !(t > .15f && Tap()); t += Time.deltaTime) { glowA[roll - 1] = Mathf.Min(1, t * 6) * (.65f + .2f * Mathf.Sin(t * 9)); yield return null; }   // 머묾: 클릭·Space로 건너뛴다
+            for (float t = 0; t < .55f && !(t > .3f && Tap()); t += Time.deltaTime) { glowA[roll - 1] = Mathf.Min(1, t * 6) * (.65f + .2f * Mathf.Sin(t * 9)); yield return null; }   // 머묾: 클릭·Space로 건너뛴다
 
-            // 퇴장: 나온 카드가 다가오고 나머지는 떨어진다. 금빛 번쩍임이 장면 바뀌는 순간을 덮는다
+            // 퇴장: 나온 카드가 다가오고 나머지는 떨어진다. 금빛 번쩍임과 어둠이 장면 바뀌는 순간을 덮는다
             Ui.Snd("wipe", 1, .6f);
             yield return Tw.Run(.25f, Ease.InQuad, k =>
             {
-                dim.color = A(Layout.Dim, Layout.Dim.a * (1 - k)); title.color = A(Pal.Gold, 1 - k); sub.color = A(Pal.Mute, 1 - k);
+                title.color = A(Pal.Gold, 1 - k); sub.color = A(Pal.Mute, 1 - k);
                 for (int i = 0; i < 3; i++) if (i != roll - 1) cards[i].offPos = new Vector3(0, -.18f - 8 * k, 0);
                 pop[roll - 1] = 1.06f + .16f * k; g.localScale = Vector3.one * (1 - k); Shade(0, 1 - k); flash.color = A(Pal.Gold, .16f * k);
             }, dim);
-            alive = false; Destroy(root.gameObject); active--;
+            alive = false; dim.transform.SetParent(transform, true); Destroy(root.gameObject); active--;   // 어둠은 남겨 다음 화면이 뜨는 사이 전투판이 비치지 않게 한다
+            StartCoroutine(Tw.Run(.45f, null, k => dim.color = A(Layout.Dim, Layout.Dim.a * (1 - Mathf.Clamp01((k * .45f - .2f) / .25f))), dim)); Destroy(dim.gameObject, .6f);   // .2초 버틴 뒤 꺼진다 (다음 화면의 어둠이 올라올 시간)
             StartCoroutine(Tw.Run(.25f, null, k => flash.color = A(Pal.Gold, .16f * (1 - k)), flash)); Destroy(flash.gameObject, .4f);
             done(roll);
         }
