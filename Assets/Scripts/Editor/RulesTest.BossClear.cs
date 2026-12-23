@@ -26,6 +26,12 @@ public static partial class RulesTest
             A(R.Cleared(S) && S.cols.All(c => c.Count == 0) && S.reinf.Count == 0, "boss kill clears floor with mobs + reinf left");
             A(S.kills == k0 + 1 && S.scrapKill == sk && S.scrapBoss == R.ScrapBoss, "leftover mobs give no kills/scrap " + (S.kills - k0) + " " + (S.scrapKill - sk));
         }
+        // 적 턴 처치 (가시 갑옷 반격): 보스가 공격하다 쓰러져도 층 끝
+        {
+            var (S, bc, oc) = Setup(5); var b = S.cols[bc][0]; b.cd = 1; b.mode = 0; b.sc = 0; S.relics.Add("thorns"); S.hp = S.max = 999;
+            S.dice = new List<Die>(); R.ResolveEnemies(S);
+            A(R.Cleared(S) && S.cols.All(c => c.Count == 0) && S.reinf.Count == 0, "thorns boss kill on enemy turn clears floor");
+        }
         // 보스 층 일반 몹 처치: 그대로 진행
         {
             var (S, bc, oc) = Setup(5);
