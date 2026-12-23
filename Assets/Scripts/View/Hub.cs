@@ -148,7 +148,7 @@ namespace DiceKnight
             if (!SmithOn) bigSr = Gfx.Spr(transform, null, Color.white, 10, new Vector3(0, BigY, 0), "bigChar");
             for (int s = 0; s < 2 && !SmithOn; s++)
             {
-                int dir = s == 0 ? -1 : 1; var b = arrowBtn[s] = new Btn(transform, new Vector2(dir * 3.21f, BigY + .01f), new Vector2(.94f, 1.5f), Pal.Panel, Pal.Gold, 40, "arrow");   // 그림 47x75 (홀수 칸)
+                int dir = s == 0 ? -1 : 1; var b = arrowBtn[s] = new Btn(transform, new Vector2(dir * (9.6f - .32f - .47f), BigY + .01f), new Vector2(.94f, 1.5f), Pal.Panel, Pal.Gold, 40, "arrow");   // 그림 47x75 (홀수 칸). 화면 맨 끝 양옆, 가장자리 32px (사용자 2026-12-23 "화면 맨 끝 양옆에 둬")
                 b.enabled = () => !busy; b.click = () => StepChar(dir); Ui.ArtBox(b.box, dir < 0 ? "hub_arrow_l" : "hub_arrow_r");   // 화살표는 그림에 있음
             }
             if (!SmithOn) BuildAscend();
