@@ -94,9 +94,10 @@ namespace DiceKnight
                 }
                 s.b.edge = edge;
                 Gfx.Text(cg, tag, Ds.T24, tagCol, B + 24, new Vector3(hw - .34f, hh - TagY, 0), TextAnchor.MiddleRight);
-                Gfx.TextS(cg, Ui.Fit(name, Ds.T24, ShopCard.x - .5f), Ds.T24, Pal.Ink, B + 24, new Vector3(0, hh - NameY, 0));
-                Ui.Rect(cg, new Vector2(ShopCard.x - .68f, .02f), A(Pal.Line, .9f), B + 24, new Vector3(0, hh - RuleY, 0));   // 이름과 설명 사이 구분선
-                Ui.DescFit(Gfx.Text(cg, "", Ds.T24, Pal.Ink, B + 24, new Vector3(0, hh - DescTop, 0), TextAnchor.UpperCenter), desc, ShopCard.x - .5f, 2 * hh - DescTop - DescBot);
+                var nT = Gfx.TextS(cg, Ui.Fit(name, Ds.T24, ShopCard.x - .5f), Ds.T24, Pal.Ink, B + 24, new Vector3(0, hh - NameY, 0));
+                var rl = Ui.Rect(cg, new Vector2(ShopCard.x - .68f, .02f), A(Pal.Line, .9f), B + 24, new Vector3(0, hh - RuleY, 0));   // 이름과 설명 사이 구분선
+                var dT = Gfx.Text(cg, "", Ds.T24, Pal.Ink, B + 24, new Vector3(0, hh - DescTop, 0), TextAnchor.UpperCenter); Ui.DescFit(dT, desc, ShopCard.x - .5f, 2 * hh - DescTop - DescBot);
+                HoverFace(s.b, ig, nT, name, rl.transform, dT, desc, ShopCard.x - .5f, B + 24, new Vector4(hh - IconY, hh - NameY, hh - RuleY, hh - DescTop), new Vector4(hh - 1.02f, hh - 1.38f, hh - 1.5f, hh - 1.6f), -hh + DescBot);   // 호버: 유물 카드와 같은 전환
             }
             // 값표·팔림 표시 (쇠조각이 바뀔 때마다)
             void Price(int i)

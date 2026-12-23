@@ -85,7 +85,8 @@ namespace DiceKnight
             return clover = Sprite.Create(tex, new Rect(0, 0, W, H), new Vector2(.5f, .5f), Gfx.PxPPU, 0, SpriteMeshType.FullRect);
         }
 
-        public static Vector2 Mouse() { var c = Boot.Cam; return c ? (Vector2)c.ScreenToWorldPoint(Input.mousePosition) : Vector2.zero; }
+        public static Vector2? QaMouse;   // QA 캡처: 마우스 자리 고정 (호버 상태 찍기)
+        public static Vector2 Mouse() { if (QaMouse.HasValue) return QaMouse.Value; var c = Boot.Cam; return c ? (Vector2)c.ScreenToWorldPoint(Input.mousePosition) : Vector2.zero; }
         public static void Snd(string cue, float pitch = 1, float vol = 1) { var g = Game.I; if (g && g.sfx) g.sfx.Play(cue, pitch, vol); }
 
         // ── 패널: 하드 섀도 + 테두리 + 면 ──
@@ -294,12 +295,12 @@ namespace DiceKnight
         public const float DescSpacing = 1.125f;   // 24px 글자 줄 간격 36px (글자 + 12)
         public static float DescH(string wrapped, float size, float spacing) => size * (1 + (Lines(wrapped) - 1) * LineK * spacing);
         // 설명 글을 24px 격자 그대로 칸(maxW x maxH)에 넣는다: 줄 간격 36 → 32px 순으로 줄이고, 그래도 넘칠 때만 비율 축소. 쓴 높이를 돌려준다
-        public static float DescFit(TextMesh t, string s, float maxW, float maxH)
+        public static float DescFit(TextMesh t, string s, float maxW, float maxH, float baseSz = Ds.T24)   // baseSz: t 를 만든 글자 크기 (호버 카드는 36)
         {
-            float sz = Ds.T24, sp = DescSpacing; string w = Wrap(s, sz, maxW);
+            float sz = baseSz, sp = DescSpacing; string w = Wrap(s, sz, maxW);
             if (DescH(w, sz, sp) > maxH + .001f) sp = 1f;
             if (DescH(w, sz, sp) > maxH + .001f) w = WrapFit(s, ref sz, maxW, maxH, .16f, sp);   // shortcut: 32px 줄로도 넘치는 긴 설명은 글자를 비율로 줄인다(12px 격자를 벗어남), 칸 그림을 키우면 없앤다
-            SetDesc(t, w, Ds.T24, sz, sp); return DescH(w, sz, sp);
+            SetDesc(t, w, baseSz, sz, sp); return DescH(w, sz, sp);
         }
 
         // ── 아이템 설명 가독성: 문장마다 줄을 나누고, 끝의 (조건)은 따로 한 줄에 흐리게, 숫자는 금색으로 ──
@@ -405,8 +406,9 @@ namespace DiceKnight
         public Color face, edge;
         public float hoverScale = 1.04f, hoverLift, pulseAmp, pulsePeriod = 1.2f, scaleX = 1;
         public Vector3 offPos; public float offRot;
-        public SpriteRenderer gemLit; public Vector3 gemAt; public Color gemCol; public float gemBoost;   // 카드 틀 보석 광원 (UiLit _DkGem): gemAt = root 기준 보석 자리, gemBoost 0..1 = 강조 (나온 카드·고른 카드)
+        public SpriteRenderer gemLit, gemGlow; public Vector3 gemAt; public Color gemCol; public float gemBoost;   // 카드 틀 보석 광원 (UiLit _DkGem): gemAt = root 기준 보석 자리, gemBoost 0..1 = 강조 (나온 카드·고른 카드)
         static MaterialPropertyBlock gemMpb;
+        public Action<float> hoverFx; public bool forceHot; float hk;   // hoverFx: 호버 전환 0..1 (0.15초, 부드럽게)로 카드 내용 배치를 바꾼다. forceHot = 마우스 없이 호버 상태 유지 (고른 카드)
         public bool Hover, Pressed; public float held; public int order;   // held: 이번에 누르고 있던 시간(초)
         SpriteRenderer mask; Vector3 basePos; float sc = 1, lift, shake, flash; bool down, wasHot;
         static readonly Color MaskCol = new Color(21 / 255f, 17 / 255f, 31 / 255f, .6f);
@@ -418,12 +420,13 @@ namespace DiceKnight
             box = Ui.MakeBox(root, size, face, edge, order, default, shadow);
             mask = Gfx.Spr(root, Ui.Cut(Mathf.Min(size.x, size.y) < 1f), MaskCol, order + 9, default, "mask"); mask.drawMode = SpriteDrawMode.Sliced; mask.size = size; mask.enabled = false;
         }
-        // 보석 자리 고정 점광원: 은은한 기본(.7), 마우스가 올라가면 조금, 강조(gemBoost)면 더 밝게. 반짝임 없음
+        // 보석 자리 고정 점광원: 느리게 맥동(2.6초), 마우스가 올라가면 조금, 강조(gemBoost)면 더 밝게. gemGlow = 보석 위 가산 후광 (사용자 2026-12-24)
         void GemLight(bool hot)
         {
             gemMpb ??= new MaterialPropertyBlock(); gemLit.GetPropertyBlock(gemMpb);
-            var p = root.TransformPoint(gemAt); float s = root.lossyScale.y;
-            gemMpb.SetVector("_DkGem", new Vector4(p.x, p.y, .7f + (hot ? .3f : 0) + .7f * gemBoost, 3.6f * s));
+            var p = root.TransformPoint(gemAt); float s = root.lossyScale.y, pulse = .5f + .5f * Mathf.Sin(Time.unscaledTime * 6.2832f / 2.6f);
+            if (gemGlow) gemGlow.color = new Color(gemCol.r, gemCol.g, gemCol.b, .3f + .3f * pulse + (hot ? .1f : 0) + .3f * gemBoost);
+            gemMpb.SetVector("_DkGem", new Vector4(p.x, p.y, .55f + .35f * pulse + (hot ? .3f : 0) + .7f * gemBoost, 3.6f * s));
             gemMpb.SetVector("_DkGemCol", new Vector4(gemCol.r, gemCol.g, gemCol.b, 1));
             gemLit.SetPropertyBlock(gemMpb);
         }
@@ -450,6 +453,7 @@ namespace DiceKnight
             root.localPosition = basePos + offPos + new Vector3(shake > 0 ? Mathf.Sin(shake * 90) * .07f * Mathf.Clamp01(shake / .3f) : 0, Pressed ? -.04f : lift, 0);
             root.localEulerAngles = new Vector3(0, 0, offRot);
             if (gemLit) GemLight(hot);
+            if (hoverFx != null) { hk = Mathf.MoveTowards(hk, Hover || forceHot ? 1 : 0, dt / .15f); hoverFx(hk * hk * (3 - 2 * hk)); }   // 쓸 수 없는 카드(고유)도 읽을 수 있게 hot 이 아니라 Hover
             var f = Ui.Face(face); if (hot) f = Color.Lerp(f, Pal.Ink, .1f); if (flash > 0) f = Color.Lerp(f, Pal.Red, flash);
             box.fill.color = f; box.SetEdge(hot ? Pal.Gold : (flash > 0 ? Color.Lerp(edge, Pal.Red, flash) : edge));
             if (box.art) box.art.color = flash > 0 ? Color.Lerp(Color.white, Pal.Red, flash * .6f) : Pressed ? new Color(.82f, .8f, .86f) : Color.white;   // 그림 버튼: 누르면 살짝 어둡게, 거부되면 붉게
