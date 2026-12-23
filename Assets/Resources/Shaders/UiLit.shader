@@ -19,20 +19,25 @@ Shader "DK/UiLit"
             struct appdata { float4 vertex : POSITION; float4 color : COLOR; float2 uv : TEXCOORD0; };
             struct v2f { float4 pos : SV_POSITION; fixed4 color : COLOR; float2 uv : TEXCOORD0; float2 wp : TEXCOORD1; };
             v2f vert (appdata v) { v2f o; o.pos = UnityObjectToClipPos(v.vertex); o.color = v.color; o.uv = v.uv; o.wp = mul(unity_ObjectToWorld, v.vertex).xy; return o; }
-            float H (float2 uv) { fixed4 t = tex2D(_MainTex, uv); return floor(dot(t.rgb, float3(.299, .587, .114)) * 5 + .5) * .2 * t.a; }
+            float H (float2 uv) { fixed4 t = tex2Dlod(_MainTex, float4(uv, 0, 0)); return floor(dot(t.rgb, float3(.299, .587, .114)) * 5 + .5) * .2 * t.a; }
             fixed4 frag (v2f i) : SV_Target
             {
                 fixed4 c = tex2D(_MainTex, i.uv) * i.color;
-                float2 ts = _MainTex_TexelSize.xy; float2 uv = (floor(i.uv / ts) + .5) * ts;   // 도트 한 칸에 노말 하나 (블러 없음)
-                float tl = H(uv + ts * float2(-1, 1)), t = H(uv + ts * float2(0, 1)), tr = H(uv + ts * float2(1, 1));
-                float l = H(uv + ts * float2(-1, 0)), r = H(uv + ts * float2(1, 0));
-                float bl = H(uv + ts * float2(-1, -1)), b = H(uv + ts * float2(0, -1)), br = H(uv + ts * float2(1, -1));
-                float gx = ((tr + 2 * r + br) - (tl + 2 * l + bl)) / 8, gy = ((tl + 2 * t + tr) - (bl + 2 * b + br)) / 8;
-                float3 n = normalize(float3(-gx * 3, -gy * 3, 1));
-                float2 d = _DkMouse.xy - i.wp; float3 L = float3(d, _DkLight.w);
-                float dif = saturate(dot(n, L) / length(L));
+                float2 d = _DkMouse.xy - i.wp;
                 float att = saturate(1 - length(d) / _DkLight.x); att *= att * _DkMouse.z;
                 float base = lerp(.85, _DkLight.z, _DkMouse.z);   // 마우스가 없으면(터치·화면 밖) 조금 밝게
+                float dif = 0;
+                [branch] if (att > 0)   // 노말(텍스처 8번 읽기)은 빛이 닿는 픽셀만. 반경 밖·터치 화면은 1번 읽고 끝 (결과는 같다: att = 0 이면 원래도 base 만 곱했다)
+                {
+                    float2 ts = _MainTex_TexelSize.xy; float2 uv = (floor(i.uv / ts) + .5) * ts;   // 도트 한 칸에 노말 하나 (블러 없음)
+                    float tl = H(uv + ts * float2(-1, 1)), t = H(uv + ts * float2(0, 1)), tr = H(uv + ts * float2(1, 1));
+                    float l = H(uv + ts * float2(-1, 0)), r = H(uv + ts * float2(1, 0));
+                    float bl = H(uv + ts * float2(-1, -1)), b = H(uv + ts * float2(0, -1)), br = H(uv + ts * float2(1, -1));
+                    float gx = ((tr + 2 * r + br) - (tl + 2 * l + bl)) / 8, gy = ((tl + 2 * t + tr) - (bl + 2 * b + br)) / 8;
+                    float3 n = normalize(float3(-gx * 3, -gy * 3, 1));
+                    float3 L = float3(d, _DkLight.w);
+                    dif = saturate(dot(n, L) / length(L));
+                }
                 c.rgb *= base + dif * att * _DkLight.y * 1.6 * float3(1, .72, .5);
                 c.rgb *= c.a;
                 return c;

@@ -25,13 +25,13 @@ Shader "DK/SpriteLit"
                 o.sx = sign(float2(unity_ObjectToWorld._m00, unity_ObjectToWorld._m11));   // 좌우 뒤집힌 스프라이트도 노말 방향이 맞게
                 return o;
             }
-            float H (float2 uv) { fixed4 t = tex2D(_MainTex, uv); return t.a * (.7 + .3 * floor(dot(t.rgb, float3(.299, .587, .114)) * 5 + .5) * .2); }
+            float H (float2 uv) { fixed4 t = tex2Dlod(_MainTex, float4(uv, 0, 0)); return t.a * (.7 + .3 * floor(dot(t.rgb, float3(.299, .587, .114)) * 5 + .5) * .2); }
             fixed4 frag (v2f i) : SV_Target
             {
                 fixed4 tex = tex2D(_MainTex, i.uv); fixed4 c = tex * i.color;
                 float3 sum = 0;
                 [unroll] for (int k = 0; k < 4; k++) sum += _DkLCol[k].rgb;
-                if (dot(sum, 1) > .001)
+                [branch] if (dot(sum, 1) > .001)   // 진짜 분기: tex2D 가 안에 있으면 컴파일러가 분기를 펴서 광원이 없어도 5번 읽었다 (H 는 tex2Dlod, 밉 없는 텍스처라 같은 값)
                 {
                     float2 ts = _MainTex_TexelSize.xy; float2 uv = (floor(i.uv / ts) + .5) * ts;
                     float gx = H(uv + float2(ts.x, 0)) - H(uv - float2(ts.x, 0)), gy = H(uv + float2(0, ts.y)) - H(uv - float2(0, ts.y));

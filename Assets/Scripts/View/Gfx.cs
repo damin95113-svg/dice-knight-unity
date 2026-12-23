@@ -28,7 +28,7 @@ namespace DiceKnight
         }
         // 1080p에서 텍셀이 정수 px가 되는 배율로 반올림 (1/3 단위)
         public static float PxStep(float k) => Mathf.Max(1, Mathf.Round(k * 3)) / 3;
-        static Font font; static Material addMat;
+        static Font font; static Material addMat; static readonly Dictionary<(bool, Texture2D), Material> burstMats = new Dictionary<(bool, Texture2D), Material>();
         public static bool PixelFont;   // 물마루(12px 격자)일 때만 정수배 크기·1픽셀 그림자
         public static float FontK = 1;   // 물마루는 대문자 높이가 em의 0.83 (Noto 0.73) → 0.88배로 맞춘다
 
@@ -229,7 +229,9 @@ namespace DiceKnight
             var sh = ps.shape; sh.shapeType = ParticleSystemShapeType.Circle; sh.radius = .05f; sh.rotation = new Vector3(0, 0, 0);
             var sz = ps.sizeOverLifetime; sz.enabled = true; sz.size = new ParticleSystem.MinMaxCurve(1, AnimationCurve.EaseInOut(0, 1, 1, 0));
             var r = g.GetComponent<ParticleSystemRenderer>(); r.sortingOrder = order;
-            var mat = new Material(additive ? Additive() : new Material(Shader.Find("Sprites/Default"))); mat.mainTexture = (sprite ?? Glow()).texture; r.sharedMaterial = mat;
+            var tex = (sprite ?? Glow()).texture; var mk = (additive, tex);   // 머티리얼은 (가산 여부, 텍스처)마다 하나 (예전엔 부를 때마다 새로 만들고 안 지워 쌓였다)
+            if (!burstMats.TryGetValue(mk, out var mat) || !mat) burstMats[mk] = mat = additive ? new Material(Additive()) { mainTexture = tex } : new Material(Shader.Find("Sprites/Default")) { mainTexture = tex };
+            r.sharedMaterial = mat;
             ps.Play(); return ps;
         }
     }
