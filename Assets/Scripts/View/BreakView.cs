@@ -171,17 +171,13 @@ namespace DiceKnight
             done(roll);
         }
 
-        // 쉼터 보물상자: 상자 열기 → 유물 3개(큰 상자 5개) 중 하나 또는 그냥 닫기. 미믹이면 싸워 이긴 뒤 진짜 상자
+        // 쉼터 보물상자: 상자 열기 → 유물 3개(큰 상자 5개) 중 하나 또는 그냥 닫기. 미믹이면 물리고 끝
         static readonly RelicDef BreakSkip = new RelicDef { id = "boon_skip", name = "그냥 닫는다", desc = "아무것도 가져가지 않는다", color = 0x8a8494 };
         IEnumerator BreakChest(State S)
         {
             var roll = Rules.BreakChestRoll(S);   // 등급·미믹·5개 (사용자 2026-12-23, Core/Chest.cs)
             yield return Chest(roll.big ? "큰 보물상자" : "보물상자", roll);
-            if (roll.mimic)
-            {
-                yield return MimicFight(S); if (S.hp <= 0) yield break;
-                roll = Rules.MimicPrize(S); yield return Chest("미믹을 물리쳤다!", roll);
-            }
+            if (roll.mimic) yield break;   // 물려서 체력만 깎이고 끝 (ChestView.MimicReveal)
             var offer = roll.items;
             if (offer.Count == 0) { hud.Log("상자가 비어 있다"); yield break; }   // 남은 유물이 없다
             string pick = null; int n = offer.Count; offer.Add(BreakSkip);

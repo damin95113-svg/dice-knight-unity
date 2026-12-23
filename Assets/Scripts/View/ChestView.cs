@@ -1,5 +1,5 @@
 // 보물상자 연출 (사용자 2026-12-22·23): 닫힌 상자가 떨어지고(색 = 등급) → 눌러야 열린다 → 뚜껑이 열리며 빛. 유물 고르기는 이어서 PickRelic (흐름은 Game.OpenChest·BreakChest).
-// 등급 색: 일반 = 나무·쇠, 희귀 = 파란 쇠·빛, 전설 = 금빛 (열 때 흔들림 3번 + 틈새 금빛 + 빛 터짐, 약 1.8배 길게). 5개 상자 = 더 넓은 상자. 미믹 = 일반 상자와 똑같이 생겼다가 이빨을 드러낸다.
+// 등급 색: 일반 = 나무·쇠, 희귀 = 파란 쇠·빛, 전설 = 금빛 (열 때 흔들림 3번 + 틈새 금빛 + 빛 터짐, 약 1.8배 길게). 5개 상자 = 더 넓은 상자. 미믹 = 일반 상자와 똑같이 생겼다가 이빨을 드러내며 문다 (체력 -3).
 // Overlays의 partial: active·NewRoot·A를 같이 쓴다. 상자 그림은 코드로 찍은 픽셀 (1텍셀 = 화면 3텍셀).
 using System.Collections;
 using System.Collections.Generic;
@@ -59,15 +59,6 @@ namespace DiceKnight
             tex.SetPixels32(px); tex.Apply();
             return Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(.5f, 0), Gfx.PxPPU, 0, SpriteMeshType.FullRect);
         }
-        // 미믹 몬스터 그림 (임시, MonsterView): 몸통 위에 이빨 드러낸 뚜껑을 쌓은 한 장 32x27
-        public static Sprite MimicArt()
-        {
-            if (chestArt.TryGetValue("mimic", out var s)) return s;
-            var body = ChestPx("body", 0, false, out int w, out int bh); var bite = ChestPx("bite", 0, false, out _, out int th);
-            var px = new Color32[w * (bh + th)]; body.CopyTo(px, 0); bite.CopyTo(px, w * bh);
-            return chestArt["mimic"] = MakeSpr(px, w, bh + th);
-        }
-
         static bool ChestKey() => Input.GetMouseButtonDown(0) || Input.GetKeyDown(KeyCode.Space) || Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter);
         public IEnumerator Chest(string title, ChestRoll roll)
         {
@@ -94,7 +85,7 @@ namespace DiceKnight
                 yield return null;
             }
             g.localEulerAngles = Vector3.zero; hint.gameObject.SetActive(false); Ui.Snd("dice_rattle");
-            if (roll.mimic) { yield return MimicReveal(root, g, lid, dim, B); yield break; }
+            if (roll.mimic) { yield return MimicReveal(root, g, lid, dim, B, Rules.MimicBite(Game.I.S)); yield break; }
             if (leg) yield return LegendBuild(g, glow, big, B);
             else yield return Tw.Shake(g, .12f, .35f, 14);
             // 열림: 뚜껑을 젖힌 그림으로 바꾸고 금화·빛·파편
@@ -130,29 +121,23 @@ namespace DiceKnight
             g.localPosition = home; Destroy(seam.gameObject);
         }
 
-        // 미믹: 뚜껑이 이빨 난 입으로 벌어지며 앞으로 튀어나온다 → 붉게 번쩍 → 전투 (흐름은 BreakChest → Game.MimicFight)
-        IEnumerator MimicReveal(Transform root, Transform g, SpriteRenderer lid, SpriteRenderer dim, int B)
+        // 미믹: 뚜껑이 이빨 난 입으로 벌어지며 앞으로 튀어나와 문다 → 붉게 번쩍, 체력 -3 (Rules.MimicBite) → 닫고 진행
+        IEnumerator MimicReveal(Transform root, Transform g, SpriteRenderer lid, SpriteRenderer dim, int B, int dmg)
         {
             yield return Tw.Shake(g, .1f, .25f, 14);
             Ui.Snd("land_thud"); lid.sprite = ChestArt("bite", 0); if (Game.I) Game.I.Shake(.1f, .3f);
             var flash = Ui.Rect(root, new Vector2(20, 12), A(Pal.Red, .55f), B + 40);
             StartCoroutine(Tw.Run(.45f, Ease.OutQuad, k => flash.color = A(Pal.Red, .55f * (1 - k)), flash));
-            var cry = Gfx.TextS(root, "미믹이다!", Ds.D72, Pal.Red, B + 41, new Vector3(0, 1.4f, 0));
+            var cry = Gfx.TextS(root, "미믹이다!", Ds.D72, Pal.Red, B + 41, new Vector3(0, 2.7f, 0));
+            var bite = Gfx.TextS(root, dmg > 0 ? "체력 -" + dmg : "간신히 피했다", Ds.D72, dmg > 0 ? Pal.Red : Pal.Mute, B + 41, new Vector3(0, -3.1f, 0));
+            hud.Sync(Game.I.S); hud.Log(dmg > 0 ? "미믹에게 물렸다 — 체력 -" + dmg : "미믹이 물었지만 버텼다");
             var home = g.localPosition;
             yield return Tw.Run(.25f, Ease.OutBack, k => { g.localScale = Vector3.one * Mathf.Lerp(3, 4.2f, k); g.localPosition = home + new Vector3(0, .5f * k, 0); }, g);
-            yield return Tw.Shake(g, .08f, .5f, 30); yield return Tw.Wait(.3f);
-            yield return Tw.Run(.25f, Ease.InCubic, k => { g.localScale = Vector3.one * (4.2f * (1 - k)); dim.color = A(Layout.Dim, Layout.Dim.a * (1 - k)); cry.color = A(Pal.Red, 1 - k); }, g);
+            yield return Tw.Shake(g, .08f, .5f, 30); yield return Tw.Wait(.6f);
+            yield return Tw.Run(.25f, Ease.InCubic, k => { g.localScale = Vector3.one * (4.2f * (1 - k)); dim.color = A(Layout.Dim, Layout.Dim.a * (1 - k)); cry.color = A(Pal.Red, 1 - k); bite.color = A(bite.color, 1 - k); }, g);
             Destroy(root.gameObject); active--;
         }
-        // 미믹 전투: 3×3 작은 판에서 보통 턴을 돈다. 층 판정(Cleared)·층 쇠조각·층 업적은 건드리지 않는다 (판정은 Rules.MimicDone)
-        IEnumerator MimicFight(State S)
-        {
-            var G = Game.I; Rules.StartMimic(S); G.board.Build(S); hud.Sync(S); G.dice.Sync(S);
-            BoardView.BannerOver = "미믹"; yield return G.board.FloorIntro(S); BoardView.BannerOver = null;
-            while (true) { yield return G.Turn(); if (Rules.MimicDone(S)) break; Rules.StartTurn(S); }
-            if (S.hp > 0) yield return G.board.FloorClear(S);
-            G.phase = Phase.Busy;
-        }
+        public IEnumerator QaChest(State S) => BreakChest(S);   // QA CHEST_*
         IEnumerator ChestThud() { yield return Tw.Wait(.2f); Ui.Snd("land_thud"); if (Game.I) Game.I.Shake(.04f, .12f); }
     }
 }

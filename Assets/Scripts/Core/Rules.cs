@@ -493,9 +493,9 @@ namespace DiceKnight
             return PickR(S, ok.Where(c => S.cols[c].Count == m).ToList());
         }
 
-        public static void StartStage(State S, StageDef over = null)   // over: 미믹 전투처럼 층 표 밖 판 (Core/Chest.cs)
+        public static void StartStage(State S)
         {
-            var G = over ?? Stage(S.stage); S.pfloor = 0; S.pchain = 0; S.rows = G.rows; S.cols = new List<List<Mon>>(); for (int i = 0; i < G.cols; i++) S.cols.Add(new List<Mon>());
+            var G = Stage(S.stage); S.pfloor = 0; S.pchain = 0; S.rows = G.rows; S.cols = new List<List<Mon>>(); for (int i = 0; i < G.cols; i++) S.cols.Add(new List<Mon>());
             S.bossCol = -1; S.reinf = new List<string>(); S.hold = new bool[G.cols];
             if (G.boss != null) { S.bossCol = G.cols >> 1; S.cols[S.bossCol].Add(Mk(G.boss, S.stage, S)); }
             int b = G.budget, placed = 0;
@@ -1196,7 +1196,7 @@ namespace DiceKnight
 
         // 제안: 카드마다 등급을 먼저 뽑고(층별 확률, RareOdds·LegendOdds) 그 등급에서 하나 (그 등급이 바닥나면 한 등급 아래, 다 없으면 남은 전체).
         // 빌드 끌림: 가진 유물과 대표 태그가 같은 후보가 그 등급에 있으면 30%로 그 안에서. 난수는 제안 전용 시드 (design/relics-50.md 0-4)
-        public static List<RelicDef> Offer(State S, int n = 3, int minRar = 0)
+        public static List<RelicDef> Offer(State S, int n = 3)   // n: 큰 보물상자 5 (Core/Chest.cs)
         {
             bool capped = BaseDice(S) >= DiceCap;
             var pool = RELICS.Where(r => !Has(S, r.id) && !S.tossed.Contains(r.id) && Act(S.stage) >= r.act && (r.cond == null || r.cond(S)) && !(capped && r.tag == "주사위")).ToList(); var o = new List<RelicDef>();
@@ -1204,7 +1204,7 @@ namespace DiceKnight
             double rare = RareOdds(S.stage), leg = LegendOdds(S.stage);
             while (o.Count < n && pool.Count > 0)
             {
-                double r = ORnd(S) * 100; int t = Math.Max(o.Count == 0 ? minRar : 0, r < leg ? 2 : r < leg + rare ? 1 : 0);   // minRar: 첫 카드 등급 하한 (미믹 뒤 상자, Core/Chest.cs)
+                double r = ORnd(S) * 100; int t = r < leg ? 2 : r < leg + rare ? 1 : 0;
                 var tier = pool.Where(x => x.rar == t).ToList(); while (tier.Count == 0 && t > 0) { t--; tier = pool.Where(x => x.rar == t).ToList(); } if (tier.Count == 0) tier = pool;   // 바닥나면 한 등급 아래
                 var near = tier.Where(x => tags.Contains(x.tag)).ToList(); if (near.Count > 0 && ORnd(S) < .3) tier = near;
                 var p = tier[(int)Math.Floor(ORnd(S) * tier.Count)]; o.Add(p); pool.Remove(p);

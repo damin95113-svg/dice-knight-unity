@@ -58,7 +58,12 @@ namespace DiceKnight
                 ("FORGE_fx", UiShot("FORGE_fx_end", new[] { 4, 4, 3 }, ov => { S.scrap = 40; Overlays.QaCarveRow = 2; Overlays.QaFxShot = "FORGE_fx"; return ov.QaForge(S); })),   // 새기기 연출 연속 66장 (2프레임 간격)
                 ("FORGE_fx2", UiShot("FORGE_fx2_end", new[] { 4, 4, 3 }, ov => { foreach (var id in new[] { "oath", "fourth" }) if (!S.relics.Contains(id)) S.relics.Add(id); S.scrap = 40; Overlays.QaCarveRow = 0; Overlays.QaFxShot = "FORGE_fx2"; return ov.QaForge(S); })),   // 두 단
                 ("UI_forge2", UiShot("UI_forge2", new[] { 4, 4, 3 }, ov => { S.relics.Add("oath"); S.relics.Add("fourth"); return ov.QaForge(S); })),   // 주사위 6개 → 2단
-                ("UI_break", BreakShot()),   // 쉼터 주사위: 3(보물상자)이 나온 뒤
+                ("UI_break", BreakShot()),
+                ("CHEST_plain", ChestShot("CHEST_plain", r => !r.mimic && !r.big && r.grade == 0)),   // 쉼터 상자: 씨앗을 찾아 그 결과가 나오게 (등급·5개·미믹)
+                ("CHEST_rare", ChestShot("CHEST_rare", r => !r.mimic && !r.big && r.grade == 1)),
+                ("CHEST_legend", ChestShot("CHEST_legend", r => !r.mimic && !r.big && r.grade == 2)),
+                ("CHEST_big", ChestShot("CHEST_big", r => r.big)),
+                ("CHEST_mimic", ChestShot("CHEST_mimic", r => r.mimic)),   // 물려서 체력 -3   // 쉼터 주사위: 3(보물상자)이 나온 뒤
                 ("UI_confirm", UiShot("UI_confirm", new[] { 4, 4, 3 }, ov => ov.QaConfirm())),
                 ("UI_help", UiShot("UI_help", new[] { 4, 4, 3 }, ov => ov.Help())),
                 ("UI_bag", UiShot("UI_bag", new[] { 4, 4, 3 }, ov => ov.Bag(S, new string[0]))),
@@ -478,6 +483,14 @@ namespace DiceKnight
             G.StartCoroutine(open(G.hud.GetComponent<Overlays>())); yield return Wait(2.5f); yield return Qa.ShotWait(name);
         }
 
+        static IEnumerator ChestShot(string id, System.Func<ChestRoll, bool> want)
+        {
+            if (S == null) yield return NewFloor(7, new[] { 4, 4, 3 }, "knight", 0);
+            int keep = S.oseed; for (int k = 0; k < 20000; k++) { S.oseed = keep + k * 7919; int o = S.oseed; bool ok = want(Rules.BreakChestRoll(S)); S.oseed = o; if (ok) break; }
+            bool done = false; Qa.Burst(id, 150, 3); G.StartCoroutine(Run(G.hud.GetComponent<Overlays>().QaChest(S), () => done = true));
+            float t = 0; while (!done && t < 9) { t += Time.deltaTime; if (t > 1f && t - Time.deltaTime <= 1f) yield return Qa.ShotWait(id + "_closed"); yield return null; }
+            yield return Qa.ShotWait(id + "_end"); yield return Wait(.5f);
+        }
         static IEnumerator BreakShot()
         {
             if (S == null) yield return NewFloor(7, new[] { 4, 4, 3 }, "knight", 0);

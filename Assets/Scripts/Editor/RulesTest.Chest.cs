@@ -47,20 +47,9 @@ public static partial class RulesTest
         // 엘리트·보스 상자: 미믹·5개 없음
         foreach (int st in new[] { 2, 5, 8, 11 }) for (int seed = 1; seed <= 200; seed++)
             { var S = R.NewGame(seed); S.stage = st; var c = R.EliteChest(S); A(!c.mimic && !c.big && c.items.Count == 3 && c.grade == c.items.Max(x => x.rar), "elite chest: no mimic/big " + st); }
-        // 미믹 뒤 상자: 희귀 이상 보장 (희귀 확률 0인 0층에서도)
-        foreach (int st in new[] { 0, 1, 3 }) for (int seed = 1; seed <= 100; seed++)
-            { var S = R.NewGame(seed); S.stage = st; var c = R.MimicPrize(S); A(c.items.Count == 3 && c.grade >= 1 && c.items[0].rar >= 1, "mimic prize rare+ " + st); }
-        // 미믹: 층 풀 밖, 그 막 엘리트보다 약하다
-        A(R.MON["mimic"].cost == 0 && !R.MON["mimic"].boss && !R.MON["mimic"].elite, "mimic def");
-        for (int st = 0; st < 30; st++)
-        {
-            if (!R.ShopFloor(st)) continue; var el = R.EliteOf(R.Act(st) * 6 + 2); if (el == null) continue;
-            var m = R.Mk("mimic", st, null); var e = R.Mk(el, st, null);
-            A(m.hp < e.hp && m.atk <= e.atk, $"mimic weaker than elite {st}: {m.hp}/{m.atk} vs {e.hp}/{e.atk}");
-            if (st % 6 == 0) UnityEngine.Debug.Log($"[chest] mimic floor {st + 1}: hp {m.hp} atk {m.atk} / elite {el} hp {e.hp} atk {e.atk}");
-        }
-        { var S = R.NewGame(7); S.stage = 4; R.StartMimic(S);
-          A(S.cols.Count == 3 && S.cols[1].Count == 1 && S.cols[1][0].t == "mimic" && S.cols[0].Count == 0 && S.cols[2].Count == 0 && S.reinf.Count == 0 && !R.MimicDone(S), "mimic fight board");
-          S.cols[1].Clear(); A(R.MimicDone(S), "mimic fight done when killed"); }
+        // 미믹: 체력 3 (1 밑으로 안 내려감), balance.json chest.MimicDmg
+        A(R.MimicDmg == 3, "mimic dmg 3");
+        { var S = R.NewGame(1); S.hp = 20; A(R.MimicBite(S) == 3 && S.hp == 17, "mimic bites 3");
+          S.hp = 3; A(R.MimicBite(S) == 2 && S.hp == 1, "mimic leaves 1 hp"); A(R.MimicBite(S) == 0 && S.hp == 1, "mimic at 1 hp does nothing"); }
     }
 }

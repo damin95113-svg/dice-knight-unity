@@ -178,7 +178,6 @@ namespace DiceKnight
                 }
                 int act0 = Rules.Act(S.stage);
                 yield return BetweenFloors();
-                if (S.hp <= 0) { CommitRun(false); phase = Phase.Over; yield return hud.GameOver(S, S.endless); yield break; }   // 미믹
                 if (Rules.Act(S.stage) != act0) actFade = true; else climb = true;   // 막이 바뀌면 검은 화면 페이드, 같은 막이면 벽이 흐르는 층 오르기
             }
         }
@@ -203,7 +202,7 @@ namespace DiceKnight
             if (Rules.ChestFloor(S.stage)) yield return OpenChest();   // 사용자 2026-12-22
             if (Rules.ActEnd(S.stage) && S.stage + 1 < Rules.STAGES.Length) { int h = Rules.ActMend(S); if (h > 0) { hud.Log("막 이동: 체력 +" + h + " 회복"); hud.Sync(S); actSplit += "   ·   체력 +" + h + " 회복"; } }   // 막 이동 회복 (사용자 2026-12-23)
             if (Rules.ActDieBoon(S.stage)) { Rules.ActBreak(S, "boon_die"); hud.Log("뼈 주사위: 매 턴 주사위 +1"); hud.Sync(S); actSplit += "   ·   주사위 +1"; }
-            if (Rules.ShopFloor(S.stage)) { hud.Sync(S); yield return hud.FloorBreak(S); if (S.hp <= 0) yield break; }   // 쉼터 미믹에게 쓰러지면 (ChestView.MimicFight)   // 보스·엘리트 층이 아니면 쉼터 (상점 / 대장장이 / 휴식 중 하나, ShopView.FloorBreak)
+            if (Rules.ShopFloor(S.stage)) { hud.Sync(S); yield return hud.FloorBreak(S); }   // 보스·엘리트 층이 아니면 쉼터 (상점 / 대장장이 / 휴식 중 하나, ShopView.FloorBreak)
             Rules.NextStage(S); hud.Sync(S);
         }
 

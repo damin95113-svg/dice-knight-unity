@@ -498,7 +498,6 @@ namespace DiceKnight
         }
 
         // ═══ 층 도입 B02 ═══
-        public static string BannerOver;   // 층 이름 대신 띄울 제목 (미믹 전투, ChestView.MimicFight)
         public IEnumerator FloorIntro(State S)
         {
             st = S; Sync(S); bool boss = S.bossCol >= 0; int total = S.reinf.Count; foreach (var c in S.cols) total += c.Count;
@@ -509,7 +508,7 @@ namespace DiceKnight
             if (S.stage == 0 && (Qa.Active ? OpenBeatQa : Tutorial.Done)) yield return OpenBeat();   // 빈 탑에 빛이 먼저. 튜토리얼 판 1층엔 없다
             order.Sort((a, b) => { int ra = L[IndexLane(a)].IndexOf(a), rb = L[IndexLane(b)].IndexOf(b); if (boss && a.boss != b.boss) return a.boss ? 1 : -1; return ra != rb ? ra.CompareTo(rb) : IndexLane(a).CompareTo(IndexLane(b)); });
             string name = Hud.FloorName(S.stage);
-            StartCoroutine(Banner(BannerOver ?? (S.stage + 1) + "층 · " + name, cols + "열 · 몬스터 " + total, Pal.Gold, .25f, .6f, .2f)); Sfx("floor_banner");
+            StartCoroutine(Banner((S.stage + 1) + "층 · " + name, cols + "열 · 몬스터 " + total, Pal.Gold, .25f, .6f, .2f)); Sfx("floor_banner");
             for (int c = 0; c < cols; c++) StartCoroutine(RiseLane(c, c * .06f));
             for (int r = 0; r < rows; r++) for (int c = 0; c < cols; c++) StartCoroutine(PopTile(c, r, .1f + r * .12f + c * .03f, r));
             yield return Tw.Wait(.3f);
