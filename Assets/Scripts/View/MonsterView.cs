@@ -51,18 +51,19 @@ namespace DiceKnight
         {
             ["warlock"] = ("hexer", new Color(.55f, .35f, .9f)), ["witch"] = ("priest", new Color(.75f, .3f, .7f)), ["wraith"] = ("bat", new Color(.7f, .9f, 1f, .8f)),
             // 왕의 근위대: 원래 몹 그림을 금빛으로 (전용 그림 전 임시)
-            ["kg_shield"] = ("warden", new Color(1f, .84f, .45f)), ["kg_rune"] = ("runeknight", new Color(1f, .84f, .45f)), ["kg_shade"] = ("shade", new Color(1f, .84f, .45f)), ["kg_wraith"] = ("wraith", new Color(1f, .84f, .45f)), ["kg_holy"] = ("paladin", new Color(1f, .84f, .45f)),
+            ["kg_shield"] = ("warden", new Color(1f, .84f, .45f)), ["kg_rune"] = ("runeknight", new Color(1f, .84f, .45f)), ["kg_shade"] = ("shadecast", new Color(1f, .84f, .45f)), ["kg_wraith"] = ("wraith", new Color(1f, .84f, .45f)), ["kg_holy"] = ("paladin", new Color(1f, .84f, .45f)),
             ["orc_chief"] = ("orc", new Color(1f, .62f, .55f)), ["iron_captain"] = ("ironclad", new Color(1f, .72f, .5f)), ["rune_lord"] = ("runeknight", new Color(1f, .6f, .75f)),   // 엘리트 (각 막 3층, 사용자 2026-12-21): 전용 그림 전 원래 몹을 붉게
             ["rat"] = ("imp", new Color(.66f, .56f, .46f)), ["briar"] = ("ironclad", new Color(.55f, .85f, .45f)),   // 3막 쥐떼·가시 기사: 전용 그림 전 임시 (사용자 2026-12-20)
             // 4막 톱니 시계탑 (2026-12-22): 황동빛 / 5막 공허의 성좌: 보랏빛·창백한 금. 전용 그림 전 임시
             ["clockwright"] = ("goblin", new Color(.95f, .78f, .42f)), ["keg"] = ("goblin", new Color(1f, .5f, .32f)), ["watcher"] = ("bat", new Color(.95f, .85f, .5f)), ["bulwark"] = ("skel", new Color(.72f, .78f, .7f)), ["breaker"] = ("orc", new Color(.85f, .7f, .45f)),
             ["winder"] = ("ironclad", new Color(1f, .8f, .4f)), ["bellkeeper"] = ("lich", new Color(1f, .82f, .45f)),
-            ["oddeye"] = ("hexer", new Color(.75f, .7f, 1f)), ["mirror"] = ("paladin", new Color(.7f, .9f, 1f)), ["ambusher"] = ("shade", new Color(.6f, .5f, .95f)),
+            ["oddeye"] = ("hexer", new Color(.75f, .7f, 1f)), ["mirror"] = ("paladin", new Color(.7f, .9f, 1f)), ["ambusher"] = ("shadecast", new Color(.6f, .5f, .95f)),
             ["mirrorlord"] = ("paladin", new Color(.85f, .75f, 1f)), ["fate"] = ("archmage", new Color(.95f, .9f, .62f)),
+            // shadecast = 12-23 전 그림자 도적 그림: shade가 예전 그림으로 돌아가도 빌려 쓰던 몹은 그대로 (사용자 2026-12-23)
             // 기믹 라이브러리 (2026-12-22, Core/Gimmicks.cs): 전용 그림 전 임시
             ["moss"] = ("slime", new Color(.45f, .75f, .4f)), ["beetle"] = ("skel", new Color(.7f, .6f, .45f)), ["vampbat"] = ("bat", new Color(1f, .45f, .45f)), ["drummer"] = ("goblin", new Color(1f, .75f, .55f)),
             ["berserker"] = ("orc", new Color(1f, .5f, .4f)), ["revenant"] = ("skel", new Color(.65f, .85f, .75f)), ["specter"] = ("wraith", new Color(.8f, .8f, 1f, .7f)),
-            ["egg"] = ("slime", new Color(.92f, .88f, .78f)), ["spider"] = ("shade", new Color(.55f, .8f, .4f)), ["rift"] = ("hexer", new Color(.5f, .35f, 1f)), ["twin"] = ("ironclad", new Color(.8f, .65f, 1f)),
+            ["egg"] = ("slime", new Color(.92f, .88f, .78f)), ["spider"] = ("shadecast", new Color(.55f, .8f, .4f)), ["rift"] = ("hexer", new Color(.5f, .35f, 1f)), ["twin"] = ("ironclad", new Color(.8f, .65f, 1f)),
             // 3막 이후 재밸런스 (2026-12-22, Core/Late.cs): 전용 그림 전 임시
             ["platebearer"] = ("ironclad", new Color(.75f, .8f, .9f)), ["rammer"] = ("orc", new Color(.75f, .55f, .45f)), ["bannerman"] = ("goblin", new Color(1f, .4f, .35f)), ["mutemonk"] = ("priest", new Color(.6f, .6f, .75f)),
         };

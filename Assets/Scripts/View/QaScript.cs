@@ -37,6 +37,7 @@ namespace DiceKnight
                 ("PL_calc", Calc()),
                 ("BTN_states", BtnStates()),
                 ("SEAL", Seal()),
+                ("SWAP", Swap()),
                 ("CAST", Cast()),
                 ("SMOKE_floor", Smoke()),
                 ("B04_blank", Blank()),
@@ -282,6 +283,13 @@ namespace DiceKnight
         {
             G.S = Rules.NewGame(7, new Loadout { faces = new[] { 6, 6, 6 }, ch = "knight" }); S.cols[0].Insert(0, Rules.Mk("warlock", 0, S)); Rules.StartTurn(S);
             G.ShowBattle(true); G.board.Build(S); G.hud.Sync(S); G.dice.Sync(S); G.phase = Phase.Input; G.AfterChange(); yield return Wait(.5f); yield return Qa.ShotWait("SEAL_reroll");
+        }
+        // 예전 그림 복원 확인 (2026-12-23): 흑마법사·그림자 도적 + 그림자 그림을 빌려 쓰는 매복자는 그대로
+        static IEnumerator Swap()
+        {
+            G.S = Rules.NewGame(7, new Loadout { faces = new[] { 6, 6, 6 }, ch = "knight" }); foreach (var col in S.cols) col.Clear();
+            S.cols[0].Add(Rules.Mk("warlock", 0, S)); if (S.cols.Count > 1) S.cols[1].Add(Rules.Mk("shade", 0, S)); if (S.cols.Count > 2) S.cols[2].Add(Rules.Mk("ambusher", 0, S)); Rules.StartTurn(S);
+            G.ShowBattle(true); G.board.Build(S); G.hud.Sync(S); G.dice.Sync(S); G.phase = Phase.Input; G.AfterChange(); yield return Wait(.6f); yield return Qa.ShotWait("SWAP_battle");
         }
         // 자동 플레이어: 입력 단계마다 주사위를 앞줄 적이 있는 레인에 몰아 넣고 턴 종료
         static IEnumerator AutoPlayer()
