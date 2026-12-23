@@ -233,17 +233,14 @@ namespace DiceKnight
         }
         // 가운데 큰 캐릭터: 보유면 idle 반복, 잠겼으면 실루엣 한 장
         const float BigY = 1.2f, BigFit = 5f, BustH = 9.62f;   // BustH: 962px = 1080 - 118
-        SpriteRenderer bigSr; HubBustFx bustFx; Btn[] arrowBtn = new Btn[2];
+        SpriteRenderer bigSr; Btn[] arrowBtn = new Btn[2];
         string View => pRecruit ?? Cur;
         void RefreshBig()
         {
             if (!bigSr) return; string id = View;
             // 새 도트 상반신 (사용자 2026-12-23): 위끝 ≈ y=118px(상단 바 아래) ~ 화면 맨 아래, 가운데. 잠겼으면 같은 그림 실루엣
             var bust = Gfx.Art("px/hub_bust/" + id + (Meta.Owns(id) ? "" : "_sil"), 100);
-            if (!bustFx) bustFx = Gfx.Go("bustFx", bigSr.transform).AddComponent<HubBustFx>();
-            if (bust) { PxAnim.On(bigSr, null); bigSr.sprite = bust; float h = bust.bounds.size.y, k = Mathf.Max(1, Mathf.Floor(BustH / h)); bigSr.transform.localScale = Vector3.one * k; bigSr.transform.localPosition = new Vector3(0, -5.4f + h * k / 2, 0); }   // 도트: 1080p에서 아트 1px = 화면 k px (정수배), 아래끝은 화면 맨 아래
-            bool fx = bust && Meta.Owns(id); bigSr.enabled = !fx; if (fx) bustFx.Set(id, bust); else bustFx.Off();   // 보유: 숨쉬기·빛·후광·파티클 (HubBustFx 가 상반신을 두 조각으로 그림). 잠김: 실루엣 한 장, 연출 끔
-            if (bust) return;
+            if (bust) { PxAnim.On(bigSr, null); bigSr.sprite = bust; float h = bust.bounds.size.y, k = Mathf.Max(1, Mathf.Floor(BustH / h)); bigSr.transform.localScale = Vector3.one * k; bigSr.transform.localPosition = new Vector3(0, -5.4f + h * k / 2, 0); return; }   // 도트: 1080p에서 아트 1px = 화면 k px (정수배), 아래끝은 화면 맨 아래
             bigSr.transform.localPosition = new Vector3(0, BigY, 0);
             // 큰 상반신 (160px 셀): 보유면 idle 반복, 잠겼으면 같은 그림의 실루엣. 없으면 아래 예전 초상으로
             if (Meta.Owns(id) ? PxArt.Show(bigSr, "char_" + id + "_big", BigFit) : ShowStill(Gfx.Strip("char_" + id + "_big_sil", false))) return;
