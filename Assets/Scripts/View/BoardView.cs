@@ -238,9 +238,12 @@ namespace DiceKnight
                 }
                 if (tiles != null) for (int r = 0; r < rows; r++) { var tc = tiles[c][r].color; tc.a = 1f; tiles[c][r].color = tc; }   // 빈 칸도 불투명 (사용자 2026-12-19)
                 SyncSlot(S, c);
-                bool dg = nl.Count > 0 && nl[0].ShowDanger; danger[c] = dg ? .18f : 0;
+                bool dg = nl.Count > 0 && nl[0].ShowDanger && WillHit(nl[0].m); danger[c] = dg ? .18f : 0;   // 소환·회복·부화만 하는 차례엔 빨간 공격칸 없음 (사용자 2026-12-24)
             }
         }
+
+        // 이번 행동이 플레이어를 때리는가: 공격력 0(회복·북·도둑), 번갈아 소환 차례(리치), 부화(거미 알)는 아니다
+        static bool WillHit(Mon m) { if (m == null || m.atk <= 0) return false; var T = m.Def; return !(T.alt && m.mode == 1) && T.hatch == null && !T.gold; }
 
         void SyncDef(State S)
         {
@@ -991,7 +994,7 @@ namespace DiceKnight
                 yield return Tw.Run(.18f, Ease.InOutQuad, k => v.transform.localPosition = home + new Vector3(0, .18f * k, 0), v);
                 if (!v) yield break;
             }
-            dangerBoost[c] = .32f;
+            if (g.hasHit || g.hasBoom) dangerBoost[c] = .32f;   // 실제로 때리는 차례만 칸이 번쩍 (소환·회복·저주만이면 없음)
             if (g.hasHeal) { yield return HealBeat(v, g); yield break; }
             if (!g.hasBoom && (g.hasHit || !g.hasSummon))   // 소환만 하는 차례는 돌진하지 않는다
             {
