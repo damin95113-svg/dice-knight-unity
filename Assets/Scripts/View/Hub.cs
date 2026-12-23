@@ -62,7 +62,7 @@ namespace DiceKnight
             if (Game.I && Game.I.hud) Game.I.hud.SetMode(on);
         }
 
-        static readonly Color HubBg = Gfx.Hex(0x23162a);   // 전투 벽(황혼 장미) 기본 보라
+        static readonly Color HubBg = Gfx.Hex(0x140c18);   // 전투 벽 가장 어두운 보라 (사용자 12-23: 많이 어둡게)
         void Build()
         {
             if (built) return; built = true;
