@@ -324,7 +324,7 @@ namespace DiceKnight
             }
             if (id >= 40 && id < 40 + NC)
             {
-                switch (Rules.CharOrder[id - 40]) { case "gambler": return "주사위를 굴리는 게 아니라 주사위에 굴려지는 친구지."; case "hunter": return "말수는 적은데, 빗맞히는 걸 못 봤어."; case "storm": return "저 친구 옆에선 쇠붙이를 들지 말게."; case "mystic": return "눈 한 번 깜빡이면 적이 할 일을 잊어버리지."; case "monk": return "숨 한 번 고르면 상처가 닫힌다더군."; default: return "견습 기사. 한 줄을 꿰뚫는 창이지."; }
+                switch (Rules.CharOrder[id - 40]) { case "gambler": return "주사위를 굴리는 게 아니라 주사위에 굴려지는 친구지."; case "hunter": return "말수는 적은데, 빗맞히는 걸 못 봤어."; case "storm": return "저 친구 옆에선 쇠붙이를 들지 말게."; case "mystic": return "칼끝에 뭘 발랐는지는 묻지 말게. 급소만 노리는 친구야."; case "monk": return "숨 한 번 고르면 상처가 닫힌다더군."; default: return "견습 기사. 한 줄을 꿰뚫는 창이지."; }
             }
             if (id == 50) return "벌써 가나? 살아서 돌아와. 외상은 안 받아.";
             if (id == 51) return cur.kind != K.None && !cur.ok ? "쇠조각이 모자라네. 한 판 더 뛰고 오게." : "";

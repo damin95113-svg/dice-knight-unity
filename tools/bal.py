@@ -88,7 +88,8 @@ LANES = ('any', 'edge', 'center', 'near', 'far')
 INJECT_FIELDS = {'id': str, 'mobs': list, 'acts': list, 'floors': list, 'first': int, 'spacing': int}
 STAGE_FIELDS = {'cols': int, 'rows': int, 'budget': int, 'start': int, 'every': int, 'wide': int, 'pool': list, 'boss': str, 'once': list}
 CHAR_FIELDS = {'id': str, 'name': str, 'line': str, 'desc': str, 'relic': str, 'hp': int, 'dice': int, 'rerolls': int, 'cost': int,
-               'pair': float, 'triple': float, 'pierce': bool, 'storm': bool, 'color': 'hex', 'skill': str}
+               'pair': float, 'triple': float, 'pierce': bool, 'storm': bool, 'color': 'hex', 'skill': str,
+               'charges': int, 'chargeBy': str, 'recoil': bool, 'apen': int, 'rpen': int}
 NSTAGES = 30   # Act = s/6: 5막 = 24..29 (4·5막 2026-12-22)
 
 # ───────────────────────── 읽기·쓰기 ─────────────────────────

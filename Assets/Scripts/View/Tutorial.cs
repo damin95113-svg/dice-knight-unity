@@ -294,7 +294,7 @@ namespace DiceKnight
             if (!Flag("tip_help") && s.turn >= 2)   // 둘째 턴: 족보표·조작키 위치
             { SetFlag("tip_help"); yield return TipShow("족보 배수표와 조작키는 **?** 버튼 (**F1**). 빈 칸에 마우스를 올려도 설명이 뜬다", R(Layout.HelpBtn, new Vector2(.6f, .6f)), false); yield break; }
             if (!Flag("tip_freeze") && s.charge >= 1 && Rules.Threat(s) > 0)
-            { SetFlag("tip_freeze"); var sk = Rules.Ch(s).skill; yield return TipShow("**" + Rules.SkillName(sk) + "** — " + (sk == "joker" ? "" : "켜고 턴을 끝내면 ") + (sk == "confuse" ? "공격하려던 적이 넘어간다" : sk == "heal" ? "체력을 30% 회복한다" : sk == "joker" ? "누르면 조커 주사위를 바로 가져온다 (족보에서 아무 눈)" : sk == "aim" ? "혼자 놓인 주사위가 ×2, 방어를 무시한다" : sk == "bolt" ? "트리플 없이도 폭풍이 친다" : "적 턴이 통째로 멈춘다"), R(Layout.FreezeBtn, Layout.BtnSize), true); yield break; }
+            { SetFlag("tip_freeze"); var sk = Rules.Ch(s).skill; yield return TipShow("**" + Rules.SkillName(sk) + "** — " + (Rules.InstantSkill(sk) ? "" : "켜고 턴을 끝내면 ") + (sk == "confuse" ? "공격하려던 적이 넘어간다" : sk == "heal" ? "체력을 " + Rules.MonkHeal + " 회복한다" : sk == "reroll" ? "누르면 바로 리롤 +1" : sk == "focus" || sk == "vital" ? "이번 턴 공격 ×2" : sk == "joker" ? "누르면 조커 주사위를 바로 가져온다 (족보에서 아무 눈)" : sk == "aim" ? "혼자 놓인 주사위가 ×2, 방어를 무시한다" : sk == "bolt" ? "공격 총합의 1/3이 빈 열에 떨어진다" : "적 턴이 통째로 멈춘다"), R(Layout.FreezeBtn, Layout.BtnSize), true); yield break; }
             for (int pass = 0; pass < 6; pass++)
                 for (int c = 0; c < nc; c++)
                     for (int r = 0; r < s.cols[c].Count; r++)
