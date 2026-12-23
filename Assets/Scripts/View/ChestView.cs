@@ -168,7 +168,7 @@ namespace DiceKnight
             live = false; g.localEulerAngles = Vector3.zero; sub.gameObject.SetActive(false);
             bool paid = pick == 0 && Rules.MimicPay(S); int dmg = paid ? 0 : Rules.MimicBite(S);
             var other = cards[1 - pick]; StartCoroutine(Tw.Run(.2f, Ease.InCubic, k => other.offPos = new Vector3(0, -9 * k, 0)));
-            var cb = cards[pick]; cb.forceHot = true; cb.hoverScale = 1.12f;
+            var cb = cards[pick]; cb.enabled = null; cb.forceHot = true; cb.hoverScale = 1.12f;   // 고른 카드는 잠김 막(mask) 없이
             // 미믹이 고른 쪽으로 덤벼 문다
             Ui.Snd(paid ? "scrap_tally" : "land_thud"); if (Game.I) Game.I.Shake(paid ? .05f : .1f, .25f);
             var fx = Ui.Rect(root, new Vector2(20, 12), A(paid ? Pal.Gold : Pal.Red, .45f), B + 40);
