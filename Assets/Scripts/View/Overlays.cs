@@ -153,7 +153,7 @@ namespace DiceKnight
             var build = Game.I ? Game.I.transform.Find("build") : null; var buildTm = build ? build.GetComponent<TextMesh>() : null;   // Game이 만든 빌드 번호 (맨 위층) — 검은 화면 위에 뜨지 않게
             // 버튼: 나오는 순서대로 (규칙 · 모험 시작 · 도감)
             var bRule = new Btn(root, new Vector2(-3.6f, -4.4f), new Vector2(1.5f, .62f), Pal.Btn, Pal.Line, B + 14, "rules"); bRule.Label("규칙", .3f, Pal.Ink, default);
-            var start = new Btn(root, new Vector2(0, -4.4f), new Vector2(3.2f, .9f), Pal.Gold, Pal.Dark(Pal.Gold), B + 14, "start"); start.Label("모험 시작", .42f, Pal.Pip, default); start.pulseAmp = .02f;
+            var start = new Btn(root, new Vector2(0, -4.4f), new Vector2(3.2f, .9f), Pal.Gold, Pal.Dark(Pal.Gold), B + 14, "start"); Gfx.Display(start.Label("모험 시작", .42f, Pal.Pip, default)); start.pulseAmp = .02f;
             var bCodex = new Btn(root, new Vector2(3.6f, -4.4f), new Vector2(1.5f, .62f), Pal.Btn, Pal.Line, B + 14, "codex"); bCodex.Label("도감", .3f, Pal.Ink, default);
             Ui.ArtBox(bRule.box, "chip_s2"); Ui.ArtBox(start.box, "start_btn"); Ui.ArtBox(bCodex.box, "chip_s2");   // 새 UI 통짜 그림 (사용자 2026-12-22)
             var btns = new[] { bRule, start, bCodex }; var fade = Array.ConvertAll(btns, b => new Fader(b.root));
@@ -248,7 +248,7 @@ namespace DiceKnight
                 int rare = rest || tmp || rd.id.StartsWith("boon_") || rd.id.StartsWith("elite_") ? -1 : Rules.Rarity(rd.id); Color edge = rare < 0 ? col : RareCol(rare);   // 테두리 = 등급색
                 var b = new Btn(og, new Vector2((i - (n - 1) / 2f) * Layout.RewardPitch, 0), Layout.RewardCardSize, Pal.Panel, edge, B + 20, "card"); Ui.ArtBox(b.box, "card_reward"); for (int g = -1; g <= 1; g += 2) Ui.Diamond(b.root, .2f, edge, B + 22, new Vector3(0, g * 2.05f, 0), "rareGem");   // 위·아래 보석 = 등급색
                 float hx = Layout.RewardCardSize.x / 2 - .36f, hy = Layout.RewardCardSize.y / 2 - .68f;   // 위 장식 아래   // 카드 모서리 글자 자리
-                if (rare >= 0) Gfx.Text(b.root, Rules.RarityName[rare] + (string.IsNullOrEmpty(rd.tag) ? "" : " · " + rd.tag), .22f, edge, B + 24, new Vector3(hx, hy, 0), TextAnchor.MiddleRight);
+                if (rare >= 0) Gfx.Text(b.root, Rules.RarityName[rare] + (string.IsNullOrEmpty(rd.tag) ? "" : " · " + rd.tag), .2f, edge, B + 24, new Vector3(hx, hy, 0), TextAnchor.MiddleRight);
                 else if (tmp) Gfx.Text(b.root, "임시", .2f, Pal.Mute, B + 24, new Vector3(hx, hy, 0), TextAnchor.MiddleRight);
                 if (rare == 2) Gfx.GlowSpr(b.root, Pal.Gold, 3.4f, B + 19);   // 전설: 은은한 금빛
                 b.hoverLift = .12f; b.hoverScale = 1.05f; b.enabled = () => live; b.click = () => { if (pick < 0) pick = ii; };
@@ -268,7 +268,7 @@ namespace DiceKnight
                     float sz = .24f, top = .02f; var w = Ui.WrapFit(Ui.Desc(rd.desc), ref sz, 2.4f, top + 1.1f, .19f, Ui.DescSpacing);   // 아래 홈 위까지
                     Ui.SetDesc(Gfx.Text(b.root, "", .24f, Pal.Ink, B + 24, new Vector3(0, top, 0), TextAnchor.UpperCenter), w, .24f, sz);
                 }
-                Gfx.Text(b.root, "[" + (i + 1) + "]", .22f, Pal.Mute, B + 24, new Vector3(0, -Layout.RewardCardSize.y * .333f, 0));   // 그림 아래 홈 안
+                Gfx.Text(b.root, "[" + (i + 1) + "]", .2f, Pal.Mute, B + 24, new Vector3(0, -Layout.RewardCardSize.y * .333f, 0));   // 그림 아래 홈 안
                 cards.Add(b); b.offPos = new Vector3(0, -8, 0); b.scaleX = 0; StartCoroutine(CardIn(b, i));
             }
             StartCoroutine(Tw.Run(.25f, null, k => dim.color = A(Layout.Dim, Layout.Dim.a * k)));
@@ -329,7 +329,7 @@ namespace DiceKnight
                 var d = Rules.Relic(S.relics[i]); int ii = i; bool uq = d.rar == 3;   // 고유 유물은 버릴 수 없다
                 var b = new Btn(g, new Vector2((i - (n - 1) / 2f) * 2.3f, -1.45f), new Vector2(2.15f, 3.3f), Pal.Panel, Gfx.Hex(d.color), B + 20, "old");
                 b.hoverLift = .1f; b.enabled = () => live && !uq; b.click = () => { if (pick < 0) pick = ii; }; Face(b, d, .6f);
-                Gfx.Text(b.root, uq ? "고유 · 버릴 수 없다" : "[" + (i + 1) + "]", .22f, uq ? Pal.Violet : Pal.Mute, B + 24, new Vector3(-b.size.x / 2 + .25f, b.size.y / 2 - .3f, 0), TextAnchor.MiddleLeft); cards.Add(b);
+                Gfx.Text(b.root, uq ? "고유 · 버릴 수 없다" : "[" + (i + 1) + "]", .2f, uq ? Pal.Violet : Pal.Mute, B + 24, new Vector3(-b.size.x / 2 + .25f, b.size.y / 2 - .3f, 0), TextAnchor.MiddleLeft); cards.Add(b);
             }
             yield return null; float t0 = Time.unscaledTime; live = true;
             while (pick < 0)

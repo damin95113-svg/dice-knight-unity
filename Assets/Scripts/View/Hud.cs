@@ -179,7 +179,7 @@ namespace DiceKnight
             for (int i = 0; i < 4; i++) pfOl[i] = Gfx.Text(pfNumT, "", 1.15f, ink, O + 5, new Vector3((i % 2 * 2 - 1) * .045f, (i / 2 * 2 - 1) * .045f, 0));   // 두꺼운 외곽선 (픽셀 폰트를 4방향으로)
             pfNum = Gfx.Text(pfNumT, "", 1.15f, Pal.Gold, O + 6);
             pfX = Gfx.TextS(pfNumT, "×", .5f, Pal.Gold, O + 6, new Vector3(-.4f, -.18f, 0), TextAnchor.MiddleRight);
-            pfLbl = Gfx.TextS(pfG, "퍼펙트 콤보", .26f, Pal.Ivory, O + 6, new Vector3(0, -.55f, 0));
+            pfLbl = Gfx.Display(Gfx.TextS(pfG, "퍼펙트 콤보", .26f, Pal.Ivory, O + 6, new Vector3(0, -.55f, 0)));
             pfHot = AddHot(c, PfSize, "퍼펙트 콤보", "이어진 퍼펙트 수", "적의 남은 체력과 똑같은 피해로 처치하면 퍼펙트 (또는 주사위 눈의 합이 남은 체력과 같을 때). 피해의 절반이 양옆 적에게 튀고, 이어질수록 콤보가 오른다. 주사위로 넘치게 잡으면 끊기고, 층을 넘어가면 0부터 새로. 퍼펙트마다 쇠조각 = 콤보(최대 2).");
             pfHot.on = false; pfG.gameObject.SetActive(false);
         }
@@ -369,9 +369,9 @@ namespace DiceKnight
             bReroll.enabled = bFreeze.enabled = bEnd.enabled = can;
             bReroll.click = () => OnReroll?.Invoke(bReroll.held); bFreeze.click = () => OnFreeze?.Invoke(); bEnd.click = () => OnEnd?.Invoke();
             // 글자·표시는 그림의 안쪽 면 안에만 (다시 굴리기 2.26 x .72, 빙결 2.24 x .58, 턴 종료 금 면 1.76 x .86)
-            bReroll.Label("다시 굴리기", .22f, Pal.Ink, new Vector3(-.25f, .27f, 0)); bReroll.Label("[R]", .2f, Pal.Mute, new Vector3(.85f, .27f, 0)); rrTag = bReroll.Label("", .2f, Pal.Green, new Vector3(.86f, -.04f, 0));
+            bReroll.Label("다시 굴리기", .22f, Pal.Ink, new Vector3(-.25f, .27f, 0)); bReroll.Label("[R]", .16f, Pal.Mute, new Vector3(.85f, .27f, 0)); rrTag = bReroll.Label("", .17f, Pal.Green, new Vector3(.86f, -.04f, 0));
             rrSeal = Gfx.Spr(bReroll.root, Ui.SealChains(new Vector2(2.2f, .7f)), Color.white, O + 7, new Vector3(0, .02f, 0), "seal"); rrSeal.enabled = false;   // 봉인: X자 사슬 (안쪽 면 크기)
-            fzLab = bFreeze.Label("빙결", .24f, Pal.Ink, new Vector3(-.8f, .05f, 0)); fzKey = bFreeze.Label("[F]", .2f, Pal.Mute, new Vector3(.92f, .05f, 0));
+            fzLab = bFreeze.Label("빙결", .24f, Pal.Ink, new Vector3(-.8f, .05f, 0)); fzKey = bFreeze.Label("[F]", .16f, Pal.Mute, new Vector3(.92f, .05f, 0));
             for (int i = 0; i < 3; i++)
             {
                 rrOn[i] = Ui.Disc(bReroll.root, .2f, Pal.Ivory, O + 5, new Vector3(-.51f + i * .49f, -.04f, 0));   // 그림의 pip 홈 3개 위
@@ -380,8 +380,8 @@ namespace DiceKnight
                 fzKill[i] = Ui.Disc(bFreeze.root, .09f, Pal.Ivory, O + 5, new Vector3(.3f + i * .16f, .05f, 0));
                 fzOff[3 + i] = Ui.Ring(bFreeze.root, .13f, Pal.Line, O + 4, new Vector3(.3f + i * .16f, .05f, 0));
             }
-            endLab = bEnd.Label("턴 종료", .34f, Pal.Pip, new Vector3(0, .3f, 0)); bEnd.Label("[E]", .2f, Pal.Pip, new Vector3(0, .03f, 0));
-            endHint = bEnd.Label("", .2f, Pal.Pip, new Vector3(0, -.2f, 0));   // 1080p 최소 약 19px (검은고딕은 그 아래 뭉개짐)
+            endLab = Gfx.Display(bEnd.Label("턴 종료", .34f, Pal.Pip, new Vector3(0, .3f, 0))); bEnd.Label("[E]", .18f, Pal.Pip, new Vector3(0, .02f, 0));
+            endHint = bEnd.Label("", .16f, Pal.Pip, new Vector3(0, -.18f, 0));
             // 던지기 게이지 (버튼 위, 상시): 눈금자 + 바늘. 양끝 강조 칸 = 명중 구간(Rules.HitZone), 왼쪽 파랑 = 낮은 눈, 오른쪽 주황 = 높은 눈
             gaG = Gfx.Go("gauge", rBattle, Layout.Gauge).transform; Ui.AtlasSpr(gaG, "gauge_frame", O + 6);   // 안쪽 면 2.12 x .2 (중심 +.05)
             float zw = (float)Rules.HitZone * GaW;

@@ -32,7 +32,7 @@ namespace DiceKnight
             hud.Build();
             hub = Gfx.Go("HubRoot", transform).AddComponent<Hub>(); hub.gameObject.SetActive(false); // Hud 다음 (Hub.Build가 hud 칩을 쓴다)
             // 빌드 번호: 타이틀·대장간·전투 어디서나 오른쪽 아래 맨 위층에 작게 (BuildTools가 빌드 시각으로 찍음, 사용자 2026-12-19)
-            buildLbl = Gfx.Text(transform, "빌드 " + Application.version, .2f, new Color(Pal.Mute.r, Pal.Mute.g, Pal.Mute.b, .8f), 1000, new Vector3(9.52f, -5.37f, 0), TextAnchor.LowerRight, "build");
+            buildLbl = Gfx.Text(transform, "빌드 " + Application.version, .16f, new Color(Pal.Mute.r, Pal.Mute.g, Pal.Mute.b, .55f), 1000, new Vector3(9.52f, -5.37f, 0), TextAnchor.LowerRight, "build");
             dice.OnPlace += Place; dice.OnToggleLock += ToggleLock;
             hud.OnReroll += Throw; hud.OnEnd += RequestEnd; hud.OnFreeze += Freeze;
         }

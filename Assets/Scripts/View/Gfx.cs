@@ -145,6 +145,7 @@ namespace DiceKnight
         static void Point(Font f) { if (f.material && f.material.mainTexture) f.material.mainTexture.filterMode = FilterMode.Point; }
         public static void SetSize(TextMesh tm, float size)
         {
+            if (disp && tm.font == disp) { float pd = Screen.height / 10.8f; tm.fontSize = Mathf.Max(8, Mathf.RoundToInt(size * .96f * pd)); tm.characterSize = 10f / pd; return; }   // 검은고딕: 화면 픽셀 크기 그대로
             if (FontK == 1) { tm.fontSize = 96; tm.characterSize = size / (tm.fontSize * .1f); return; }   // 폴백 폰트는 예전대로
             if (!PixelFont) { float ppu0 = Screen.height / 10.8f; tm.fontSize = Mathf.Max(8, Mathf.RoundToInt(size * FontK * ppu0)); tm.characterSize = 10f / ppu0; return; }   // 검은고딕: 화면 픽셀 크기 그대로
             float ppu = Screen.height / 10.8f; int k = Mathf.Max(1, Mathf.RoundToInt(size * FontK * ppu / 12f));
@@ -153,19 +154,32 @@ namespace DiceKnight
         public static Font KFont()
         {
             if (font) return font;
-            font = Resources.Load<Font>("Fonts/BlackHanSans");   // 검은고딕 (OFL 1.1, Fonts/BlackHanSans-OFL.txt), 없는 기호는 물마루가 폴백 (사용자 2026-12-22)
-            if (font) { FontK = .96f; return font; }
             font = Resources.Load<Font>("Fonts/Mulmaru");   // 물마루 픽셀 폰트 (OFL 1.1, Fonts/Mulmaru-OFL.txt)
             if (font) { FontK = .88f; PixelFont = true; Point(font); Font.textureRebuilt += f => { if (f == font) Point(f); }; } else font = Resources.Load<Font>("Fonts/NotoSansKR-Regular");
             if (!font) font = Font.CreateDynamicFontFromOSFont(new[] { "Malgun Gothic", "Arial" }, 64);
             return font;
         }
 
+        // 기본은 물마루, 화면에서 가장 큰 글자(제목·큰 숫자 연출)와 핵심 버튼만 검은고딕 (사용자 2026-12-23). DisplayMin 이상이면 자동.
+        public const float DisplayMin = .5f;
+        static Font disp;
+        static Font DispFont() { if (!disp) disp = Resources.Load<Font>("Fonts/BlackHanSans"); return disp; }   // 검은고딕 (OFL 1.1, Fonts/BlackHanSans-OFL.txt)
+        // 이미 만든 글자(그림자·외곽 자식 포함)를 검은고딕으로: 출정·턴 종료·모험 시작 같은 핵심 버튼, 퍼펙트 콤보 글자
+        public static TextMesh Display(TextMesh tm)
+        {
+            if (!PixelFont || !DispFont() || tm.font == disp) return tm;
+            float size = tm.fontSize * tm.characterSize * .1f / FontK, ppu = Screen.height / 10.8f;
+            foreach (var t in tm.GetComponentsInChildren<TextMesh>(true)) { t.font = disp; SetSize(t, size); t.GetComponent<MeshRenderer>().sharedMaterial = disp.material; }
+            var sh = tm.transform.Find("shadow");
+            if (sh && tm.transform.childCount == 1) { float px = Mathf.Max(1f, Mathf.Round(tm.fontSize / 16f)) / ppu; sh.localPosition = new Vector3(px, -px, 0); }   // TextS 그림자만 (TextO 외곽은 화면 픽셀 단위라 그대로)
+            return tm;
+        }
+
         // 월드 텍스트. size = 글자 높이(유닛, TextMesh 높이 ≈ fontSize·characterSize·0.1). anchor 기본 가운데.
         public static TextMesh Text(Transform parent, string s, float size, Color col, int order, Vector3 pos = default, TextAnchor anchor = TextAnchor.MiddleCenter, string name = "txt")
         {
             var g = Go(name, parent, pos); var tm = g.AddComponent<TextMesh>();
-            tm.font = KFont(); SetSize(tm, size); tm.anchor = anchor; tm.alignment = anchor == TextAnchor.MiddleLeft || anchor == TextAnchor.UpperLeft || anchor == TextAnchor.LowerLeft ? TextAlignment.Left : anchor == TextAnchor.MiddleRight || anchor == TextAnchor.UpperRight || anchor == TextAnchor.LowerRight ? TextAlignment.Right : TextAlignment.Center;
+            tm.font = KFont(); if (size >= DisplayMin && PixelFont && DispFont()) tm.font = disp; SetSize(tm, size); tm.anchor = anchor; tm.alignment = anchor == TextAnchor.MiddleLeft || anchor == TextAnchor.UpperLeft || anchor == TextAnchor.LowerLeft ? TextAlignment.Left : anchor == TextAnchor.MiddleRight || anchor == TextAnchor.UpperRight || anchor == TextAnchor.LowerRight ? TextAlignment.Right : TextAlignment.Center;
             tm.text = s; tm.color = col; tm.richText = true;
             var mr = g.GetComponent<MeshRenderer>(); mr.sharedMaterial = tm.font.material; mr.sortingOrder = order;
             return tm;
@@ -177,7 +191,8 @@ namespace DiceKnight
         {
             var tm = Text(parent, s, size, col, order + 1, pos, anchor, name);
             var sh = Text(tm.transform, s, size, new Color(0, 0, 0, .55f * col.a), order, new Vector3(size * .05f, -size * .07f, 0), anchor, "shadow");
-            if (PixelFont) { float px = tm.fontSize / 12 / (Screen.height / 10.8f); sh.transform.localPosition = new Vector3(px, -px, 0); }   // 그림자는 폰트 1픽셀만큼 (반픽셀이면 획이 깨져 보임)
+            if (tm.font == disp) { float px = Mathf.Max(1f, Mathf.Round(tm.fontSize / 16f)) / (Screen.height / 10.8f); sh.transform.localPosition = new Vector3(px, -px, 0); }
+            else if (PixelFont) { float px = tm.fontSize / 12 / (Screen.height / 10.8f); sh.transform.localPosition = new Vector3(px, -px, 0); }   // 그림자는 폰트 1픽셀만큼 (반픽셀이면 획이 깨져 보임)
             else if (FontK != 1) { float px = Mathf.Max(1f, Mathf.Round(tm.fontSize / 16f)) / (Screen.height / 10.8f); sh.transform.localPosition = new Vector3(px, -px, 0); }
             sh.transform.localScale = Vector3.one; tm.gameObject.AddComponent<ShadowSync>().Bind(tm, sh);
             return tm;
