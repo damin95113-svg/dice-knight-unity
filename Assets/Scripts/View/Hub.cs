@@ -127,10 +127,12 @@ namespace DiceKnight
                 rowPrice[r] = Gfx.TextS(fg, "", Ds.T24, Pal.Ember, 14, new Vector3(x0 + 5.0f, y + .24f, 0), TextAnchor.MiddleRight);
             }
             // 콤보표
-            // hub_stat_card (5.94 x 1.9). 오른쪽 끝은 출정 버튼과 같은 세로줄(9.4), 버튼 위 20px. 안쪽 면 -2.77~2.79 x .79~-.77: 왼쪽 20 · 위아래 10 · 제목 24 + 본문 4줄 (줄 28)
-            Ui.ArtBox(Ui.MakeBox(transform, new Vector2(5.94f, 1.9f), TealFace, Pal.Line, 2, P(Layout.HubComboTable), true, "combo"), "hub_stat_card");
-            comboTitle = Gfx.TextS(transform, "", Ds.T24, Pal.Gold, 14, P(Layout.HubComboTable + new Vector2(-2.45f, .57f)), TextAnchor.MiddleLeft);
-            comboTx = Gfx.Text(transform, "", Ds.T24, Pal.Ink, 14, P(Layout.HubComboTable + new Vector2(-2.45f, .41f)), TextAnchor.UpperLeft); comboTx.lineSpacing = .875f;   // 줄 28px: 4줄이 판 아래 틀에 닿지 않게
+            // hub_stat_card_tall (5.94 x 2.18): hub_stat_card 가운데 행 14칸을 이어 구운 판 (사용자 12-23: 환술사 설명 5줄이 아래 틀에 걸침). 아래끝은 예전 그대로(출정 버튼 위 20px), 위로만 28px 자람
+            // 안쪽 면 위아래 10 · 왼쪽 20 · 제목 24 + 본문 5줄 (줄 28)
+            var comboC = Layout.HubComboTable + new Vector2(0, .14f);
+            Ui.ArtBox(Ui.MakeBox(transform, new Vector2(5.94f, 2.18f), TealFace, Pal.Line, 2, P(comboC), true, "combo"), "hub_stat_card_tall");
+            comboTitle = Gfx.TextS(transform, "", Ds.T24, Pal.Gold, 14, P(comboC + new Vector2(-2.45f, .71f)), TextAnchor.MiddleLeft);
+            comboTx = Gfx.Text(transform, "", Ds.T24, Pal.Ink, 14, P(comboC + new Vector2(-2.45f, .55f)), TextAnchor.UpperLeft); comboTx.lineSpacing = .875f;   // 줄 28px
             // 캐릭터 줄 (전투 화면의 플레이어 패널 자리)
             Ui.ArtBox(Ui.MakeBox(transform, new Vector2(5.88f, 3.28f), TealFace, Pal.Line, 2, P(CharPanel), true, "charPanel"), "hub_char_panel");   // 새 UI 통짜 (사용자 2026-12-22)
             Gfx.TextS(transform, "캐릭터", Ds.T24, Pal.Pip, 24, P(CharPanel) + Ds.At(Ds.HubCharTab, Ds.T24));   // 그림 위쪽 크림 탭
