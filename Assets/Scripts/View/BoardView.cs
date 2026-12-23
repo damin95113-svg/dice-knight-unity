@@ -897,7 +897,10 @@ namespace DiceKnight
                     case "ice": { var iv = Front(e.c); if (iv) { Popup(iv.Center + new Vector3(0, .6f, 0), "얼어붙음", Pal.Blue, .3f); Ring(iv.Center, Pal.Blue, .3f, 1.4f, .3f); } } break;   // 서리 주사위
                     case "heal": case "hit": case "steal": cur = new EGroup { c = e.c }; groups.Add(cur); Add(cur, e); break;
                     case "summon": { var sg = cur != null && cur.c == e.v ? cur : groups.Find(x => x.c == e.v && !x.hasHit); if (sg == null) { sg = new EGroup { c = e.v }; groups.Add(sg); } Add(sg, e); } break;   // 소환은 시전자(e.v 열) 묶음으로 — 예전엔 앞 열 몬스터 묶음에 붙거나 빈 열이면 건너뛰어 리치가 소환하는 게 안 보였다
-                    default: if (cur == null) { cur = new EGroup { c = e.c }; groups.Add(cur); } Add(cur, e); break;
+                    default:   // 다른 열의 사건(독·구울 성장 등)은 그 열 묶음으로 — 예전엔 앞 열 묶음에 붙어 엉뚱한 몹에 뜨거나, 묶음이 없으면 공격 동작까지 했다
+                        if (cur == null || e.c != cur.c && e.c >= 0 && e.c < cols) { var pg = groups.FindLast(x => x.c == e.c); if (pg == null) { pg = new EGroup { c = e.c }; groups.Add(pg); } if (Acts(e.k) || pg == cur || cur == null) cur = pg; Add(pg, e); }
+                        else Add(cur, e);
+                        break;
                 }
             }
             if (freeze) { yield return FreezeBeat(); }
@@ -974,6 +977,8 @@ namespace DiceKnight
             var v = Front(e.c); if (!v || string.IsNullOrEmpty(e.t)) return; Color col = e.b == 1 ? Pal.Red : e.b == 2 ? Pal.Green : e.b == 3 ? Pal.Blue : Pal.Gold;
             Popup(v.Center + new Vector3(0, .6f, 0), e.t, col, .3f); Ring(v.Center, col, .3f, 1.2f, .25f);
         }
+        // 몬스터가 제 차례에 하는 행동 (이게 있어야 예비·돌진 동작). 나머지(성장·독·재생 등)는 제자리에서 반응만
+        static bool Acts(string k) => k == "hit" || k == "boom" || k == "heal" || k == "hex" || k == "summon" || k == "steal" || k == "bind" || k == "chain" || k == "page";
         static void Add(EGroup g, Ev e) { g.evs.Add(e); switch (e.k) { case "hit": g.hasHit = true; g.hit = e; break; case "boom": g.hasBoom = true; break; case "heal": g.hasHeal = true; break; case "hex": g.hasHex = true; break; case "summon": g.hasSummon = true; break; case "steal": g.hasSteal = true; g.steal = e; break; } }
 
         IEnumerator EnemyBeat(EGroup g, float delay)
@@ -982,6 +987,11 @@ namespace DiceKnight
             if (g.hasHit && g.hit.t != null && v.m.t != g.hit.t) { var rv = L[c].Find(x => x && x.m.t == g.hit.t && x.m.Def.ranged); if (rv) v = rv; }   // 뒷줄 궁수의 화살은 궁수가 쏜다 (예전엔 앞 몬스터가 돌진해 궁수가 안 쏘는 것처럼 보였다)
             var home = v.transform.localPosition; bool light = g.hasHex && !g.hasBoom || v.m.Def.ranged; float reach = light ? .5f : 1f;
             if (g.hasSteal) { yield return StealBeat(v, c, g.steal); yield break; }
+            if (!g.evs.Exists(x => Acts(x.k)))   // 행동 없는 묶음 (오크 족장·구울 "공격 +2", 독 피해 …): 공격 예비·돌진 없이 반응만 (사용자 2026-12-24 "오크족장 공격모션 공격턴 아닌데도 남는")
+            {
+                foreach (var e in g.evs) { float w = React(e, c, false, true, false, false); if (w > 0) yield return Tw.Wait(w); }
+                yield break;
+            }
             v.armed = true; v.hurtJit = 1; Sfx("enemy_windup");
             if (g.hasBoom)
             { // 폭탄: 부풀기 + 깜빡임 → 폭발
