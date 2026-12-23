@@ -338,7 +338,7 @@ namespace DiceKnight
         void OnBlank(int die)
         {
             if (SuppressBlankTip || tipBusy || Flag("tip_blank") || g == null) return;
-            SetFlag("tip_blank"); StartCoroutine(TipShow("빈 면은 넘어간다. 층을 깬 뒤 쉼터에서 **대장장이**를 고르면 눈을 새겨 준다", R(g.dice.DiePos(die), new Vector2(.95f, .95f)), false));
+            SetFlag("tip_blank"); StartCoroutine(TipShow("빈 면은 넘어간다. 층을 깬 뒤 쉼터 주사위가 **대장장이**(2)로 나오면 눈을 새겨 준다", R(g.dice.DiePos(die), new Vector2(.95f, .95f)), false));
         }
         IEnumerator ReturnWatch(int turn)
         {
