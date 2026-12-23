@@ -149,11 +149,11 @@ namespace DiceKnight
             // 카드 줄 가운데(ShopCX)에 맞춘 한 쌍: 보조 나무 2.44 · 20 · 진행 금 2.8 (글자 줄 높이 같게). 나무 면 ±1.03 안: 12 · 리롤 … 마름모 · 값 … [R] · 12
             const float PairW = 2.44f + Ds.S20 + 2.8f, BtnY = -3.11f;
             var rBtn = new Btn(og, new Vector2(ShopCX - PairW / 2 + 1.22f, BtnY + .03f), Ds.BtnWoodS, Pal.Btn, Pal.Line, B + 10, "reroll");
-            Ui.ArtBox(rBtn.box, "shop_carve_btn_s"); rBtn.Label("리롤", Ds.T24, Pal.Ink, new Vector3(-.9f, .02f, 0), TextAnchor.MiddleLeft); Ui.Diamond(rBtn.root, .16f, Pal.Ember, B + 13, new Vector3(-.1f, .02f, 0));
-            rBtn.Label(Rules.ShopReroll.ToString(), Ds.T24, Pal.Ember, new Vector3(.1f, .02f, 0), TextAnchor.MiddleLeft); rBtn.Label("[R]", Ds.T24, Pal.Mute, new Vector3(.9f, .02f, 0), TextAnchor.MiddleRight);
+            Ui.ArtBox(rBtn.box, "shop_carve_btn_s"); rBtn.Label("리롤", Ds.T24, Pal.Ink, new Vector3(-.9f, .01f, 0), TextAnchor.MiddleLeft); Ui.Diamond(rBtn.root, .16f, Pal.Ember, B + 13, new Vector3(-.1f, .02f, 0));
+            rBtn.Label(Rules.ShopReroll.ToString(), Ds.T24, Pal.Ember, new Vector3(.1f, .01f, 0), TextAnchor.MiddleLeft); rBtn.Label("[R]", Ds.T24, Pal.Mute, new Vector3(.9f, .01f, 0), TextAnchor.MiddleRight);
             rBtn.enabled = () => live && Rules.CanRerollShop(S); rBtn.click = () => wantReroll = true; btns.Add(rBtn);
             var lBtn = new Btn(og, new Vector2(ShopCX + PairW / 2 - 1.4f, BtnY), Ds.BtnGold, Pal.Gold, Pal.Dark(Pal.Gold), B + 10, "leave"); Ui.ArtBox(lBtn.box, "start_btn");   // 금 버튼 그림
-            var lLab = lBtn.Label("", Ds.T24, Pal.Pip, Ds.GoldLabel);   // 확인 창의 "떠나기 [Enter]"와 같은 한 줄
+            var lLab = lBtn.Label("", Ds.T24, Pal.Pip, Ds.At(Ds.GoldLabel, Ds.T24));   // 확인 창의 "떠나기 [Enter]"와 같은 한 줄
             lBtn.enabled = () => live; lBtn.click = () => wantLeave = true; btns.Add(lBtn);
             void LeaveLabel() => Ui.Set(lLab, "떠나기 [Space]");
             void Refresh() { for (int i = 0; i < n; i++) Price(i); LeaveLabel(); Ui.Set(scrapT, S.scrap.ToString()); }
@@ -277,10 +277,10 @@ namespace DiceKnight
             Ui.Rect(root, new Vector2(20, 12), A(Layout.Dim, .6f), B);
             var panel = Gfx.Go("panel", root).transform;
             Ui.ArtBox(Ui.MakeBox(panel, new Vector2(18.8f, 7.58f), Pal.Panel, Pal.Ember, B + 1), "shop_forge_panel", new Vector2(0, .01f));
-            Gfx.TextS(panel, "대장장이 · 눈 새기기", Ds.T24, Pal.Pip, B + 5, new Vector3(-6.56f, TitleY, 0));   // 판 그림 왼쪽 위 크림 판 가운데
+            Gfx.TextS(panel, "대장장이 · 눈 새기기", Ds.T24, Pal.Pip, B + 5, new Vector3(0, .01f, 0) + Ds.At(Ds.ForgeTitle, Ds.T24));   // 판 그림 왼쪽 위 크림 판 가운데
             Ui.Diamond(panel, .22f, Pal.Ember, B + 5, new Vector3(-.26f, ScrapY, 0));   // 가진 쇠조각: 판 가운데 위
             var sc = Gfx.TextS(panel, S.scrap.ToString(), Ds.T36, Pal.Ember, B + 5, new Vector3(-.02f, ScrapY, 0), TextAnchor.MiddleLeft);
-            var close = new Btn(panel, new Vector2(7.58f, TitleY), Ds.BtnClose, Pal.Btn, Pal.Line, B + 5, "close"); Ui.ArtBox(close.box, "shop_close_btn"); close.Label("닫기 [Esc]", Ds.T24, Pal.Ink, default); close.click = () => shut = true; btns.Add(close);   // 위 틀 위, 제목과 같은 높이 (오른쪽 모서리 장식 왼쪽 20)
+            var close = new Btn(panel, new Vector2(7.58f, TitleY), Ds.BtnClose, Pal.Btn, Pal.Line, B + 5, "close"); Ui.ArtBox(close.box, "shop_close_btn"); close.Label("닫기 [Esc]", Ds.T24, Pal.Ink, Ds.At(Ds.CloseLabel, Ds.T24)); close.click = () => shut = true; btns.Add(close);   // 위 틀 위, 제목과 같은 높이 (오른쪽 모서리 장식 왼쪽 20)
             Gfx.Text(panel, "주사위마다 따로 · 새 주사위는 1~3부터 · 이번 런 한정 · 1~" + Mathf.Min(N, 9) + " 키", Ds.T24, Pal.Mute, B + 5, new Vector3(0, HintY, 0));
             var fv = new FaceV[N, 6]; var rb = new Btn[N]; var lab = new TextMesh[N]; var cnt = new TextMesh[N]; var costT = new TextMesh[N]; var cdia = new SpriteRenderer[N];
             for (int r = 0; r < N; r++)
@@ -423,13 +423,13 @@ namespace DiceKnight
             var panel = Gfx.Go("panel", root).transform;
             // ov_dialog 안쪽 면: 좌우 ±3.02, 가운데 열 위 1.54 ~ 아래 -1.76. 아래 20 · 버튼 줄(금 2.8 · 20 · 나무 2.44, 가운데 맞춤) · 그 위 남는 높이 가운데에 질문 36 · 20 · 설명 24(줄 32)
             Ui.ArtBox(Ui.MakeBox(panel, Ds.Dialog, Pal.Panel, Pal.Ember, B + 1), "ov_dialog", new Vector2(.01f, 0));   // 그림 폭이 홀수 칸
-            Gfx.TextS(panel, "확인", Ds.T24, Pal.Pip, B + 5, new Vector3(0, 2.14f, 0));   // 위 크림 판
+            Gfx.TextS(panel, "확인", Ds.T24, Pal.Pip, B + 5, new Vector3(.01f, 0, 0) + Ds.At(Ds.DialogTitle, Ds.T24));   // 위 크림 판
             const float FaceTop = 1.54f, BtnTop = -1.76f + Ds.S20 + .9f, BtnW = 2.8f + Ds.S20 + 2.44f; string wb = Ui.Wrap(body, Ds.T24, 6.04f - 2 * Ds.S32);
             float blockH = Ds.T36 + Ds.S20 + Ui.DescH(wb, Ds.T24, 1), headTop = Mathf.Round((FaceTop - (FaceTop - BtnTop - blockH) / 2) * 100) / 100;
             Gfx.TextS(panel, title, Ds.T36, Pal.Gold, B + 5, new Vector3(0, headTop - Ds.T36 / 2, 0));
             Gfx.Text(panel, wb, Ds.T24, Pal.Ink, B + 5, new Vector3(0, headTop - Ds.T36 - Ds.S20, 0), TextAnchor.UpperCenter);
-            var yb = new Btn(panel, new Vector2(-BtnW / 2 + 1.4f, BtnTop - .45f), Ds.BtnGold, Pal.Gold, Pal.Dark(Pal.Gold), B + 5, "yes"); Ui.ArtBox(yb.box, "start_btn"); yb.Label(yes + " [Enter]", Ds.T24, Pal.Pip, Ds.GoldLabel); yb.click = () => res = 1;
-            var nb = new Btn(panel, new Vector2(BtnW / 2 - 1.22f, BtnTop - .48f), Ds.BtnWoodS, Pal.Btn, Pal.Line, B + 5, "no"); Ui.ArtBox(nb.box, "shop_carve_btn_s"); nb.Label(no + " [Esc]", Ds.T24, Pal.Ink, Ds.WoodLabel); nb.click = () => res = 0;   // 큰 나무 버튼(3.1)은 금 버튼과 나란히 판 안에 안 들어간다
+            var yb = new Btn(panel, new Vector2(-BtnW / 2 + 1.4f, BtnTop - .45f), Ds.BtnGold, Pal.Gold, Pal.Dark(Pal.Gold), B + 5, "yes"); Ui.ArtBox(yb.box, "start_btn"); yb.Label(yes + " [Enter]", Ds.T24, Pal.Pip, Ds.At(Ds.GoldLabel, Ds.T24)); yb.click = () => res = 1;
+            var nb = new Btn(panel, new Vector2(BtnW / 2 - 1.22f, BtnTop - .48f), Ds.BtnWoodS, Pal.Btn, Pal.Line, B + 5, "no"); Ui.ArtBox(nb.box, "shop_carve_btn_s"); nb.Label(no + " [Esc]", Ds.T24, Pal.Ink, Ds.At(Ds.WoodLabel, Ds.T24)); nb.click = () => res = 0;   // 큰 나무 버튼(3.1)은 금 버튼과 나란히 판 안에 안 들어간다
             StartCoroutine(Tw.Run(.18f, Ease.OutBack, k => { if (panel) panel.localScale = Vector3.one * Mathf.LerpUnclamped(.92f, 1, k); }, panel));
             Ui.Snd("card_deal");
             yield return null;
@@ -460,7 +460,7 @@ namespace DiceKnight
                 Ui.Diamond(panel, .14f, last ? Pal.Gold : Pal.Ember, B + 5, new Vector3(-4.7f + Ds.S32 + .1f, y, 0));
                 Gfx.Text(panel, lines[i], Ds.T24, last ? Pal.Gold : Pal.Ink, B + 5, new Vector3(-4.7f + Ds.S32 + .2f + Ds.S12, y, 0), TextAnchor.MiddleLeft);
             }
-            var btn = new Btn(panel, new Vector2(0, Ds.Mid(-top + Ds.S32 + .45f, 45)), Ds.BtnGold, Pal.Gold, Pal.Dark(Pal.Gold), B + 5, "ok"); Ui.ArtBox(btn.box, "start_btn"); btn.Label("알겠다", Ds.T24, Pal.Pip, Ds.GoldLabel); btn.click = () => ok = true;
+            var btn = new Btn(panel, new Vector2(0, Ds.Mid(-top + Ds.S32 + .45f, 45)), Ds.BtnGold, Pal.Gold, Pal.Dark(Pal.Gold), B + 5, "ok"); Ui.ArtBox(btn.box, "start_btn"); btn.Label("알겠다", Ds.T24, Pal.Pip, Ds.At(Ds.GoldLabel, Ds.T24)); btn.click = () => ok = true;
             StartCoroutine(Tw.Run(.2f, Ease.OutBack, k => { if (panel) panel.localScale = Vector3.one * Mathf.LerpUnclamped(.9f, 1, k); }, panel));
             Ui.Snd("card_deal");
             yield return null; float t0 = Time.unscaledTime;

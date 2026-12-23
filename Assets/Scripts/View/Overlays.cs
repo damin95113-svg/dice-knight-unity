@@ -157,9 +157,9 @@ namespace DiceKnight
             var build = Game.I ? Game.I.transform.Find("build") : null; var buildTm = build ? build.GetComponent<TextMesh>() : null;   // Game이 만든 빌드 번호 (맨 위층) — 검은 화면 위에 뜨지 않게
             // 버튼: 나오는 순서대로 (규칙 · 모험 시작 · 도감). 사이 84px, 화면 아래 여백 52px, 기록 줄은 버튼 아래 12px (Ds)
             const float TitleBtnY = -5.4f + Ds.S52 + .45f, TitleBtnX = 1.4f + Ds.S84 + .76f;
-            var bRule = new Btn(root, new Vector2(-TitleBtnX, TitleBtnY), Ds.ChipS, Pal.Btn, Pal.Line, B + 14, "rules"); bRule.Label("규칙", Ds.T24, Pal.Ink, default);
-            var start = new Btn(root, new Vector2(0, TitleBtnY), Ds.BtnGold, Pal.Gold, Pal.Dark(Pal.Gold), B + 14, "start"); Gfx.Display(start.Label("모험 시작", Ds.T36, Pal.Pip, Ds.GoldLabel)); start.pulseAmp = .02f;
-            var bCodex = new Btn(root, new Vector2(TitleBtnX, TitleBtnY), Ds.ChipS, Pal.Btn, Pal.Line, B + 14, "codex"); bCodex.Label("도감", Ds.T24, Pal.Ink, default);
+            var bRule = new Btn(root, new Vector2(-TitleBtnX, TitleBtnY), Ds.ChipS, Pal.Btn, Pal.Line, B + 14, "rules"); bRule.Label("규칙", Ds.T24, Pal.Ink, Ds.At(Ds.ChipS2Face, Ds.T24));
+            var start = new Btn(root, new Vector2(0, TitleBtnY), Ds.BtnGold, Pal.Gold, Pal.Dark(Pal.Gold), B + 14, "start"); Gfx.Display(start.Label("모험 시작", Ds.T36, Pal.Pip, Ds.GoldLabel + Ds.InkD36)); start.pulseAmp = .02f;
+            var bCodex = new Btn(root, new Vector2(TitleBtnX, TitleBtnY), Ds.ChipS, Pal.Btn, Pal.Line, B + 14, "codex"); bCodex.Label("도감", Ds.T24, Pal.Ink, Ds.At(Ds.ChipS2Face, Ds.T24));
             Ui.ArtBox(bRule.box, "chip_s2"); Ui.ArtBox(start.box, "start_btn"); Ui.ArtBox(bCodex.box, "chip_s2");   // 새 UI 통짜 그림 (사용자 2026-12-22)
             var btns = new[] { bRule, start, bCodex }; var fade = Array.ConvertAll(btns, b => new Fader(b.root));
             bool go = false, wantHelp = false, wantCodex = false, ready = false, slammed = !full, skipShot = false;
@@ -365,9 +365,9 @@ namespace DiceKnight
             var dim = Ui.Rect(root, new Vector2(20, 12), A(win ? Layout.Dim : Pal.Abyss, 0), B);
             StartCoroutine(Tw.Run(.8f, Ease.OutCubic, k => dim.color = A(win ? Layout.Dim : Pal.Abyss, (win ? .85f : .78f) * k)));
             // 결과 판 (ov_big_panel, 중심 y -.36). 가운데 열 안쪽 면 2.92 ~ -4.08 세로 배치 (Ds 여백): 32 · 표제 96 · 32 · 요약 24 (+8 · 막별 24) · 정산 줄(가운데) · 합계 72 · 32 · 버튼 90 · 32
-            const float PY = -.36f, HeadY = 2.12f, StatY = 1.2f, SplitY = StatY - Ds.Line24, RowMid = -.53f, TotalY = -2.18f, BtnY = -3.31f;
+            float HeadY = win ? 2.13f : 2.25f; /* 표제 잉크 위 = 안쪽 면 위에서 32px (96은 73px, 72는 53px 잉크) */ const float PY = -.36f, StatY = 1.2f, SplitY = StatY - Ds.Line24, RowMid = -.53f, TotalY = -2.18f, BtnY = -3.31f;
             Ui.ArtBox(Ui.MakeBox(root, Ds.BigPanel, Pal.Panel, Pal.Line, B + 2, new Vector3(0, PY, 0)), "ov_big_panel");
-            Gfx.TextS(root, win ? "승리" : "패배", Ds.T36, Pal.Pip, B + 5, new Vector3(0, PY + Ds.BigTitleY, 0));
+            Gfx.TextS(root, win ? "승리" : "패배", Ds.T36, Pal.Pip, B + 5, new Vector3(0, PY, 0) + Ds.At(Ds.BigTitle, Ds.T36));
             Ui.Snd(win ? "victory" : "defeat");
             // 색종이 (승리)
             Transform[] conf = new Transform[win ? 60 : 0]; var cv = new Vector3[conf.Length];
@@ -377,11 +377,11 @@ namespace DiceKnight
             yield return Stamp(ttl, win ? .06f : .05f, win ? 1.6f : 1f, win);
             string line = (s.ember > 0 ? "불씨 " + s.ember + " · " : "") + (s.endless ? Rules.MON[Rules.STAGES[Rules.STAGES.Length - 1].boss].name + " 격파 후 " + (s.stage + 1 - Rules.STAGES.Length) + "층 더 · 총 " + turns + "턴 · 처치 " + s.kills : win ? "체력 " + s.hp + "/" + s.max + " · 유물 " + s.relics.Count + "개 · 총 " + turns + "턴" : (s.stage + 1) + "층 " + turns + "턴 · 유물 " + s.relics.Count + "개 · 처치 " + s.kills);
             var gi = Game.I; if (gi != null && gi.S == s) line += " · 시간 " + Game.Clock(gi.RunClock);   // 런 타이머 (사용자 2026-12-21)
-            Gfx.TextS(root, line, Ds.T24, Pal.Ink, B + 12, new Vector3(0, StatY, 0));
+            Gfx.TextS(root, line, Ds.T24, Pal.Ink, B + 12, new Vector3(0, StatY, 0) + Ds.Ink(Ds.T24));
             if (gi != null && gi.S == s && gi.ActSplits.Count > 0)   // 막별 시간
             {
                 var parts = new List<string>(); float prev = 0; for (int i = 0; i < gi.ActSplits.Count; i++) { parts.Add((i + 1) + "막 " + Game.Clock(gi.ActSplits[i] - prev)); prev = gi.ActSplits[i]; }
-                Gfx.TextS(root, string.Join("  ·  ", parts), Ds.T24, A(Pal.Mute, 1), B + 12, new Vector3(0, SplitY, 0));
+                Gfx.TextS(root, string.Join("  ·  ", parts), Ds.T24, A(Pal.Mute, 1), B + 12, new Vector3(0, SplitY, 0) + Ds.Ink(Ds.T24));
             }
             // 정산
             // 출처별로 런 중에 센 값을 그대로 쓴다. 출처가 없는 나머지(디버그로 넣은 값 등)는 처치 줄에 붙인다
@@ -396,9 +396,9 @@ namespace DiceKnight
             if (s.ember > 0) rows.Add(new[] { "불씨 " + s.ember + "단계", "-1", "+" + (s.ember * 10) + "%" });
             var tms = new TextMesh[rows.Count];
             float rowStep = rows.Count > 4 ? Ds.Line24 : Ds.T24 + Ds.S20, rowY0 = RowMid + (rows.Count - 1) / 2f * rowStep;   // 요약과 합계 사이 가운데. 줄이 많으면 촘촘히 (7줄까지 20px 여백이 남는다)
-            for (int i = 0; i < rows.Count; i++) { tms[i] = Gfx.TextS(root, "", Ds.T24, Pal.Ember, B + 12, new Vector3(0, rowY0 - i * rowStep, 0)); tms[i].gameObject.SetActive(false); }
+            for (int i = 0; i < rows.Count; i++) { tms[i] = Gfx.TextS(root, "", Ds.T24, Pal.Ember, B + 12, new Vector3(0, rowY0 - i * rowStep, 0) + Ds.Ink(Ds.T24)); tms[i].gameObject.SetActive(false); }
             var totalT = Gfx.TextS(root, "쇠조각 +" + total, Ds.D72, Pal.Ember, B + 12, new Vector3(0, TotalY, 0)); totalT.gameObject.SetActive(false);
-            var btn = new Btn(root, new Vector2(0, BtnY), Ds.BtnGold, Pal.Gold, Pal.Dark(Pal.Gold), B + 14, "next"); Ui.ArtBox(btn.box, "start_btn"); Gfx.Display(btn.Label("돌아가기", Ds.T36, Pal.Pip, Ds.GoldLabel)); btn.root.gameObject.SetActive(false);
+            var btn = new Btn(root, new Vector2(0, BtnY), Ds.BtnGold, Pal.Gold, Pal.Dark(Pal.Gold), B + 14, "next"); Ui.ArtBox(btn.box, "start_btn"); Gfx.Display(btn.Label("돌아가기", Ds.T36, Pal.Pip, Ds.GoldLabel + Ds.InkD36)); btn.root.gameObject.SetActive(false);
             bool revealed = false, clicked = false; btn.click = () => clicked = true; LastScrap = total;
             StartCoroutine(Reveal());
             IEnumerator Reveal()
@@ -484,8 +484,8 @@ namespace DiceKnight
             active++; var root = NewRoot("help"); const int B = 130; var btns = new List<Btn>(); closing = false;
             Ui.Rect(root, new Vector2(20, 12), Layout.Dim, B);
             Ui.ArtBox(Ui.MakeBox(root, Ds.BigPanel, Pal.Panel, Pal.Line, B + 1), "ov_big_panel");
-            Gfx.TextS(root, "규칙", Ds.T36, Pal.Pip, B + 5, new Vector3(0, Ds.BigTitleY, 0));   // 큰 창 그림 위 크림 판
-            var close = new Btn(root, Ds.BigClose, Ds.BtnClose, Pal.Btn, Pal.Line, B + 5, "close"); Ui.ArtBox(close.box, "shop_close_btn"); close.Label("닫기 [Esc]", Ds.T24, Pal.Ink, default); close.click = () => closing = true; btns.Add(close);
+            Gfx.TextS(root, "규칙", Ds.T36, Pal.Pip, B + 5, Ds.At(Ds.BigTitle, Ds.T36));   // 큰 창 그림 위 크림 판
+            var close = new Btn(root, Ds.BigClose, Ds.BtnClose, Pal.Btn, Pal.Line, B + 5, "close"); Ui.ArtBox(close.box, "shop_close_btn"); close.Label("닫기 [Esc]", Ds.T24, Pal.Ink, Ds.At(Ds.CloseLabel, Ds.T24)); close.click = () => closing = true; btns.Add(close);
             var sc = new Scroll { top = Ds.WinTop, bottom = Ds.WinBot }; sc.Bar(root, Ds.WinBarX, B + 4);
             var doc = new Doc { sc = sc, parent = root, order = B + 5 }; float W = Ds.WinBarX - Ds.S20 - Ds.WinL, X = Ds.WinL;   // 제목 36 · 12 · 본문 24(줄 32) · 문단 사이 12 · 묶음 사이 32
             var S = Game.I ? Game.I.S : null; var ch = Rules.CHARS[S != null ? S.ch : "knight"]; double pair = ch.pair * (S != null && Rules.Has(S, "mirror") ? 1.5 : 1), tri = ch.triple * (S != null && Rules.Has(S, "crown") ? 1.5 : 1);   // Rules.Combo와 같은 곱
@@ -520,8 +520,8 @@ namespace DiceKnight
             active++; var root = NewRoot("bag"); const int B = 130; var btns = new List<Btn>(); closing = false;
             Ui.Rect(root, new Vector2(20, 12), Layout.Dim, B);
             Ui.ArtBox(Ui.MakeBox(root, Ds.BigPanel, Pal.Panel, Pal.Line, B + 1), "ov_big_panel");
-            Gfx.TextS(root, "가방", Ds.T36, Pal.Pip, B + 5, new Vector3(0, Ds.BigTitleY, 0));   // 큰 창 그림 위 크림 판
-            var close = new Btn(root, Ds.BigClose, Ds.BtnClose, Pal.Btn, Pal.Line, B + 5, "close"); Ui.ArtBox(close.box, "shop_close_btn"); close.Label("닫기 [Tab]", Ds.T24, Pal.Ink, default); close.click = () => closing = true; btns.Add(close);
+            Gfx.TextS(root, "가방", Ds.T36, Pal.Pip, B + 5, Ds.At(Ds.BigTitle, Ds.T36));   // 큰 창 그림 위 크림 판
+            var close = new Btn(root, Ds.BigClose, Ds.BtnClose, Pal.Btn, Pal.Line, B + 5, "close"); Ui.ArtBox(close.box, "shop_close_btn"); close.Label("닫기 [Tab]", Ds.T24, Pal.Ink, Ds.At(Ds.CloseLabel, Ds.T24)); close.click = () => closing = true; btns.Add(close);
             // 세 단 (내용 폭 10.36, 단 사이 32px): 유물 3.52 · 콤보표 3.2 · 전투 기록 3.0. 단 제목 36 · 20 · 줄
             const float RX = Ds.WinL, CX = RX + 3.52f + Ds.S32, CW = 3.2f, LX = CX + CW + Ds.S32, LW = Ds.WinR - LX; const float Top = Ds.WinTop - Ds.T36 / 2, Row0 = Ds.WinTop - Ds.T36 - Ds.S20 - Ds.T24 / 2, RowStep = Ds.T24 + Ds.S20;
             Gfx.Text(root, "유물 " + S.relics.Count + "개", Ds.T36, Pal.Gold, B + 5, new Vector3(RX, Top, 0), TextAnchor.MiddleLeft);
@@ -620,9 +620,9 @@ namespace DiceKnight
             active++; var root = NewRoot("ach"); const int B = 130; var btns = new List<Btn>(); closing = false; var d = Meta.D;
             Ui.Rect(root, new Vector2(20, 12), Layout.Dim, B);
             Ui.ArtBox(Ui.MakeBox(root, Ds.BigPanel, Pal.Panel, Pal.Line, B + 1), "ov_big_panel");
-            Gfx.TextS(root, "업적", Ds.T36, Pal.Pip, B + 5, new Vector3(0, Ds.BigTitleY, 0));   // 큰 창 그림 위 크림 판
+            Gfx.TextS(root, "업적", Ds.T36, Pal.Pip, B + 5, Ds.At(Ds.BigTitle, Ds.T36));   // 큰 창 그림 위 크림 판
             Gfx.Text(root, AchRules.Unlocked(d) + " / " + AchRules.All.Count + "  ·  퍼펙트 누적 " + d.st.perfects + " · 최고 콤보 " + d.st.bestChain, Ds.T24, Pal.Mute, B + 5, new Vector3(Ds.WinL, Ds.WinTop - Ds.T24 / 2, 0), TextAnchor.MiddleLeft);   // 요약 줄 24 · 20 · 목록
-            var close = new Btn(root, Ds.BigClose, Ds.BtnClose, Pal.Btn, Pal.Line, B + 5, "close"); Ui.ArtBox(close.box, "shop_close_btn"); close.Label("닫기 [Esc]", Ds.T24, Pal.Ink, default); close.click = () => closing = true; btns.Add(close);
+            var close = new Btn(root, Ds.BigClose, Ds.BtnClose, Pal.Btn, Pal.Line, B + 5, "close"); Ui.ArtBox(close.box, "shop_close_btn"); close.Label("닫기 [Esc]", Ds.T24, Pal.Ink, Ds.At(Ds.CloseLabel, Ds.T24)); close.click = () => closing = true; btns.Add(close);
             var sc = new Scroll { top = Ds.WinTop - Ds.T24 - Ds.S20, bottom = Ds.WinBot }; sc.Bar(root, Ds.WinBarX, B + 4);
             // 두 단 카드 (사이 12px): 카드 = 12 · 이름 24 · 8 · 설명 24 · 12 = 80px. 묶음 제목 36 · 12 · 카드 · 묶음 사이 32
             const float X0 = Ds.WinL, Gap = Ds.S12, CW = (Ds.WinBarX - Ds.S20 - X0 - Gap) / 2, CH = .8f, RH = CH + Gap, TX = Ds.S12 + .64f + Ds.S12; float y = 0;
@@ -660,8 +660,8 @@ namespace DiceKnight
             active++; var root = NewRoot("codex"); const int B = 130; var btns = new List<Btn>(); closing = false;
             Ui.Rect(root, new Vector2(20, 12), Layout.Dim, B);
             Ui.ArtBox(Ui.MakeBox(root, Ds.BigPanel, Pal.Panel, Pal.Line, B + 1), "ov_big_panel");
-            Gfx.TextS(root, "도감", Ds.T36, Pal.Pip, B + 5, new Vector3(0, Ds.BigTitleY, 0));   // 큰 창 그림 위 크림 판
-            var close = new Btn(root, Ds.BigClose, Ds.BtnClose, Pal.Btn, Pal.Line, B + 5, "close"); Ui.ArtBox(close.box, "shop_close_btn"); close.Label("닫기 [Esc]", Ds.T24, Pal.Ink, default); close.click = () => closing = true; btns.Add(close);
+            Gfx.TextS(root, "도감", Ds.T36, Pal.Pip, B + 5, Ds.At(Ds.BigTitle, Ds.T36));   // 큰 창 그림 위 크림 판
+            var close = new Btn(root, Ds.BigClose, Ds.BtnClose, Pal.Btn, Pal.Line, B + 5, "close"); Ui.ArtBox(close.box, "shop_close_btn"); close.Label("닫기 [Esc]", Ds.T24, Pal.Ink, Ds.At(Ds.CloseLabel, Ds.T24)); close.click = () => closing = true; btns.Add(close);
             // 왼쪽 목록 4.0 · 12 · 막대 · 20 · 오른쪽 카드 (남은 폭 가운데)
             const float LX = Ds.WinL, LW = 4f, RH = .64f, BarX = LX + LW + Ds.S12 + .02f, CardX = (BarX + Ds.S20 + Ds.WinR) / 2;
             var card = new CardView(root, new Vector2(CardX, .9f), 4.6f, B + 5);

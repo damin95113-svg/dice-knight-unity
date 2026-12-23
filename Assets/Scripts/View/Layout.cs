@@ -54,8 +54,10 @@ namespace DiceKnight
         public const float DieSize = .85f;
 
         // §2.7 행동 버튼
-        public static readonly Vector2 RerollBtn = new Vector2(5.14f, -3.64f), FreezeBtn = new Vector2(5.14f, -4.63f), BtnSize = new Vector2(2.8f, 1.0f), FreezeBtnSize = new Vector2(2.8f, .9f);
-        public static readonly Vector2 Gauge = new Vector2(5.15f, -2.81f), GaugeSize = new Vector2(2.86f, .54f), LuckChip = new Vector2(5.15f, -2.3f);   // 던지기 게이지(버튼 위) · 행운
+        // 사용자 2026-12-23 "글씨 겹침": 다시 굴리기 글자는 버튼 그림 안에 안 들어가(홈 위 20px) 버튼 위 바깥 줄(RerollCap)로. 그 줄 32px을 내느라 게이지 +10px, 버튼 둘 -16px
+        public static readonly Vector2 RerollBtn = new Vector2(5.14f, -3.8f), FreezeBtn = new Vector2(5.14f, -4.79f), BtnSize = new Vector2(2.8f, 1.0f), FreezeBtnSize = new Vector2(2.8f, .9f);
+        public static readonly Vector2 Gauge = new Vector2(5.15f, -2.71f), GaugeSize = new Vector2(2.86f, .54f), LuckChip = new Vector2(5.15f, -2.2f);   // 던지기 게이지(버튼 위) · 행운
+        public static readonly Vector2 RerollCap = new Vector2(5.14f, -3.14f);   // 게이지 아래 끝(-2.98)과 버튼 위 끝(-3.30) 사이 가운데: 글자 22px 위아래 5px
         public static readonly Vector2 EndBtn = new Vector2(8.02f, -3.99f), EndBtnSize = new Vector2(2.76f, 2.5f);
 
         // §2.8 오버레이

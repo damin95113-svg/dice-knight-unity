@@ -207,7 +207,7 @@ namespace DiceKnight
                 case 15: return Step(code, "**턴 종료**를 누르면 공격한다", new Vector2(6f, -1.9f), Layout.EndBtn, H(R(Layout.EndBtn, Layout.EndBtnSize)), ClickAt(Layout.EndBtn), end: true, cond: () => g.endRequested);
                 // 2턴: 잠금 + 리롤 → 퍼펙트 둘
                 case 21: return Step(code, "지킬 눈은 **눌러서 잠금** — **3**을 눌러 보자", A, new Vector2(0, -3f), H(DieRect(0)), () => new PtrCmd { ok = true, click = true, a = g.dice.DiePos(0) }, cond: () => S.dice[0].locked);
-                case 22: return Step(code, "나머지만 **다시 굴리기** (턴마다 2번)", new Vector2(5.6f, -1.9f), Layout.RerollBtn, H(R(Layout.RerollBtn, Layout.BtnSize)), ClickAt(Layout.RerollBtn), reroll: true, cond: () => rollCount >= 1 && g.phase == Phase.Input);
+                case 22: return Step(code, "나머지만 **다시 굴리기** (턴마다 2번)", new Vector2(5.6f, -1.9f), Layout.RerollBtn, H(R(Layout.RerollBtn + new Vector2(0, .16f), Layout.BtnSize + new Vector2(0, .32f))), ClickAt(Layout.RerollBtn), reroll: true, cond: () => rollCount >= 1 && g.phase == Phase.Input);
                 case 23: return Step(code, "**3**과 **1**! **퍼펙트**를 두 번 낼 수 있다", A, default, H(DieRects(-1), Lane(0), Lane(2)), null, auto: 2f, click: true);
                 case 24: return Step(code, "**3** 둘을 **고블린**에게 — 페어 **9** = 체력 **9**", A, Top(2), H(DieRects(3), Lane(2)), Drag(3, 2), (d, at) => at == 2 && S.dice[d].v == 3, cond: () => CountAt(2) >= 2);
                 case 25: return Step(code, "**1**은 체력 **1**인 **박쥐**에게", A, Top(0), H(DieRects(1), Lane(0)), Drag(1, 0), (d, at) => at == 0 && S.dice[d].v == 1, cond: () => CountAt(0) >= 1);

@@ -74,7 +74,7 @@ namespace DiceKnight
             MakeFlame(P(Layout.HubForgeLight + new Vector2(0, -.6f)));
             bgArt.gameObject.SetActive(false); fg.gameObject.SetActive(false);   // 배경은 전투 필드 보라빛 단색 (사용자 2026-12-23 "배경 그냥 단색으로 가자 필드 보라빛")
             // 상단 바
-            Ui.ArtBox(Ui.MakeBox(transform, new Vector2(3.2f, Layout.ChipH), Pal.Panel, Pal.Line, 20, P(Layout.FloorChip), true, "nameChip"), "chip_l"); nameTx = Gfx.TextS(transform, "대장간", Ds.T24, Pal.Ink, 24, P(Layout.FloorChip));
+            Ui.ArtBox(Ui.MakeBox(transform, new Vector2(3.2f, Layout.ChipH), Pal.Panel, Pal.Line, 20, P(Layout.FloorChip), true, "nameChip"), "chip_l"); nameTx = Gfx.TextS(transform, "대장간", Ds.T24, Pal.Ink, 24, P(Layout.FloorChip) + Ds.At(Ds.ChipLFace, Ds.T24));
             scrapChip = Gfx.Go("scrapChip", transform, new Vector3(0, 5.0f, 0)).transform;
             Ui.ArtBox(Ui.MakeBox(scrapChip, new Vector2(3.0f, .64f), Pal.Panel, Pal.Ember, 20, default, true, "box"), "chip_l");
             var icon = Gfx.Go("icon", scrapChip, new Vector3(-1.0f, 0, 0)).transform;
@@ -112,7 +112,7 @@ namespace DiceKnight
             sumTx = Gfx.Text(transform, "", Ds.T24, Pal.Ink, 40, P(Layout.HubSummary));
             actBtn = new Btn(transform, Layout.HubActBtn, Layout.HubActBtnSize, Pal.Gold, Pal.Gold, 40, "act");
             Ui.ArtBox(actBtn.box, "hub_name_plate"); actBtn.enabled = () => cur.kind != K.None && cur.ok && Allow("exec"); actBtn.click = () => { if (!busy) StartCoroutine(DoAct()); };
-            actLbl = actBtn.Label("", Ds.T24, Pal.Pip, new Vector3(0, .18f, 0));   // 이름판 크림 면 가운데
+            actLbl = actBtn.Label("", Ds.T24, Pal.Pip, Ds.At(Ds.HubName, Ds.T24));   // 이름판 크림 면 가운데
             // 각인 목록
             Ui.MakeBox(fg, new Vector2(5.2f, 3.6f), Pal.Panel, Pal.Line, 2, P(Layout.HubEngraveList), true, "engrave");
             for (int r = 0; r < 3; r++)
@@ -133,7 +133,7 @@ namespace DiceKnight
             comboTx = Gfx.Text(transform, "", Ds.T24, Pal.Ink, 14, P(Layout.HubComboTable + new Vector2(-2.45f, .41f)), TextAnchor.UpperLeft); comboTx.lineSpacing = .875f;   // 줄 28px: 4줄이 판 아래 틀에 닿지 않게
             // 캐릭터 줄 (전투 화면의 플레이어 패널 자리)
             Ui.ArtBox(Ui.MakeBox(transform, new Vector2(5.88f, 3.28f), TealFace, Pal.Line, 2, P(CharPanel), true, "charPanel"), "hub_char_panel");   // 새 UI 통짜 (사용자 2026-12-22)
-            Gfx.TextS(transform, "캐릭터", Ds.T24, Pal.Pip, 24, P(CharPanel + new Vector2(0, 1.37f)));   // 그림 위쪽 크림 탭
+            Gfx.TextS(transform, "캐릭터", Ds.T24, Pal.Pip, 24, P(CharPanel) + Ds.At(Ds.HubCharTab, Ds.T24));   // 그림 위쪽 크림 탭
             for (int c = 0; c < NC; c++)
             {
                 var p = new Vector3(Layout.HubCharX[c], Layout.HubCharY, 0);
@@ -154,7 +154,7 @@ namespace DiceKnight
             if (!SmithOn) BuildAscend();
             departBtn = new Btn(transform, Layout.EndBtn, Layout.EndBtnSize, Pal.Gold, Pal.Gold, 40, "depart");
             Ui.ArtBox(departBtn.box, "end_turn_btn"); departBtn.enabled = () => Allow("go") && (!dark || Meta.EmberReady); departBtn.click = () => { if (!busy) StartCoroutine(Depart()); };
-            departLbl = Gfx.Display(departBtn.Label("출정", Ds.T36, Pal.Pip, new Vector3(0, .26f, 0))); departBtn.Label("[E]", Ds.T24, Pal.Pip, new Vector3(0, -.12f, 0));   // 금 면(가운데 +.10, 높이 86px) 가운데에 36 · 8 · 24
+            departLbl = Gfx.Display(departBtn.Label("출정", Ds.T36, Pal.Pip, Ds.EndOne)); departBtn.Label("[E]", Ds.T12, Pal.Pip, Ds.EndKey, TextAnchor.MiddleLeft);   // 전투 턴 종료와 같은 자리: 금 면 가운데 한 줄, [E]는 오른쪽 위 구석
             fg.gameObject.SetActive(SmithOn);
             acc = AccentOf("knight"); RefreshAll(true);
         }

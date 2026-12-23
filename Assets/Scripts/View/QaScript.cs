@@ -35,6 +35,7 @@ namespace DiceKnight
                 ("FX_boss", FxBossDie(false)),
                 ("FX_elite", FxBossDie(true)),
                 ("PL_calc", Calc()),
+                ("BTN_states", BtnStates()),
                 ("SEAL", Seal()),
                 ("CAST", Cast()),
                 ("SMOKE_floor", Smoke()),
@@ -228,6 +229,13 @@ namespace DiceKnight
         }
 
         // 연산식 패널: 기사 + 방패(다 막은 다음 턴) + 따라쟁이 포카드 2222, 작은 고추 1-1 페어 / 주사위 정보
+        // 행동 버튼 글자 상태: 공짜 꼬리표 + 주사위 남음 / 체력 3 꼬리표 + 스킬 켜짐
+        static IEnumerator BtnStates()
+        {
+            G.S = Rules.NewGame(7, new Loadout { faces = new[] { 5, 6, 4 }, ch = "knight" }); S.relics.Add("toss"); foreach (var d in S.dice) { d.at = Rules.Tray; d.locked = false; }
+            G.ShowBattle(true); G.board.Build(S); G.hud.Sync(S); G.dice.Sync(S); G.phase = Phase.Input; G.AfterChange(); yield return Wait(.5f); yield return Qa.ShotWait("BTN_toss");
+            S.relics.Add("blood"); S.rerolls = 0; S.charge = 1; S.freeze = true; G.AfterChange(); yield return Wait(.3f); yield return Qa.ShotWait("BTN_blood_freeze");
+        }
         static IEnumerator Calc()
         {
             G.S = Rules.NewGame(7, new Loadout { faces = new[] { 5, 6, 4 }, ch = "knight" });
