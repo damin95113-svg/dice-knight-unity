@@ -9,6 +9,9 @@ namespace DiceKnight
         public const string BreakChest = "chest";
         public static readonly string[] BreakDest = { BreakShop, BreakSmith, BreakChest };   // 눈 1·2·3 순
         public static int BreakRoll(State S) => 1 + (int)(Rnd(S) * 3);   // 1~3 고르게
+        public const int BreakRerolls = 1;   // 첫 굴림 뒤 다시 굴리기 횟수 (사용자 2026-12-24)
+        // 다시 굴리기: 남은 횟수가 있으면 하나 쓰고 같은 런 시드의 다음 눈(1~3, 같은 눈도 나온다). 없으면 0이고 시드를 건드리지 않는다
+        public static int BreakReroll(State S, ref int left) { if (left <= 0) return 0; left--; return BreakRoll(S); }
         public static string BreakOf(int roll) => BreakDest[roll - 1];
         // 쉼터 보물상자: 그 층 상점과 같은 확률의 유물 3개 (쉼터 층은 막 끝이 아니라 ChestOffer = Offer)
         public static List<RelicDef> BreakChestOffer(State S) => ChestOffer(S);
