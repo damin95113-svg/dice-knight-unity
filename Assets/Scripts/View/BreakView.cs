@@ -161,7 +161,7 @@ namespace DiceKnight
             for (int i = 0; i < 3; i++) if (i != roll - 1) shades[i] = Ui.Rect(cards[i].root, Layout.RewardCardSize, A(Layout.Dim, 0), B + 40);
             StartCoroutine(Tw.Run(.3f, Ease.OutBack, k => { cb.offPos = new Vector3(0, .3f * k, 0); pop[roll - 1] = 1 + .06f * k; }));
             StartCoroutine(Tw.Run(.25f, Ease.OutCubic, k => { for (int i = 0; i < 3; i++) if (shades[i]) { shades[i].color = A(Layout.Dim, .65f * k); cards[i].offPos = new Vector3(0, -.18f * k, 0); pop[i] = 1 - .05f * k; } }, dim));
-            QaBreakLit = true;
+            QaBreakLit = true; cb.gemBoost = 1;   // 나온 카드의 보석 빛이 밝아진다
             for (float t = 0; t < .55f && !(t > .3f && Tap()); t += Time.deltaTime) { glowA[roll - 1] = Mathf.Min(1, t * 6) * (.65f + .2f * Mathf.Sin(t * 9)); yield return null; }   // 머묾: 클릭·Space로 건너뛴다
 
             // 퇴장: 나온 카드가 다가오고 나머지는 떨어진다. 금빛 번쩍임과 어둠이 장면 바뀌는 순간을 덮는다

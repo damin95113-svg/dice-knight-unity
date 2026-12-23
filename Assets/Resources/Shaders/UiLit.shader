@@ -16,6 +16,7 @@ Shader "DK/UiLit"
             sampler2D _MainTex; float4 _MainTex_TexelSize;
             float4 _DkMouse;   // xy 마우스 월드 좌표, z 켜짐 0..1
             float4 _DkLight;   // x 반경(u), y 세기, z 기본 밝기, w 광원 높이(u)
+            float4 _DkGem, _DkGemCol;   // 카드 보석 광원 (렌더러별 MaterialPropertyBlock, Btn.gemLit): xy 월드 좌표, z 세기(0 = 끔), w 반경 / rgb 빛 색
             struct appdata { float4 vertex : POSITION; float4 color : COLOR; float2 uv : TEXCOORD0; };
             struct v2f { float4 pos : SV_POSITION; fixed4 color : COLOR; float2 uv : TEXCOORD0; float2 wp : TEXCOORD1; };
             v2f vert (appdata v) { v2f o; o.pos = UnityObjectToClipPos(v.vertex); o.color = v.color; o.uv = v.uv; o.wp = mul(unity_ObjectToWorld, v.vertex).xy; return o; }
@@ -26,8 +27,9 @@ Shader "DK/UiLit"
                 float2 d = _DkMouse.xy - i.wp;
                 float att = saturate(1 - length(d) / _DkLight.x); att *= att * _DkMouse.z;
                 float base = lerp(.85, _DkLight.z, _DkMouse.z);   // 마우스가 없으면(터치·화면 밖) 조금 밝게
-                float dif = 0;
-                [branch] if (att > 0)   // 노말(텍스처 8번 읽기)은 빛이 닿는 픽셀만. 반경 밖·터치 화면은 1번 읽고 끝 (결과는 같다: att = 0 이면 원래도 base 만 곱했다)
+                float dif = 0, gdif = 0;
+                float2 gd = _DkGem.xy - i.wp; float gatt = _DkGem.z > 0 ? saturate(1 - length(gd) / _DkGem.w) : 0; gatt *= gatt * _DkGem.z;
+                [branch] if (att > 0 || gatt > 0)   // 노말(텍스처 8번 읽기)은 빛이 닿는 픽셀만. 반경 밖·터치 화면은 1번 읽고 끝 (결과는 같다: att = 0 이면 원래도 base 만 곱했다)
                 {
                     float2 ts = _MainTex_TexelSize.xy; float2 uv = (floor(i.uv / ts) + .5) * ts;   // 도트 한 칸에 노말 하나 (블러 없음)
                     float tl = H(uv + ts * float2(-1, 1)), t = H(uv + ts * float2(0, 1)), tr = H(uv + ts * float2(1, 1));
@@ -37,8 +39,9 @@ Shader "DK/UiLit"
                     float3 n = normalize(float3(-gx * 3, -gy * 3, 1));
                     float3 L = float3(d, _DkLight.w);
                     dif = saturate(dot(n, L) / length(L));
+                    float3 G = float3(gd, .45); gdif = saturate(dot(n, G) / length(G));   // 보석은 틀 바로 위 낮은 높이: 요철 옆면이 살아난다
                 }
-                c.rgb *= base + dif * att * _DkLight.y * 1.6 * float3(1, .72, .5);
+                c.rgb *= base + dif * att * _DkLight.y * 1.6 * float3(1, .72, .5) + gdif * gatt * _DkGemCol.rgb;
                 c.rgb *= c.a;
                 return c;
             }

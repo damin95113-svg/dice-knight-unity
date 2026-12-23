@@ -293,7 +293,7 @@ namespace DiceKnight
             og.gameObject.SetActive(true); live = false; bool restPick = pick == offer.Count; Ui.Snd(restPick ? "rest" : "relic_get");
             for (int i = 0; i < n; i++)
                 if (i != pick) { var b = cards[i]; StartCoroutine(Tw.Run(.2f, Ease.InCubic, k => b.offPos = new Vector3(0, -9 * k, 0))); }
-            var cb = cards[pick]; cb.hoverScale = 1.15f; cb.face = Color.Lerp(Pal.Panel, Pal.Ink, .35f); StartCoroutine(Tw.Run(.12f, null, k => cb.face = Color.Lerp(Color.Lerp(Pal.Panel, Pal.Ink, .35f), Pal.Panel, k)));
+            var cb = cards[pick]; cb.hoverScale = 1.15f; cb.gemBoost = 1; cb.face = Color.Lerp(Pal.Panel, Pal.Ink, .35f); StartCoroutine(Tw.Run(.12f, null, k => cb.face = Color.Lerp(Color.Lerp(Pal.Panel, Pal.Ink, .35f), Pal.Panel, k)));
             float tt = Time.unscaledTime; while (Time.unscaledTime - tt < .5f) { foreach (var b in cards) b.Tick(new Vector2(99, 99), true, Time.unscaledDeltaTime); cb.offPos = new Vector3(0, .12f, 0); yield return null; }
             yield return Tw.Run(.2f, null, k => dim.color = A(Layout.Dim, Layout.Dim.a * (1 - k)));
             Destroy(root.gameObject); active--; if (discard != null) onDiscard(discard); done(restPick ? null : offer[pick].id);
@@ -303,6 +303,7 @@ namespace DiceKnight
         Transform RelicFace(Btn b, RelicDef rd, Color col, Color edge, string tag, string key, Color keyCol, int B, bool muteTag = false)
         {
             Ui.ArtBox(b.box, "card_reward"); for (int g = -1; g <= 1; g += 2) Ui.Diamond(b.root, .2f, edge, B + 22, new Vector3(0, g * 2.05f, 0), "rareGem");   // 위·아래 보석 = 등급색
+            b.gemLit = b.box.art; b.gemAt = new Vector3(0, 2.05f, 0); b.gemCol = Color.Lerp(edge, new Color(1, .78f, .45f), .4f);   // 위 보석에서 틀에 비치는 빛 (UiLit, 사용자 2026-12-23). 따뜻한 금색 쪽으로
             if (tag != null) Gfx.Text(b.root, tag, Ds.T24, muteTag ? Pal.Mute : edge, B + 24, new Vector3(b.size.x / 2 - .4f, CardTagY, 0), TextAnchor.MiddleRight);
             var ig = Gfx.Go("icon", b.root, new Vector3(0, CardIconY, 0)).transform;
             Gfx.Text(b.root, key, Ds.T24, keyCol, B + 24, new Vector3(0, CardKeyY, 0));   // 그림 아래 홈 가운데

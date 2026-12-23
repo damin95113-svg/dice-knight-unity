@@ -405,6 +405,8 @@ namespace DiceKnight
         public Color face, edge;
         public float hoverScale = 1.04f, hoverLift, pulseAmp, pulsePeriod = 1.2f, scaleX = 1;
         public Vector3 offPos; public float offRot;
+        public SpriteRenderer gemLit; public Vector3 gemAt; public Color gemCol; public float gemBoost;   // 카드 틀 보석 광원 (UiLit _DkGem): gemAt = root 기준 보석 자리, gemBoost 0..1 = 강조 (나온 카드·고른 카드)
+        static MaterialPropertyBlock gemMpb;
         public bool Hover, Pressed; public float held; public int order;   // held: 이번에 누르고 있던 시간(초)
         SpriteRenderer mask; Vector3 basePos; float sc = 1, lift, shake, flash; bool down, wasHot;
         static readonly Color MaskCol = new Color(21 / 255f, 17 / 255f, 31 / 255f, .6f);
@@ -415,6 +417,15 @@ namespace DiceKnight
             root = Gfx.Go(name, parent, center).transform;
             box = Ui.MakeBox(root, size, face, edge, order, default, shadow);
             mask = Gfx.Spr(root, Ui.Cut(Mathf.Min(size.x, size.y) < 1f), MaskCol, order + 9, default, "mask"); mask.drawMode = SpriteDrawMode.Sliced; mask.size = size; mask.enabled = false;
+        }
+        // 보석 자리 고정 점광원: 은은한 기본(.7), 마우스가 올라가면 조금, 강조(gemBoost)면 더 밝게. 반짝임 없음
+        void GemLight(bool hot)
+        {
+            gemMpb ??= new MaterialPropertyBlock(); gemLit.GetPropertyBlock(gemMpb);
+            var p = root.TransformPoint(gemAt); float s = root.lossyScale.y;
+            gemMpb.SetVector("_DkGem", new Vector4(p.x, p.y, .7f + (hot ? .3f : 0) + .7f * gemBoost, 3.6f * s));
+            gemMpb.SetVector("_DkGemCol", new Vector4(gemCol.r, gemCol.g, gemCol.b, 1));
+            gemLit.SetPropertyBlock(gemMpb);
         }
         public TextMesh Label(string s, float sz, Color c, Vector3 pos, TextAnchor a = TextAnchor.MiddleCenter, int add = 3) => Gfx.TextS(root, s, sz, c, order + add, pos, a);
         public void Deny() { shake = .3f; flash = 1; }
@@ -438,6 +449,7 @@ namespace DiceKnight
             root.localScale = new Vector3(s * scaleX, s, 1);
             root.localPosition = basePos + offPos + new Vector3(shake > 0 ? Mathf.Sin(shake * 90) * .07f * Mathf.Clamp01(shake / .3f) : 0, Pressed ? -.04f : lift, 0);
             root.localEulerAngles = new Vector3(0, 0, offRot);
+            if (gemLit) GemLight(hot);
             var f = Ui.Face(face); if (hot) f = Color.Lerp(f, Pal.Ink, .1f); if (flash > 0) f = Color.Lerp(f, Pal.Red, flash);
             box.fill.color = f; box.SetEdge(hot ? Pal.Gold : (flash > 0 ? Color.Lerp(edge, Pal.Red, flash) : edge));
             if (box.art) box.art.color = flash > 0 ? Color.Lerp(Color.white, Pal.Red, flash * .6f) : Pressed ? new Color(.82f, .8f, .86f) : Color.white;   // 그림 버튼: 누르면 살짝 어둡게, 거부되면 붉게
