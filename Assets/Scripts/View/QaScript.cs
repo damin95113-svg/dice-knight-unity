@@ -469,7 +469,7 @@ namespace DiceKnight
         static IEnumerator BreakShot()
         {
             if (S == null) yield return NewFloor(7, new[] { 4, 4, 3 }, "knight", 0);
-            Overlays.QaBreakRoll = 3; Overlays.QaBreakLit = false; G.StartCoroutine(G.hud.GetComponent<Overlays>().QaBreak(S)); while (!Overlays.QaBreakLit) yield return null; yield return Wait(.3f); yield return Qa.ShotWait("UI_break"); yield return Wait(1f); Overlays.QaBreakRoll = -1;
+            Overlays.QaBreakRoll = 3; Overlays.QaBreakLit = false; Qa.Burst("ROLL", 110, 3); G.StartCoroutine(G.hud.GetComponent<Overlays>().QaBreak(S)); while (!Overlays.QaBreakLit) yield return null; yield return Wait(.3f); yield return Qa.ShotWait("UI_break"); yield return Wait(3f); Overlays.QaBreakRoll = -1;
         }
 
         // ESC 메뉴 한 장 (닫지 않는다: -qaonly 맨 끝에 둘 것)
