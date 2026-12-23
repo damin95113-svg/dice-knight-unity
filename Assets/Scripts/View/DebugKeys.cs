@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace DiceKnight
 {
-    // 디버그 키 (사용자 2026-12-20): P 유물 고르기 창 · I 주사위 6면 모두 해금 · U 리롤 가득 · O 층 스킵. 오른쪽 빈칸에 워터마크로 키 목록. F5~F8과 같은 조건(입력 단계)에서만
+    // 디버그 키 (사용자 2026-12-20): P 유물 고르기 창 · I 주사위 6면 모두 해금 · U 리롤 가득 · O 층 스킵 · Y 다음 막. 오른쪽 빈칸에 워터마크로 키 목록. F5~F8과 같은 조건(입력 단계)에서만
     public class DebugKeys : MonoBehaviour
     {
         public static bool Open;
@@ -25,13 +25,19 @@ namespace DiceKnight
             // F5 방 클리어 · F6 런 쇠조각 +100 · F7 체력 가득 · F8 스킬 충전 가득 (사용자 2026-12-17, Game.cs에서 옮김)
             bool f5 = Input.GetKeyDown(KeyCode.F5), o = Input.GetKeyDown(KeyCode.O);
             if (f5 || o) { g.DebugClear(); if (o) g.hud.Log("[디버그] 층 스킵"); return true; }
+            if (Input.GetKeyDown(KeyCode.Y))   // 다음 막: 이 막 보스층으로 옮긴 뒤 층 클리어 → 보통 막 끝 흐름(상자·회복·뼈 주사위·막 페이드)
+            {
+                int act = Rules.Act(S.stage);
+                if (Rules.Endless(S.stage) || (act + 1) * 6 >= Rules.STAGES.Length) { g.hud.Log("[디버그] 마지막 막이라 막 이동 없음 (O로 층 스킵)"); return true; }
+                S.stage = act * 6 + 5; g.DebugClear(); g.hud.Log("[디버그] 다음 막으로"); return true;
+            }
             if (Input.GetKeyDown(KeyCode.F6)) { S.scrap += 100; g.hud.Sync(S); g.hud.Log("[디버그] 쇠조각 +100 (이번 런 " + S.scrap + ")"); }   // 런 지갑 (상점용)
             if (Input.GetKeyDown(KeyCode.F7)) { S.hp = S.max; g.hud.Sync(S); g.hud.Log("[디버그] 체력 가득"); }
             if (Input.GetKeyDown(KeyCode.F8)) { S.charge = Rules.ChargeCap(S); g.hud.Sync(S); g.hud.Log("[디버그] 스킬 충전 가득"); }   // F5와 같은 경로: 보드를 비우고 턴을 끝내 보통 층 클리어(보상·상점) 흐름으로
             return false;
         }
 
-        const string Mark = "디버그\nF5 방 클리어\nF6 쇠조각 +100\nF7 체력 가득\nF8 스킬 충전\nP 유물 고르기\nI 주사위 6면\nU 리롤 가득\nO 층 스킵";
+        const string Mark = "디버그\nF5 방 클리어\nF6 쇠조각 +100\nF7 체력 가득\nF8 스킬 충전\nP 유물 고르기\nI 주사위 6면\nU 리롤 가득\nO 층 스킵\nY 다음 막";
         GUIStyle markSt;
         // 워터마크: 보드와 오른쪽 유물 칸 사이 빈자리에 흐리게. Label은 클릭을 먹지 않는다
         void DrawMark()
