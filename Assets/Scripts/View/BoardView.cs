@@ -504,6 +504,7 @@ namespace DiceKnight
             if (defSlot != null) defSlot.root.gameObject.SetActive(true);
             var all = new List<MonsterView>(); var order = new List<MonsterView>();
             for (int c = 0; c < cols; c++) foreach (var v in L[c]) { v.gameObject.SetActive(false); order.Add(v); }
+            if (S.stage == 0 && (Qa.Active ? OpenBeatQa : Tutorial.Done)) yield return OpenBeat();   // 빈 탑에 빛이 먼저. 튜토리얼 판 1층엔 없다
             order.Sort((a, b) => { int ra = L[IndexLane(a)].IndexOf(a), rb = L[IndexLane(b)].IndexOf(b); if (boss && a.boss != b.boss) return a.boss ? 1 : -1; return ra != rb ? ra.CompareTo(rb) : IndexLane(a).CompareTo(IndexLane(b)); });
             string name = Hud.FloorName(S.stage);
             StartCoroutine(Banner((S.stage + 1) + "층 · " + name, cols + "열 · 몬스터 " + total, Pal.Gold, .25f, .6f, .2f)); Sfx("floor_banner");
@@ -520,6 +521,28 @@ namespace DiceKnight
             yield return Tw.Wait(.3f);
             Sync(S);
         }
+        // 1층 첫 진입 (사용자 2026-12-23 오프닝 연출): 어두운 탑 안에서 양쪽 횃불 자리에 빛이 차례로 켜지고, 밝아지는 동안 층이 깔린다. 클릭·키 = 바로 다음
+        public static bool OpenBeatQa;   // QA GFX_open만 켠다 (다른 QA 장면은 예전 그대로)
+        IEnumerator OpenBeat()
+        {
+            Backdrop.Dim(.3f, 10);
+            float t = 0; int lit = 0; var fl = new SpriteRenderer[2];
+            while (t < .75f && !(t > .05f && Input.anyKeyDown))
+            {
+                t += Time.deltaTime;
+                if (lit < 2 && t >= .15f + lit * .28f)
+                {
+                    var p = new Vector3(lit == 0 ? -4.9f : 4.9f, 3.2f, 0);
+                    fl[lit] = Gfx.GlowSpr(transform, Ember(.55f), 2.4f, -46, p); Lighting.Pulse(p, Pal.Ember, 5.5f, 1.3f, 1f, .1f, false, .6f, false);
+                    Sfx("forge_whoosh", 1.2f + .15f * lit, .3f); Burst(p, Pal.Ember, 6, .7f, .3f, .6f, -.3f, false); lit++;
+                }
+                yield return null;
+            }
+            Backdrop.Dim(1, 2.2f);
+            foreach (var s in fl) if (s) StartCoroutine(FadeOut(s, .55f, .8f));   // 층이 깔리는 동안 불꽃은 벽 횃불 속으로 잦아든다
+        }
+        static Color Ember(float a) { var c = Pal.Ember; c.a = a; return c; }
+        IEnumerator FadeOut(SpriteRenderer s, float a0, float dur) { yield return Tw.Run(dur, null, k => { if (s) s.color = Ember(a0 * (1 - k)); }, s); if (s) Destroy(s.gameObject); }
         int IndexLane(MonsterView v) { for (int c = 0; c < cols; c++) if (L[c].Contains(v)) return c; return 0; }
         IEnumerator Counted(IEnumerator it, System.Action done) { yield return it; done(); }
         IEnumerator RiseLane(int c, float delay) { yield return Tw.Wait(delay); var tr = lane[c]; var a = tr.localPosition; var b = new Vector3(a.x, 0, 0); yield return Tw.Run(.25f, Ease.OutCubic, k => tr.localPosition = Vector3.Lerp(a, b, k), tr); tr.localPosition = b; }

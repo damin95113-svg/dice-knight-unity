@@ -31,6 +31,7 @@ namespace DiceKnight
                 ("GFX_hit", GfxHit()),
                 ("GFX_mood", GfxMood()),
                 ("GFX_hurt", GfxHurt()),
+                ("GFX_open", GfxOpen()),
                 ("FX_boss", FxBossDie(false)),
                 ("FX_elite", FxBossDie(true)),
                 ("PL_calc", Calc()),
@@ -195,6 +196,15 @@ namespace DiceKnight
                 S.hp = S.max; G.phase = Phase.Input; G.AfterChange(); yield return Wait(.3f);
                 G.phase = Phase.Busy; Qa.Burst(pass == 0 ? "GFX_hurt" : "GFX_block", 45, 2); yield return G.Resolve(); yield return Wait(.4f);
             }
+        }
+
+        // 오프닝 연출: 타이틀 풀 인트로(0.05초 간격) → 1층 첫 진입(OpenBeat)
+        static IEnumerator GfxOpen()
+        {
+            Overlays.IntroSeen = false; Qa.Burst("OPEN_title", 80, 3); yield return G.hud.Title();
+            BoardView.OpenBeatQa = true; G.S = Rules.NewGame(7, new Loadout { faces = new[] { 4, 4, 3 }, ch = "knight" });
+            G.ShowBattle(true); G.phase = Phase.Busy; G.hud.Sync(S); G.board.Build(S); G.dice.Sync(S);
+            Qa.Burst("OPEN_floor", 50, 3); yield return G.board.FloorIntro(S); BoardView.OpenBeatQa = false; yield return Wait(.3f);
         }
 
         // 그래픽 스레드: 엘리트 대화 초상 빛 + 막별 배경 교차 (1→5막, 막마다 1.2초)
