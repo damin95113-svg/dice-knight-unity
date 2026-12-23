@@ -1,5 +1,5 @@
 // 대장장이 눈 새기기 연출 (사용자 2026-12-23, 가마솥 장면 흐름 참고): 왼쪽 대장장이·모루, 오른쪽 도가니.
-// 쇠조각이 하나씩 도가니로 → 달아올라 불티 → 쇳물이 면으로 → 망치 3번 → 새 눈이 찍히며 빛남 → 줄로 돌아감. 약 2.1초.
+// 줄의 최대 눈 면이 모루로 → 쇠조각이 하나씩 도가니로 → 달아올라 불티 → 쇳물이 면으로 → 망치 3번 → 새 눈으로 바뀌며 빛남 → 줄로 돌아감. 약 2.1초.
 // 시간표 하나(t)로 그린다: 클릭·Space·Enter면 그 자리에서 끝 상태로. 규칙(Rules.CarveRun)은 부르는 쪽이 먼저 끝낸다. 연출만.
 // 그림: 대장장이·모루는 허브 픽셀 그림(px/smith_*) 재사용, 도가니는 코드로 찍은 임시 픽셀 그림.
 using System.Collections;
@@ -55,12 +55,12 @@ namespace DiceKnight
             void Spark(Vector3 p, int n) => Gfx.Burst(W(p), Pal.Ember, n, 3f, .12f, .4f, 1.5f, B + 34);
             static float K01(float t, float a, float b) => Mathf.Clamp01((t - a) / (b - a));
 
-            // newFace = 새로 생긴 눈, rowFace = 줄의 그 면(연출 동안 숨김), rows = 줄 묶음(어둡게), counter = 판 위 쇠조각 숫자
+            // newFace = 새로 생긴 눈, rowFace = 줄의 최대 눈 면(연출 동안 숨김, 날아가는 동안은 이전 눈 newFace-1), rows = 줄 묶음(어둡게), counter = 판 위 쇠조각 숫자
             public IEnumerator Play(int newFace, float rowSize, Transform rowFace, int cost, TextMesh counter, int before, int after, Fader rows)
             {
                 Vector3 rp = rowFace.localPosition, lift = FaceP + new Vector3(0, .62f, 0); rowFace.gameObject.SetActive(false);
                 float r0 = rowSize / FaceS; int n = Mathf.Clamp(cost / 3 + 1, 3, 7);
-                var carry = new FaceV(root, FaceS, B + 20, rp); carry.Set(newFace, true, null, 0, ""); carry.Ghost(true, new Color(1, 1, 1, 0)); carry.t.localScale = Vector3.one * r0;
+                var carry = new FaceV(root, FaceS, B + 20, rp); carry.Set(newFace - 1, false, null, 0); carry.t.localScale = Vector3.one * r0;
                 var chips = new SpriteRenderer[n]; var jit = new Vector3[n];
                 for (int i = 0; i < n; i++) { chips[i] = Ui.Diamond(root, .2f, Color.Lerp(Pal.Ember, Pal.Ivory, (i % 3) * .2f), B + 32, From, "chip"); chips[i].enabled = false; jit[i] = new Vector3(Random.Range(-.3f, .3f), 0, 0); }
                 var blob = Ui.Disc(root, .3f, LavaHot, B + 33, Mouth, "blob"); var blobG = Gfx.GlowSpr(root, Pal.Ember, 1.3f, B + 32, Mouth); blob.enabled = blobG.enabled = false;
@@ -112,7 +112,6 @@ namespace DiceKnight
                         ov.StartCoroutine(Tw.Squash(anvil.transform, .06f, .14f));   // 다음 망치(.16 뒤) 전에 끝나야 기준 크기가 안 밀린다 ov.StartCoroutine(Tw.Shake(root.parent, last ? .06f : .035f, .14f));
                         Lighting.Pulse(W(HitP), Pal.Ember, 2.2f, .9f, .25f, order: B + 4);
                         carry.Heat(last ? Color.white : Pal.Ember, last ? 1 : .6f - .25f * k);
-                        if (k >= 1) carry.Ghost(true, new Color(1, 1, 1, last ? 1 : .6f));
                     }
                     Pose(pose);
                     // f) 새 눈이 찍힌다: 흰 → 금 번쩍, 살짝 커졌다 돌아옴, 글자
