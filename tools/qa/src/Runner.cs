@@ -101,6 +101,7 @@ namespace DkQa
                             else { var id = bot.PickRelic(S, off); R.PickRelic(S, id); L.picks.Add((S.stage + 1) + ":" + id + "/" + string.Join("|", off.Select(x => x.id))); }
                         }
                         if (R.ActDieBoon(S.stage)) { R.ActBreak(S, "boon_die"); L.picks.Add((S.stage + 1) + ":boon_die"); }   // 1·2막 끝: 뼈 주사위 +1 (Game.BetweenFloors)
+                        if (R.ActEnd(S.stage) && S.stage + 1 < R.STAGES.Length) R.ActMend(S);   // 막 이동 회복 (Game.BetweenFloors, b66b9b0)
                         if (R.ShopFloor(S.stage)) L.breaks.Add((S.stage + 1) + ":" + bot.Break(S, L));
                         R.NextStage(S); floorTurns = 0; floorHp0 = S.hp;
                         continue;
