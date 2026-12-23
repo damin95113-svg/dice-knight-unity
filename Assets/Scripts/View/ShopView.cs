@@ -11,8 +11,8 @@ namespace DiceKnight
     {
         public static int QaTip = -1;   // QA 훅 (일렬 좌판에선 안 씀, QaScript 호환)
         class ShopSlot { public Btn b; public Transform cg, pg; public TextMesh price, soldT; public SpriteRenderer dia; }
-        const float ShopCY = .15f;
-        static readonly Vector3 KeeperPos = new Vector3(-7.3f, .35f, 0), BubblePos = new Vector3(-7.3f, 2.75f, 0), ScrapPos = new Vector3(7.15f, 4.05f, 0);
+        const float ShopCY = .16f;   // card_shop 188칸(짝수). 6칸 카드(169칸)는 .15
+        static readonly Vector3 KeeperPos = new Vector3(-7.3f, .35f, 0), BubblePos = new Vector3(-7.3f, 2.75f, 0), ScrapPos = new Vector3(7.08f, 4.08f, 0);   // 쇠조각 칩 면(6.51~8.79, 그림 중심보다 3px 위) 안: 12 · 마름모 · 8 · 숫자 36 … 이름 24 · 12
         static readonly string[] KeeperHi = { "황금마차에 어서 옵쇼!", "쇠조각만 있으면 뭐든 드립죠.", "오늘 물건은 쓸 만합니다요.", "둘러보세요. 흥정은 안 받습니다요.", "유물은 귀하신 몸이라 좀 비쌉죠." };
         static readonly string[] KeeperThx = { "탁월한 안목이십니다요!", "잘 쓰시라굽쇼.", "거래 감사합니다요." };
 
@@ -45,7 +45,7 @@ namespace DiceKnight
         // 값표가 쇠조각 쪽으로 날아가며 흐려진다
         IEnumerator PriceFly(Transform p, string s, Vector3 from, Vector3 to, int order)
         {
-            var t = Gfx.TextS(p, s, .4f, Pal.Ember, order, from); var tr = t.transform;
+            var t = Gfx.TextS(p, s, Ds.T36, Pal.Ember, order, from); var tr = t.transform;
             yield return Tw.Run(.3f, Ease.InCubic, k => { if (!tr) return; tr.localPosition = Vector3.Lerp(from, to, k); t.color = A(Pal.Ember, 1 - .7f * k); }, t);
             if (t) Destroy(t.gameObject);
         }
@@ -57,35 +57,37 @@ namespace DiceKnight
             active++; var root = NewRoot("shop"); const int B = 100; bool live = false;
             var dim = Ui.Rect(root, new Vector2(20, 12), A(Layout.Dim, 0), B);
             var og = Gfx.Go("shop", root).transform;   // 유물 교체 단계에서 통째로 숨긴다
-            Gfx.TextS(og, "황금마차", .8f, Pal.Gold, B + 10, new Vector3(0, 4.05f, 0));
-            Gfx.Text(og, "1~" + n + " 키 사기 · R 리롤 · Space 떠나기", .24f, Pal.Mute, B + 10, new Vector3(0, 3.45f, 0));
+            Gfx.TextS(og, "황금마차", Ds.D72, Pal.Gold, B + 10, new Vector3(0, 4.05f, 0));   // 제목 72 · 12 · 부제 24
+            Gfx.Text(og, "1~" + n + " 키 사기 · R 리롤 · Space 떠나기", Ds.T24, Pal.Mute, B + 10, new Vector3(0, 3.45f, 0));
             // 보유 쇠조각
-            Ui.ArtBox(Ui.MakeBox(og, new Vector2(2.6f, .8f), Pal.Panel, Pal.Ember, B + 10, new Vector3(7.75f, 4.05f, 0)), "shop_scrap_chip");
-            Ui.Diamond(og, .26f, Pal.Ember, B + 14, new Vector3(6.85f, 4.05f, 0));
-            var scrapT = Gfx.TextS(og, S.scrap.ToString(), .46f, Pal.Ember, B + 14, ScrapPos, TextAnchor.MiddleLeft);
-            Gfx.Text(og, "쇠조각", .2f, Pal.Mute, B + 14, new Vector3(8.62f, 4.05f, 0), TextAnchor.MiddleRight);
+            Ui.ArtBox(Ui.MakeBox(og, new Vector2(2.76f, 1.02f), Pal.Panel, Pal.Ember, B + 10, new Vector3(7.7f, 4.05f, 0)), "shop_scrap_chip");   // 오른쪽 여백 52, 위 84
+            Ui.Diamond(og, .26f, Pal.Ember, B + 14, new Vector3(6.82f, 4.08f, 0));
+            var scrapT = Gfx.TextS(og, S.scrap.ToString(), Ds.T36, Pal.Ember, B + 14, ScrapPos, TextAnchor.MiddleLeft);
+            Gfx.Text(og, "쇠조각", Ds.T24, Pal.Mute, B + 14, new Vector3(8.67f, 4.08f, 0), TextAnchor.MiddleRight);
 
             var btns = new List<Btn>(); var slots = new ShopSlot[n]; int want = -1; bool wantReroll = false, wantLeave = false;
             bool six = n > 5;   // 6칸이면 카드를 좁혀 대장장이와 안 겹치게
-            var ShopCard = six ? new Vector2(2.2f, 3.38f) : new Vector2(2.44f, 3.76f); float ShopPitch = six ? 2.35f : 2.65f, ShopCX = six ? 1.9f : 1.3f;   // 카드 그림(card_shop6/card_shop) 크기 그대로
+            var ShopCard = six ? new Vector2(2.2f, 3.38f) : new Vector2(2.44f, 3.76f); float ShopPitch = ShopCard.x + (six ? Ds.S12 : Ds.S20), ShopCX = six ? 1.9f : 1.3f, ShopY = six ? .15f : ShopCY;   // 카드 그림(card_shop6/card_shop) 크기 그대로
             float hw = ShopCard.x / 2, hh = ShopCard.y / 2;
             // 카드 내용 (리롤하면 다시 그린다)
             void Fill(int i)
             {
                 var s = slots[i]; var it = items[i]; if (s.cg) Destroy(s.cg.gameObject);
-                var cg = s.cg = Gfx.Go("c", s.b.root).transform; var ig = Gfx.Go("icon", cg, new Vector3(0, hh - 1.12f, 0)).transform;
+                // 카드 안쪽 면(위 hh-.42 ~ 가격 홈) 세로 배치: 8 · 꼬리표 24 · 4 · 그림 72 · 8 · 이름 24 · 8 · 선 2 · 12 · 설명 24 (3줄까지 줄 32) · 8 (Ds 여백)
+                const float TagY = .62f, IconY = 1.14f, Icon = .72f, NameY = 1.7f, RuleY = 1.91f, DescTop = 2.04f, DescBot = .82f;
+                var cg = s.cg = Gfx.Go("c", s.b.root).transform; var ig = Gfx.Go("icon", cg, new Vector3(0, hh - IconY, 0)).transform;
                 string name, desc, tag; Color edge, tagCol = Pal.Mute;
                 if (it.kind == "relic")
                 {
                     var d = Rules.Relic(it.id); int r = Mathf.Clamp(Rules.Rarity(it.id), 0, Rules.RarityName.Length - 1); edge = tagCol = RareCol(r);
                     name = d.name; desc = Ui.Desc(d.desc); tag = Rules.RarityName[r] + (string.IsNullOrEmpty(d.tag) ? "" : " · " + d.tag);
                     if (r == 2) Gfx.GlowSpr(cg, Pal.Gold, 3.2f, B + 19);   // 전설: 은은한 금빛
-                    if (PxArt.Icon(ig, "relic_" + d.id, .85f, B + 24) == null) Ui.LetterTile(ig, .85f, Gfx.Hex(d.color), Ui.First(d.name), B + 24);
+                    if (PxArt.Icon(ig, "relic_" + d.id, Icon, B + 24) == null) Ui.LetterTile(ig, Icon, Gfx.Hex(d.color), Ui.First(d.name), B + 24);
                 }
                 else if (it.kind == "die")
                 {
                     edge = Pal.Blue; name = Rules.DieName(it.id); desc = Ui.Desc(Rules.DieDesc(it.id) + " (" + Rules.DieTurns(it.id) + "회 사용)"); tag = "임시 주사위";
-                    var dd = new Ui.Die2D(ig, .75f, B + 23, default); dd.Set(it.id == "low" ? 2 : it.id == "high" ? 5 : it.id == "reset" ? 1 : 3);
+                    var dd = new Ui.Die2D(ig, Icon - .08f, B + 23, default); dd.Set(it.id == "low" ? 2 : it.id == "high" ? 5 : it.id == "reset" ? 1 : 3);
                 }
                 else if (it.kind == "clover")
                 {
@@ -97,15 +99,14 @@ namespace DiceKnight
                 {
                     edge = Pal.Green; name = "회복 물약"; int amt = Rules.PotionAmt(S); tag = "소모품";
                     desc = Ui.Desc("체력 " + amt + " 회복 (" + S.hp + " → " + Mathf.Min(S.max, S.hp + amt) + ")");
-                    Ui.Disc(ig, .62f, Pal.Green, B + 24, new Vector3(0, -.08f, 0)); Ui.Rect(ig, new Vector2(.2f, .24f), Pal.Mute, B + 24, new Vector3(0, .3f, 0));
-                    Ui.Rect(ig, new Vector2(.3f, .08f), Pal.Ivory, B + 25, new Vector3(0, .44f, 0)); Ui.Disc(ig, .14f, A(Pal.Ivory, .7f), B + 25, new Vector3(-.13f, 0, 0));
+                    Ui.Disc(ig, .52f, Pal.Green, B + 24, new Vector3(0, -.1f, 0)); Ui.Rect(ig, new Vector2(.16f, .2f), Pal.Mute, B + 24, new Vector3(0, .22f, 0));
+                    Ui.Rect(ig, new Vector2(.24f, .08f), Pal.Ivory, B + 25, new Vector3(0, .32f, 0)); Ui.Disc(ig, .12f, A(Pal.Ivory, .7f), B + 25, new Vector3(-.1f, -.04f, 0));
                 }
                 s.b.edge = edge;
-                Gfx.Text(cg, tag, .24f, tagCol, B + 24, new Vector3(hw - .3f, hh - .62f, 0), TextAnchor.MiddleRight);
-                Gfx.TextS(cg, Ui.Fit(name, .3f, ShopCard.x - .5f), .3f, Pal.Ink, B + 24, new Vector3(0, hh - 1.62f, 0));
-                Ui.Rect(cg, new Vector2(ShopCard.x - .7f, .025f), A(Pal.Line, .9f), B + 24, new Vector3(0, hh - 1.83f, 0));   // 이름과 설명 사이 구분선
-                float sz = .22f, top = hh - 1.95f; var w = Ui.WrapFit(desc, ref sz, ShopCard.x - .5f, top - (-hh + .95f), .16f, Ui.DescSpacing);
-                Ui.SetDesc(Gfx.Text(cg, "", .22f, Pal.Ink, B + 24, new Vector3(0, top, 0), TextAnchor.UpperCenter), w, .22f, sz);
+                Gfx.Text(cg, tag, Ds.T24, tagCol, B + 24, new Vector3(hw - .34f, hh - TagY, 0), TextAnchor.MiddleRight);
+                Gfx.TextS(cg, Ui.Fit(name, Ds.T24, ShopCard.x - .5f), Ds.T24, Pal.Ink, B + 24, new Vector3(0, hh - NameY, 0));
+                Ui.Rect(cg, new Vector2(ShopCard.x - .68f, .02f), A(Pal.Line, .9f), B + 24, new Vector3(0, hh - RuleY, 0));   // 이름과 설명 사이 구분선
+                Ui.DescFit(Gfx.Text(cg, "", Ds.T24, Pal.Ink, B + 24, new Vector3(0, hh - DescTop, 0), TextAnchor.UpperCenter), desc, ShopCard.x - .5f, 2 * hh - DescTop - DescBot);
             }
             // 값표·팔림 표시 (쇠조각이 바뀔 때마다)
             void Price(int i)
@@ -114,18 +115,18 @@ namespace DiceKnight
                 bool full = it.kind == "potion" && S.hp >= S.max, cfull = it.kind == "clover" && S.luck >= Rules.LuckMax; full |= cfull;
                 string txt = cfull ? "행운 가득" : full ? "체력 가득" : it.price.ToString(); bool dia = !full;
                 Gfx.SetText(s.price, txt); s.price.color = full ? Pal.Mute : S.scrap >= it.price ? Pal.Ember : Pal.Red;
-                float tw = Ui.TextW(txt, .3f); s.price.transform.localScale = Vector3.one * (full ? .72f : 1f); s.price.transform.localPosition = new Vector3(dia ? .12f : 0, 0, 0);
-                s.dia.enabled = dia; s.dia.transform.localPosition = new Vector3(.12f - tw / 2 - .2f, 0, 0); s.dia.color = s.price.color;
+                float tw = Ui.TextW(txt, Ds.T24); s.price.transform.localPosition = new Vector3(dia ? .16f : 0, 0, 0);   // 마름모 24 · 8 · 값 을 한 묶음으로 가운데
+                s.dia.enabled = dia; s.dia.transform.localPosition = new Vector3(-tw / 2 - .04f, 0, 0); s.dia.color = s.price.color;
             }
             for (int i = 0; i < n; i++)
             {
                 int ii = i; var s = slots[i] = new ShopSlot();
-                var b = s.b = new Btn(og, new Vector2(ShopCX + (i - (n - 1) / 2f) * ShopPitch, ShopCY), ShopCard, Pal.Panel, Pal.Line, B + 20, "card"); Ui.ArtBox(b.box, six ? "card_shop6" : "card_shop");
+                var b = s.b = new Btn(og, new Vector2(Ds.Snap(ShopCX + (i - (n - 1) / 2f) * ShopPitch), ShopY), ShopCard, Pal.Panel, Pal.Line, B + 20, "card"); Ui.ArtBox(b.box, six ? "card_shop6" : "card_shop");
                 b.hoverLift = .12f; b.hoverScale = 1.04f; b.enabled = () => live && !items[ii].sold; b.click = () => { if (want < 0) want = ii; };
-                Gfx.Text(b.root, "[" + (i + 1) + "]", .24f, Pal.Mute, B + 24, new Vector3(-hw + .3f, hh - .62f, 0), TextAnchor.MiddleLeft);
-                s.pg = Gfx.Go("price", b.root, new Vector3(0, -hh + ShopCard.y * .167f, 0)).transform;   // 그림 아래 가격 홈
-                s.dia = Ui.Diamond(s.pg, .17f, Pal.Ember, B + 26); s.price = Gfx.TextS(s.pg, "", .3f, Pal.Ember, B + 26);
-                s.soldT = Gfx.TextS(b.root, "팔림", .55f, Pal.Mute, B + 31, new Vector3(0, .2f, 0)); s.soldT.transform.localEulerAngles = new Vector3(0, 0, 12);
+                Gfx.Text(b.root, "[" + (i + 1) + "]", Ds.T24, Pal.Mute, B + 24, new Vector3(-hw + .34f, hh - .62f, 0), TextAnchor.MiddleLeft);
+                s.pg = Gfx.Go("price", b.root, new Vector3(0, -hh + (six ? .56f : .6f), 0)).transform;   // 그림 아래 가격 홈 가운데
+                s.dia = Ui.Diamond(s.pg, .17f, Pal.Ember, B + 26); s.price = Gfx.TextS(s.pg, "", Ds.T24, Pal.Ember, B + 26);
+                s.soldT = Gfx.TextS(b.root, "팔림", Ds.D48, Pal.Mute, B + 31, new Vector3(0, .2f, 0)); s.soldT.transform.localEulerAngles = new Vector3(0, 0, 12);
                 Fill(i); Price(i); btns.Add(b); b.offPos = new Vector3(0, -8, 0); b.scaleX = 0; StartCoroutine(CardIn(b, i));
             }
 
@@ -133,27 +134,28 @@ namespace DiceKnight
             var glow = Gfx.GlowSpr(og, Pal.Gold, 4.6f, B + 9, KeeperPos);
             var kSr = Gfx.Spr(og, null, Color.white, B + 13, KeeperPos, "keeperSpr");
             if (!PxArt.Show(kSr, "mon_goldgob", 2.6f)) { kSr.enabled = false; Ui.LetterTile(Gfx.Go("keeperTile", og, KeeperPos).transform, 1.6f, Pal.Gold, "상", B + 13); }
-            Gfx.Text(og, "상점 주인", .22f, Pal.Mute, B + 14, KeeperPos + new Vector3(0, -1.75f, 0));
-            var bub = Gfx.Go("bubble", og, BubblePos).transform;
-            Ui.ArtBox(Ui.MakeBox(bub, new Vector2(3.9f, 1.0f), Pal.Panel, Pal.Ember, B + 10), "shop_bubble");
-            Ui.Diamond(bub, .24f, Pal.Ember, B + 11, new Vector3(-.4f, -.5f, 0)); Ui.Diamond(bub, .19f, Pal.Panel, B + 12, new Vector3(-.4f, -.47f, 0));   // 꼬리
-            var sayT = Gfx.Text(bub, "", .24f, Pal.Ink, B + 14);
+            Gfx.Text(og, "상점 주인", Ds.T24, Pal.Mute, B + 14, KeeperPos + new Vector3(0, -1.75f, 0));
+            var bub = Gfx.Go("bubble", og, BubblePos + new Vector3(-.01f, 0, 0)).transform;   // 그림 197x85 (홀수 칸), 왼쪽 여백 32
+            Ui.ArtBox(Ui.MakeBox(bub, new Vector2(3.94f, 1.7f), Pal.Panel, Pal.Ember, B + 10), "shop_bubble");   // 꼬리는 그림에 있다
+            var sayT = Gfx.Text(bub, "", Ds.T24, Pal.Ink, B + 14, new Vector3(0, -.17f, 0));   // 면(꼬리 아래 3.72 x 1.16) 가운데
             void Say(string line)
             {
-                Ui.Set(sayT, Ui.Wrap(line, .24f, 3.55f));
+                Ui.Set(sayT, Ui.Wrap(line, Ds.T24, 3.72f - 2 * Ds.S12));
                 StartCoroutine(Tw.Run(.15f, Ease.OutBack, k => { if (bub) bub.localScale = Vector3.one * Mathf.LerpUnclamped(.9f, 1, k); }, bub));
             }
             Say(KeeperHi[Random.Range(0, KeeperHi.Length)]);
 
             // 아래 버튼: 리롤 · 떠나기
-            var rBtn = new Btn(og, new Vector2(-1.3f, -3.1f), new Vector2(2.8f, .85f), Pal.Btn, Pal.Line, B + 10, "reroll");
-            Ui.ArtBox(rBtn.box, "shop_carve_btn"); rBtn.Label("리롤", .32f, Pal.Ink, new Vector3(-.7f, 0, 0)); Ui.Diamond(rBtn.root, .16f, Pal.Ember, B + 13, new Vector3(-.1f, 0, 0));
-            rBtn.Label(Rules.ShopReroll.ToString(), .32f, Pal.Ember, new Vector3(.08f, 0, 0), TextAnchor.MiddleLeft); rBtn.Label("[R]", .24f, Pal.Mute, new Vector3(1.05f, 0, 0));
+            // 카드 줄 가운데(ShopCX)에 맞춘 한 쌍: 보조 나무 2.44 · 20 · 진행 금 2.8 (글자 줄 높이 같게). 나무 면 ±1.03 안: 12 · 리롤 … 마름모 · 값 … [R] · 12
+            const float PairW = 2.44f + Ds.S20 + 2.8f, BtnY = -3.11f;
+            var rBtn = new Btn(og, new Vector2(ShopCX - PairW / 2 + 1.22f, BtnY + .03f), Ds.BtnWoodS, Pal.Btn, Pal.Line, B + 10, "reroll");
+            Ui.ArtBox(rBtn.box, "shop_carve_btn_s"); rBtn.Label("리롤", Ds.T24, Pal.Ink, new Vector3(-.9f, .02f, 0), TextAnchor.MiddleLeft); Ui.Diamond(rBtn.root, .16f, Pal.Ember, B + 13, new Vector3(-.1f, .02f, 0));
+            rBtn.Label(Rules.ShopReroll.ToString(), Ds.T24, Pal.Ember, new Vector3(.1f, .02f, 0), TextAnchor.MiddleLeft); rBtn.Label("[R]", Ds.T24, Pal.Mute, new Vector3(.9f, .02f, 0), TextAnchor.MiddleRight);
             rBtn.enabled = () => live && Rules.CanRerollShop(S); rBtn.click = () => wantReroll = true; btns.Add(rBtn);
-            var lBtn = new Btn(og, new Vector2(1.9f, -3.1f), new Vector2(2.8f, .9f), Pal.Gold, Pal.Dark(Pal.Gold), B + 10, "leave"); Ui.ArtBox(lBtn.box, "start_btn");   // 금 버튼 그림
-            var lLab = lBtn.Label("", .3f, Pal.Pip, new Vector3(-.35f, .02f, 0)); lBtn.Label("[Space]", .18f, Pal.Pip, new Vector3(.75f, .02f, 0));
+            var lBtn = new Btn(og, new Vector2(ShopCX + PairW / 2 - 1.4f, BtnY), Ds.BtnGold, Pal.Gold, Pal.Dark(Pal.Gold), B + 10, "leave"); Ui.ArtBox(lBtn.box, "start_btn");   // 금 버튼 그림
+            var lLab = lBtn.Label("", Ds.T24, Pal.Pip, Ds.GoldLabel);   // 확인 창의 "떠나기 [Enter]"와 같은 한 줄
             lBtn.enabled = () => live; lBtn.click = () => wantLeave = true; btns.Add(lBtn);
-            void LeaveLabel() => Ui.Set(lLab, "떠나기");
+            void LeaveLabel() => Ui.Set(lLab, "떠나기 [Space]");
             void Refresh() { for (int i = 0; i < n; i++) Price(i); LeaveLabel(); Ui.Set(scrapT, S.scrap.ToString()); }
             LeaveLabel();
             foreach (var bb in new[] { rBtn, lBtn }) { bb.offPos = new Vector3(0, -1.5f, 0); StartCoroutine(Tw.Run(.3f, Ease.OutBack, k => bb.offPos = new Vector3(0, -1.5f * (1 - k), 0))); }
@@ -267,28 +269,29 @@ namespace DiceKnight
             active++; var root = NewRoot("forge"); const int B = 160; bool shut = false, carved = false; int carve = -1; var btns = new List<Btn>();
             // 주사위마다 한 줄 (사용자 2026-12-20). 4개부터 두 단, 줄이 많으면 줄을 줄인다. Btn 판정이 panel 좌표라 부모를 늘이지 않고 크기를 직접 곱한다
             Rules.SyncFaces(S); int N = Rules.OwnedDice(S), cols = N > 3 ? 2 : 1, rows = (N + cols - 1) / cols;
-            float W = 18.6f,   // 통짜 판 그림 하나 (사용자 2026-12-22 새 UI)
-                 s = cols == 1 ? 1 : Mathf.Min(.79f, 5f / ((rows - 1) * 1.7f + 1)), pitch = 1.7f * s, y0 = cols == 1 ? 1.8f : 2.3f - .5f * s;
+            // 통짜 판 그림 하나 (shop_forge_panel 18.8 x 7.58, 중심 y .01). 안쪽 면 좌우 -8.90 ~ 8.92, 위 2.94 ~ 아래 가운데 장식 -2.84
+            // 세로: 20 · 쇠조각 36 · 32 · 줄 묶음(가운데) · 32 · 안내 24 · 8. 한 줄 = 이름 · 눈 6칸 · 새기기 버튼, 줄 사이 52 (두 단은 눈 .8배)
+            const float AreaTop = 2.06f, AreaBot = -2.2f, ScrapY = 2.56f, HintY = -2.64f, TitleY = 3.37f;
+            float s = cols == 1 ? 1 : Mathf.Min(.8f, 5f / ((rows - 1) * 1.7f + 1)), fg = cols == 1 ? Ds.S12 : Ds.S4, lw = cols == 1 ? 1.2f : 1.04f, bg = cols == 1 ? Ds.S20 : Ds.S12, bw = cols == 1 ? 3.1f : 2.44f * s / .8f;
+            float colW = lw + 6 * s + 5 * fg + bg + bw, pitch = Ds.Snap(Mathf.Min(s + Ds.S52, (AreaTop - AreaBot - s) / Mathf.Max(1, rows - 1))), y0 = Ds.Snap((AreaTop + AreaBot) / 2 + (rows - 1) / 2f * pitch);
             Ui.Rect(root, new Vector2(20, 12), A(Layout.Dim, .6f), B);
             var panel = Gfx.Go("panel", root).transform;
-            Ui.ArtBox(Ui.MakeBox(panel, new Vector2(W, 7.8f), Pal.Panel, Pal.Ember, B + 1), "shop_forge_panel");
-            float L = -W / 2 + .4f;
-            Gfx.TextS(panel, "대장장이 · 눈 새기기", .28f, Pal.Pip, B + 5, new Vector3(-6.6f, 3.33f, 0));   // 판 그림 왼쪽 위 크림 판
-            Ui.Diamond(panel, .22f, Pal.Ember, B + 5, new Vector3(L + 6.6f, 2.9f, 0));
-            var sc = Gfx.TextS(panel, S.scrap.ToString(), .38f, Pal.Ember, B + 5, new Vector3(L + 6.85f, 2.9f, 0), TextAnchor.MiddleLeft);
-            var close = new Btn(panel, new Vector2(W / 2 - 1.15f, 3.3f), new Vector2(1.8f, .6f), Pal.Btn, Pal.Line, B + 5, "close"); Ui.ArtBox(close.box, "shop_close_btn"); close.Label("닫기 [Esc]", .26f, Pal.Ink, default); close.click = () => shut = true; btns.Add(close);
-            Gfx.Text(panel, "주사위마다 따로 · 새 주사위는 1~3부터 · 이번 런 한정 · 1~" + Mathf.Min(N, 9) + " 키", .22f, Pal.Mute, B + 5, new Vector3(0, -2.6f, 0));
+            Ui.ArtBox(Ui.MakeBox(panel, new Vector2(18.8f, 7.58f), Pal.Panel, Pal.Ember, B + 1), "shop_forge_panel", new Vector2(0, .01f));
+            Gfx.TextS(panel, "대장장이 · 눈 새기기", Ds.T24, Pal.Pip, B + 5, new Vector3(-6.56f, TitleY, 0));   // 판 그림 왼쪽 위 크림 판 가운데
+            Ui.Diamond(panel, .22f, Pal.Ember, B + 5, new Vector3(-.26f, ScrapY, 0));   // 가진 쇠조각: 판 가운데 위
+            var sc = Gfx.TextS(panel, S.scrap.ToString(), Ds.T36, Pal.Ember, B + 5, new Vector3(-.02f, ScrapY, 0), TextAnchor.MiddleLeft);
+            var close = new Btn(panel, new Vector2(7.58f, TitleY), Ds.BtnClose, Pal.Btn, Pal.Line, B + 5, "close"); Ui.ArtBox(close.box, "shop_close_btn"); close.Label("닫기 [Esc]", Ds.T24, Pal.Ink, default); close.click = () => shut = true; btns.Add(close);   // 위 틀 위, 제목과 같은 높이 (오른쪽 모서리 장식 왼쪽 20)
+            Gfx.Text(panel, "주사위마다 따로 · 새 주사위는 1~3부터 · 이번 런 한정 · 1~" + Mathf.Min(N, 9) + " 키", Ds.T24, Pal.Mute, B + 5, new Vector3(0, HintY, 0));
             var fv = new FaceV[N, 6]; var rb = new Btn[N]; var lab = new TextMesh[N]; var cnt = new TextMesh[N]; var costT = new TextMesh[N]; var cdia = new SpriteRenderer[N];
             for (int r = 0; r < N; r++)
             {
-                int rr = r; float cx = cols == 1 ? 0 : (r / rows == 0 ? -W / 4 + .2f : W / 4 - .1f),   /* 2단 왼쪽 글자가 틀에 붙지 않게 */ y = y0 - (r % rows) * pitch;
-                Vector3 P(float x, float yy) => new Vector3(cx + x * s, y + yy * s, 0);
-                Gfx.TextS(panel, "주사위 " + (r + 1), .3f * s, Pal.Ink, B + 5, P(-5.35f, .15f), TextAnchor.MiddleLeft);
-                cnt[r] = Gfx.Text(panel, "", .2f * s, Pal.Mute, B + 5, P(-5.35f, -.22f), TextAnchor.MiddleLeft);
-                for (int k = 0; k < 6; k++) fv[r, k] = new FaceV(panel, s, B + 5, P(-3.35f + k * 1.12f, 0));
-                var b = rb[r] = new Btn(panel, P(4.15f, 0), new Vector2(2.5f, .85f) * s, Pal.Btn, Pal.Ember, B + 5, "carve"); if (s >= .78f) Ui.ArtBox(b.box, s >= 1 ? "shop_carve_btn" : "shop_carve_btn_s");   // 2단(.79배)은 작은 그림, 더 작으면 기존 상자
-                lab[r] = b.Label("", .26f * s, Pal.Ink, new Vector3(0, .16f * s, 0));
-                cdia[r] = Ui.Diamond(b.root, .14f * s, Pal.Ember, B + 8, new Vector3(-.2f * s, -.18f * s, 0)); costT[r] = b.Label("", .24f * s, Pal.Ember, new Vector3(-.05f * s, -.18f * s, 0), TextAnchor.MiddleLeft);
+                int rr = r; float L = cols == 1 ? Ds.Snap(-colW / 2) : r / rows == 0 ? -colW - Ds.S32 / 2 : Ds.S32 / 2,   /* 두 단 사이 32, 판 가운데 맞춤 */ y = y0 - (r % rows) * pitch;
+                Gfx.TextS(panel, "주사위 " + (r + 1), Ds.T24, Pal.Ink, B + 5, new Vector3(L, y + .14f, 0), TextAnchor.MiddleLeft);   // 이름 24 · 4 · 눈 범위 24
+                cnt[r] = Gfx.Text(panel, "", Ds.T24, Pal.Mute, B + 5, new Vector3(L, y - .14f, 0), TextAnchor.MiddleLeft);
+                for (int k = 0; k < 6; k++) fv[r, k] = new FaceV(panel, s, B + 5, new Vector3(L + lw + s / 2 + k * (s + fg), y, 0));
+                var b = rb[r] = new Btn(panel, new Vector2(L + colW - bw / 2, y), cols == 1 ? Ds.BtnWood : Ds.BtnWoodS * (s / .8f), Pal.Btn, Pal.Ember, B + 5, "carve"); if (s >= .78f) Ui.ArtBox(b.box, cols == 1 ? "shop_carve_btn" : "shop_carve_btn_s");   // 2단(.8배)은 작은 그림, 더 작으면 기존 상자
+                lab[r] = b.Label("", Ds.T24, Pal.Ink, default, cols == 1 ? TextAnchor.MiddleCenter : TextAnchor.MiddleLeft);
+                cdia[r] = Ui.Diamond(b.root, .14f, Pal.Ember, B + 8); costT[r] = b.Label("", Ds.T24, Pal.Ember, default, TextAnchor.MiddleLeft);
                 b.enabled = () => Rules.CarveRunCost(S, rr) >= 0; b.click = () => carve = rr; btns.Add(b);
             }
             void Row(int r)
@@ -296,8 +299,12 @@ namespace DiceKnight
                 int f = S.faces[r], c = Rules.CarveRunCost(S, r); bool can = Rules.CanCarveRun(S, r); Color cc = can ? Pal.Ember : Pal.Red;
                 for (int k = 0; k < 6; k++) { int v = k + 1; bool lk = v > f; fv[r, k].Set(v, lk, null, 0, lk && v == f + 1 && c >= 0 ? c.ToString() : "", cc); }
                 Ui.Set(cnt[r], "눈 1~" + f);
-                if (c < 0) { Ui.Set(lab[r], f < 6 ? "눈 6은 2막부터" : "MAX"); Ui.Set(costT[r], ""); cdia[r].enabled = false; lab[r].transform.localPosition = Vector3.zero; }
-                else { Ui.Set(lab[r], "눈 " + (f + 1) + " 새기기" + (r < 9 ? " [" + (r + 1) + "]" : "")); Ui.Set(costT[r], c.ToString()); costT[r].color = cdia[r].color = cc; cdia[r].enabled = true; }
+                // 큰 버튼(한 단): 이름 24 · 4 · 값 24 두 줄. 작은 버튼(두 단): 이름 · 12 · 마름모 · 값 한 줄 (면 높이 44px). 글자 자리 = 버튼 면 가운데
+                string lt = c < 0 ? (f < 6 ? "눈 6은 2막부터" : "MAX") : "눈 " + (f + 1) + " 새기기" + (cols == 1 && r < 9 ? " [" + (r + 1) + "]" : ""), ct = c < 0 ? "" : c.ToString();
+                Ui.Set(lab[r], lt); Ui.Set(costT[r], ct); costT[r].color = cdia[r].color = cc; cdia[r].enabled = c >= 0;
+                float lwid = Ui.TextW(lt, Ds.T24), cw = Ui.TextW(ct, Ds.T24), fy = cols == 1 ? .03f : .02f;
+                if (cols == 1) { lab[r].transform.localPosition = new Vector3(0, fy + (c < 0 ? 0 : .14f), 0); cdia[r].transform.localPosition = new Vector3(-cw / 2 - .04f, fy - .14f, 0); costT[r].transform.localPosition = new Vector3(-cw / 2 + .08f, fy - .14f, 0); }
+                else { float tot = lwid + (c < 0 ? 0 : Ds.S12 + .2f + Ds.S4 + cw), x0 = -tot / 2; lab[r].transform.localPosition = new Vector3(x0, fy, 0); cdia[r].transform.localPosition = new Vector3(x0 + lwid + Ds.S12 + .1f, fy, 0); costT[r].transform.localPosition = new Vector3(x0 + lwid + Ds.S12 + .2f + Ds.S4, fy, 0); }
             }
             for (int r = 0; r < N; r++) Row(r);
             StartCoroutine(Tw.Run(.18f, Ease.OutBack, k => { if (panel) panel.localScale = Vector3.one * Mathf.LerpUnclamped(.92f, 1, k); }, panel));
@@ -346,27 +353,27 @@ namespace DiceKnight
             Ui.Rect(paper, new Vector2(W, h), Pal.Shadow, B + 1, new Vector3(.1f, -.12f, 0));
             Ui.Rect(paper, new Vector2(W, h), Pal.Ivory, B + 2);
             for (float x = -W / 2 + .15f; x < W / 2; x += .3f) Ui.Diamond(paper, .3f, Pal.Ivory, B + 2, new Vector3(x, -top, 0));   // 찢긴 아래 톱니
-            Gfx.Text(paper, "황금마차 영수증", .4f, ink, B + 3, new Vector3(0, top - .5f, 0));
-            Gfx.Text(paper, Rules.ReceiptFloors(S) + " 정산", .24f, A(ink, .6f), B + 3, new Vector3(0, top - .98f, 0));
+            Gfx.Text(paper, "황금마차 영수증", Ds.T36, ink, B + 3, new Vector3(0, top - .5f, 0));
+            Gfx.Text(paper, Rules.ReceiptFloors(S) + " 정산", Ds.T24, A(ink, .6f), B + 3, new Vector3(0, top - .98f, 0));
             void DotLine(float y) { for (float x = -W / 2 + .35f; x < W / 2 - .3f; x += .2f) Ui.Rect(paper, new Vector2(.08f, .04f), A(ink, .45f), B + 3, new Vector3(x, y, 0)); }
             DotLine(top - 1.3f);
             var rows = new List<(GameObject go, TextMesh val, int v)>();
             for (int i = 0; i < n; i++)
             {
                 float y = top - 1.68f - i * rowH; var go = Gfx.Go("row" + i, paper); var tr = go.transform;
-                Gfx.Text(tr, lines[i].name, .28f, ink, B + 3, new Vector3(-W / 2 + .4f, y, 0), TextAnchor.MiddleLeft);
-                if (lines[i].detail != "") Gfx.Text(tr, lines[i].detail, .22f, A(ink, .55f), B + 3, new Vector3(-.35f, y, 0), TextAnchor.MiddleLeft);
-                rows.Add((go, Gfx.Text(tr, "+0", .28f, ink, B + 3, new Vector3(W / 2 - .4f, y, 0), TextAnchor.MiddleRight), lines[i].v)); go.SetActive(false);
+                Gfx.Text(tr, lines[i].name, Ds.T24, ink, B + 3, new Vector3(-W / 2 + .4f, y, 0), TextAnchor.MiddleLeft);
+                if (lines[i].detail != "") Gfx.Text(tr, lines[i].detail, Ds.T24, A(ink, .55f), B + 3, new Vector3(-.35f, y, 0), TextAnchor.MiddleLeft);
+                rows.Add((go, Gfx.Text(tr, "+0", Ds.T24, ink, B + 3, new Vector3(W / 2 - .4f, y, 0), TextAnchor.MiddleRight), lines[i].v)); go.SetActive(false);
             }
             float yT = top - 1.68f - n * rowH - .05f; var sepGo = Gfx.Go("sep", paper); var sepT = sepGo.transform;
             for (float x = -W / 2 + .35f; x < W / 2 - .3f; x += .2f) Ui.Rect(sepT, new Vector2(.08f, .04f), A(ink, .45f), B + 3, new Vector3(x, yT + .2f, 0));
             var totGo = Gfx.Go("total", paper); var totT = totGo.transform;
-            Gfx.Text(totT, "합계", .34f, ink, B + 3, new Vector3(-W / 2 + .4f, yT - .2f, 0), TextAnchor.MiddleLeft);
-            var totV = Gfx.Text(totT, "+0", .42f, Pal.Dark(Pal.Ember), B + 3, new Vector3(W / 2 - .4f, yT - .2f, 0), TextAnchor.MiddleRight);
-            Gfx.Text(totT, "지갑 " + S.scrap, .22f, A(ink, .6f), B + 3, new Vector3(W / 2 - .4f, yT - .66f, 0), TextAnchor.MiddleRight);
+            Gfx.Text(totT, "합계", Ds.T24, ink, B + 3, new Vector3(-W / 2 + .4f, yT - .2f, 0), TextAnchor.MiddleLeft);
+            var totV = Gfx.Text(totT, "+0", Ds.T36, Pal.Dark(Pal.Ember), B + 3, new Vector3(W / 2 - .4f, yT - .2f, 0), TextAnchor.MiddleRight);
+            Gfx.Text(totT, "지갑 " + S.scrap, Ds.T24, A(ink, .6f), B + 3, new Vector3(W / 2 - .4f, yT - .66f, 0), TextAnchor.MiddleRight);
             var stamp = Gfx.Go("stamp", paper).transform; stamp.localPosition = new Vector3(-W / 2 + 1.35f, yT - .62f, 0); stamp.localRotation = Quaternion.Euler(0, 0, 9);
             foreach (var (sz, ps) in new[] { (new Vector2(2.3f, .05f), new Vector3(0, .3f, 0)), (new Vector2(2.3f, .05f), new Vector3(0, -.3f, 0)), (new Vector2(.05f, .6f), new Vector3(-1.15f, 0, 0)), (new Vector2(.05f, .6f), new Vector3(1.15f, 0, 0)) }) Ui.Rect(stamp, sz, Pal.Red, B + 4, ps);   // 도장 테두리
-            Gfx.Text(stamp, "황금마차로 →", .27f, Pal.Red, B + 5);
+            Gfx.Text(stamp, "황금마차로 →", Ds.T24, Pal.Red, B + 5);
             sepGo.SetActive(false); totGo.SetActive(false); stamp.gameObject.SetActive(false);
             float tLine0 = .45f, tSep = tLine0 + n * .18f, tTot = tSep + .1f, tSpark = tTot + .35f, tStamp = tSpark + .3f, tEnd = tStamp + .2f;
             float yIn = top + 6.6f, yRest = rest; paper.localPosition = new Vector3(0, yIn, 0);
@@ -414,11 +421,15 @@ namespace DiceKnight
             active++; var root = NewRoot("confirmLeave"); const int B = 260; int res = -1;
             Ui.Rect(root, new Vector2(20, 12), A(Layout.Dim, .5f), B);
             var panel = Gfx.Go("panel", root).transform;
-            Ui.ArtBox(Ui.MakeBox(panel, new Vector2(9.4f, 3.7f), Pal.Panel, Pal.Ember, B + 1), "ov_dialog");
-            Gfx.TextS(panel, title, .44f, Pal.Gold, B + 5, new Vector3(0, 1.2f, 0));
-            Gfx.Text(panel, Ui.Wrap(body, .26f, 6.0f), .26f, Pal.Ink, B + 5, new Vector3(0, .3f, 0));
-            var yb = new Btn(panel, new Vector2(-1.6f, -1.3f), new Vector2(2.8f, .9f), Pal.Gold, Pal.Dark(Pal.Gold), B + 5, "yes"); Ui.ArtBox(yb.box, "start_btn"); yb.Label(yes + " [Enter]", .28f, Pal.Pip, default); yb.click = () => res = 1;
-            var nb = new Btn(panel, new Vector2(1.6f, -1.3f), new Vector2(2.8f, .9f), Pal.Btn, Pal.Line, B + 5, "no"); Ui.ArtBox(nb.box, "shop_carve_btn"); nb.Label(no + " [Esc]", .28f, Pal.Ink, default); nb.click = () => res = 0;
+            // ov_dialog 안쪽 면: 좌우 ±3.02, 가운데 열 위 1.54 ~ 아래 -1.76. 아래 20 · 버튼 줄(금 2.8 · 20 · 나무 2.44, 가운데 맞춤) · 그 위 남는 높이 가운데에 질문 36 · 20 · 설명 24(줄 32)
+            Ui.ArtBox(Ui.MakeBox(panel, Ds.Dialog, Pal.Panel, Pal.Ember, B + 1), "ov_dialog", new Vector2(.01f, 0));   // 그림 폭이 홀수 칸
+            Gfx.TextS(panel, "확인", Ds.T24, Pal.Pip, B + 5, new Vector3(0, 2.14f, 0));   // 위 크림 판
+            const float FaceTop = 1.54f, BtnTop = -1.76f + Ds.S20 + .9f, BtnW = 2.8f + Ds.S20 + 2.44f; string wb = Ui.Wrap(body, Ds.T24, 6.04f - 2 * Ds.S32);
+            float blockH = Ds.T36 + Ds.S20 + Ui.DescH(wb, Ds.T24, 1), headTop = Mathf.Round((FaceTop - (FaceTop - BtnTop - blockH) / 2) * 100) / 100;
+            Gfx.TextS(panel, title, Ds.T36, Pal.Gold, B + 5, new Vector3(0, headTop - Ds.T36 / 2, 0));
+            Gfx.Text(panel, wb, Ds.T24, Pal.Ink, B + 5, new Vector3(0, headTop - Ds.T36 - Ds.S20, 0), TextAnchor.UpperCenter);
+            var yb = new Btn(panel, new Vector2(-BtnW / 2 + 1.4f, BtnTop - .45f), Ds.BtnGold, Pal.Gold, Pal.Dark(Pal.Gold), B + 5, "yes"); Ui.ArtBox(yb.box, "start_btn"); yb.Label(yes + " [Enter]", Ds.T24, Pal.Pip, Ds.GoldLabel); yb.click = () => res = 1;
+            var nb = new Btn(panel, new Vector2(BtnW / 2 - 1.22f, BtnTop - .48f), Ds.BtnWoodS, Pal.Btn, Pal.Line, B + 5, "no"); Ui.ArtBox(nb.box, "shop_carve_btn_s"); nb.Label(no + " [Esc]", Ds.T24, Pal.Ink, Ds.WoodLabel); nb.click = () => res = 0;   // 큰 나무 버튼(3.1)은 금 버튼과 나란히 판 안에 안 들어간다
             StartCoroutine(Tw.Run(.18f, Ease.OutBack, k => { if (panel) panel.localScale = Vector3.one * Mathf.LerpUnclamped(.92f, 1, k); }, panel));
             Ui.Snd("card_deal");
             yield return null;
@@ -438,17 +449,18 @@ namespace DiceKnight
             active++; var root = NewRoot("shopTip"); const int B = 180; bool ok = false;
             Ui.Rect(root, new Vector2(20, 12), A(Layout.Dim, .5f), B);
             var lines = new List<string> { "물건은 쇠조각으로 산다 (유물은 여기서만)", "리롤 " + Rules.ShopReroll + ": 안 팔린 유물을 새로", "눈 새기기는 대장장이에게 (쉼터에서 따로 고른다)", "층을 깰 때마다 상점·대장장이·휴식 중 하나 (보스·엘리트 층 뒤는 제외)" };
-            float h = 2.4f + lines.Count * .6f, top = h / 2;
+            // 안쪽 여백 32: 제목 48 · 32 · 줄 24(사이 20) · 32 · 버튼 90 · 32
+            const float RowStep = Ds.T24 + Ds.S20; float h = Ds.Snap(2 * Ds.S32 + Ds.D48 + Ds.S32 + Ds.T24 + (lines.Count - 1) * RowStep + Ds.S32 + .9f), top = h / 2;
             var panel = Gfx.Go("panel", root).transform;
             Ui.MakeBox(panel, new Vector2(9.4f, h), Pal.Panel, Pal.Gold, B + 1);
-            Gfx.TextS(panel, "황금마차", .5f, Pal.Gold, B + 5, new Vector3(0, top - .55f, 0));
+            Gfx.TextS(panel, "황금마차", Ds.D48, Pal.Gold, B + 5, new Vector3(0, top - Ds.S32 - Ds.D48 / 2, 0));
             for (int i = 0; i < lines.Count; i++)
             {
-                float y = top - 1.25f - i * .6f; bool last = false;
-                Ui.Diamond(panel, .14f, last ? Pal.Gold : Pal.Ember, B + 5, new Vector3(-4.05f, y, 0));
-                Gfx.Text(panel, lines[i], .27f, last ? Pal.Gold : Pal.Ink, B + 5, new Vector3(-3.8f, y, 0), TextAnchor.MiddleLeft);
+                float y = top - Ds.S32 - Ds.D48 - Ds.S32 - Ds.T24 / 2 - i * RowStep; bool last = false;
+                Ui.Diamond(panel, .14f, last ? Pal.Gold : Pal.Ember, B + 5, new Vector3(-4.7f + Ds.S32 + .1f, y, 0));
+                Gfx.Text(panel, lines[i], Ds.T24, last ? Pal.Gold : Pal.Ink, B + 5, new Vector3(-4.7f + Ds.S32 + .2f + Ds.S12, y, 0), TextAnchor.MiddleLeft);
             }
-            var btn = new Btn(panel, new Vector2(0, -top + .6f), new Vector2(2.4f, .75f), Pal.Gold, Pal.Dark(Pal.Gold), B + 5, "ok"); btn.Label("알겠다", .34f, Pal.Pip, default); btn.click = () => ok = true;
+            var btn = new Btn(panel, new Vector2(0, Ds.Mid(-top + Ds.S32 + .45f, 45)), Ds.BtnGold, Pal.Gold, Pal.Dark(Pal.Gold), B + 5, "ok"); Ui.ArtBox(btn.box, "start_btn"); btn.Label("알겠다", Ds.T24, Pal.Pip, Ds.GoldLabel); btn.click = () => ok = true;
             StartCoroutine(Tw.Run(.2f, Ease.OutBack, k => { if (panel) panel.localScale = Vector3.one * Mathf.LerpUnclamped(.9f, 1, k); }, panel));
             Ui.Snd("card_deal");
             yield return null; float t0 = Time.unscaledTime;

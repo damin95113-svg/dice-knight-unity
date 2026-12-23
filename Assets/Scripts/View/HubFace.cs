@@ -40,8 +40,8 @@ namespace DiceKnight
             Ui.Ring(lockT, size * .24f, Pal.Mute, order + 6, new Vector3(0, size * .13f, 0), "shackle");
             Ui.Rect(lockT, new Vector2(size * .26f, size * .2f), Pal.Mute, order + 7, default, "lockbody");
             Ui.Disc(lockT, size * .05f, Steel, order + 8, default, "hole");
-            cost = Gfx.TextS(t, "", size * .24f, Pal.Ember, order + 9, new Vector3(0, -size * .27f, 0));
-            num = Gfx.Text(t, "", size * .17f, Pal.Mute, order + 9, new Vector3(-size * .36f, size * .36f, 0));
+            cost = Gfx.TextS(t, "", Ds.T24, Pal.Ember, order + 9, new Vector3(0, -size * .27f, 0));
+            num = Gfx.Text(t, "", Ds.T12, Pal.Mute, order + 9, new Vector3(-size * .36f, size * .36f, 0));
         }
 
         void Inset(SpriteRenderer sr, float f) => sr.size = Vector2.one * (size * (1 - f));

@@ -19,10 +19,11 @@ namespace DiceKnight
             art = Gfx.Spr(t, null, Color.white, order, new Vector3(0, ay, 0), "art");
             disc = Ui.Disc(t, 1.3f, Pal.Gold, order, new Vector3(0, ay, 0), "disc");
             letter = Gfx.Text(t, "", .8f, Pal.Pip, order + 1, new Vector3(0, ay, 0));
-            name = parch ? Gfx.Text(t, "", .34f, Ui.InkDark, order, new Vector3(0, 1.1f + d, 0)) : Gfx.TextS(t, "", .34f, Pal.Ink, order, new Vector3(0, 1.1f + d, 0));
-            stats = Gfx.Text(t, "", .24f, parch ? Ui.InkMute : Pal.Mute, order, new Vector3(0, .62f + d, 0));
-            desc = Gfx.Text(t, "", .24f, parch ? Ui.InkDark : Pal.Ink, order, new Vector3(-width / 2, .2f + d, 0), TextAnchor.UpperLeft);
-            descTop = .2f + d;
+            // 이름 36 · 12 · 수치 24 · 20 · 설명 24 (Ds)
+            name = parch ? Gfx.Text(t, "", Ds.T36, Ui.InkDark, order, new Vector3(0, 1.1f + d, 0)) : Gfx.TextS(t, "", Ds.T36, Pal.Ink, order, new Vector3(0, 1.1f + d, 0));
+            stats = Gfx.Text(t, "", Ds.T24, parch ? Ui.InkMute : Pal.Mute, order, new Vector3(0, .68f + d, 0));
+            desc = Gfx.Text(t, "", Ds.T24, parch ? Ui.InkDark : Pal.Ink, order, new Vector3(-width / 2, .36f + d, 0), TextAnchor.UpperLeft);
+            descTop = .36f + d;
         }
         float descTop; public float maxDescH = 99, DescBottom;   // DescBottom = 설명 마지막 줄 아래 (카드 중심 기준 y)
         public void Show(string title, string st, string ds, string artKey, Color tint, string let)
@@ -32,9 +33,8 @@ namespace DiceKnight
             art.sprite = sp; art.enabled = sp != null; disc.enabled = sp == null; letter.gameObject.SetActive(sp == null);
             if (sp != null && !px) { var b = sp.bounds.size; art.transform.localScale = Vector3.one * (fit / Mathf.Max(b.x, b.y)); }
             else { disc.color = tint; Gfx.SetText(letter, let ?? "?"); }
-            Ui.Set(name, Ui.Fit(title ?? "", .34f, width)); Ui.Set(stats, Ui.Fit(st ?? "", .24f, width + .1f)); float sz = .24f; var dd = Ui.Desc(ds); if (parch) dd = dd.Replace(Ui.NumHex, "#9a4a1c").Replace(Ui.NoteHex, "#8a7258");   // 금색 숫자는 양피지에서 안 읽힌다
-            var w = Ui.WrapFit(dd, ref sz, width, maxDescH, .2f, Ui.DescSpacing);
-            Ui.SetDesc(desc, w, .24f, sz); DescBottom = descTop - Ui.Lines(w) * sz * Ui.LineK * Ui.DescSpacing;
+            Ui.Set(name, Ui.Fit(title ?? "", Ds.T36, width + .3f)); Ui.Set(stats, Ui.Fit(st ?? "", Ds.T24, width + .1f)); var dd = Ui.Desc(ds); if (parch) dd = dd.Replace(Ui.NumHex, "#9a4a1c").Replace(Ui.NoteHex, "#8a7258");   // 금색 숫자는 양피지에서 안 읽힌다
+            DescBottom = descTop - Ui.DescFit(desc, dd, width, maxDescH);
         }
     }
 
@@ -119,27 +119,27 @@ namespace DiceKnight
         void BuildTop()
         {
             Ui.AtlasSpr(rTop, "topbar_rail_empty", O - 2, new Vector3(0, 4.77f, 0), "bar");   // 통짜 아틀라스 위 바 (칩·판은 따로 얹는다)
-            Ui.Box b; floorTxt = Chip(rTop, Layout.FloorChip, Layout.FloorChipSize, FloorTag(0), .32f, Pal.Gold, out b); Ui.ArtBox(b, "chip_l");
+            Ui.Box b; floorTxt = Chip(rTop, Layout.FloorChip, Layout.FloorChipSize, FloorTag(0), Ds.T24, Pal.Gold, out b); Ui.ArtBox(b, "chip_l");
             // 런 타이머: 층 칩 바로 아래 작게 (위 바가 꽉 차서 바 밖, 보드·호버 카드보다 위)
-            clockTxt = Gfx.Text(rBattle, "", .24f, new Color(Pal.Ink.r, Pal.Ink.g, Pal.Ink.b, .7f), O + 3, new Vector3(Layout.FloorChip.x - 1.55f, 4.32f, 0), TextAnchor.MiddleLeft, "clock");
+            clockTxt = Gfx.Text(rBattle, "", Ds.T24, new Color(Pal.Ink.r, Pal.Ink.g, Pal.Ink.b, .7f), O + 3, new Vector3(Layout.FloorChip.x - 1.55f, 4.32f, 0), TextAnchor.MiddleLeft, "clock");
             AddHot(new Vector2(Layout.FloorChip.x - 1.0f, 4.32f), new Vector2(1.2f, .3f), "런 시간", "이번 런", "출정부터 흐른 시간. 막을 깰 때마다 그 막에 걸린 시간을 보여 준다. 대장간·일시 정지 중엔 멈춘다.");
-            Chip(rBattle, Layout.TurnChip, Layout.TurnChipSize, "", .3f, Pal.Ink, out b); Ui.ArtBox(b, "chip_s1");
-            turnA = Gfx.TextS(rBattle, "1턴", .3f, Pal.Ink, O + 3, Layout.TurnChip); turnOld = Gfx.TextS(rBattle, "", .3f, Pal.Mute, O + 3, Layout.TurnChip);
+            Chip(rBattle, Layout.TurnChip, Layout.TurnChipSize, "", Ds.T24, Pal.Ink, out b); Ui.ArtBox(b, "chip_s1");
+            turnA = Gfx.TextS(rBattle, "1턴", Ds.T24, Pal.Ink, O + 3, Layout.TurnChip); turnOld = Gfx.TextS(rBattle, "", Ds.T24, Pal.Mute, O + 3, Layout.TurnChip);
             Ui.Set(turnOld, ""); turnOld.color = new Color(1, 1, 1, 0);
-            scrapTxt = Chip(rTop, Layout.ScrapChip, Layout.ScrapChipSize, "0", .3f, Pal.Ember, out scrapBox); Ui.ArtBox(scrapBox, "chip_s2");
+            scrapTxt = Chip(rTop, Layout.ScrapChip, Layout.ScrapChipSize, "0", Ds.T24, Pal.Ember, out scrapBox); Ui.ArtBox(scrapBox, "chip_s2");
             scrapTxt.transform.localPosition = new Vector3(Layout.ScrapChip.x + .18f, Layout.ScrapChip.y, 0);
             scrapIcon = Ui.Diamond(rTop, .18f, Pal.Ember, O + 3, new Vector3(Layout.ScrapChip.x - .34f, Layout.ScrapChip.y, 0)).transform;
             AddHot(Layout.ScrapChip, Layout.ScrapChipSize, "쇠조각", "이번 런 보유량", "층을 깰 때마다(보스·엘리트 층 뒤는 빼고) 오는 황금마차에서 물건을 사고, 이번 런 주사위에 눈을 새기는 데 쓴다.", false);
 
             // 스테이지 이름 (예전 증원 대기열 자리, 사용자 2026-12-20: 증원 정보는 뺀다)
             var q = Layout.ReinfQueue; Ui.AtlasSpr(rBattle, "title_plate", O, new Vector3(-.01f, 4.99f, 0), "titlePlate");   // 크림 제목판: 글자는 어두운 잉크
-            stageTxt = Gfx.Text(rBattle, FloorName(0), .32f, Ui.InkDark, O + 3, new Vector3(q.x, q.y, 0));
+            stageTxt = Gfx.Text(rBattle, FloorName(0), Ds.T24, Ui.InkDark, O + 3, new Vector3(q.x, q.y, 0));
 
             // 단계 리본
             var pr = Layout.PhaseRibbon; Ui.AtlasSpr(rBattle, "phase_ribbon", O, new Vector3(4.59f, 5.0f, 0), "ribbon");   // 크림 리본
             phHl = Gfx.Spr(rBattle, Ui.Cut(true), Ui.InkAccent, O + 3, new Vector3(pr.x - 1.5f * PhStep, pr.y, 0), "hl"); phHl.drawMode = SpriteDrawMode.Sliced; phHl.size = new Vector2(.64f, .28f);
             string[] ph = { "굴리기", "배치", "공격", "적 턴" };
-            for (int i = 0; i < 4; i++) phTxt[i] = Gfx.Text(rBattle, ph[i], .2f, Ui.InkMute, O + 4, new Vector3(pr.x + (i - 1.5f) * PhStep, pr.y, 0));
+            for (int i = 0; i < 4; i++) phTxt[i] = Gfx.Text(rBattle, ph[i], Ds.T12, Ui.InkMute, O + 4, new Vector3(pr.x + (i - 1.5f) * PhStep, pr.y, 0));
             hlX = pr.x - 1.5f * PhStep;
 
             // 소리/도움말/도감
@@ -147,7 +147,7 @@ namespace DiceKnight
             for (int i = 0; i < 3; i++) Ui.Rect(bSound.root, new Vector2(.05f, .1f + i * .09f), Pal.Ink, O + 4, new Vector3(-.12f + i * .1f, -.08f + (.1f + i * .09f) / 2 - .04f, 0));
             soundSlash = Ui.Rect(bSound.root, new Vector2(.4f, .045f), Pal.Red, O + 6, default); soundSlash.transform.localEulerAngles = new Vector3(0, 0, 45); soundSlash.enabled = false;
             bSound.click = () => { bool m = !Sfx.Muted; if (Game.I && Game.I.sfx) Game.I.sfx.SetMuted(m); soundSlash.enabled = Sfx.Muted; };   // 예전엔 AudioListener.volume과 dk_mute를 따로 들고 있어 어긋날 수 있었다
-            Gfx.TextS(bHelp.root, "?", .36f, Pal.Ink, O + 4, default); bHelp.click = () => { OnHelp?.Invoke(); OpenHelp(); };
+            Gfx.TextS(bHelp.root, "?", Ds.T36, Pal.Ink, O + 4, default); bHelp.click = () => { OnHelp?.Invoke(); OpenHelp(); };
             for (int i = 0; i < 3; i++) Ui.Rect(bCodex.root, new Vector2(.3f, .06f), Pal.Ink, O + 4, new Vector3(0, .1f - i * .1f, 0));
             bCodex.click = OpenCodex;
             bBag = new Btn(rBattle, Layout.BagBtn, IconSize, Ui.WoodDark, Ui.Stone, O, "bag"); Ui.ArtBox(bBag.box, "icon_btn"); btns.Add(bBag); bBag.enabled = CanBag; bBag.click = OpenBag;
@@ -160,15 +160,15 @@ namespace DiceKnight
         void BuildAch()   // 대장간에서만 보이는 업적 버튼 (이름 칩과 쇠조각 칩 사이)
         {
             rHub = Gfx.Go("hubOnly", transform).transform; rHub.gameObject.SetActive(false);
-            var c = new Vector2(-4.2f, 5.0f);
-            bAch = new Btn(rHub, c, new Vector2(2.3f, Layout.ChipH), Pal.Btn, Pal.Gold, O, "ach"); btns.Add(bAch);
+            var c = new Vector2(-4.21f, 4.97f);   // chip_l 165x35 (홀수 칸), 이름 칩과 같은 높이
+            bAch = new Btn(rHub, c, Ds.ChipL, Pal.Btn, Pal.Gold, O, "ach"); btns.Add(bAch);
             Ui.ArtBox(bAch.box, "chip_l"); bAch.enabled = () => !Modal && Game.I != null && Game.I.hub != null && !Game.I.hub.Busy && !Game.I.hub.TutorialMode;
             bAch.click = OpenAch;
             var g = Gfx.Go("cup", bAch.root, new Vector3(-.82f, 0, 0)).transform;
             Ui.Rect(g, new Vector2(.2f, .14f), Pal.Gold, O + 4, new Vector3(0, .05f, 0)); Ui.Rect(g, new Vector2(.28f, .05f), Pal.Gold, O + 4, new Vector3(0, .11f, 0));
             Ui.Rect(g, new Vector2(.04f, .08f), Pal.Gold, O + 4, new Vector3(0, -.06f, 0)); Ui.Rect(g, new Vector2(.15f, .04f), Pal.Gold, O + 4, new Vector3(0, -.11f, 0));
-            achLbl = bAch.Label("업적", .26f, Pal.Ink, new Vector3(.15f, 0, 0));
-            achHot = AddHot(c, new Vector2(2.3f, .56f), "업적", "", "퍼펙트 처치·한 방 피해·정복 기록. 보상은 없고 자랑만 남는다.", false);
+            achLbl = bAch.Label("업적", Ds.T24, Pal.Ink, new Vector3(.15f, 0, 0));
+            achHot = AddHot(c, Ds.ChipL, "업적", "", "퍼펙트 처치·한 방 피해·정복 기록. 보상은 없고 자랑만 남는다.", false);
         }
         void BuildPerfect()
         {
@@ -176,10 +176,10 @@ namespace DiceKnight
             pfGlow = Gfx.GlowSpr(pfG, Pal.Gold, 2.6f, O + 2, new Vector3(0, .25f, 0));
             pfNumT = Gfx.Go("num", pfG, new Vector3(0, .25f, 0)).transform;
             var ink = Gfx.Hex(0x1a0e08);
-            for (int i = 0; i < 4; i++) pfOl[i] = Gfx.Text(pfNumT, "", 1.15f, ink, O + 5, new Vector3((i % 2 * 2 - 1) * .045f, (i / 2 * 2 - 1) * .045f, 0));   // 두꺼운 외곽선 (픽셀 폰트를 4방향으로)
-            pfNum = Gfx.Text(pfNumT, "", 1.15f, Pal.Gold, O + 6);
-            pfX = Gfx.TextS(pfNumT, "×", .5f, Pal.Gold, O + 6, new Vector3(-.4f, -.18f, 0), TextAnchor.MiddleRight);
-            pfLbl = Gfx.Display(Gfx.TextS(pfG, "퍼펙트 콤보", .26f, Pal.Ivory, O + 6, new Vector3(0, -.55f, 0)));
+            for (int i = 0; i < 4; i++) pfOl[i] = Gfx.Text(pfNumT, "", Ds.D96, ink, O + 5, new Vector3((i % 2 * 2 - 1) * .04f, (i / 2 * 2 - 1) * .04f, 0));   // 두꺼운 외곽선 (픽셀 폰트를 4방향으로)
+            pfNum = Gfx.Text(pfNumT, "", Ds.D96, Pal.Gold, O + 6);
+            pfX = Gfx.TextS(pfNumT, "×", Ds.D48, Pal.Gold, O + 6, new Vector3(-.4f, -.18f, 0), TextAnchor.MiddleRight);
+            pfLbl = Gfx.Display(Gfx.TextS(pfG, "퍼펙트 콤보", Ds.T24, Pal.Ivory, O + 6, new Vector3(0, -.55f, 0)));
             pfHot = AddHot(c, PfSize, "퍼펙트 콤보", "이어진 퍼펙트 수", "적의 남은 체력과 똑같은 피해로 처치하면 퍼펙트 (또는 주사위 눈의 합이 남은 체력과 같을 때). 피해의 절반이 양옆 적에게 튀고, 이어질수록 콤보가 오른다. 주사위로 넘치게 잡으면 끊기고, 층을 넘어가면 0부터 새로. 퍼펙트마다 쇠조각 = 콤보(최대 2).");
             pfHot.on = false; pfG.gameObject.SetActive(false);
         }
@@ -277,8 +277,8 @@ namespace DiceKnight
             var c = Layout.InfoCard; calcG = Gfx.Go("calc", rBattle).transform;
             calcBox = Ui.Skin(Ui.MakeBox(calcG, Layout.InfoCardSize, Ui.Parch, Ui.Stone, O, c), true);
             Ui.StepArt(calcBox, "tip", Ui.TipSteps, new Vector2(Layout.InfoCardSize.x, 2.2f));
-            calcTitle = Gfx.Text(calcG, "", .4f, Pal.Gold, O + 4, new Vector3(c.x, CalcTop - .42f, 0));
-            calcBody = Gfx.Text(calcG, "", .27f, Pal.Ink, O + 4, new Vector3(c.x - Layout.InfoCardSize.x / 2 + .38f, CalcTop - 1.3f, 0), TextAnchor.UpperLeft);
+            calcTitle = Gfx.Text(calcG, "", Ds.T36, Pal.Gold, O + 4, new Vector3(c.x, CalcTop - .5f, 0));   // 틀 20 · 12 · 족보 36 · 12 · 유물 44 · 12 · 식 24(줄 32) · 12 · 틀 20
+            calcBody = Gfx.Text(calcG, "", Ds.T24, Pal.Ink, O + 4, new Vector3(c.x - Layout.InfoCardSize.x / 2 + .38f, CalcTop - 1.3f, 0), TextAnchor.UpperLeft);
             calcG.gameObject.SetActive(false);
         }
         bool qaHold; string calcKey; public void QaPanel(Rules.Calc r) { qaHold = r != null; if (r != null) ShowCalc("qa" + r.tag, r); else calcG.gameObject.SetActive(false); }   // QA: 마우스 없이 패널 고정
@@ -293,20 +293,20 @@ namespace DiceKnight
             var c = Layout.InfoCard; const float sz = .44f, gap = .52f; const int per = 6;
             for (int i = 0; i < r.relics.Count; i++)
             {
-                var pos = new Vector3(c.x + (i % per - (Mathf.Min(r.relics.Count, per) - 1) / 2f) * gap, CalcTop - .95f - i / per * gap, 0); var d = Rules.RelicOrBoon(r.relics[i]);
+                var pos = new Vector3(c.x + (i % per - (Mathf.Min(r.relics.Count, per) - 1) / 2f) * gap, CalcTop - 1.02f - i / per * gap, 0); var d = Rules.RelicOrBoon(r.relics[i]);
                 var ico = PxArt.Icon(calcG, "relic_" + r.relics[i], sz, O + 5, pos);
                 calcIcons.Add(ico != null ? ico.gameObject : Ui.LetterTile(calcG, sz, d != null ? Gfx.Hex(d.color) : Pal.Blue, Ui.First(d != null ? d.name : r.tag), O + 5, pos).gameObject);
             }
-            float bodyY = CalcTop - (r.relics.Count == 0 ? .8f : 1.3f + (r.relics.Count - 1) / per * gap);
-            calcBody.transform.localPosition = new Vector3(c.x - Layout.InfoCardSize.x / 2 + .3f, bodyY, 0);
-            var wl = new List<string>(); foreach (var l in r.lines) wl.Add(Ui.Wrap(l, .27f, Layout.InfoCardSize.x - .6f)); string body = string.Join("\n", wl); Ui.Set(calcBody, body);
-            float h = Mathf.Max(2.2f, CalcTop - bodyY + Ui.Lines(body) * .27f * Ui.LineK + .35f);
+            float bodyY = CalcTop - (r.relics.Count == 0 ? .88f : 1.36f + (r.relics.Count - 1) / per * gap);
+            calcBody.transform.localPosition = new Vector3(c.x - Layout.InfoCardSize.x / 2 + .32f, bodyY, 0);
+            var wl = new List<string>(); foreach (var l in r.lines) wl.Add(Ui.Wrap(l, Ds.T24, Layout.InfoCardSize.x - .64f)); string body = string.Join("\n", wl); Ui.Set(calcBody, body);
+            float h = Mathf.Max(2.2f, CalcTop - bodyY + Ui.DescH(body, Ds.T24, 1) + Ds.S12 + .2f);
             calcBox.Resize(new Vector2(Layout.InfoCardSize.x, h)); h = Ui.StepArt(calcBox, "tip", Ui.TipSteps, calcBox.size).y; calcBox.t.localPosition = new Vector3(c.x, CalcTop - h / 2, 0);
         }
         // 설명 길이에 맞춰 호버 카드 아래쪽을 늘인다 (위 모서리는 고정)
         void FitCard()
         {
-            var c = Layout.InfoCard; float top = c.y + Layout.InfoCardSize.y / 2, bottom = c.y + card.DescBottom - .22f;
+            var c = Layout.InfoCard; float top = c.y + Layout.InfoCardSize.y / 2, bottom = c.y + card.DescBottom - Ds.S12 - .2f;   // 설명 아래 12 + 틀 20
             float h = Mathf.Max(Layout.InfoCardSize.y, top - bottom);
             cardBox.Resize(new Vector2(Layout.InfoCardSize.x, h)); h = Ui.StepArt(cardBox, "tip", Ui.TipSteps, cardBox.size).y; cardBox.t.localPosition = new Vector3(c.x, top - h / 2, 0);
         }
@@ -317,14 +317,14 @@ namespace DiceKnight
             rkPlate2 = Ui.ArtBox(Ui.MakeBox(rBattle, Layout.RelicPlateSize, Ui.Wood, Ui.Stone, O - 1, Layout.RelicPlate - new Vector2(RkColW, 0)), "relic_plate");   // 첫 줄 판 뒤로
             rkPlate3 = Ui.ArtBox(Ui.MakeBox(rBattle, Layout.RelicPlateSize, Ui.Wood, Ui.Stone, O - 2, Layout.RelicPlate - new Vector2(RkColW * 2, 0)), "relic_plate");
             rkPlate2.t.gameObject.SetActive(false); rkPlate3.t.gameObject.SetActive(false);
-            rkMore = Gfx.TextS(rBattle, "", .22f, Pal.Gold, O + 6, RkPos(RkSlots - RkCol) + new Vector3(-.5f, .3f, 0), TextAnchor.MiddleRight, "more");   // 맨 왼쪽 줄 첫 칸의 왼쪽 위: 같은 높이에 뜨는 발동 이름과 안 겹치게
+            rkMore = Gfx.TextS(rBattle, "", Ds.T24, Pal.Gold, O + 6, RkPos(RkSlots - RkCol) + new Vector3(-.5f, .3f, 0), TextAnchor.MiddleRight, "more");   // 맨 왼쪽 줄 첫 칸의 왼쪽 위: 같은 높이에 뜨는 발동 이름과 안 겹치게
             for (int i = 0; i < RkSlots; i++)
             {
                 var pos = RkPos(i); float y = pos.y;
                 rkEmpty[i] = Gfx.Go("empty", rBattle, pos).transform;   // 빈칸은 판 그림의 홈 그대로
                 rkTile[i] = Ui.LetterTile(rBattle, RkIcon, Pal.Gold, "", O + 4, pos); rkTile[i].gameObject.SetActive(false);
                 rkGlow[i] = Gfx.Spr(rBattle, Gfx.Glow(), new Color(1, .8f, .3f, 0), O + 3, pos, "pulse"); rkGlow[i].transform.localScale = Vector3.one * 1.1f; rkGlow[i].sharedMaterial = Gfx.Additive();
-                rkName[i] = Gfx.TextS(rBattle, "", .24f, Pal.Gold, O + 6, pos + new Vector3(-.5f, 0, 0), TextAnchor.MiddleRight, "procName"); rkName[i].gameObject.SetActive(false);   // 발동 때 아이콘 왼쪽에 이름
+                rkName[i] = Gfx.TextS(rBattle, "", Ds.T24, Pal.Gold, O + 6, pos + new Vector3(-.5f, 0, 0), TextAnchor.MiddleRight, "procName"); rkName[i].gameObject.SetActive(false);   // 발동 때 아이콘 왼쪽에 이름
                 rkHot[i] = AddHot(new Vector2(pos.x, y), new Vector2(.44f, .34f), "", "", ""); rkHot[i].on = false;
             }
         }
@@ -335,7 +335,7 @@ namespace DiceKnight
             var c = Layout.Tray; int o = -30;   // 시안: 돌 틀 + 나무 테 + 양피지 바닥
             Ui.AtlasSpr(rBack, "dice_tray", o, Layout.TrayFrame, "dicebox");   // 통짜 아틀라스: 틀 + 크림 탭 + 어두운 바닥 (안쪽 면 = Layout.TraySize)
             var pool = Gfx.GlowSpr(rBack, Gfx.Hex(0xffb060, .08f), 1, o + 5, new Vector3(c.x, c.y + .05f, 0)); pool.transform.localScale = new Vector3(5.8f, 1.4f, 1);   // 주사위 밑 따뜻한 불빛 (안쪽 면 안)
-            Gfx.Text(rBack, "주사위", .22f, Ui.InkDark, o + 6, new Vector3(.02f, -2.78f, 0));   // 크림 탭
+            Gfx.Text(rBack, "주사위", Ds.T24, Ui.InkDark, o + 6, new Vector3(.02f, -2.78f, 0));   // 크림 탭
         }
 
         void BuildPlayer()
@@ -345,15 +345,15 @@ namespace DiceKnight
             var pc = Layout.Portrait;
             pArt = Gfx.Spr(rBattle, null, Color.white, O + 3, pc, "portrait");
             pFb = Ui.Disc(rBattle, .8f, Pal.Ivory, O + 3, pc); pLet = Gfx.Text(rBattle, "", .5f, Pal.Pip, O + 4, pc);
-            pName = Gfx.Text(rBattle, "", .26f, Ui.InkDark, O + 4, (Vector3)Layout.NameHp + new Vector3(0, -.03f, 0));   // 크림 이름판 (안쪽 면 1.46 x .34), 그림 면이 아래로 3px 치우쳐 맞춤
-            pHp = Gfx.TextS(rBattle, "", .2f, Pal.Ink, O + 7, new Vector3(Layout.HpBar.x + Layout.HpBarSize.x / 2 - .1f, Layout.HpBar.y, 0), TextAnchor.MiddleRight);   // 바 안쪽 오른쪽
+            pName = Gfx.Text(rBattle, "", Ds.T24, Ui.InkDark, O + 4, (Vector3)Layout.NameHp + new Vector3(0, -.03f, 0));   // 크림 이름판 (안쪽 면 1.46 x .34), 그림 면이 아래로 3px 치우쳐 맞춤
+            pHp = Gfx.TextS(rBattle, "", Ds.T12, Pal.Ink, O + 7, new Vector3(Layout.HpBar.x + Layout.HpBarSize.x / 2 - .1f, Layout.HpBar.y, 0), TextAnchor.MiddleRight);   // 바 안쪽 오른쪽
             var hb = Layout.HpBar;
             hpG = Ui.Rect(rBattle, new Vector2(1, .18f), Pal.Green, O + 4, default, "hpG"); hpR = Ui.Rect(rBattle, new Vector2(1, .18f), Pal.Red, O + 5, default, "hpR");
             hpH = Ui.Rect(rBattle, new Vector2(1, .18f), HealCol, O + 4, default, "hpH"); hpH.transform.localScale = Vector3.zero;   // 회복 미리보기 구간 (수도사 회복 장전 중)
-            pHeal = Gfx.TextS(rBattle, "", .2f, HealCol, O + 7, new Vector3(Layout.HpBar.x, Layout.HpBar.y, 0), TextAnchor.MiddleRight);
-            blockB = Ui.ArtBox(Ui.MakeBox(rBattle, new Vector2(1.34f, .7f), Ui.Slate, Pal.Blue, O, Layout.BlockChip, true, "box", .03f, false), "chip_block"); blockT = Gfx.TextS(rBattle, "방어 0", .24f, Pal.Blue, O + 4, Layout.BlockChip);
-            incB = Ui.ArtBox(Ui.MakeBox(rBattle, new Vector2(1.32f, .7f), Ui.Slate, Pal.Blue, O, Layout.IncomingChip, true, "box", .03f, false), "chip_safe"); incT = Gfx.TextS(rBattle, "안전", .24f, Pal.Blue, O + 4, Layout.IncomingChip);
-            curseB = Ui.MakeBox(rBattle, new Vector2(2.2f, .44f), Ui.Slate, Pal.Violet, O, Layout.CurseChip, true, "box", .03f, false); curseT = Gfx.TextS(rBattle, "", .22f, Pal.Violet, O + 4, Layout.CurseChip);
+            pHeal = Gfx.TextS(rBattle, "", Ds.T12, HealCol, O + 7, new Vector3(Layout.HpBar.x, Layout.HpBar.y, 0), TextAnchor.MiddleRight);
+            blockB = Ui.ArtBox(Ui.MakeBox(rBattle, new Vector2(1.34f, .7f), Ui.Slate, Pal.Blue, O, Layout.BlockChip, true, "box", .03f, false), "chip_block"); blockT = Gfx.TextS(rBattle, "방어 0", Ds.T24, Pal.Blue, O + 4, Layout.BlockChip);
+            incB = Ui.ArtBox(Ui.MakeBox(rBattle, new Vector2(1.32f, .7f), Ui.Slate, Pal.Blue, O, Layout.IncomingChip, true, "box", .03f, false), "chip_safe"); incT = Gfx.TextS(rBattle, "안전", Ds.T24, Pal.Blue, O + 4, Layout.IncomingChip);
+            curseB = Ui.MakeBox(rBattle, new Vector2(2.2f, .44f), Ui.Slate, Pal.Violet, O, Layout.CurseChip, true, "box", .03f, false); curseT = Gfx.TextS(rBattle, "", Ds.T24, Pal.Violet, O + 4, Layout.CurseChip);
             hotPlayer = AddHot(pc, Vector2.one * 1.4f, "", "", "");
             hotBlock = AddHot(Layout.BlockChip, new Vector2(1.34f, .7f), "방어", "이번 적 턴의 피해를 먼저 막는다", "방어칸에 놓은 주사위와 유물로 쌓인다. 적 턴이 끝나면 사라진다.");
             hotInc = AddHot(Layout.IncomingChip, new Vector2(1.32f, .7f), "받을 공격", "행동 대기 1인 적의 공격 합", "방어가 이보다 크거나 같으면 안전. 처치하거나 빙결하면 줄어든다.");
@@ -369,9 +369,9 @@ namespace DiceKnight
             bReroll.enabled = bFreeze.enabled = bEnd.enabled = can;
             bReroll.click = () => OnReroll?.Invoke(bReroll.held); bFreeze.click = () => OnFreeze?.Invoke(); bEnd.click = () => OnEnd?.Invoke();
             // 글자·표시는 그림의 안쪽 면 안에만 (다시 굴리기 2.26 x .72, 빙결 2.24 x .58, 턴 종료 금 면 1.76 x .86)
-            bReroll.Label("다시 굴리기", .22f, Pal.Ink, new Vector3(-.25f, .27f, 0)); bReroll.Label("[R]", .24f, Pal.Mute, new Vector3(.85f, .27f, 0)); rrTag = bReroll.Label("", .24f, Pal.Green, new Vector3(.86f, -.04f, 0));
+            bReroll.Label("다시 굴리기", Ds.T24, Pal.Ink, new Vector3(-.25f, .27f, 0)); bReroll.Label("[R]", Ds.T24, Pal.Mute, new Vector3(.85f, .27f, 0)); rrTag = bReroll.Label("", Ds.T24, Pal.Green, new Vector3(.86f, -.04f, 0));
             rrSeal = Gfx.Spr(bReroll.root, Ui.SealChains(new Vector2(2.2f, .7f)), Color.white, O + 7, new Vector3(0, .02f, 0), "seal"); rrSeal.enabled = false;   // 봉인: X자 사슬 (안쪽 면 크기)
-            fzLab = bFreeze.Label("빙결", .24f, Pal.Ink, new Vector3(-.8f, .05f, 0)); fzKey = bFreeze.Label("[F]", .24f, Pal.Mute, new Vector3(.92f, .05f, 0));
+            fzLab = bFreeze.Label("빙결", Ds.T24, Pal.Ink, new Vector3(-.8f, .05f, 0)); fzKey = bFreeze.Label("[F]", Ds.T24, Pal.Mute, new Vector3(.92f, .05f, 0));
             for (int i = 0; i < 3; i++)
             {
                 rrOn[i] = Ui.Disc(bReroll.root, .2f, Pal.Ivory, O + 5, new Vector3(-.51f + i * .49f, -.04f, 0));   // 그림의 pip 홈 3개 위
@@ -380,8 +380,9 @@ namespace DiceKnight
                 fzKill[i] = Ui.Disc(bFreeze.root, .09f, Pal.Ivory, O + 5, new Vector3(.3f + i * .16f, .05f, 0));
                 fzOff[3 + i] = Ui.Ring(bFreeze.root, .13f, Pal.Line, O + 4, new Vector3(.3f + i * .16f, .05f, 0));
             }
-            endLab = Gfx.Display(bEnd.Label("턴 종료", .34f, Pal.Pip, new Vector3(0, .3f, 0))); bEnd.Label("[E]", .18f, Pal.Pip, new Vector3(0, .02f, 0));   // 턴 종료 판은 24px 세 줄이 안 들어가 12px
-            endHint = bEnd.Label("", .16f, Pal.Pip, new Vector3(0, -.18f, 0));
+            // 금 면(가운데 +.10, 높이 86px) 안 두 줄, 대장간 출정과 같은 자리: 턴 종료 36 · 8 · 상태 24. 세 줄은 안 들어가 [E]는 제목 오른쪽 아래 12px
+            endLab = Gfx.Display(bEnd.Label("턴 종료", Ds.T36, Pal.Pip, new Vector3(-.12f, .26f, 0))); bEnd.Label("[E]", Ds.T12, Pal.Pip, new Vector3(.56f, .18f, 0), TextAnchor.MiddleLeft);
+            endHint = bEnd.Label("", Ds.T24, Pal.Pip, new Vector3(0, -.12f, 0));
             // 던지기 게이지 (버튼 위, 상시): 눈금자 + 바늘. 양끝 강조 칸 = 명중 구간(Rules.HitZone), 왼쪽 파랑 = 낮은 눈, 오른쪽 주황 = 높은 눈
             gaG = Gfx.Go("gauge", rBattle, Layout.Gauge).transform; Ui.AtlasSpr(gaG, "gauge_frame", O + 6);   // 안쪽 면 2.12 x .2 (중심 +.05)
             float zw = (float)Rules.HitZone * GaW;
@@ -391,7 +392,7 @@ namespace DiceKnight
             gaMark = Ui.Rect(gaG, new Vector2(.06f, .2f), Pal.Ink, O + 11);   // 낮/높 글자는 뺐다: 틀 밖으로 나가서 (파랑 = 낮은 눈, 주황 = 높은 눈)
             // 행운 (1 이상일 때만): 네잎클로버 + 숫자
             luckG = Gfx.Go("luck", rBattle, Layout.LuckChip).transform; Gfx.Spr(luckG, Ui.Clover(), Color.white, O + 4, new Vector3(-.2f, 0, 0), "clover");
-            luckT = Gfx.TextS(luckG, "", .3f, Pal.Green, O + 4, new Vector3(.08f, 0, 0), TextAnchor.MiddleLeft); luckG.gameObject.SetActive(false);
+            luckT = Gfx.TextS(luckG, "", Ds.T24, Pal.Green, O + 4, new Vector3(.08f, 0, 0), TextAnchor.MiddleLeft); luckG.gameObject.SetActive(false);
             hotLuck = AddHot(Layout.LuckChip, new Vector2(.9f, .5f), "행운", "", "게이지 끝 칸을 맞췄을 때 노린 눈이 더 잘 나온다. 상점의 네잎클로버로 오른다."); hotLuck.on = false;
             // 턴 종료 버튼은 Gold 면: 글자 그림자 대신 자연스럽게 (TextS 그림자는 약함)
             hotRr = AddHot(Layout.RerollBtn, Layout.BtnSize, "다시 굴리기 [R]", "", RrDesc);

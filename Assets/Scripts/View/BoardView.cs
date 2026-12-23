@@ -91,18 +91,18 @@ namespace DiceKnight
             if (lane)
             {
                 s.chip = Gfx.Panel(s.root, new Vector2(.8f, .34f), Pal.Gold, 6, new Vector3(-.2f, Layout.ProjChipY - Layout.SlotY), 8, "chip");
-                s.num = Gfx.Text(s.root, "", .3f, Pal.Pip, 7, new Vector3(-.2f, Layout.ProjChipY - Layout.SlotY));
-                s.tag = Gfx.Text(s.root, "", .2f, Pal.Gold, 7, new Vector3(.36f, Layout.ProjChipY - Layout.SlotY), TextAnchor.MiddleLeft);
-                s.label = Gfx.Text(s.root, "공격", .22f, Pal.Line, 7, Vector3.zero);   // 빈 칸 가운데
-                s.sub = Gfx.Text(s.root, "", .2f, Pal.Blue, 7, new Vector3(0, Layout.ProjChipY - Layout.SlotY + .28f));   // 칩 위
+                s.num = Gfx.Text(s.root, "", Ds.T24, Pal.Pip, 7, new Vector3(-.2f, Layout.ProjChipY - Layout.SlotY));
+                s.tag = Gfx.Text(s.root, "", Ds.T12, Pal.Gold, 7, new Vector3(.36f, Layout.ProjChipY - Layout.SlotY), TextAnchor.MiddleLeft);
+                s.label = Gfx.Text(s.root, "공격", Ds.T24, Pal.Line, 7, Vector3.zero);   // 빈 칸 가운데
+                s.sub = Gfx.Text(s.root, "", Ds.T12, Pal.Blue, 7, new Vector3(0, Layout.ProjChipY - Layout.SlotY + .28f));   // 칩 위
             }
             else
             {   // 방어칸: 오른쪽 위에 막을 양 칩
                 var cp = new Vector3(size.x / 2 - .25f, size.y / 2 + .05f);
                 s.chip = Gfx.Panel(s.root, new Vector2(.7f, .34f), Pal.Blue, 6, cp, 8, "chip");
-                s.num = Gfx.Text(s.root, "", .3f, Pal.Pip, 7, cp);
-                s.tag = Gfx.Text(s.root, "", .2f, Pal.Blue, 7, cp + new Vector3(.4f, 0), TextAnchor.MiddleLeft);
-                s.label = Gfx.Text(s.root, "방어", .26f, Pal.Blue, 7, Vector3.zero);   // 공격칸의 "공격"처럼 빈 방어칸에 이름 (빠진 설명 보충)
+                s.num = Gfx.Text(s.root, "", Ds.T24, Pal.Pip, 7, cp);
+                s.tag = Gfx.Text(s.root, "", Ds.T12, Pal.Blue, 7, cp + new Vector3(.4f, 0), TextAnchor.MiddleLeft);
+                s.label = Gfx.Text(s.root, "방어", Ds.T24, Pal.Blue, 7, Vector3.zero);   // 공격칸의 "공격"처럼 빈 방어칸에 이름 (빠진 설명 보충)
             }
             return s;
         }
@@ -562,7 +562,7 @@ namespace DiceKnight
         IEnumerator Banner(string a, string b, Color col, float inT, float hold, float outT, float size = .9f, float y = 1.0f)
         {
             var tm = Gfx.TextS(fxRoot, a, size, col, 90); var tr = tm.transform; TextMesh sub = null;
-            if (b != null) sub = Gfx.TextS(tr, b, .34f, Pal.Mute, 90, new Vector3(0, -.75f * size / .9f * 0 - .75f, 0));
+            if (b != null) sub = Gfx.TextS(tr, b, Ds.T24, Pal.Mute, 90, new Vector3(0, -.75f * size / .9f * 0 - .75f, 0));
             tr.position = new Vector3(-12, y, Layout.ZOverlay + 1);
             yield return Tw.Run(inT, Ease.OutBack, k => tr.position = new Vector3(Mathf.LerpUnclamped(-12, 0, k), y, Layout.ZOverlay + 1), tm);
             yield return Tw.Wait(hold);
@@ -580,8 +580,8 @@ namespace DiceKnight
             for (int i = 0; i < 40; i++) { float x = Random.Range(-8f, 8f); var cl = cc[i % cc.Length]; Spark(new Vector3(x, 5.6f + Random.Range(0, 1.5f), 0), new Vector2(Random.Range(-.4f, .4f), -Random.Range(1.5f, 2.6f)), cl, .09f, 2.2f, 0, false); }
             yield return Tw.Wait(.1f);
             string sub = "체력 " + Mathf.Max(0, S.hp) + "/" + S.max;
-            var tm = Gfx.TextS(fxRoot, (S.stage + 1) + "층 돌파!", .9f, Pal.Gold, 90); var tr = tm.transform; tr.position = new Vector3(0, 1, Layout.ZOverlay + 1); tr.localScale = Vector3.zero;
-            var st2 = Gfx.TextS(tr, sub, .34f, Pal.Mute, 90, new Vector3(0, -.75f, 0));
+            var tm = Gfx.TextS(fxRoot, (S.stage + 1) + "층 돌파!", Ds.D72, Pal.Gold, 90); var tr = tm.transform; tr.position = new Vector3(0, 1, Layout.ZOverlay + 1); tr.localScale = Vector3.zero;
+            var st2 = Gfx.TextS(tr, sub, Ds.T24, Pal.Mute, 90, new Vector3(0, -.75f, 0));
             yield return Tw.Run(.3f, Ease.OutBack, k => tr.localScale = Vector3.one * k, tm);
             yield return Tw.Wait(.9f);
             yield return Tw.Run(.2f, null, k => { var c1 = tm.color; c1.a = 1 - k; tm.color = c1; var c2 = st2.color; c2.a = 1 - k; st2.color = c2; }, tm);
