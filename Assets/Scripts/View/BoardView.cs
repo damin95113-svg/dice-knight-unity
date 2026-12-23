@@ -437,7 +437,7 @@ namespace DiceKnight
         static readonly Color BossFlashC = Gfx.Hex(0xffe2a8); const float BossFlashK = .5f;
         IEnumerator BossDeath(MonsterView v, Vector3 ctr, Color mc, bool elite)
         {
-            v.dying = true; Backdrop.Dim(elite ? .6f : .4f, 8); StartCoroutine(TileDim(1, elite ? .75f : .6f, .15f)); Game.I.HitStop(elite ? .12f : .2f); ScreenFlash(BossFlashC, (elite ? .3f : .55f) * BossFlashK, elite ? .2f : .3f); Sfx("kill_pop", .6f); Sfx("armor_clank", .5f, .6f);
+            v.dying = true; Backdrop.Dim(elite ? .6f : .4f, 8); StartCoroutine(TileDim(1, elite ? .75f : .6f, .15f)); ScreenFlash(BossFlashC, (elite ? .3f : .55f) * BossFlashK, elite ? .2f : .3f); Sfx("kill_pop", .6f); Sfx("armor_clank", .5f, .6f);
             if (!elite) { StartCoroutine(GodRays(ctr, mc, 1.5f)); Popup(ctr + new Vector3(0, 1.6f, 0), "격파!", Pal.Gold, .7f); }
             int n = elite ? 3 : 7; float step = elite ? .15f : .17f; var home = v.transform.localPosition; float rx = elite ? .55f : .8f, ry = elite ? .6f : .9f;
             for (int i = 0; i < n; i++)
@@ -451,7 +451,7 @@ namespace DiceKnight
             }
             if (v) v.transform.localPosition = home;
             // 마지막 한 방
-            Game.I.HitStop(elite ? .08f : .14f); ScreenFlash(BossFlashC, (elite ? .35f : .8f) * BossFlashK, elite ? .3f : .55f);
+            ScreenFlash(BossFlashC, (elite ? .35f : .8f) * BossFlashK, elite ? .3f : .55f);
             Ring(ctr, Pal.Gold, .4f, elite ? 4f : 8f, elite ? .4f : .55f); Ring(ctr, Color.white, .2f, elite ? 2.8f : 5f, .35f, .9f, .05f); if (!elite) Ring(ctr, mc, .3f, 6f, .5f, .8f, .12f);
             Burst(ctr, mc, elite ? 18 : 32, elite ? 2.6f : 3.4f, .2f, .8f, 2.5f); Burst(ctr, Pal.Gold, elite ? 14 : 28, elite ? 3f : 4f, .14f, .7f, 0, true); Burst(ctr, Pal.Ivory, 10, 2f, .1f, .5f, 0, true);
             PxFx.Play(fxRoot, "fx_kill", Z(ctr + new Vector3(0, -.15f, 0)), elite ? 1.8f : 2.6f, new Color(1, 1, 1, .9f), 62, 16);
@@ -692,7 +692,7 @@ namespace DiceKnight
                         StartCoroutine(v.Hit(weak ? .5f : 1, dmg >= 10)); v.Flash(1, .08f); PxFx.Play(fxRoot, "fx_hit", Z(ctr), weak || pierce ? .8f : dmg >= 10 ? 1.4f : 1.05f, tint ?? Color.white, 63, 24);
                         Flare(ctr, Pal.Ivory, weak || pierce ? .8f : 1.4f, .12f); Burst(ctr, enemy ? Pal.Green : combo ? Pal.Gold : Pal.Ivory, weak ? 5 : 10, 1.2f, .13f, .35f, 1.5f, true);
                         Sfx("hit", dmg >= 10 ? .8f : 1f); if (enemy) Sfx("thorns");
-                        if (dmg >= 20) { Game.I.Shake(.06f, .16f); Game.I.HitStop(.05f); } else if (dmg >= 10) Game.I.Shake(.03f, .1f);
+                        if (dmg >= 20) Game.I.Shake(.06f, .16f); else if (dmg >= 10) Game.I.Shake(.03f, .1f);
                         Lighting.Pulse(ctr + new Vector3(0, .1f, -.3f), Color.Lerp(Pal.Ivory, col, .5f), dmg >= 20 ? 4.2f : dmg >= 10 ? 3.5f : 2.9f, weak || pierce ? .7f : dmg >= 20 ? 1.6f : dmg >= 10 ? 1.25f : .95f, dmg >= 20 ? .38f : .28f);   // 맞은 자리 빛: 옆 몬스터 윤곽·바닥이 물든다
                         return w + (weak ? .04f : 0);
                     }
@@ -729,7 +729,7 @@ namespace DiceKnight
                         if (e.b > 0)   // 퍼펙트: 남은 체력과 똑같은 피해 (b = 콤보)
                         {
                             Popup(ctr + new Vector3(0, 1.05f, 0), "퍼펙트!", Pal.Gold, .42f); Ring(ctr, Pal.Gold, .3f, 1.9f, .3f); Ring(ctr, Color.white, .2f, 1.3f, .2f, .9f); Burst(ctr, Pal.Gold, 10, 1.8f, .12f, .45f, 0, true); Sfx("charge_chime", 1.2f + .08f * Mathf.Min(e.b, 6));
-                            Game.I.HitStop(.07f); ScreenFlash(Pal.Gold, .16f, .22f); StartCoroutine(PerfectFly(ctr, e.b)); Lighting.Pulse(ctr, Pal.Gold, 4f, 1.3f, .45f); Backdrop.Sparkle();   // 콤보 숫자는 오른쪽 카운터로 (금빛 불씨가 날아가 쾅)
+                            ScreenFlash(Pal.Gold, .16f, .22f); StartCoroutine(PerfectFly(ctr, e.b)); Lighting.Pulse(ctr, Pal.Gold, 4f, 1.3f, .45f); Backdrop.Sparkle();   // 콤보 숫자는 오른쪽 카운터로 (금빛 불씨가 날아가 쾅)
                         }
                         if (!enemy) { StartCoroutine(Fly(ctr, new Vector3(Layout.FreezeBtn.x - .9f, Layout.FreezeBtn.y, 0), Pal.Ivory, .45f, .8f, .25f)); Sfx("soul_collect", 1, .5f); StartCoroutine(Fly(ctr, new Vector3(Layout.ScrapChip.x, Layout.ScrapChip.y, 0), Pal.Ember, .35f, .3f, .2f)); }
                         if (Rules.Has(S, "fang") && !enemy) { RelicProc("fang"); StartCoroutine(Fly(ctr, new Vector3(Layout.HpBar.x, Layout.HpBar.y, 0), Pal.Red, .3f, .3f, .2f)); Popup(new Vector3(Layout.HpBar.x, Layout.HpBar.y + .4f, 0), "+3", Pal.Green, .34f); }
@@ -1055,7 +1055,7 @@ namespace DiceKnight
             if (v > 0)
             {
                 Burst(pos, Pal.Red, 14, 1.8f, .16f, .5f, 2f, false); Popup(pos + new Vector3(0, b > 0 ? -.3f : .3f, 0), "-" + v, Pal.Red, v >= 10 ? .6f : .34f); Sfx("hurt");
-                if (v >= 10) { Game.I.Shake(.12f, .28f); Game.I.HitStop(.06f); ScreenFlash(Pal.Red, .28f, .35f); } else { Game.I.Shake(.06f, .16f); ScreenFlash(Pal.Red, .12f, .22f); }
+                if (v >= 10) { Game.I.Shake(.12f, .28f); ScreenFlash(Pal.Red, .28f, .35f); } else { Game.I.Shake(.06f, .16f); ScreenFlash(Pal.Red, .12f, .22f); }
             }
         }
         // 황금 고블린: 쇠조각을 빨아들이고 옆으로 내달려 사라진다 (Ev steal v = 훔친 양, 뒤따르는 flee)

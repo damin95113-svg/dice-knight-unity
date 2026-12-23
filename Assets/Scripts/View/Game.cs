@@ -46,7 +46,6 @@ namespace DiceKnight
             if (hub.gameObject.activeInHierarchy != buildAtHub) { buildAtHub = !buildAtHub; buildLbl.transform.localPosition = new Vector3(buildAtHub ? 6.5f : 9.52f, -5.37f, 0); }
             // 빨리 감기: 공격·적 턴 연출 중 누르고 있으면 연출 시계 2.5배 (감속·정지는 없음)
             float ts = resolving && !hud.Modal && Input.GetMouseButton(0) ? 2.5f : 1f;
-            if (stopT > 0) { stopT -= Time.unscaledDeltaTime; ts = stopScale; }   // 히트스톱·슬로모션 (퍼펙트·보스 처치)
             if (!Qa.Active && Time.timeScale != ts) Time.timeScale = ts;
             if (dice) dice.InputEnabled = phase == Phase.Input && !hud.Modal;
             if (S != null && board.gameObject.activeSelf) Meta.SeeBoard(S);   // 도감: 보드에 나온 몬스터 = 만난 몬스터 (튜토리얼 포함)
@@ -393,9 +392,6 @@ namespace DiceKnight
 
         // 화면 흔들기 (작게, 히트스톱 없음)
         // 겹친 흔들기가 흔들리는 중 위치를 기준으로 잡으면 오프셋이 누적된다 → 기준은 항상 원점
-        // 히트스톱: dur초(실시간) 동안 연출 시계를 scale배로 (0.05 = 거의 멈춤, 0.3 = 슬로모션). 겹치면 더 긴/느린 쪽
-        float stopT, stopScale = 1;
-        public void HitStop(float dur, float scale = .05f) { if (Qa.Active) return; if (stopT <= 0 || scale < stopScale) stopScale = scale; stopT = Mathf.Max(stopT, dur); }
         public void Shake(float amp, float dur = .25f) { world.localPosition = Vector3.zero; StartCoroutine(Tw.Shake(world, amp, dur)); }
     }
 }
