@@ -43,7 +43,7 @@ SHOP = os.path.join(ROOT, 'Assets', 'Scripts', 'Core', 'Shop.cs')
 
 # ── 표에 있는 상수: (구역, 이름, C# 선언 종류). 종류는 원래 코드와 같게 둔다 (const 는 const, 테스트가 바꾸는 값은 static) ──
 CONSTS = [
-    ('curve', 'Act1HpF', 'static double'), ('curve', 'Act3Hp', 'static double'), ('curve', 'Act3Atk', 'static double'),
+    ('curve', 'Act1HpF', 'static double'), ('curve', 'ActHeal', 'static double'), ('curve', 'ActHealEmber', 'static double'), ('curve', 'Act3Hp', 'static double'), ('curve', 'Act3Atk', 'static double'),
     ('curve', 'Act3AtkF', 'static double'), ('curve', 'BossHp23', 'static double'),
     ('curve', 'Act3HpX', 'static readonly double[]'), ('curve', 'Act3AtkX', 'static readonly double[]'), ('curve', 'ActAtkX', 'static readonly double[]'),
     ('curve', 'AtkFixAdd', 'static readonly int[]'), ('curve', 'Act2Shift', 'static double'), ('curve', 'Act2Slope', 'static double'), ('curve', 'ActArmor', 'static readonly int[]'),

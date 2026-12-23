@@ -1230,6 +1230,7 @@ namespace DiceKnight
         public static int RestAmt(State S) => JsRound(S.max * (S.ember >= 6 ? .25 : .4));   // 불씨 6단계: 25%
         // 불씨 3단계: 보스가 체력 절반 아래로 처음 내려가면 곧바로 움직인다 (대기 1)
         public static void Kindle(State S, Mon m) { if (S.ember >= 3 && !m.kindled && MON[m.t].boss && m.hp * 2 <= m.max) { m.kindled = true; m.cd = Math.Min(m.cd, 1); } }
+        public static int ActMend(State S) { if (S.hp <= 0) return 0; int h = Math.Min(S.max - S.hp, JsRound(S.max * (S.ember >= 4 ? ActHealEmber : ActHeal))); S.hp += h; return h; }   // 막 이동 회복 (ActHeal·ActHealEmber → balance/balance.json)
         public static void Rest(State S) { S.hp = Math.Min(S.max, S.hp + RestAmt(S)); }
         // 층 돌파 쇠조각(막마다 3.5×층 반올림, 보스층 포함)을 더하고 다음 층
         // 보유 유물 개수 제한 없음 (사용자 2026-12-21, 6칸 폐지): 가득 차는 일이 없어 교체 단계도 안 뜬다

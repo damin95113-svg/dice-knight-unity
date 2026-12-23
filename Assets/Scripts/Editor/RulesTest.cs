@@ -346,6 +346,7 @@ public static partial class RulesTest
                 if (!all && S.stage == 5) return 6;
                 if (Init != null && S.stage % 6 == 5) return 6;   // 막 하나만 (BotAct)
                 if (S.stage == 17 || S.stage == R.STAGES.Length - 1) return 18;   // 봇 통계는 1~3막 (4·5막 2026-12-22 뒤에도 18층 기준 유지)
+                if (R.ActEnd(S.stage)) R.ActMend(S);   // 막 이동 회복 (사용자 2026-12-23)
                 if (R.ActDieBoon(S.stage) && !NoBuild) R.ActBreak(S, "boon_die");   // 1·2막 끝 뼈 주사위 +1 (사용자 2026-12-22)
                 if (!R.ShopFloor(S.stage)) { } else if (NoBuild) { if (S.hp < S.max * .45) R.Rest(S); } else if (BotShop) { ShopPolicy(S); LeftSum[S.stage] += S.scrap; } else { var o = R.Offer(S); bool full = R.RelicFull(S); if (S.hp < S.max * .45 || !full && o.Count == 0) R.Rest(S); else if (full) R.TakeDie(S, R.DieOffer(S)); else R.PickRelic(S, o[0].id); }
                 R.NextStage(S);   // 교체는 안 한다 (과소평가) earn0 = Earned(S);
@@ -642,7 +643,7 @@ public static partial class RulesTest
         var a = R.NewGame(99); var b = R.NewGame(99, new Loadout { ember = 0, rust = new[] { 1 << 5, 0, 0 } });
         A(string.Join(",", a.dice.Select(x => x.v)) == string.Join(",", b.dice.Select(x => x.v)) && !R.AnyRust(b), "ember 0 ignores rust");
         var h = R.NewGame(3, new Loadout { ember = 6 }); h.hp = 10; R.Rest(h); A(h.hp == Math.Min(h.max, 10 + R.JsRound(h.max * .25)), "ember6 rest 25%");
-        var h0 = R.NewGame(3); h0.hp = 1; R.ActBreak(h0, null); A(h0.hp == 1, "act break no heal");
+        var h0 = R.NewGame(3); h0.hp = 1; R.ActBreak(h0, null); A(h0.hp == 1, "act break boon alone no heal"); h0.hp = 1; A(R.ActMend(h0) == h0.max - 1 && h0.hp == h0.max, "act move full heal"); var h4 = R.NewGame(3, new Loadout { ember = 4 }); h4.hp = 1; R.ActMend(h4); A(h4.hp == Math.Min(h4.max, 1 + R.JsRound(h4.max * .5)), "ember4 act move heal half");
         var sc = R.NewGame(3, new Loadout { ember = 3 }); sc.scrap = 400; A(R.ScrapSettle(sc) == 125, "ember scrap bonus " + R.ScrapSettle(sc));
         var bS = R.NewGame(5, new Loadout { ember = 3 }); var boss = R.Mk("lich", 5, bS); boss.cd = 3; boss.hp = boss.max / 2; R.Kindle(bS, boss);
         A(boss.kindled && boss.cd == 1, "ember3 boss kindles");

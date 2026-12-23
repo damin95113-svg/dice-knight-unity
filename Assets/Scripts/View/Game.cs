@@ -200,6 +200,7 @@ namespace DiceKnight
             if (Rules.ActEnd(S.stage)) actSplit = SplitAct();   // 막 기록은 상자를 여는 시간 앞에서 끊는다
             if (Rules.EliteFloor(S.stage)) yield return hud.EliteTalk(Rules.EliteOf(S.stage));
             if (Rules.ChestFloor(S.stage)) yield return OpenChest();   // 사용자 2026-12-22
+            if (Rules.ActEnd(S.stage) && S.stage + 1 < Rules.STAGES.Length) { int h = Rules.ActMend(S); if (h > 0) { hud.Log("막 이동: 체력 +" + h + " 회복"); hud.Sync(S); actSplit += "   ·   체력 +" + h + " 회복"; } }   // 막 이동 회복 (사용자 2026-12-23)
             if (Rules.ActDieBoon(S.stage)) { Rules.ActBreak(S, "boon_die"); hud.Log("뼈 주사위: 매 턴 주사위 +1"); hud.Sync(S); actSplit += "   ·   주사위 +1"; }
             if (Rules.ShopFloor(S.stage)) { hud.Sync(S); yield return hud.FloorBreak(S); }   // 보스·엘리트 층이 아니면 쉼터 (상점 / 대장장이 / 휴식 중 하나, ShopView.FloorBreak)
             Rules.NextStage(S); hud.Sync(S);
