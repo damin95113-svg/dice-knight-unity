@@ -25,6 +25,15 @@ namespace DiceKnight
 
     public static partial class Rules
     {
+        // 막별 체력 고정 (사용자 2026-12-23 "층별로 인플레가 너무 심해. 막별로 인플레를 고정"): 일반 몹은 한 막 안에서 층이 올라도 체력·공격 배율이 같다.
+        // 값 = 그 막 6층의 옛 배율(층 곡선 × Act3HpX/Act3AtkX × ActHpX) 평균. ActFlat[막] 0이면 옛 층별 배율. 보스·엘리트·무한 탑은 그대로
+        static double NormHpRaw(int s) => HpK(s) * (s >= 12 && s < STAGES.Length ? Act3HpX[s % 6] * ActHpX[Math.Min(Act(s), ActHpX.Length - 1)] : 1);
+        static double NormAtkRaw(int s) => AtkK(s) * (s >= 12 && s < STAGES.Length ? Act3AtkX[s % 6] : 1);
+        static bool Flat(int s) => s < STAGES.Length && ActFlat[Math.Min(Act(s), ActFlat.Length - 1)] > 0;
+        static double ActMean(Func<int, double> f, int s) { int a0 = Act(s) * 6; double t = 0; for (int i = 0; i < 6; i++) t += f(a0 + i); return t / 6; }
+        public static double NormHpK(int s) => Flat(s) ? ActMean(NormHpRaw, s) : NormHpRaw(s);
+        public static double NormAtkK(int s) => Flat(s) ? ActMean(NormAtkRaw, s) : NormAtkRaw(s);
+
         public static int Plates(Mon m) { if (m.pl < 0) m.pl = MON[m.t].plates; return m.pl; }
         public static bool BannerOn(State S) => S.cols.Any(col => col.Any(x => MON[x.t].banner));
 
