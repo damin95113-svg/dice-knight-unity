@@ -104,8 +104,8 @@ public static partial class RulesTest
           var B2 = One(C(L("briar"), L("briar"))); B2.block = 4; B2.dice = D((3, 0), (2, 1)); R.ResolvePlayer(B2); A(B2.hp == 48 && B2.block == 0, "barb eats block first, once per hit " + B2.hp + "/" + B2.block);
           var B3 = One(C(L("briar"), L())); var e3 = new List<Ev>(); R.Hit(B3, 0, 5, false, e3); A(B3.hp == 50 && !e3.Any(e => e.k == "barb") && B3.cols[0][0].hp == 6, "barb ignores non-dice damage");
           A(R.MON["rat"].every == 1 && R.MON["rat"].cost == 1 && R.MON["briar"].barb == 3, "act3 new mobs");
-          A(R.Mk("rat", 15, null).hp == R.JsRound(5 * (R.HpK(15) * (R.Act3HpX[3] * R.ActHpX[2]))) && R.Mk("rat", 15, null).atk == R.AtkFix(3, 15) && R.Mk("rat", 12, null).hp == R.JsRound(5 * (R.HpK(12) * (R.Act3HpX[0] * R.ActHpX[2]))), "act3 floor multipliers on normal mobs");
-          A(R.Mk("slime", 9, null).hp == R.JsRound(9 * R.HpK(9)) && R.Mk("blindking", 17, null).hp == R.JsRound(125 * (R.HpK(17) * (R.BossHp23 * R.BossHpX[2] / R.BossHpX[1]))) && R.Mk("warlock", 15, null).hp == 10 && R.Mk("rat", 30, null).hp == R.JsRound(5 * R.HpK(30)), "act3 multipliers skip acts 1-2, bosses, jinx, endless");
+          A(R.Mk("rat", 15, null).hp == R.JsRound(5 * (R.HpK(12) * (R.Act3HpX[0] * R.ActHpX[2]))) && R.Mk("rat", 15, null).atk == R.Mk("rat", 12, null).atk && R.Mk("rat", 12, null).hp == R.Mk("rat", 16, null).hp && R.Mk("orc", 5, null).hp == R.Mk("orc", 0, null).hp, "normal mobs fixed per act (first floor value)");
+          A(R.Mk("slime", 9, null).hp == R.JsRound(9 * R.HpK(6)) && R.Mk("blindking", 17, null).hp == R.JsRound(125 * (R.HpK(17) * (R.BossHp23 * R.BossHpX[2] / R.BossHpX[1]))) && R.Mk("warlock", 15, null).hp == 10 && R.Mk("rat", 30, null).hp == R.JsRound(5 * R.HpK(30)), "act3 multipliers skip acts 1-2, bosses, jinx, endless");
           A(Enumerable.Range(12, 5).All(i => R.STAGES[i].pool.Contains("rat") && R.STAGES[i].pool.Contains("imp")) && Enumerable.Range(14, 3).All(i => R.STAGES[i].pool.Contains("bat")) && Enumerable.Range(13, 4).All(i => R.STAGES[i].pool.Contains("briar")) && !R.STAGES[12].pool.Contains("briar"), "act3 pools: fast trash on 13-17 (bat from 15), briar from 14"); }
         // 황금마차 영수증: 줄 합 = 지난 방문 뒤 번 쇠조각, 상점을 열면 0부터, 산 것은 번 것이 아니다
         { var Rc = R.NewGame(11, R.RunLoadout("knight")); Rc.stage = 2; Rc.scrapKill += 7; Rc.scrap += 7; Rc.scrapBoss += R.ScrapBoss; Rc.scrap += R.ScrapBoss; Rc.perfects += 2; Rc.scrapPerfect += 3; Rc.scrap += 3; R.PayFloor(Rc);
@@ -137,7 +137,7 @@ public static partial class RulesTest
     {
         var o = new List<string>(); int[] web = { 18, 28, 40, 50, 64, 46 }, mine = R.STAGES.Select(g => g.budget).ToArray();
         R.DarkOn = false; for (int i = 0; i < 6; i++) R.STAGES[i].budget = web[i]; var elite3 = R.STAGES[2].boss; R.STAGES[2].boss = null; var once5 = R.STAGES[5].once; R.STAGES[5].once = null;   // 웹판엔 엘리트 없음   // 웹판 예산·리치 체력으로 대조
-        int lich = R.MON["lich"].hp; R.MON["lich"].hp = 150; var ax = (double[])R.ActAtkX.Clone(); for (int i = 0; i < 3; i++) R.ActAtkX[i] = 1; var hpF = R.Act1HpF; R.Act1HpF = .2;   // 웹판엔 막별 공격 배수가 없고 1막 체력 곡선은 층당 +20%
+        int lich = R.MON["lich"].hp; R.MON["lich"].hp = 150; var ax = (double[])R.ActAtkX.Clone(); for (int i = 0; i < 3; i++) R.ActAtkX[i] = 1; var hpF = R.Act1HpF; R.Act1HpF = .2; R.ActFix = false;   // 웹판엔 막별 공격 배수가 없고 1막 체력 곡선은 층당 +20%
         var pools = R.STAGES.Take(6).Select(g => g.pool).ToArray(); var place = new Dictionary<string, PlaceDef>(R.PLACE);   // 웹판엔 기믹 라이브러리 몹·새 배치 규칙이 없다 (2026-12-22)
         for (int i = 0; i < 6; i++) R.STAGES[i].pool = pools[i].Where(t => !GimLib.Contains(t)).ToArray(); R.PLACE.Clear(); foreach (var k in new[] { "orc", "bomb", "warlock", "witch" }) if (place.ContainsKey(k)) R.PLACE[k] = new PlaceDef { colMax = place[k].colMax, noStack = place[k].noStack, alone = place[k].alone, boardMax = place[k].boardMax, group = place[k].group };
         try {
@@ -151,7 +151,7 @@ public static partial class RulesTest
                 o.Add($"s{seed}/{st} " + string.Join("|", S.cols.Select(c => string.Join(",", c.Select(m => $"{m.t}:{m.hp}:{m.atk}:{m.cd}:{m.rune}")))) + " R " + string.Join(",", S.reinf) + " D " + string.Concat(S.dice.Select(d => d.v)));
             }
         }
-        } finally { for (int i = 0; i < 6; i++) R.STAGES[i].pool = pools[i]; R.PLACE.Clear(); foreach (var kv in place) R.PLACE[kv.Key] = kv.Value; R.DarkOn = true; R.STAGES[2].boss = elite3; R.STAGES[5].once = once5; for (int i = 0; i < 6; i++) R.STAGES[i].budget = mine[i]; R.MON["lich"].hp = lich; for (int i = 0; i < 3; i++) R.ActAtkX[i] = ax[i]; R.Act1HpF = hpF; }
+        } finally { R.ActFix = true; for (int i = 0; i < 6; i++) R.STAGES[i].pool = pools[i]; R.PLACE.Clear(); foreach (var kv in place) R.PLACE[kv.Key] = kv.Value; R.DarkOn = true; R.STAGES[2].boss = elite3; R.STAGES[5].once = once5; for (int i = 0; i < 6; i++) R.STAGES[i].budget = mine[i]; R.MON["lich"].hp = lich; for (int i = 0; i < 3; i++) R.ActAtkX[i] = ax[i]; R.Act1HpF = hpF; }
         var T = R.NewGame(1); T.relics.Clear(); T.dice = new List<Die> { new Die { v = 3, at = 0 }, new Die { v = 3, at = 0 }, new Die { v = 1, at = 0 } }; o.Add("round " + R.PowerAt(T, 0).val);
         var js = File.ReadAllLines("tools/parity_js.txt");
         int bad = 0; for (int i = 0; i < Math.Max(js.Length, o.Count); i++) { var a = i < js.Length ? js[i] : "<none>"; var b = i < o.Count ? o[i] : "<none>"; if (a != b && bad++ < 3) Debug.LogError($"PARITY line {i}\n js: {a}\n cs: {b}"); }

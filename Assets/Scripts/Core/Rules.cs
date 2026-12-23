@@ -155,6 +155,7 @@ namespace DiceKnight
         // 막 톱니 곡선: 1막은 예전 선형 그대로(패리티), 2·3막은 막 첫 층에서 낮아졌다가 완만히 오른다
         // Act1HpF → balance/balance.json
         public static bool Inflate = true;   // 측정용: false = 묶음 1217b 이전 곡선
+        public static bool ActFix = true; public const int ActFixF = 0;   // 일반 몹 체력·공격은 막 안에서 고정: 그 막 첫 층 값 (사용자 2026-12-23 "층별로 인플레가 너무 심해. 막별로 인플레를 고정"). 보스·엘리트·무한은 그대로
         public static double HpK(int s) { if (Endless(s)) return HpK(STAGES.Length - 1) * Math.Pow(EndlessHpX, Math.Min(Wave(s), 60)); int a = s / 6, f = s % 6; return a == 0 ? 1 + Act1HpF * s : Inflate ? 1.3 + .5 * a + .22 * CurveF(s) + Act3Hp * (a / 2) : 1.2 + .4 * a + .12 * f; }   // 무한: 60웨이브에서 배율 멈춤 (체력 int 넘침 방지)
         public static double AtkK(int s) { int a = s / 6, f = s % 6; return a == 0 ? 1 + .15 * s : Inflate ? 1.15 + .35 * a + .12 * CurveF(s) + (Act3Atk + Act3AtkF * f) * (a / 2) : 1.1 + .3 * a + .08 * f; }
         // 2막 일반층 곡선 위치 (사용자 2026-12-21 "2막 5층 밸런스가 1층부터"): 7~11층 = Act2Shift + 층×Act2Slope (보스층은 그대로). Act2Shift·Act2Slope → balance/balance.json
@@ -413,7 +414,7 @@ namespace DiceKnight
         // ActAtkX → balance/balance.json
         public static Mon Mk(string t, int s, State S)
         {
-            var m = MON[t]; bool b23 = m.boss && Act(s) > 0; bool a3 = !m.boss && !m.elite && s >= 12 && s < STAGES.Length; double k = HpK(s) * (b23 ? BossHp23 * BossHpX[Math.Min(Act(s), BossHpX.Length - 1)] / BossHpX[1] : 1) * (a3 ? Act3HpX[s % 6] * ActHpX[Math.Min(Act(s), ActHpX.Length - 1)] : 1); int hp = m.jinx != null ? m.hp + 2 * Act(s) : m.hp2 > 0 && Act(s) >= 1 && !m.boss && !m.elite ? JsRound(m.hp2 * k / HpK(6)) : JsRound(m.hp * k);   // 흑마법 계열은 막마다 +2만   // ActHpX·BossHpX: 막별 체력 배율 (3막 이후 재밸런스 2026-12-22, BossHpX[1] = 2막 기준 1)
+            var m = MON[t]; if (ActFix && !m.boss && !m.elite && !Endless(s)) s = Act(s) * 6 + ActFixF; bool b23 = m.boss && Act(s) > 0; bool a3 = !m.boss && !m.elite && s >= 12 && s < STAGES.Length; double k = HpK(s) * (b23 ? BossHp23 * BossHpX[Math.Min(Act(s), BossHpX.Length - 1)] / BossHpX[1] : 1) * (a3 ? Act3HpX[s % 6] * ActHpX[Math.Min(Act(s), ActHpX.Length - 1)] : 1); int hp = m.jinx != null ? m.hp + 2 * Act(s) : m.hp2 > 0 && Act(s) >= 1 && !m.boss && !m.elite ? JsRound(m.hp2 * k / HpK(6)) : JsRound(m.hp * k);   // 흑마법 계열은 막마다 +2만   // ActHpX·BossHpX: 막별 체력 배율 (3막 이후 재밸런스 2026-12-22, BossHpX[1] = 2막 기준 1)
             return new Mon { t = t, hp = hp, max = hp, atk = m.jinx != null ? m.atk : m.atk2 > 0 && Act(s) >= 1 && !m.boss && !m.elite ? AtkFix(m.atk2, s) : Math.Max(m.atk >= 1 ? 1 : 0, JsRound(m.atk * (AtkK(s) - (m.boss ? (Act3Atk + Act3AtkF * (s % 6)) * (Act(s) / 2) : 0)) * (a3 ? Act3AtkX[s % 6] : 1) * ActAtkX[Math.Min(Act(s), ActAtkX.Length - 1)])), ban = m.ban ? (S != null ? RuneRoll(S) : 3) : 0, every = m.every, cd = m.every, armor = m.gold ? m.armor : Math.Max(m.armor, ActArmor[Math.Min(Act(s), ActArmor.Length - 1)]), heal = m.heal > 0 ? JsRound(m.heal * k) : 0, rune = m.rune ? (S != null ? RuneRoll(S) : 3) : 0, shield = m.divine, sc = m.summonLag > 0 ? m.every + m.summonLag : 0 };
         }
 
