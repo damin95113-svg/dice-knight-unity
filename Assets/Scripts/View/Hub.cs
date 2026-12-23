@@ -145,7 +145,7 @@ namespace DiceKnight
             }
             // 출정
             // 가운데 큰 캐릭터 idle + 양옆 화살표 (사용자 2026-12-18). 잠긴 캐릭터는 실루엣 + 영입 버튼
-            if (!SmithOn) bigSr = Gfx.Spr(transform, null, Color.white, 10, new Vector3(0, BigY, 0), "bigChar");
+            if (!SmithOn) bigSr = Gfx.Spr(transform, null, Color.white, -10, new Vector3(0, BigY, 0), "bigChar");   // 패널(2)·버튼·화살표보다 뒤
             for (int s = 0; s < 2 && !SmithOn; s++)
             {
                 int dir = s == 0 ? -1 : 1; var b = arrowBtn[s] = new Btn(transform, new Vector2(dir * (9.6f - .32f - .47f), BigY + .01f), new Vector2(.94f, 1.5f), Pal.Panel, Pal.Gold, 40, "arrow");   // 그림 47x75 (홀수 칸). 화면 맨 끝 양옆, 가장자리 32px (사용자 2026-12-23 "화면 맨 끝 양옆에 둬")
@@ -230,12 +230,16 @@ namespace DiceKnight
             RefreshBig();
         }
         // 가운데 큰 캐릭터: 보유면 idle 반복, 잠겼으면 실루엣 한 장
-        const float BigY = 1.2f, BigFit = 5f;
+        const float BigY = 1.2f, BigFit = 5f, BustH = 9.62f;   // BustH: 962px = 1080 - 118
         SpriteRenderer bigSr; Btn[] arrowBtn = new Btn[2];
         string View => pRecruit ?? Cur;
         void RefreshBig()
         {
             if (!bigSr) return; string id = View;
+            // 새 도트 상반신 (사용자 2026-12-23): 위끝 ≈ y=118px(상단 바 아래) ~ 화면 맨 아래, 가운데. 잠겼으면 같은 그림 실루엣
+            var bust = Gfx.Art("px/hub_bust/" + id + (Meta.Owns(id) ? "" : "_sil"), 100);
+            if (bust) { PxAnim.On(bigSr, null); bigSr.sprite = bust; float h = bust.bounds.size.y, k = Mathf.Max(1, Mathf.Floor(BustH / h)); bigSr.transform.localScale = Vector3.one * k; bigSr.transform.localPosition = new Vector3(0, -5.4f + h * k / 2, 0); return; }   // 도트: 1080p에서 아트 1px = 화면 k px (정수배), 아래끝은 화면 맨 아래
+            bigSr.transform.localPosition = new Vector3(0, BigY, 0);
             // 큰 상반신 (160px 셀): 보유면 idle 반복, 잠겼으면 같은 그림의 실루엣. 없으면 아래 예전 초상으로
             if (Meta.Owns(id) ? PxArt.Show(bigSr, "char_" + id + "_big", BigFit) : ShowStill(Gfx.Strip("char_" + id + "_big_sil", false))) return;
             if (Meta.Owns(id) && PxArt.Show(bigSr, "char_" + id, BigFit)) return;
@@ -263,7 +267,7 @@ namespace DiceKnight
         void RefreshAct()
         {
             var d = Meta.D; var a = new Act { kind = K.None }; int n = selDie + 1; string sum = n + "번 주사위 · 면을 골라 봐.";
-            if (!SmithOn && pRecruit == null) { cur = a; Ui.Set(sumTx, Ui.Wrap("캐릭터를 고르고 출정하자.", Ds.T24, 5.8f)); sumTx.color = Pal.Ink; SetAct("—"); return; }
+            if (!SmithOn && pRecruit == null) { cur = a; Ui.Set(sumTx, ""); sumTx.color = Pal.Ink; SetAct("—"); return; }
             if (dark) { cur = a; Ui.Set(sumTx, Ui.Wrap(DarkSummary(), Ds.T24, 5.8f)); sumTx.color = Meta.EmberReady ? Theme.Patina : Pal.Ink; SetAct("—"); return; }
             if (pRecruit != null) { var def = Rules.CHARS[pRecruit]; a.kind = K.Recruit; a.cost = def.cost; a.label = "영입 " + a.cost; sum = def.name + " 영입"; }
             else if (pBlue != null) { a.kind = K.Blue; a.cost = Rules.BlueprintCost; a.label = "도면 해금 " + a.cost; sum = MN(pBlue) + " 도면 해금 · " + MFx(pBlue, 1); }
