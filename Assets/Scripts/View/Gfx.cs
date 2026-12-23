@@ -168,7 +168,7 @@ namespace DiceKnight
         public static TextMesh Display(TextMesh tm)
         {
             if (!PixelFont || !DispFont() || tm.font == disp) return tm;
-            float size = tm.fontSize * tm.characterSize * .1f / FontK, ppu = Screen.height / 10.8f;
+            float ppu = Screen.height / 10.8f, size = tm.fontSize / (.96f * ppu);   // 물마루로 찍힌 픽셀 높이(12k) 그대로 검은고딕으로 (Ds 글자 단계 유지)
             foreach (var t in tm.GetComponentsInChildren<TextMesh>(true)) { t.font = disp; SetSize(t, size); t.GetComponent<MeshRenderer>().sharedMaterial = disp.material; }
             var sh = tm.transform.Find("shadow");
             if (sh && tm.transform.childCount == 1) { float px = Mathf.Max(1f, Mathf.Round(tm.fontSize / 16f)) / ppu; sh.localPosition = new Vector3(px, -px, 0); }   // TextS 그림자만 (TextO 외곽은 화면 픽셀 단위라 그대로)
