@@ -19,6 +19,7 @@ public static partial class RulesTest
     {
         A(Enumerable.Range(0, 5).All(a => Enumerable.Range(0, 6).All(f => R.Mk("slime", a * 6 + f, null).hp == R.Mk("slime", a * 6, null).hp && R.Mk("slime", a * 6 + f, null).atk == R.Mk("slime", a * 6, null).atk)) && R.Mk("slime", 6, null).hp > R.Mk("slime", 0, null).hp && R.Mk("slime", 12, null).hp > R.Mk("slime", 11, null).hp, "act flat: same hp/atk on every floor of an act, rises between acts");
         A(R.Mk("rat", 12, null).hp == R.JsRound(5 * R.NormHpK(12)) && R.Mk("blindking", 17, null).hp == R.JsRound(125 * (R.HpK(17) * (R.BossHp23 * R.BossHpX[2] / R.BossHpX[1]))), "act flat: normal mob = NormHpK, boss keeps floor curve");
+        A(Enumerable.Range(0, 6).All(f => R.Mk("goblin", f, null).hp == 12) && R.Mk("goblin", 6, null).hp == R.JsRound(13 * R.NormHpK(6)), "goblin act1 hp1 12, act2+ unchanged");
     }
 
     [MenuItem("DiceKnight/Rules test")]
