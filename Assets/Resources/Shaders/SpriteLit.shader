@@ -31,7 +31,7 @@ Shader "DK/SpriteLit"
                 fixed4 tex = tex2D(_MainTex, i.uv); fixed4 c = tex * i.color;
                 float3 sum = 0;
                 [unroll] for (int k = 0; k < 4; k++) sum += _DkLCol[k].rgb;
-                [branch] if (dot(sum, 1) > .001)   // 진짜 분기: tex2D 가 안에 있으면 컴파일러가 분기를 펴서 광원이 없어도 5번 읽었다 (H 는 tex2Dlod, 밉 없는 텍스처라 같은 값)
+                [branch] if (dot(sum, 1) > .001)   // 광원이 없으면 여기서 끝 (1번 읽기). 안에 tex2D 가 있으면 컴파일러가 분기를 펴 버릴 수 있어 H 는 tex2Dlod + [branch] (밉 없는 텍스처라 같은 값)
                 {
                     float2 ts = _MainTex_TexelSize.xy; float2 uv = (floor(i.uv / ts) + .5) * ts;
                     float gx = H(uv + float2(ts.x, 0)) - H(uv - float2(ts.x, 0)), gy = H(uv + float2(0, ts.y)) - H(uv - float2(0, ts.y));
