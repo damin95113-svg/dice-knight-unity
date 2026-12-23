@@ -285,7 +285,7 @@ namespace DiceKnight
             var fv = new FaceV[N, 6]; var rb = new Btn[N]; var lab = new TextMesh[N]; var cnt = new TextMesh[N]; var costT = new TextMesh[N]; var cdia = new SpriteRenderer[N];
             for (int r = 0; r < N; r++)
             {
-                int rr = r; float L = cols == 1 ? Ds.Snap(-colW / 2) : r / rows == 0 ? -colW - Ds.S32 / 2 : Ds.S32 / 2,   /* 두 단 사이 32, 판 가운데 맞춤 */ y = y0 - (r % rows) * pitch;
+                int rr = r; float L = cols == 1 ? Ds.Snap(-colW / 2) : r / rows == 0 ? -colW - Ds.S20 / 2 : Ds.S20 / 2,   /* 두 단 사이 20 = 판 좌우 여백, 판 가운데 맞춤 */ y = y0 - (r % rows) * pitch;
                 Gfx.TextS(panel, "주사위 " + (r + 1), Ds.T24, Pal.Ink, B + 5, new Vector3(L, y + .14f, 0), TextAnchor.MiddleLeft);   // 이름 24 · 4 · 눈 범위 24
                 cnt[r] = Gfx.Text(panel, "", Ds.T24, Pal.Mute, B + 5, new Vector3(L, y - .14f, 0), TextAnchor.MiddleLeft);
                 for (int k = 0; k < 6; k++) fv[r, k] = new FaceV(panel, s, B + 5, new Vector3(L + lw + s / 2 + k * (s + fg), y, 0));
