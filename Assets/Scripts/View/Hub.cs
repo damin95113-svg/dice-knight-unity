@@ -127,10 +127,12 @@ namespace DiceKnight
                 rowPrice[r] = Gfx.TextS(fg, "", Ds.T24, Pal.Ember, 14, new Vector3(x0 + 5.0f, y + .24f, 0), TextAnchor.MiddleRight);
             }
             // 콤보표
-            // hub_stat_card (5.94 x 1.9). 오른쪽 끝은 출정 버튼과 같은 세로줄(9.4), 버튼 위 20px. 안쪽 면 -2.77~2.79 x .79~-.77: 왼쪽 20 · 위아래 10 · 제목 24 + 본문 4줄 (줄 28)
-            Ui.ArtBox(Ui.MakeBox(transform, new Vector2(5.94f, 1.9f), TealFace, Pal.Line, 2, P(Layout.HubComboTable), true, "combo"), "hub_stat_card");
-            comboTitle = Gfx.TextS(transform, "", Ds.T24, Pal.Gold, 14, P(Layout.HubComboTable + new Vector2(-2.45f, .57f)), TextAnchor.MiddleLeft);
-            comboTx = Gfx.Text(transform, "", Ds.T24, Pal.Ink, 14, P(Layout.HubComboTable + new Vector2(-2.45f, .41f)), TextAnchor.UpperLeft); comboTx.lineSpacing = .875f;   // 줄 28px: 4줄이 판 아래 틀에 닿지 않게
+            // hub_stat_card_tall (5.94 x 2.18): hub_stat_card 가운데 행 14칸을 이어 구운 판 (사용자 12-23: 환술사 설명 5줄이 아래 틀에 걸침). 아래끝은 예전 그대로(출정 버튼 위 20px), 위로만 28px 자람
+            // 안쪽 면 위아래 10 · 왼쪽 20 · 제목 24 + 본문 5줄 (줄 28)
+            var comboC = Layout.HubComboTable + new Vector2(0, .14f);
+            Ui.ArtBox(Ui.MakeBox(transform, new Vector2(5.94f, 2.18f), TealFace, Pal.Line, 2, P(comboC), true, "combo"), "hub_stat_card_tall");
+            comboTitle = Gfx.TextS(transform, "", Ds.T24, Pal.Gold, 14, P(comboC + new Vector2(-2.45f, .71f)), TextAnchor.MiddleLeft);
+            comboTx = Gfx.Text(transform, "", Ds.T24, Pal.Ink, 14, P(comboC + new Vector2(-2.45f, .55f)), TextAnchor.UpperLeft); comboTx.lineSpacing = .875f;   // 줄 28px
             // 캐릭터 줄 (전투 화면의 플레이어 패널 자리)
             Ui.ArtBox(Ui.MakeBox(transform, new Vector2(5.88f, 3.28f), TealFace, Pal.Line, 2, P(CharPanel), true, "charPanel"), "hub_char_panel");   // 새 UI 통짜 (사용자 2026-12-22)
             Gfx.TextS(transform, "캐릭터", Ds.T24, Pal.Pip, 24, P(CharPanel) + Ds.At(Ds.HubCharTab, Ds.T24));   // 그림 위쪽 크림 탭
@@ -145,7 +147,7 @@ namespace DiceKnight
             }
             // 출정
             // 가운데 큰 캐릭터 idle + 양옆 화살표 (사용자 2026-12-18). 잠긴 캐릭터는 실루엣 + 영입 버튼
-            if (!SmithOn) bigSr = Gfx.Spr(transform, null, Color.white, 10, new Vector3(0, BigY, 0), "bigChar");
+            if (!SmithOn) bigSr = Gfx.Spr(transform, null, Color.white, -10, new Vector3(0, BigY, 0), "bigChar");   // 패널(2)·버튼·화살표보다 뒤
             for (int s = 0; s < 2 && !SmithOn; s++)
             {
                 int dir = s == 0 ? -1 : 1; var b = arrowBtn[s] = new Btn(transform, new Vector2(dir * (9.6f - .32f - .47f), BigY + .01f), new Vector2(.94f, 1.5f), Pal.Panel, Pal.Gold, 40, "arrow");   // 그림 47x75 (홀수 칸). 화면 맨 끝 양옆, 가장자리 32px (사용자 2026-12-23 "화면 맨 끝 양옆에 둬")
@@ -230,12 +232,16 @@ namespace DiceKnight
             RefreshBig();
         }
         // 가운데 큰 캐릭터: 보유면 idle 반복, 잠겼으면 실루엣 한 장
-        const float BigY = 1.2f, BigFit = 5f;
+        const float BigY = 1.2f, BigFit = 5f, BustH = 9.62f;   // BustH: 962px = 1080 - 118
         SpriteRenderer bigSr; Btn[] arrowBtn = new Btn[2];
         string View => pRecruit ?? Cur;
         void RefreshBig()
         {
             if (!bigSr) return; string id = View;
+            // 새 도트 상반신 (사용자 2026-12-23): 위끝 ≈ y=118px(상단 바 아래) ~ 화면 맨 아래, 가운데. 잠겼으면 같은 그림 실루엣
+            var bust = Gfx.Art("px/hub_bust/" + id + (Meta.Owns(id) ? "" : "_sil"), 100);
+            if (bust) { PxAnim.On(bigSr, null); bigSr.sprite = bust; float h = bust.bounds.size.y, k = Mathf.Max(1, Mathf.Floor(BustH / h)); bigSr.transform.localScale = Vector3.one * k; bigSr.transform.localPosition = new Vector3(0, -5.4f + h * k / 2, 0); return; }   // 도트: 1080p에서 아트 1px = 화면 k px (정수배), 아래끝은 화면 맨 아래
+            bigSr.transform.localPosition = new Vector3(0, BigY, 0);
             // 큰 상반신 (160px 셀): 보유면 idle 반복, 잠겼으면 같은 그림의 실루엣. 없으면 아래 예전 초상으로
             if (Meta.Owns(id) ? PxArt.Show(bigSr, "char_" + id + "_big", BigFit) : ShowStill(Gfx.Strip("char_" + id + "_big_sil", false))) return;
             if (Meta.Owns(id) && PxArt.Show(bigSr, "char_" + id, BigFit)) return;
@@ -263,7 +269,7 @@ namespace DiceKnight
         void RefreshAct()
         {
             var d = Meta.D; var a = new Act { kind = K.None }; int n = selDie + 1; string sum = n + "번 주사위 · 면을 골라 봐.";
-            if (!SmithOn && pRecruit == null) { cur = a; Ui.Set(sumTx, Ui.Wrap("캐릭터를 고르고 출정하자.", Ds.T24, 5.8f)); sumTx.color = Pal.Ink; SetAct("—"); return; }
+            if (!SmithOn && pRecruit == null) { cur = a; Ui.Set(sumTx, ""); sumTx.color = Pal.Ink; SetAct("—"); return; }
             if (dark) { cur = a; Ui.Set(sumTx, Ui.Wrap(DarkSummary(), Ds.T24, 5.8f)); sumTx.color = Meta.EmberReady ? Theme.Patina : Pal.Ink; SetAct("—"); return; }
             if (pRecruit != null) { var def = Rules.CHARS[pRecruit]; a.kind = K.Recruit; a.cost = def.cost; a.label = "영입 " + a.cost; sum = def.name + " 영입"; }
             else if (pBlue != null) { a.kind = K.Blue; a.cost = Rules.BlueprintCost; a.label = "도면 해금 " + a.cost; sum = MN(pBlue) + " 도면 해금 · " + MFx(pBlue, 1); }

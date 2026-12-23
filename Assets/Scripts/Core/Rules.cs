@@ -976,6 +976,7 @@ namespace DiceKnight
             S.splashQ = null;
             FxAfterPlayer(S, ev, powers, atkCols, k0, tripled, 0);
             if (Has(S, "loot") && S.kills - k0 >= 2) { S.loot = 1; ev.Add(new Ev { k = "loot" }); }
+            BossClear(S, ev);
             return ev;
         }
         static int BounceTo(State S, int c) { foreach (int n in new[] { c + 1, c - 1 }) if (n >= 0 && n < S.cols.Count && S.cols[n].Count > 0 && !Held(S, n)) return n; return -1; }
@@ -1102,6 +1103,7 @@ namespace DiceKnight
             FxAfterEnemies(S, ev, attacked, Math.Max(0, hp0 - S.hp), clean, 0);
             S.siege = 0; S.skillOn = null;
             if (S.hp <= 0 && Has(S, "phoenix") && !S.phoenixUsed) { S.phoenixUsed = true; int h = JsRound(S.max * .5); S.hp = h; ev.Add(new Ev { k = "revive", v = h }); }   // 불사조 깃털
+            BossClear(S, ev);   // 적 턴 처치 (가시·받아치기·퍼펙트 패링·폭풍의 눈)
             return ev;
         }
 
@@ -1159,6 +1161,12 @@ namespace DiceKnight
         static void SetHold(State S, int c) { if (S.hold == null || S.hold.Length < S.cols.Count) Array.Resize(ref S.hold, S.cols.Count); S.hold[c] = true; }
 
         public static bool Cleared(State S) => S.reinf.Count == 0 && S.cols.All(c => c.Count == 0);
+        // 보스 층: 이번 처리에서 보스(Def.boss, 엘리트 아님)가 쓰러지고 판에 보스가 남지 않으면 남은 몹·증원을 보상 없이 치워 바로 층 끝 (사용자 2026-12-23). 뷰는 Sync가 남은 몹을 지운다
+        static void BossClear(State S, List<Ev> ev)
+        {
+            if (!ev.Any(e => e.k == "kill" && e.t != null && MON.TryGetValue(e.t, out var d) && d.boss) || S.cols.Any(col => col.Any(m => MON[m.t].boss))) return;
+            foreach (var col in S.cols) col.Clear(); S.reinf.Clear(); if (S.hold != null) Array.Clear(S.hold, 0, S.hold.Length);
+        }
 
         // 시뮬레이션 미리보기 (design/relics-50.md 0-1): 상태를 복제해 실제 해결을 돌린 결과. 미리보기 = 결과
         public class Sim { public int[] dealt, splash; public bool[] kills, perfect; public int threat, block, hpLoss; public bool parry; }   // parry = 이번 배치로 퍼펙트 패링   // perfect = 그 열 맨 앞 적이 딱 맞게 죽는다
