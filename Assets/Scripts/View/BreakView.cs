@@ -11,6 +11,13 @@ namespace DiceKnight
 {
     public partial class Overlays
     {
+        SpriteRenderer breakDim;
+        // 쉼터 굴림 화면의 어둠: 다음 화면(상점 .25초·상자 .25초·대장장이 즉시)의 어둠이 다 선 뒤 .35초 지나 .2초에 걸쳐 끈다
+        IEnumerator DropBreakDim()
+        {
+            var d = breakDim; breakDim = null; if (!d) yield break;
+            yield return Tw.Wait(.35f); if (d) yield return Tw.Run(.2f, null, k => d.color = A(Layout.Dim, Layout.Dim.a * (1 - k)), d); if (d) Destroy(d.gameObject);
+        }
         public static int QaBreakRoll = -1; public static bool QaBreakLit;   // QA: 1~3이면 그 눈으로 고정 (캡처용)
         static readonly RelicDef[] BreakCards =   // boon_ id라 등급 표시가 없다
         {
@@ -24,7 +31,8 @@ namespace DiceKnight
         static int FacingFace(Quaternion rot) { int best = 1; float bd = -2; for (int v = 1; v <= 6; v++) { float d = Vector3.Dot(rot * FaceN[v], Vector3.back); if (d > bd) { bd = d; best = v; } } return best; }   // 카메라 쪽 면
         static float Flight(float h0, float vz, float g, float e, out float tFirst) { float disc = Mathf.Sqrt(vz * vz + 2 * g * h0); tFirst = (vz + disc) / g; float t = tFirst, v = disc * e; while (v > 1.3f) { t += 2 * v / g; v *= e; } return t; }   // Dice3D.Flight 복사
 
-        public IEnumerator QaBreak(State S) => BreakRoll(S, _ => { });
+        public IEnumerator QaBreak(State S) { yield return BreakRoll(S, _ => { }); StartCoroutine(DropBreakDim()); }
+        public IEnumerator QaFloorBreak(State S) => FloorBreak(S);   // QA BREAK_flow: 쉼터 굴림 → 다음 화면 넘어가는 사이
         static void Fit(SpriteRenderer r, float w, float h) { var b = r.sprite.bounds.size; r.transform.localScale = new Vector3(w / b.x, h / b.y, 1); }
         // 굴린 눈(1~3)을 done으로 돌려준다. 던진 뒤 입장까지 약 2.2초: 굴림·튕김 ~.9 → 정착 .22 → 불똥 .18 → 머묾 .55(클릭으로 건너뜀) → 퇴장 .25
         IEnumerator BreakRoll(State S, Action<int> done)
@@ -133,7 +141,7 @@ namespace DiceKnight
             body.localRotation = target;
             for (int i = 0; i < 3; i++) cards[i].edge = i == roll - 1 ? Pal.Gold : cols[i]; bump[roll - 1] = 1;
             StartCoroutine(Tw.Run(.45f, null, k => Glow(Mathf.Sin(k * Mathf.PI)), g));   // 나온 면이 금빛으로 한 번 달아오른다
-            Lighting.Pulse(g.position, Pal.Gold, 3f, 1.4f, .45f, .1f, true, .35f, true, B + 18);
+            // 사건 조명(Lighting.Pulse)은 쓰지 않는다: 어둠 덮개 밑의 전투판(조명 받는 재질)까지 밝혀 네모로 비쳤다 (2026-12-23)
             // 불똥: 주사위에서 나온 카드의 번호 칸으로 금빛 줄기가 올라간다
             var cb = cards[roll - 1];
             Vector3 from = home + new Vector3(0, BreakDie / 2, 0), to = new Vector3(cb.center.x, BreakCardY - Layout.RewardCardSize.y / 2 + .55f, 0);
@@ -147,7 +155,6 @@ namespace DiceKnight
             // 나온 카드: 금테 + 뒤 후광으로 떠오르고, 나머지는 어두워지며 가라앉는다
             Ui.Snd("relic_get"); cb.edge = Pal.Gold;
             Gfx.Burst(root.TransformPoint(to), Pal.Gold, 16, 4.5f, .12f, .5f, 1.2f, B + 45, true, Gfx.Pixel());
-            Lighting.Pulse(cb.root.position, Pal.Gold, 4f, 1.2f, .8f, .1f, true, .35f, true, B + 18);
             var flash = Ui.Rect(transform, new Vector2(24, 14), A(Pal.Gold, 0), B + 50, new Vector3(0, 0, Layout.ZOverlay)); flash.sharedMaterial = Gfx.Additive();   // root 밖: 퇴장 뒤에도 남아 다음 화면 위에서 꺼진다
             StartCoroutine(Tw.Run(.3f, Ease.OutQuad, k => flash.color = A(Pal.Gold, .14f * (1 - k)), flash));
             var shades = new SpriteRenderer[3];
@@ -166,7 +173,7 @@ namespace DiceKnight
                 pop[roll - 1] = 1.06f + .16f * k; Pose(0, 1 - k); btn.scaleX = 1 - k; cap.color = A(Pal.Mute, 1 - k); flash.color = A(Pal.Gold, .16f * k);
             }, dim);
             alive = false; if (hud) hud.HideRrCaption(false); dim.transform.SetParent(transform, true); Destroy(root.gameObject); active--;   // 어둠은 남겨 다음 화면이 뜨는 사이 전투판이 비치지 않게 한다
-            StartCoroutine(Tw.Run(.45f, null, k => dim.color = A(Layout.Dim, Layout.Dim.a * (1 - Mathf.Clamp01((k * .45f - .2f) / .25f))), dim)); Destroy(dim.gameObject, .6f);   // .2초 버틴 뒤 꺼진다 (다음 화면의 어둠이 올라올 시간)
+            breakDim = dim;   // 다음 화면의 어둠이 다 올라온 뒤에 끈다 (FloorBreak → DropBreakDim). 겹쳐 꺼지면 합친 어둠이 옅어져 전투판 네모가 비쳤다 (2026-12-23)
             StartCoroutine(Tw.Run(.25f, null, k => flash.color = A(Pal.Gold, .16f * (1 - k)), flash)); Destroy(flash.gameObject, .4f);
             done(roll);
         }

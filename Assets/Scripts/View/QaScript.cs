@@ -59,6 +59,7 @@ namespace DiceKnight
                 ("FORGE_fx2", UiShot("FORGE_fx2_end", new[] { 4, 4, 3 }, ov => { foreach (var id in new[] { "oath", "fourth" }) if (!S.relics.Contains(id)) S.relics.Add(id); S.scrap = 40; Overlays.QaCarveRow = 0; Overlays.QaFxShot = "FORGE_fx2"; return ov.QaForge(S); })),   // 두 단
                 ("UI_forge2", UiShot("UI_forge2", new[] { 4, 4, 3 }, ov => { S.relics.Add("oath"); S.relics.Add("fourth"); return ov.QaForge(S); })),   // 주사위 6개 → 2단
                 ("UI_break", BreakShot()),
+                ("BREAK_flow", BreakFlow()),   // 쉼터 굴림 → 보물상자 화면 넘어가는 사이 (전투판 네모 비침 수정 확인)
                 ("CHEST_plain", ChestShot("CHEST_plain", r => !r.mimic && !r.big && r.grade == 0)),   // 쉼터 상자: 씨앗을 찾아 그 결과가 나오게 (등급·5개·미믹)
                 ("CHEST_rare", ChestShot("CHEST_rare", r => !r.mimic && !r.big && r.grade == 1)),
                 ("CHEST_legend", ChestShot("CHEST_legend", r => !r.mimic && !r.big && r.grade == 2)),
@@ -483,6 +484,12 @@ namespace DiceKnight
             G.StartCoroutine(open(G.hud.GetComponent<Overlays>())); yield return Wait(2.5f); yield return Qa.ShotWait(name);
         }
 
+        static IEnumerator BreakFlow()
+        {
+            if (S == null) yield return NewFloor(7, new[] { 4, 4, 3 }, "knight", 0);
+            Overlays.QaBreakRoll = 3; bool done = false; Qa.Burst("BREAK_flow", 140, 2); G.StartCoroutine(Run(G.hud.GetComponent<Overlays>().QaFloorBreak(S), () => done = true));
+            float t = 0; while (!done && t < 12) { t += Time.deltaTime; yield return null; } Overlays.QaBreakRoll = -1; yield return Wait(.5f);
+        }
         static IEnumerator ChestShot(string id, System.Func<ChestRoll, bool> want)
         {
             if (S == null) yield return NewFloor(7, new[] { 4, 4, 3 }, "knight", 0);

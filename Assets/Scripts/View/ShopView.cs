@@ -23,7 +23,7 @@ namespace DiceKnight
             if (!Qa.Active) yield return Receipt(S);   // 지난 쉼터 뒤 번 쇠조각 (층 쇠조각 포함)
             Rules.MarkReceipt(S);
             int roll = 1; yield return BreakRoll(S, r => roll = r);   // 1 황금마차 · 2 대장장이 · 3 보물상자 (사용자 2026-12-23, 휴식 없음)
-            string dest = Rules.BreakOf(roll);
+            string dest = Rules.BreakOf(roll); StartCoroutine(DropBreakDim());
             if (dest == Rules.BreakShop) yield return Shop(S);
             else if (dest == Rules.BreakSmith) yield return Forge(S);
             else yield return BreakChest(S);
