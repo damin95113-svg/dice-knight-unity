@@ -75,7 +75,7 @@ namespace DiceKnight
             m = mon; t = mon.t; ph = Random.value * 50; nextBlink = Random.Range(2.5f, 5f); evT = Random.Range(2f, 5f);
             shadow = Gfx.Spr(transform, ShadowSpr(), new Color(0, 0, 0, .38f), 21, Vector3.zero, "shadow");   // 발밑 동그란 도트 그림자 (사용자 2026-12-19). root 아래라 뛰어도 바닥에 남는다
             fx = Gfx.Go("fx", transform).transform; pivot = Gfx.Go("pivot", fx).transform;
-            string a = ArtOf(t); sIdle = Gfx.Art("mon_" + a); sBlink = Gfx.Art("mon_" + a + "_blink") ?? sIdle; sWind = Gfx.Art("mon_" + a + "_wind") ?? sIdle;
+            string a = ArtOf(t); sIdle = t == "mimic" ? Overlays.MimicArt() : Gfx.Art("mon_" + a);   // 미믹: 임시 상자 그림 (ChestView) sBlink = Gfx.Art("mon_" + a + "_blink") ?? sIdle; sWind = Gfx.Art("mon_" + a + "_wind") ?? sIdle;
             var one = Gfx.Strip("mon_" + t + "_idle"); bool still = one != null && one.Length == 1;   // 새 캐스트 스틸(1프레임): 모션 스트립이 들어오면 자동으로 대체
             float ck = still || Gfx.Strip("mon_" + t + "_shock") != null ? CastK : 1;   // 새 캐스트(1.5배 셀)는 2/3로, 예전 스트립은 그대로
             string st = t; bool borrow = false;   // 대체 그림 몹(근위대 등)은 원래 몹의 모션 스트립을 빌린다 (틴트 유지)
