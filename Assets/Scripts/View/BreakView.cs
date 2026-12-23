@@ -62,7 +62,7 @@ namespace DiceKnight
             body.localRotation = Dice3D.FaceRot(1 + (int)(Time.unscaledTime * 7) % 3, 90 * Random.Range(0, 4));
             var shadow = Gfx.Spr(root, Gfx.Disc(), Color.clear, B + 28, home, "shadow");
             void Shade(float h, float a = 1) { float kk = Mathf.Clamp01(h / 2f); shadow.transform.localPosition = home + new Vector3(.05f + .13f * kk, -.06f - .12f * kk, 0) * (BreakDie / .85f); Fit(shadow, 1.15f * BreakDie * (1 + .6f * kk), .95f * BreakDie * (1 + .6f * kk)); shadow.color = new Color(11 / 255f, 8 / 255f, 20 / 255f, .5f * (1 - .6f * kk) * a); }
-            void Pose(float h, float s) { g.localPosition = home + new Vector3(0, 0, DieZ - h * .3f); g.localScale = Vector3.one * Mathf.Max(.0001f, s * (1 + h * .09f)); Shade(h, Mathf.Clamp01(s)); }   // 전투 Dice3D.LateUpdate와 같은 높이 표현
+            void Pose(float h, float s) { g.localPosition = home + new Vector3(0, 0, DieZ); g.localScale = Vector3.one * Mathf.Max(.0001f, s * (1 + h * .09f)); Shade(h, Mathf.Clamp01(s)); }   // 전투 Dice3D.LateUpdate와 같은 높이 표현
             var halo = Gfx.GlowSpr(root, A(Pal.Gold, 0), 3.4f, B + 27, home);
             // 굴리기 버튼: 전투의 다시 굴리기 버튼 그림 + 위 글자 줄. 홈 3개 중 가운데 하나만 켜져 있다가 던지면 꺼진다 (한 번뿐)
             var btn = new Btn(root, Layout.RerollBtn, Layout.BtnSize, Ui.Wood, Ui.Stone, B + 20, "rollBtn"); Ui.ArtBox(btn.box, "reroll_btn");
