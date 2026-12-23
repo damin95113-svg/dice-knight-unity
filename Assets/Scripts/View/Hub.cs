@@ -136,8 +136,8 @@ namespace DiceKnight
                 charBuy[c] = Ui.Rect(transform, new Vector2(CB + .14f, CB + .14f), Pal.Ember, 5, p, "buy"); charBuy[c].enabled = false;
                 charBox[c] = Ui.MakeBox(transform, new Vector2(CB, CB), TealWell, Pal.Line, 6, p, true, "charBox", .03f, false);   // 패널 안쪽 칸은 얇은 선
                 charSr[c] = Gfx.Spr(transform, null, Color.white, 10, p, "portrait");
-                charName[c] = Gfx.TextS(transform, "", .24f, Pal.Ink, 14, new Vector3(p.x, -4.66f, 0));
-                charCost[c] = Gfx.TextS(transform, "", .24f, Pal.Ember, 14, new Vector3(p.x, -4.42f, 0));
+                charName[c] = Gfx.TextS(transform, "", .24f, Pal.Ink, 14, new Vector3(p.x, -4.6f, 0)); charName[c].lineSpacing = .85f;
+                charCost[c] = Gfx.TextS(transform, "", .24f, Pal.Ember, 14, new Vector3(p.x, -4.08f, 0));   // 초상 칸 아래쪽 안: 이름이 두 줄이 될 자리
             }
             // 출정
             // 가운데 큰 캐릭터 idle + 양옆 화살표 (사용자 2026-12-18). 잠긴 캐릭터는 실루엣 + 영입 버튼
@@ -206,10 +206,12 @@ namespace DiceKnight
                 rowSel[r].enabled = pMark == tp || pBlue == tp;
             }
         }
-        static void SizeName(TextMesh t, float size)   // 그림자 자식까지 같은 크기, 그림자는 폰트 1픽셀
+        // 이름은 모두 24px: 칸(.91)보다 긴 이름은 두 줄로 ("견습 기사" → 견습/기사, "폭풍술사" → 폭풍/술사)
+        static string NameLines(string n)
         {
-            foreach (var m in t.GetComponentsInChildren<TextMesh>(true)) Gfx.SetSize(m, size);
-            var sh = t.transform.Find("shadow"); if (sh) { float px = t.fontSize / 12 / (Screen.height / 10.8f); sh.localPosition = new Vector3(px, -px, 0); }
+            if (Ui.TextW(n, .24f) <= .86f) return n;
+            int sp = n.IndexOf(' ');
+            return sp > 0 ? n.Substring(0, sp) + "\n" + n.Substring(sp + 1) : n.Substring(0, n.Length / 2) + "\n" + n.Substring(n.Length / 2);
         }
         void RefreshChars()
         {
@@ -217,7 +219,7 @@ namespace DiceKnight
             {
                 string id = Rules.CharOrder[c]; var def = Rules.CHARS[id]; bool own = Meta.Owns(id);
                 SetCharArt(c, id, own);
-                Ui.Set(charName[c], def.name); SizeName(charName[c], Ui.TextW(def.name, .24f) <= .86f ? .24f : .19f);   /* 칸 간격 .91: 긴 이름만 한 단계 작게 */ charName[c].color = own ? Pal.Ink : Pal.Mute;   // 잠겨도 이름은 보인다 (사용자 2026-12-22)
+                Ui.Set(charName[c], NameLines(def.name)); charName[c].color = own ? Pal.Ink : Pal.Mute;   // 잠겨도 이름은 보인다 (사용자 2026-12-22)
                 Ui.Set(charCost[c], own ? "" : def.cost.ToString());
                 charBox[c].SetEdge(id == View ? AccentOf(id) : Pal.Line);
             }
@@ -659,7 +661,7 @@ namespace DiceKnight
             yield return Tw.Wait(.3f); var tr = charSr[c].transform; charLock = true; Vector3 b = tr.localPosition;
             yield return Tw.Run(.4f, null, k => tr.localPosition = b + new Vector3(Mathf.Sin(k * Mathf.PI * 6) * .04f, 0, 0)); tr.localPosition = b;
             var flash = Ui.Rect(transform, Vector2.one * 1.3f, Color.white, 95, b, "flash"); Ui.Snd("char_unlock");
-            SetCharArt(c, id, true); Ui.Set(charName[c], Rules.CHARS[id].name); Ui.Set(charCost[c], "");
+            SetCharArt(c, id, true); Ui.Set(charName[c], NameLines(Rules.CHARS[id].name)); Ui.Set(charCost[c], "");
             if (bigSr) { Meta.Select(id); RefreshBig(); StartCoroutine(Tw.Punch(bigSr.transform, .12f, .3f)); }   // 영입하면 가운데 그 캐릭터로
             Color ac = AccentOf(id); var rg = Ui.Ring(transform, 1f, ac, 94, b, "burst");
             StartCoroutine(Tw.Run(.4f, Ease.OutCubic, k => { if (rg) { rg.transform.localScale = Vector3.one * 2f * k; rg.color = new Color(ac.r, ac.g, ac.b, 1 - k); } }));
