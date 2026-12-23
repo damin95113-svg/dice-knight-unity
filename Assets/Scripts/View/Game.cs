@@ -363,7 +363,12 @@ namespace DiceKnight
         public void Freeze()
         {
             if (phase != Phase.Input) return;
-            if (Rules.Ch(S).skill == "joker")   // 도박사: 조커 주사위를 바로 트레이로 (장전 없음)
+            if (Rules.Ch(S).skill == "reroll")   // 도박사: 한 번 더 = 바로 리롤 +1 (장전 없음)
+            {
+                if (!Rules.UseJoker(S)) { sfx.Play("ui_deny"); hud.Deny("freeze"); return; }
+                sfx.Play("freeze_arm"); hud.Log("한 번 더 — 리롤 +1"); AfterChange(); return;
+            }
+            if (Rules.Ch(S).skill == "joker")   // 조커 주사위를 바로 트레이로 (장전 없음, 지금 쓰는 캐릭터 없음)
             {
                 if (!Rules.UseJoker(S)) { sfx.Play("ui_deny"); hud.Deny("freeze"); return; }
                 sfx.Play("freeze_arm"); hud.Log("조커 주사위 — 족보에서 아무 눈이 된다"); StartCoroutine(JokerCo()); return;

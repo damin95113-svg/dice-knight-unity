@@ -227,14 +227,16 @@ public static partial class RulesTest
         ev = R.ResolveEnemies(S); A(S.hp == 50 && !R.Held(S, 0) && ev.Any(e => e.k == "fall"), "held enemy rests"); R.ResolveEnemies(S); A(S.hp == 46, "then acts");
         S = One(C(L("bat", "orc")), "echo"); S.dice = D((6, 0), (2, T0)); R.ResolvePlayer(S); A(S.cols[0][0].hp == 24, "echo skips held lane");
         // 혼란: 공격하려던 적은 건너뛰고 대기가 처음부터, 나머지는 평소대로
+        { var ms = R.CHARS["mystic"].skill; R.CHARS["mystic"].skill = "confuse"; try {   // 혼란을 쓰는 캐릭터는 지금 없다 (환술사 → 도적, 2026-12-24). 규칙만 확인
         S = One(C(L("slime"), L("goblin"))); S.ch = "mystic"; S.charge = 1; S.cols[0][0].cd = 1; S.cols[1][0].cd = 3; A(R.ToggleFreeze(S) && R.Threat(S) == 0, "confuse threat");
         ev = R.ResolveEnemies(S); A(S.hp == 50 && S.cols[0][0].cd == 3 && S.cols[1][0].cd == 2 && S.charge == 0 && ev.Any(e => e.k == "confuse"), "confuse");
+        } finally { R.CHARS["mystic"].skill = ms; } }
         // 모든 스킬 충전: 최대 1, 3처치마다 1 (사용자 2026-12-20)
-        S = One(C(L("bat"))); S.ch = "mystic"; S.ck = 2; S.dice = D((6, 0)); R.ResolvePlayer(S); A(S.charge == 1 && S.ck == 0 && R.ChargeCap(S) == 1 && R.KillsNeed(S) == 3, "3rd kill recharges to 1 " + S.charge + "/" + S.ck);
+        S = One(C(L("bat"))); S.ch = "monk"; S.ck = 2; S.dice = D((6, 0)); R.ResolvePlayer(S); A(S.charge == 1 && S.ck == 0 && R.ChargeCap(S) == 1 && R.KillsNeed(S) == 3, "3rd kill recharges to 1 " + S.charge + "/" + S.ck);
         S = One(C(L("bat"), L("bat"), L("bat"))); S.dice = D((6, 0), (6, 1), (6, 2)); R.ResolvePlayer(S); A(S.kills == 3 && S.charge == 1, "3 kills -> 1 charge " + S.charge); S = One(C(L("bat"))); S.charge = 1; S.ck = 2; S.dice = D((6, 0)); R.ResolvePlayer(S); A(S.charge == 1, "charge never above 1 " + S.charge);
         // 회복: 최대 체력 30%, 적 턴은 평소대로
         S = One(C(L("slime"))); S.ch = "monk"; S.max = 50; S.hp = 20; S.charge = 1; S.cols[0][0].cd = 1; R.ToggleFreeze(S); A(R.Threat(S) == 3, "heal threat");
-        R.ResolveEnemies(S); A(S.hp == 32, "heal " + S.hp);
+        R.ResolveEnemies(S); A(S.hp == 27, "heal 10 then slime 3 " + S.hp);   // 수도사 회복 10 고정 (사용자 2026-12-24)
         // 증강 (2026-12-16)
         S = One(C(L("orc")), "shadow"); R.StartTurn(S); A(S.dice.Count == 4 && S.dice[3].shadow && S.dice[3].bonus && S.dice[3].v == S.dice.Take(3).Min(d => d.v), "shadow");
         S.dice[0].at = 0; R.Reroll(S); A(S.dice[3].v == S.dice.Take(3).Min(d => d.v), "shadow reroll");
@@ -245,7 +247,7 @@ public static partial class RulesTest
         S = One(C(L("orc"), L("orc"), L("orc")), "fork"); S.dice = D((1, 1), (1, 1), (2, 1), (2, 1)); R.ResolvePlayer(S); A(S.cols[1][0].hp == 9 && S.cols[0][0].hp == 17 && S.cols[2][0].hp == 17, "fork " + string.Join(",", S.cols.Select(c => c[0].hp)));
         S = One(C(L("goblin")), "parry"); S.cols[0][0].cd = 1; S.block = 3; R.ResolveEnemies(S); A(S.cols[0][0].hp == 10 && S.hp == 48, "parry");
         S = One(C(L("bat", "orc")), "spike"); S.dice = D((6, 0)); R.ResolvePlayer(S); R.ResolveEnemies(S); A(S.cols[0][0].hp == 18, "spike");
-        A(R.NewGame(3, new Loadout { ch = "mystic" }).rerolls == 3 && R.NewGame(3, new Loadout { ch = "monk" }).rerolls == 3, "new chars rerolls");
+        A(R.CharOrder.All(id => R.NewGame(3, new Loadout { ch = id }).rerolls == 2), "all chars rerolls 2 (사용자 2026-12-24)");
         // 해금 면: 3면 주사위는 1~3만, 룬은 minFaces 이하
         S = R.NewGame(5, new Loadout { faces = new[] { 3, 3, 3 } });
         for (int k = 0; k < 200; k++) { R.StartTurn(S); A(S.dice.All(d => d.v >= 1 && d.v <= 3), "faces 1-3"); }
@@ -266,7 +268,7 @@ public static partial class RulesTest
         S = R.NewGame(3, new Loadout { ch = "hunter" }); A(S.relics.Contains("hmark") && S.hp == R.CHARS["hunter"].hp, "hunter start");
         S.cols = new List<List<Mon>> { new List<Mon> { R.Mk("orc", 0, null) }, new List<Mon> { R.Mk("orc", 0, null) } };
         S.dice = D((4, 0), (5, 1), (5, 1)); A(R.PowerAt(S, 0).val == 7 && R.PowerAt(S, 1).val == 15, "hunter mark");
-        A(R.NewGame(3, new Loadout { ch = "gambler" }).rerolls == 3, "gambler rerolls");
+        A(R.NewGame(3, new Loadout { ch = "gambler" }).dice.Count == 4 && R.NewGame(3, new Loadout { ch = "mystic" }).dice.Count == 2, "gambler 4 dice, rogue 2");
         // 쇠조각: 처치 1, 조각·소환 0, 층 돌파 5×층, 정산 최소 15
         S = One(C(L("split"))); S.dice = D((6, 0), (6, 0), (6, 0)); R.ResolvePlayer(S); A(S.scrap == 1, "scrap split pierce " + S.scrap); // 분열 슬라임 1 + 관통으로 잡은 조각 2마리는 0
         S = One(C(L("orc"))); A(R.ScrapSettle(S) == 15, "scrap min"); S.stage = 0; S.scrap = 0; S.rows = 3; R.NextStage(S); A(S.scrap == 4, "floor scrap 4");
@@ -326,7 +328,7 @@ public static partial class RulesTest
         for (int guard = 0; guard < 400; guard++)
         {
             bool firstRoll = true;
-            if (R.Ch(S).skill == "joker") while (S.charge > 0 && R.UseJoker(S)) { }   // 도박사: 조커 주사위는 바로 가져온다
+            if (R.InstantSkill(R.Ch(S).skill)) while (S.charge > 0 && R.UseJoker(S)) { }   // 도박사: 조커 주사위는 바로 가져온다
             while (S.rerolls > 0 || R.Has(S, "toss") && R.TossNext(S))
             {
                 var cnt = S.dice.GroupBy(d => d.v).Select(g => (v: g.Key, n: g.Count())).OrderByDescending(g => g.n).ThenByDescending(g => g.v).First();
@@ -344,8 +346,8 @@ public static partial class RulesTest
             }
             var b = Best(S); for (int i = 0; i < b.Length; i++) S.dice[i].at = b[i];
             var sk = R.Ch(S).skill;   // 스킬 정책 (design/characters-uniques.md 6절)
-            if (sk != "joker" && S.charge > 0 && (R.Threat(S) >= 8 || sk == "bolt" && Enumerable.Range(0, S.cols.Count).Count(c => S.cols[c].Count > 0 && !R.Held(S, c)) >= 3))
-            { R.ToggleFreeze(S); if (sk == "aim" || sk == "bolt") { b = Best(S); for (int i = 0; i < b.Length; i++) S.dice[i].at = b[i]; } }
+            if (!R.InstantSkill(sk) && S.charge > 0 && (R.Threat(S) >= 8 || sk == "bolt" && Enumerable.Range(0, S.cols.Count).Count(c => S.cols[c].Count > 0 && !R.Held(S, c)) >= 3))
+            { R.ToggleFreeze(S); if (sk == "focus" || sk == "vital" || sk == "bolt") { b = Best(S); for (int i = 0; i < b.Length; i++) S.dice[i].at = b[i]; } }
             R.ResolvePlayer(S);
             if (!R.Cleared(S)) { R.ResolveEnemies(S); if (S.hp <= 0) return Init != null ? S.stage % 6 : S.stage; }
             if (R.Cleared(S))
@@ -1106,8 +1108,8 @@ public static partial class RulesTest
         State S; List<Ev> ev;
         // 시작 구성: 모두 고유 유물 하나 (등급 "고유", 제안 안 나옴, 버릴 수 없음)
         foreach (var id in R.CharOrder) { var g = R.NewGame(5, new Loadout { ch = id }); A(g.relics.Count == 1 && g.relics[0] == R.CHARS[id].relic && R.Rarity(g.relics[0]) == 3 && R.RarityName[3] == "고유", "unique start " + id); A(!R.SwapRelic(g, g.relics[0], "iron"), "unique not droppable " + id); }
-        A(R.CHARS["gambler"].hp == 15 && R.CHARS["gambler"].skill == "joker" && R.CHARS["hunter"].skill == "aim" && R.CHARS["storm"].skill == "bolt" && R.CHARS["knight"].skill == "freeze", "char skills/hp");
-        A(R.SkillName("joker") == "조커" && R.SkillName("aim") == "조준" && R.SkillName("bolt") == "낙뢰", "skill names");
+        A(R.CHARS["gambler"].hp == 15 && R.CHARS["gambler"].skill == "reroll" && R.CHARS["hunter"].skill == "focus" && R.CHARS["storm"].skill == "bolt" && R.CHARS["knight"].skill == "freeze" && R.CHARS["mystic"].skill == "vital" && R.CHARS["knight"].hp == 20 && R.CHARS["monk"].hp == 20, "char skills/hp");
+        A(R.SkillName("joker") == "조커" && R.SkillName("focus") == "집중" && R.SkillName("bolt") == "폭풍" && R.SkillName("vital") == "급소" && R.SkillName("reroll") == "한 번 더", "skill names");
         for (int k = 0; k < 40; k++) { var g = R.NewGame(100 + k); g.stage = k % 18; A(!R.Offer(g).Any(o => R.UNIQUE.Any(u => u.id == o.id)), "uniques never offered"); }
 
         // 스킬은 ResolvePlayer에서 소모 (층을 끝내는 턴에도 쓰인다)
@@ -1134,32 +1136,38 @@ public static partial class RulesTest
         S = One(C(L("orc")), "shadow"); S.ch = "knight"; R.StartTurn(S); { int si = S.dice.FindIndex(d => d.shadow); var k = R.DieInfo(S, si); A(k.tag == "따라쟁이 주사위" && k.relics.Contains("shadow"), "dieinfo shadow " + k.tag); var b = R.DieInfo(S, 0); A(b.lines[0].StartsWith("해금된 눈: 1 2 3"), "dieinfo faces " + b.lines[0]); }
 
         // 판돈 주머니: 트레이에 남긴 눈이 다음 턴에 고정된 채 돌아온다
-        S = One(C(L("orc")), "stash"); S.ch = "gambler"; S.dice = D((6, 0), (4, T0), (2, T0)); R.ResolvePlayer(S); R.ResolveEnemies(S); R.StartTurn(S);
+        S = One(C(L("orc")), "stash"); S.ch = "knight"; S.dice = D((6, 0), (4, T0), (2, T0)); R.ResolvePlayer(S); R.ResolveEnemies(S); R.StartTurn(S);   // 판돈 주머니 규칙만 (도박사는 주사위 4개)
         A(S.dice.Count == 3 && S.dice[0].v == 4 && S.dice[0].locked && S.dice[1].v == 2 && S.dice[1].locked && !S.dice[2].locked, "stash returns 4,2 locked " + string.Join(",", S.dice.Select(d => d.v + (d.locked ? "L" : ""))));
         S.dice.ForEach(d => d.at = 0); R.ResolvePlayer(S); R.ResolveEnemies(S); R.StartTurn(S); A(!S.dice.Any(d => d.locked), "stash empty when all used");
 
         // 조커 주사위 (도박사 스킬): 바로 트레이에, 족보에서 아무 눈, 안 쓰면 다음 턴에도
+        var gsk = R.CHARS["gambler"].skill; R.CHARS["gambler"].skill = "joker"; try {   // 조커를 쓰는 캐릭터는 지금 없다 (도박사 = 한 번 더). 규칙만 확인
         S = One(C(L("orc")), "stash"); S.ch = "gambler"; S.charge = 1; S.dice = D((5, 0), (3, T0));
         A(!R.ToggleFreeze(S) && R.UseJoker(S) && S.charge == 0 && S.dice.Count == 3 && S.dice[2].kind == "joker" && S.jokers == 1, "joker taken");
         S.dice[2].v = 2; S.dice[2].at = 0; A(R.ComboAt(S, 0).tag == "페어" && R.PowerAt(S, 0).val == JsR(7 * 1.5), "joker makes pair, sum stays " + R.PowerAt(S, 0).val);
         S.dice[2].at = T0; R.ResolvePlayer(S); A(S.jokers == 1, "unused joker kept"); R.ResolveEnemies(S); R.StartTurn(S); A(S.dice.Count(d => d.kind == "joker") == 1, "joker back next turn");
         S.dice.First(d => d.kind == "joker").at = 0; R.ResolvePlayer(S); A(S.jokers == 0, "used joker gone");
         S = One(C(L("orc"))); S.ch = "gambler"; S.charge = 1; S.dice = D((1, 0), (1, 0), (1, 0), (1, 0), (1, 0), (1, T0)); A(R.UseJoker(S) && S.charge == 0 && S.dice.Count == 7, "joker works past 6 dice (no cap)");
+        } finally { R.CHARS["gambler"].skill = gsk; }
 
         // 사냥꾼의 표식: 혼자 놓은 주사위로 처치하면 다음 턴 리롤 +1 / 조준: 혼자 ×2, 방어도·보호막 무시
         S = One(C(L("bat"), L("orc")), "hmark"); S.ch = "hunter"; S.dice = D((4, 0)); R.ResolvePlayer(S); A(S.markRoll, "hmark lone kill"); R.StartTurn(S); A(S.rerolls == R.MaxRerolls(S) + 1 && !S.markRoll, "hmark +1 reroll");
-        S = Fat(C(L("skel"))); S.ch = "hunter"; S.charge = 1; R.ToggleFreeze(S); S.dice = D((5, 0)); A(R.PowerAt(S, 0).val == 10, "aim preview x2"); R.ResolvePlayer(S); A(Lost(S) == 10, "aim ignores armor 3 " + Lost(S));
-        S = Fat(C(L("skel"))); S.ch = "hunter"; S.dice = D((5, 0)); R.ResolvePlayer(S); A(Lost(S) == 2, "no aim: armor " + Lost(S));
+        S = Fat(C(L("skel"))); S.ch = "hunter"; S.charge = 1; R.ToggleFreeze(S); S.dice = D((5, 0)); A(R.PowerAt(S, 0).val == 10, "focus preview x2"); R.ResolvePlayer(S); A(Lost(S) == 9, "focus x2, armor 3 - pen 2 " + Lost(S));
+        S = Fat(C(L("skel"))); S.ch = "hunter"; S.dice = D((5, 0)); R.ResolvePlayer(S); A(Lost(S) == 4, "hunter armor pen 2: 5 - 1 " + Lost(S));
 
         // 낙뢰 + 뇌운의 홀
-        S = Fat(C(L("bat"), L("bat"))); S.ch = "storm"; S.charge = 1; R.ToggleFreeze(S); S.dice = D((6, 0), (2, 1), (4, DF)); R.ResolvePlayer(S); A(Lost(S, 1) == 2 + 6, "bolt storm without triple " + Lost(S, 1));
-        S = Fat(C(L("bat"), L("bat"))); S.ch = "storm"; S.charge = 1; R.ToggleFreeze(S); S.dice = D((3, 0), (3, 0), (3, 0)); ev = R.ResolvePlayer(S); A(ev.Count(e => e.k == "wave") == 2 && Lost(S, 1) == 8, "bolt + triple = two storms " + Lost(S, 1));
+        S = Fat(C(L("bat"), L("bat"), L("bat"))); S.ch = "storm"; S.charge = 1; R.ToggleFreeze(S); S.dice = D((6, 0), (3, 1), (4, DF)); R.ResolvePlayer(S); A(Lost(S, 0) == 6 && Lost(S, 1) == 3 && Lost(S, 2) == 3, "storm skill: (6+3)/3 = 3 to the empty lane only " + Lost(S, 0) + "," + Lost(S, 1) + "," + Lost(S, 2));
+        S = Fat(C(L("bat"), L("bat"))); S.ch = "storm"; S.charge = 1; R.ToggleFreeze(S); S.dice = D((3, 0), (3, 0), (3, 0)); ev = R.ResolvePlayer(S); A(ev.Count(e => e.k == "wave") == 2 && Lost(S, 1) == 4 + 6, "triple storm (half 4) + skill 18/3 = 6 on the empty lane " + Lost(S, 1));
         S = One(C(L("bat"), L("bat")), "stormrod"); S.ch = "storm"; S.dice = D((3, DF), (3, DF), (3, DF)); R.ResolvePlayer(S); A(S.cols.All(c => c.Count == 0) && S.charge == 1 && S.rodUsed == 1, "stormrod +2 (4+2=6 kills bats) refunds " + S.charge);
         S = One(C(L("bat"), L("bat")), "stormrod"); S.ch = "storm"; S.charge = 1; R.ToggleFreeze(S); S.dice = D((3, DF), (3, DF), (3, DF)); R.ResolvePlayer(S); A(S.charge == 0, "stormrod no refund on skill turn");
+        A(R.ChargeCap(R.NewGame(3, new Loadout { ch = "storm" })) == 2, "storm max charge 2");
 
         // 환영 거울: 혼란에 빠진 적은 자기 공격력만큼, 나머지 앞줄 대기 +1, 시간 도둑 4
+        { var ms = R.CHARS["mystic"].skill; R.CHARS["mystic"].skill = "confuse"; try {   // 환영 거울은 쓰는 캐릭터가 없다. 규칙만 확인
         S = Fat(C(L("orc"), L("goblin")), "phantom"); S.ch = "mystic"; S.charge = 1; S.cols[0][0].cd = 1; S.cols[1][0].cd = 3; R.ToggleFreeze(S); R.ResolvePlayer(S); R.ResolveEnemies(S);
         A(Lost(S, 0) == S.cols[0][0].atk && S.cols[1][0].cd == 3 && S.hp == 50, "phantom confuse self-hit " + Lost(S, 0) + " cd " + S.cols[1][0].cd);
+        } finally { R.CHARS["mystic"].skill = ms; } }
+        CharsV5();   // RulesTest.Chars.cs
 
         // 백팔 염주: 방어칸 족보 2 회복, 회복량만큼 앞줄 전체 (방어도 무시, 넘친 양 포함)
         S = One(C(L("skel"), L("skel")), "beads"); S.ch = "monk"; S.dice = D((2, DF), (2, DF)); ev = R.ResolvePlayer(S); A(S.hp == 50 && S.cols[0][0].hp == S.cols[0][0].max - 2 && S.cols[1][0].hp == S.cols[1][0].max - 2, "beads overflow 2 pure");
