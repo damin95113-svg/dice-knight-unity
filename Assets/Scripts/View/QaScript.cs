@@ -66,7 +66,8 @@ namespace DiceKnight
                 ("CHEST_rare", ChestShot("CHEST_rare", r => !r.mimic && !r.big && r.grade == 1)),
                 ("CHEST_legend", ChestShot("CHEST_legend", r => !r.mimic && !r.big && r.grade == 2)),
                 ("CHEST_big", ChestShot("CHEST_big", r => r.big)),
-                ("CHEST_mimic", ChestShot("CHEST_mimic", r => r.mimic)),   // 물려서 체력 -3   // 쉼터 주사위: 3(보물상자)이 나온 뒤
+                ("CHEST_mimic", ChestShot("CHEST_mimic", r => r.mimic, 40)),   // 미믹: 쇠조각 15 / 체력 5 고르기 (쇠조각 충분)
+                ("CHEST_mimic_poor", ChestShot("CHEST_mimic_poor", r => r.mimic, 6)),   // 쇠조각 부족: 1번 잠김   // 쉼터 주사위: 3(보물상자)이 나온 뒤
                 ("UI_confirm", UiShot("UI_confirm", new[] { 4, 4, 3 }, ov => ov.QaConfirm())),
                 ("UI_help", UiShot("UI_help", new[] { 4, 4, 3 }, ov => { Overlays.QaHelpOff = 0; return ov.Help(); })),
                 ("UI_help2", UiShot("UI_help2", new[] { 4, 4, 3 }, ov => { Overlays.QaHelpOff = 9.5f; return ov.Help(); })),
@@ -508,12 +509,13 @@ namespace DiceKnight
             Overlays.QaBreakRoll = 3; bool done = false; Qa.Burst("BREAK_flow", 140, 2); G.StartCoroutine(Run(G.hud.GetComponent<Overlays>().QaFloorBreak(S), () => done = true));
             float t = 0; while (!done && t < 12) { t += Time.deltaTime; yield return null; } Overlays.QaBreakRoll = -1; yield return Wait(.5f);
         }
-        static IEnumerator ChestShot(string id, System.Func<ChestRoll, bool> want)
+        static IEnumerator ChestShot(string id, System.Func<ChestRoll, bool> want, int scrap = -1)
         {
             if (S == null) yield return NewFloor(7, new[] { 4, 4, 3 }, "knight", 0);
+            if (scrap >= 0) { S.scrap = scrap; S.hp = Mathf.Max(S.hp, 12); G.hud.Sync(S); }
             int keep = S.oseed; for (int k = 0; k < 20000; k++) { S.oseed = keep + k * 7919; int o = S.oseed; bool ok = want(Rules.BreakChestRoll(S)); S.oseed = o; if (ok) break; }
             bool done = false; Qa.Burst(id, 150, 3); G.StartCoroutine(Run(G.hud.GetComponent<Overlays>().QaChest(S), () => done = true));
-            float t = 0; while (!done && t < 9) { t += Time.deltaTime; if (t > 1f && t - Time.deltaTime <= 1f) yield return Qa.ShotWait(id + "_closed"); yield return null; }
+            float t = 0; while (!done && t < 9) { t += Time.deltaTime; if (t > 1f && t - Time.deltaTime <= 1f) yield return Qa.ShotWait(id + "_closed"); if (Overlays.QaMimicAsk) { Overlays.QaMimicAsk = false; yield return Qa.ShotWait(id + "_choice"); } yield return null; }
             yield return Qa.ShotWait(id + "_end"); yield return Wait(.5f);
         }
         static IEnumerator BreakRerollShot()

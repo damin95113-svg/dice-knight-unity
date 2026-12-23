@@ -50,9 +50,12 @@ public static partial class RulesTest
         // 엘리트·보스 상자: 미믹·5개 없음
         foreach (int st in new[] { 2, 5, 8, 11 }) for (int seed = 1; seed <= 200; seed++)
             { var S = R.NewGame(seed); S.stage = st; var c = R.EliteChest(S); A(!c.mimic && !c.big && c.items.Count == 3 && c.grade == c.items.Max(x => x.rar), "elite chest: no mimic/big " + st); }
-        // 미믹: 체력 3 (1 밑으로 안 내려감), balance.json chest.MimicDmg
-        A(R.MimicDmg == 3, "mimic dmg 3");
-        { var S = R.NewGame(1); S.hp = 20; A(R.MimicBite(S) == 3 && S.hp == 17, "mimic bites 3");
-          S.hp = 3; A(R.MimicBite(S) == 2 && S.hp == 1, "mimic leaves 1 hp"); A(R.MimicBite(S) == 0 && S.hp == 1, "mimic at 1 hp does nothing"); }
+        // 미믹: 쇠조각 15를 내주거나 체력 5 (1 밑으로 안 내려감), balance.json chest.MimicScrap·MimicDmg (사용자 2026-12-24)
+        A(R.MimicDmg == 5 && R.MimicScrap == 15, "mimic: scrap 15 or hp 5");
+        { var S = R.NewGame(1); S.hp = 20; A(R.MimicBiteAmt(S) == 5 && R.MimicBite(S) == 5 && S.hp == 15, "mimic bites 5");
+          S.hp = 4; A(R.MimicBite(S) == 3 && S.hp == 1, "mimic leaves 1 hp"); A(R.MimicBite(S) == 0 && S.hp == 1, "mimic at 1 hp does nothing");
+          S.scrap = 20; S.scrapSpent = 0; S.hp = 20; A(R.MimicCanPay(S) && R.MimicPay(S) && S.scrap == 5 && S.hp == 20 && S.scrapSpent == 0, "mimic takes 15 scrap, hp kept, not counted as spent");
+          A(!R.MimicCanPay(S) && !R.MimicPay(S) && S.scrap == 5, "mimic: short of scrap -> cannot pay, nothing taken");
+          S.scrap = 15; A(R.MimicPay(S) && S.scrap == 0, "mimic: exactly 15 is enough"); }
     }
 }

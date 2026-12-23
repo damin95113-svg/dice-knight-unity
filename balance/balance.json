@@ -196,7 +196,8 @@
   "chest": {
     "MimicPct": 0.1,
     "BigPct": 0.08,
-    "MimicDmg": 3
+    "MimicDmg": 5,
+    "MimicScrap": 15
   },
   "place": {
     "rules": {

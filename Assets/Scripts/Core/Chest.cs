@@ -1,5 +1,5 @@
 // 보물상자 (사용자 2026-12-22): 엘리트 층(각 막 3층)과 보스 층을 깨면 상자를 열어 유물 3개 중 하나를 고른다. 연출은 View/ChestView.cs, 흐름은 Game.BetweenFloors
-// 등급·미믹·5개 상자 (사용자 2026-12-23): 등급 = 안에 든 유물 중 가장 높은 희귀도 (일반 상자 = 일반만). 쉼터 상자만 미믹(MimicPct, 물려서 체력 MimicDmg)·5개(BigPct). 모두 제안 시드(ORnd)라 재현된다
+// 등급·미믹·5개 상자 (사용자 2026-12-23): 등급 = 안에 든 유물 중 가장 높은 희귀도 (일반 상자 = 일반만). 쉼터 상자만 미믹(MimicPct, 쇠조각 MimicScrap 또는 체력 MimicDmg 중 고른다)·5개(BigPct). 모두 제안 시드(ORnd)라 재현된다
 using System.Collections.Generic;
 using System.Linq;
 
@@ -27,7 +27,11 @@ namespace DiceKnight
             if (ORnd(S) < MimicPct) return new ChestRoll { items = new List<RelicDef>(), mimic = true };
             bool big = ORnd(S) < BigPct; var r = Roll(Offer(S, big ? 5 : 3)); r.big = big; return r;
         }
-        // 미믹에게 물림 (사용자 2026-12-23: 전투 없이 체력 MimicDmg, 1 밑으로는 안 내려간다). 실제로 깎인 양
-        public static int MimicBite(State S) { int d = System.Math.Max(0, System.Math.Min(MimicDmg, S.hp - 1)); S.hp -= d; return d; }
+        // 미믹 (사용자 2026-12-24): 쇠조각 MimicScrap을 내주거나(모자라면 못 고른다) 물려서 체력 MimicDmg (1 밑으로는 안 내려간다). 전투 없음
+        public static bool MimicCanPay(State S) => S.scrap >= MimicScrap;
+        public static int MimicBiteAmt(State S) => System.Math.Max(0, System.Math.Min(MimicDmg, S.hp - 1));
+        public static int MimicBite(State S) { int d = MimicBiteAmt(S); S.hp -= d; return d; }   // 실제로 깎인 양
+        // 내준 쇠조각은 그냥 잃는다 (상점에서 쓴 것과 달리 정산에 안 든다, 황금 고블린이 훔친 것처럼). 못 내면 아무것도 안 하고 false
+        public static bool MimicPay(State S) { if (!MimicCanPay(S)) return false; S.scrap -= MimicScrap; return true; }
     }
 }
