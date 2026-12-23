@@ -4,7 +4,7 @@
   "mon": [
     {"id": "slime", "name": "슬라임", "hp": 9, "atk": 3, "atk2": 3, "every": 3, "cost": 2, "desc": "기본 적. 무난하게 3턴마다 공격."},
     {"id": "bat", "name": "박쥐", "hp": 6, "atk": 2, "atk2": 3, "every": 2, "cost": 1, "desc": "약하지만 2턴마다 문다."},
-    {"id": "goblin", "name": "고블린", "hp": 13, "atk": 5, "atk2": 5, "every": 3, "cost": 3, "desc": "체력과 공격이 균형 잡힌 보병."},
+    {"id": "goblin", "name": "고블린", "hp": 13, "atk": 5, "atk2": 5, "every": 3, "cost": 3, "desc": "체력과 공격이 균형 잡힌 보병.", "hp1": 12},
     {"id": "imp", "name": "돌격 임프", "hp": 5, "atk": 4, "atk2": 3, "every": 1, "cost": 2, "reinfOnly": true, "desc": "체력이 낮은 대신 매 턴 공격한다. 증원으로 떨어져 바로 다음 턴에 덤빈다."},
     {"id": "skel", "name": "해골 방패병", "hp": 14, "atk": 4, "atk2": 4, "every": 3, "armor": 3, "cost": 4, "desc": "방어도 3: 맞을 때마다 피해 3 감소. 주사위를 모아 큰 한 방으로 뚫자."},
     {"id": "rune", "name": "룬 골렘", "hp": 16, "atk": 6, "atk2": 5, "every": 3, "rune": true, "cost": 5, "desc": "룬 보호막: 표시된 눈의 주사위가 그 열에 있어야 피해가 들어간다. 행동할 때마다 룬이 새로 생긴다."},

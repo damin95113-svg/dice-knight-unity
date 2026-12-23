@@ -19,6 +19,7 @@ namespace DiceKnight
         public bool sunder;    // 파갑 공격
         public bool banner;    // 군기 (다른 앞줄 적 한 방 피해 상한 = 최대 체력 절반)
         public bool silence;   // 침묵 (유물 하나 잠재움)
+        public int hp1;        // 1막 고정 체력 (막별 체력 고정이 켜졌을 때만, 0 = 배율대로; 사용자 2026-12-23 "닭 체력 1막 12")
     }
     public partial class Mon { public int pl = -1; }   // 남은 겹방패 (-1 = 아직 안 셌다)
     public partial class State { public string mute; }  // 침묵으로 잠든 유물 id (null = 없음)
@@ -31,6 +32,7 @@ namespace DiceKnight
         static double NormAtkRaw(int s) => AtkK(s) * (s >= 12 && s < STAGES.Length ? Act3AtkX[s % 6] : 1);
         static bool Flat(int s) => s < STAGES.Length && ActFlat[Math.Min(Act(s), ActFlat.Length - 1)] > 0;
         static double ActMean(Func<int, double> f, int s) { int a0 = Act(s) * 6; double t = 0; for (int i = 0; i < 6; i++) t += f(a0 + i); return t / 6; }
+        public static int Act1Hp(MonDef m, int s) => m.hp1 > 0 && Act(s) == 0 && Flat(s) && !m.boss && !m.elite ? m.hp1 : 0;
         public static double NormHpK(int s) => Flat(s) ? ActMean(NormHpRaw, s) : NormHpRaw(s);
         public static double NormAtkK(int s) => Flat(s) ? ActMean(NormAtkRaw, s) : NormAtkRaw(s);
 

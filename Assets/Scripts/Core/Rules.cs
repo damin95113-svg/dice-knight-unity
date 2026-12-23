@@ -413,7 +413,7 @@ namespace DiceKnight
         // ActAtkX → balance/balance.json
         public static Mon Mk(string t, int s, State S)
         {
-            var m = MON[t]; bool b23 = m.boss && Act(s) > 0; double k = !m.boss && !m.elite ? NormHpK(s) : HpK(s) * (b23 ? BossHp23 * BossHpX[Math.Min(Act(s), BossHpX.Length - 1)] / BossHpX[1] : 1); int hp = m.jinx != null ? m.hp + 2 * Act(s) : m.hp2 > 0 && Act(s) >= 1 && !m.boss && !m.elite ? JsRound(m.hp2 * k / HpK(6)) : JsRound(m.hp * k);   // 흑마법 계열은 막마다 +2만   // ActHpX·BossHpX: 막별 체력 배율 (3막 이후 재밸런스 2026-12-22, BossHpX[1] = 2막 기준 1)
+            var m = MON[t]; bool b23 = m.boss && Act(s) > 0; double k = !m.boss && !m.elite ? NormHpK(s) : HpK(s) * (b23 ? BossHp23 * BossHpX[Math.Min(Act(s), BossHpX.Length - 1)] / BossHpX[1] : 1); int hp = Act1Hp(m, s) > 0 ? Act1Hp(m, s) : m.jinx != null ? m.hp + 2 * Act(s) : m.hp2 > 0 && Act(s) >= 1 && !m.boss && !m.elite ? JsRound(m.hp2 * k / HpK(6)) : JsRound(m.hp * k);   // 흑마법 계열은 막마다 +2만   // ActHpX·BossHpX: 막별 체력 배율 (3막 이후 재밸런스 2026-12-22, BossHpX[1] = 2막 기준 1)
             return new Mon { t = t, hp = hp, max = hp, atk = m.jinx != null ? m.atk : m.atk2 > 0 && Act(s) >= 1 && !m.boss && !m.elite ? AtkFix(m.atk2, s) : Math.Max(m.atk >= 1 ? 1 : 0, JsRound(m.atk * (!m.boss && !m.elite ? NormAtkK(s) : AtkK(s) - (m.boss ? (Act3Atk + Act3AtkF * (s % 6)) * (Act(s) / 2) : 0)) * ActAtkX[Math.Min(Act(s), ActAtkX.Length - 1)])), ban = m.ban ? (S != null ? RuneRoll(S) : 3) : 0, every = m.every, cd = m.every, armor = m.gold ? m.armor : Math.Max(m.armor, ActArmor[Math.Min(Act(s), ActArmor.Length - 1)]), heal = m.heal > 0 ? JsRound(m.heal * k) : 0, rune = m.rune ? (S != null ? RuneRoll(S) : 3) : 0, shield = m.divine, sc = m.summonLag > 0 ? m.every + m.summonLag : 0 };
         }
 
