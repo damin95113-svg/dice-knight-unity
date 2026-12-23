@@ -14,6 +14,13 @@ public static partial class RulesTest
     static int fails;
     static void A(bool ok, string what) { if (!ok) { fails++; Debug.LogError("RULE FAIL: " + what); } }
 
+    // 막별 체력 고정 (사용자 2026-12-23): 일반 몹은 한 막 안 모든 층에서 체력·공격이 같고, 막이 바뀔 때만 오른다. 보스는 그대로
+    static void ActFlatTests()
+    {
+        A(Enumerable.Range(0, 5).All(a => Enumerable.Range(0, 6).All(f => R.Mk("slime", a * 6 + f, null).hp == R.Mk("slime", a * 6, null).hp && R.Mk("slime", a * 6 + f, null).atk == R.Mk("slime", a * 6, null).atk)) && R.Mk("slime", 6, null).hp > R.Mk("slime", 0, null).hp && R.Mk("slime", 12, null).hp > R.Mk("slime", 11, null).hp, "act flat: same hp/atk on every floor of an act, rises between acts");
+        A(R.Mk("rat", 12, null).hp == R.JsRound(5 * R.NormHpK(12)) && R.Mk("blindking", 17, null).hp == R.JsRound(125 * (R.HpK(17) * (R.BossHp23 * R.BossHpX[2] / R.BossHpX[1]))), "act flat: normal mob = NormHpK, boss keeps floor curve");
+    }
+
     [MenuItem("DiceKnight/Rules test")]
     public static void Run()
     {
@@ -23,7 +30,7 @@ public static partial class RulesTest
         try
         {
             BalanceTable();   // 밸런스 표 ↔ Balance.g.cs (RulesTest.Balance.cs), 값을 바꾸는 테스트보다 먼저
-            if (Environment.GetEnvironmentVariable("DK_NOTEST") != "1") { int orcHp = R.MON["orc"].hp; A(orcHp == 36, "orc hp 36 " + orcHp); R.MON["orc"].hp = 24; var atkX = (double[])R.ActAtkX.Clone(); for (int i = 0; i < 3; i++) R.ActAtkX[i] = 1; try { Parity(); Asserts(); TutorialReplay(); RuneWithinFaces(); DarkMages(); Acts(); Acts45Tests(); GimTests(); LateTests(); NewRelics(); Relics50(); Rarity(); Batch1217b(); MetaTests(); EmberTests(); CharUniques(); AchTests(); Relics180(); ShopTests(); EndlessTests(); AscendTests(); KShieldTargetTests(); LuckTests(); } finally { R.MON["orc"].hp = orcHp; for (int i = 0; i < 3; i++) R.ActAtkX[i] = atkX[i]; } ActAtk(); EliteTests(); }   // 오크 = 옛 체력 24 허수아비, 막별 공격 배수 1로 단위 검사 (실제 게임: 오크 36, ActAtkX). ActAtk가 실제 배수를 잰다. DK_NOTEST=1: 봇 측정만
+            if (Environment.GetEnvironmentVariable("DK_NOTEST") != "1") { int orcHp = R.MON["orc"].hp; A(orcHp == 36, "orc hp 36 " + orcHp); R.MON["orc"].hp = 24; var atkX = (double[])R.ActAtkX.Clone(); for (int i = 0; i < 3; i++) R.ActAtkX[i] = 1; var flat = (int[])R.ActFlat.Clone(); for (int i = 0; i < flat.Length; i++) R.ActFlat[i] = 0; try { Parity(); Asserts(); TutorialReplay(); RuneWithinFaces(); DarkMages(); Acts(); Acts45Tests(); GimTests(); LateTests(); NewRelics(); Relics50(); Rarity(); Batch1217b(); MetaTests(); EmberTests(); CharUniques(); AchTests(); Relics180(); ShopTests(); EndlessTests(); AscendTests(); KShieldTargetTests(); LuckTests(); } finally { R.MON["orc"].hp = orcHp; for (int i = 0; i < 3; i++) R.ActAtkX[i] = atkX[i]; for (int i = 0; i < flat.Length; i++) R.ActFlat[i] = flat[i]; } ActAtk(); EliteTests(); ActFlatTests(); }   // 오크 = 옛 체력 24 허수아비, 막별 공격 배수 1·막별 체력 고정(ActFlat) 끔으로 단위 검사 (웹판 대조가 층 곡선 전제) (실제 게임: 오크 36, ActAtkX). ActAtk가 실제 배수를 잰다. DK_NOTEST=1: 봇 측정만
             R.UniqueOn = Environment.GetEnvironmentVariable("DK_NOUNIQUE") != "1";   // 고유 유물 없이 측정 (옛 시작 유물 제안)
             var sw = Environment.GetEnvironmentVariable("DK_SWEEP");
             var rl = Environment.GetEnvironmentVariable("DK_RELICS");   // 예: DK_RELICS="none,allin,ricochet" — 시작 유물을 고정해 하나씩 잰다
@@ -104,8 +111,7 @@ public static partial class RulesTest
           var B2 = One(C(L("briar"), L("briar"))); B2.block = 4; B2.dice = D((3, 0), (2, 1)); R.ResolvePlayer(B2); A(B2.hp == 48 && B2.block == 0, "barb eats block first, once per hit " + B2.hp + "/" + B2.block);
           var B3 = One(C(L("briar"), L())); var e3 = new List<Ev>(); R.Hit(B3, 0, 5, false, e3); A(B3.hp == 50 && !e3.Any(e => e.k == "barb") && B3.cols[0][0].hp == 6, "barb ignores non-dice damage");
           A(R.MON["rat"].every == 1 && R.MON["rat"].cost == 1 && R.MON["briar"].barb == 3, "act3 new mobs");
-          A(R.Mk("rat", 15, null).hp == R.JsRound(5 * R.NormHpK(15)) && R.Mk("rat", 15, null).atk == R.AtkFix(3, 15) && R.Mk("rat", 12, null).hp == R.Mk("rat", 16, null).hp, "act3 normal mobs: one hp per act");
-          A(Enumerable.Range(0, 5).All(a => Enumerable.Range(0, 6).All(f => R.Mk("slime", a * 6 + f, null).hp == R.Mk("slime", a * 6, null).hp && R.Mk("slime", a * 6 + f, null).atk == R.Mk("slime", a * 6, null).atk)) && R.Mk("slime", 6, null).hp > R.Mk("slime", 0, null).hp && R.Mk("slime", 12, null).hp > R.Mk("slime", 11, null).hp, "act flat: same hp/atk on every floor of an act, rises between acts");
+          A(R.Mk("rat", 15, null).hp == R.JsRound(5 * R.NormHpK(15)) && R.Mk("rat", 15, null).atk == R.AtkFix(3, 15), "act3 normal mobs use NormHpK");
           A(R.Mk("slime", 9, null).hp == R.JsRound(9 * R.NormHpK(9)) && R.Mk("blindking", 17, null).hp == R.JsRound(125 * (R.HpK(17) * (R.BossHp23 * R.BossHpX[2] / R.BossHpX[1]))) && R.Mk("warlock", 15, null).hp == 10 && R.Mk("rat", 30, null).hp == R.JsRound(5 * R.HpK(30)), "act3 multipliers skip acts 1-2, bosses, jinx, endless");
           A(Enumerable.Range(12, 5).All(i => R.STAGES[i].pool.Contains("rat") && R.STAGES[i].pool.Contains("imp")) && Enumerable.Range(14, 3).All(i => R.STAGES[i].pool.Contains("bat")) && Enumerable.Range(13, 4).All(i => R.STAGES[i].pool.Contains("briar")) && !R.STAGES[12].pool.Contains("briar"), "act3 pools: fast trash on 13-17 (bat from 15), briar from 14"); }
         // 황금마차 영수증: 줄 합 = 지난 방문 뒤 번 쇠조각, 상점을 열면 0부터, 산 것은 번 것이 아니다
