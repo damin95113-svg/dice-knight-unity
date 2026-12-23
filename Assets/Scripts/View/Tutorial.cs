@@ -310,7 +310,7 @@ namespace DiceKnight
                         SetFlag(key); yield return TipShow(txt, R(Layout.TilePos(c, r, nc), tile), false); yield break;
                     }
             if (!Flag("tip_perfect") && s.perfects > 0)   // 첫 퍼펙트 다음 턴 (design/achievements.md)
-            { SetFlag("tip_perfect"); yield return TipShow("**퍼펙트!** 남은 체력만큼 딱 맞게 치면 피해 절반이 **양옆 적**에게, 콤보마다 쇠조각", R(Hud.PfPanel, Hud.PfSize), false); yield break; }
+            { SetFlag("tip_perfect"); yield return TipShow("**퍼펙트!** 남은 체력만큼 딱 맞게(눈 합만 맞아도) 치면 절반이 **양옆 적**에게, 콤보마다 쇠조각", R(Hud.PfPanel, Hud.PfSize), false); yield break; }
             if (!Flag("tip_straight") && Rules.StraightOn && HasRun3(s))
             { SetFlag("tip_straight"); yield return TipShow("**연속 눈 셋**을 한 칸에 = 스트레이트 ×2", R(Layout.Tray, new Vector2(4f, 1.2f)), false); }
         }

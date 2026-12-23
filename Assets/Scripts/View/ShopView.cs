@@ -227,7 +227,7 @@ namespace DiceKnight
                 if (wantLeave)
                 {
                     wantLeave = false; if (!Rules.ShopUnused(S)) break;
-                    bool go = false; yield return ConfirmLeave("아무것도 사지 않고 떠날까?", "이번 쉼터에서는 상점만 들를 수 있다. 떠나면 대장장이·휴식도 고를 수 없다.", "떠난다", "더 둘러본다", r => go = r);
+                    bool go = false; yield return ConfirmLeave("아무것도 사지 않고 떠날까?", "이번 쉼터에서는 상점만 들를 수 있다. 떠나면 다음 층으로 올라간다.", "떠난다", "더 둘러본다", r => go = r);
                     if (go) break; autoT = Time.unscaledTime;
                 }
                 yield return null;
@@ -310,7 +310,7 @@ namespace DiceKnight
                 if (shut || Input.GetKeyDown(KeyCode.Escape) || Input.GetKeyDown(KeyCode.F))
                 {
                     shut = false; if (!Rules.ForgeUnused(S, carved)) break;
-                    bool go = false; yield return ConfirmLeave("눈을 새기지 않고 떠날까?", "이번 쉼터에서는 대장장이만 들를 수 있다. 떠나면 상점·휴식도 고를 수 없다.", "떠난다", "더 둘러본다", r => go = r);
+                    bool go = false; yield return ConfirmLeave("눈을 새기지 않고 떠날까?", "이번 쉼터에서는 대장장이만 들를 수 있다. 떠나면 다음 층으로 올라간다.", "떠난다", "더 둘러본다", r => go = r);
                     if (go) break; yield return null; continue;   // 같은 프레임의 Esc로 다시 열리지 않게
                 }
                 for (int r = 0; r < N && r < 9; r++) if (Input.GetKeyDown(KeyCode.Alpha1 + r) || Input.GetKeyDown(KeyCode.Keypad1 + r)) carve = r;
@@ -444,7 +444,7 @@ namespace DiceKnight
         {
             active++; var root = NewRoot("shopTip"); const int B = 180; bool ok = false;
             Ui.Rect(root, new Vector2(20, 12), A(Layout.Dim, .5f), B);
-            var lines = new List<string> { "물건은 쇠조각으로 산다 (유물은 여기서만)", "리롤 " + Rules.ShopReroll + ": 안 팔린 유물을 새로", "눈 새기기는 대장장이에게 (쉼터에서 따로 고른다)", "층을 깰 때마다 상점·대장장이·휴식 중 하나 (보스·엘리트 층 뒤는 제외)" };
+            var lines = new List<string> { "물건은 쇠조각으로 산다", "리롤 " + Rules.ShopReroll + ": 안 팔린 유물을 새로", "눈 새기기는 대장장이에게 (쉼터 주사위 2)", "층을 깰 때마다 쉼터 주사위로 황금마차·대장장이·보물상자 중 하나 (보스·엘리트 층 뒤는 제외)" };
             // 안쪽 여백 32: 제목 48 · 32 · 줄 24(사이 20) · 32 · 버튼 90 · 32
             const float RowStep = Ds.T24 + Ds.S20; float h = Ds.Snap(2 * Ds.S32 + Ds.D48 + Ds.S32 + Ds.T24 + (lines.Count - 1) * RowStep + Ds.S32 + .9f), top = h / 2;
             var panel = Gfx.Go("panel", root).transform;

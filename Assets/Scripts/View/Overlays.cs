@@ -480,6 +480,7 @@ namespace DiceKnight
         bool closing;
 
         // ───────────────────────── 규칙 ─────────────────────────
+        public static float QaHelpOff;
         public IEnumerator Help()
         {
             active++; var root = NewRoot("help"); const int B = 130; var btns = new List<Btn>(); closing = false;
@@ -491,21 +492,31 @@ namespace DiceKnight
             var doc = new Doc { sc = sc, parent = root, order = B + 5 }; float W = Ds.WinBarX - Ds.S20 - Ds.WinL, X = Ds.WinL;   // 제목 36 · 12 · 본문 24(줄 32) · 문단 사이 12 · 묶음 사이 32
             var S = Game.I ? Game.I.S : null; var ch = Rules.CHARS[S != null ? S.ch : "knight"]; double pair = ch.pair * (S != null && Rules.Has(S, "mirror") ? 1.5 : 1), tri = ch.triple * (S != null && Rules.Has(S, "crown") ? 1.5 : 1);   // Rules.Combo와 같은 곱
             doc.P("기본", Ds.T36, Pal.Gold, W, X, 0);
-            doc.P("주사위를 굴려 눈을 확인하고, 아래 트레이의 주사위를 위쪽 공격칸(열마다 하나)이나 왼쪽 방어칸으로 끌어다 놓는다.", Ds.T24, Pal.Ink, W, X, Ds.S12);
-            doc.P("턴을 끝내면 놓은 주사위가 한꺼번에 해결된다. 공격칸의 눈 합이 그 열 맨 앞 몬스터의 체력을 깎고, 방어칸의 합은 방어가 되어 이번 적 턴의 피해를 먼저 막는다.", Ds.T24, Pal.Ink, W, X, Ds.S12);
-            doc.P("몬스터의 숫자(행동 대기)가 1이면 이번 적 턴에 공격한다. 왼쪽 아래 붉은 칩이 받을 공격의 합이고, 방어가 그 이상이면 파란 '안전'이 뜬다.", Ds.T24, Pal.Ink, W, X, Ds.S12);
+            doc.P("턴이 시작되면 주사위가 저절로 한 번 굴러간다. 아래 트레이의 주사위를 위쪽 공격칸(열마다 하나)이나 왼쪽 방어칸으로 끌어다 놓는다.", Ds.T24, Pal.Ink, W, X, Ds.S12);
+            doc.P("턴을 끝내면 놓은 주사위가 한꺼번에 해결된다. 공격칸은 눈의 합 × 족보 배수만큼 그 열 맨 앞 몬스터를 친다. 방어칸은 눈의 합이 그대로 방어가 되어(족보 배수 없음, 방패 각인 눈은 2배) 이번 적 턴의 피해를 먼저 막고, 적 턴이 끝나면 사라진다.", Ds.T24, Pal.Ink, W, X, Ds.S12);
+            doc.P("몬스터의 숫자(행동 대기)가 1이면 이번 적 턴에 행동한다. 그 적이 실제로 때리는 차례일 때만 아래 공격칸이 빨갛게 빛난다(소환·회복·부화만 하는 차례엔 없음). 왼쪽 아래 붉은 칩이 받을 공격의 합이고, 방어가 그 이상이면 파란 '안전'이 뜬다.", Ds.T24, Pal.Ink, W, X, Ds.S12);
             doc.P("트레이의 주사위를 짧게 클릭하면 고정되어 다시 굴려도 눈이 바뀌지 않는다. " + Hud.SkillDesc(ch.skill).Replace("결정", Rules.SkillName(ch.skill) + " 결정"), Ds.T24, Pal.Ink, W, X, Ds.S12);
-            doc.P("콤보 (같은 칸 안의 주사위끼리, 방어칸도 같다)", Ds.T36, Pal.Gold, W, X, Ds.S32);
+            doc.P("다시 굴리기", Ds.T36, Pal.Gold, W, X, Ds.S32);
+            doc.P("턴마다 " + (S != null ? Rules.MaxRerolls(S) : ch.rerolls) + "번 (캐릭터·유물에 따라 다르다). 고정하지 않은 주사위만 다시 굴린다. " + Hud.GaugeDesc, Ds.T24, Pal.Ink, W, X, Ds.S12);
+            doc.P("콤보 (같은 공격칸 안의 주사위끼리)", Ds.T36, Pal.Gold, W, X, Ds.S32);
             doc.P("눈이 같은 2개 — 페어  ×" + Ui.Num(pair) + "\n눈이 같은 3개 — 트리플  ×" + Ui.Num(tri) + (ch.pierce ? "   (남는 피해가 뒤의 적에게 관통)" : "") + (Rules.StraightOn ? "\n서로 다른 연속 눈 3개 이상 — 스트레이트  ×" + Ui.Num(Rules.StraightMult) + "\n연속 눈 4개 이상 — 롱 스트레이트  ×" + Ui.Num(Rules.LongMult) : "") +
                 "\n페어 두 쌍 (4개) — 투페어  ×" + Ui.Num(Rules.TwoPairMult) + "\n트리플 + 페어 (5개) — 풀하우스  ×" + Ui.Num(Rules.FullMult) + "\n눈이 같은 4개 — 포카드  ×" + Ui.Num(Rules.FourMult) + "\n눈이 같은 5개 — 파이브카드  ×" + Ui.Num(Rules.FiveMult) + "\n한 칸에 주사위 5개까지. 여러 족보가 겹치면 배수가 큰 것 하나", Ds.T24, Pal.Ink, W, X, Ds.S12);
             doc.P("퍼펙트", Ds.T36, Pal.Gold, W, X, Ds.S32);
-            doc.P("적의 남은 체력과 똑같은 피해로 처치하면 퍼펙트 (또는 주사위 눈의 합이 남은 체력과 같을 때). 처치한 피해의 절반이 양옆 열의 맨 앞 적에게 튄다(파편으로 또 퍼펙트가 나면 이어서 튄다). 퍼펙트가 이어지면 콤보가 쌓이고(오른쪽 금 막대), 주사위로 넘치게 잡거나 층을 넘어가면 0부터. 퍼펙트마다 쇠조각 = 콤보(최대 2).", Ds.T24, Pal.Ink, W, X, Ds.S12);
+            doc.P("둘 중 하나로 처치하면 퍼펙트: ① 방어도를 뺀 피해가 남은 체력과 똑같다. ② 그 칸 주사위 눈의 순수 합(족보 배수·유물·방어도 전)이 처음 맞은 적의 남은 체력과 같다 — 이때는 피해가 넘쳐도 오버킬이 아니다. 관통으로 뒤에 닿은 적에게는 ②가 없다.", Ds.T24, Pal.Ink, W, X, Ds.S12);
+            doc.P("보상: 쇠조각 = 콤보 (최대 " + Rules.PerfectCap + "), 파편 — 쓰러진 적 체력의 절반이 양옆 열 맨 앞 적에게 튄다(파편으로 또 퍼펙트가 나면 이어서 튄다). 퍼펙트가 이어지면 콤보가 쌓이고(오른쪽 금 막대), 주사위 공격으로 넘치게 처치하면 끊긴다(유물 피해로는 안 끊김). 콤보는 층마다 0부터.", Ds.T24, Pal.Ink, W, X, Ds.S12);
             doc.P("퍼펙트 패링", Ds.T36, Pal.Gold, W, X, Ds.S32);
-            doc.P("퍼펙트 패링: 방어가 받을 피해와 딱 같으면 피해 0, 막은 만큼 되받아친다 (공격한 앞줄 적마다 자기 공격만큼). 방어 칩이 금색으로 바뀌면 패링 가능.", Ds.T24, Pal.Ink, W, X, Ds.S12);
+            doc.P("적 턴 공격의 합이 방어(1 이상)와 딱 같으면 피해 0. 공격하고 그 열 맨 앞에 남은 적마다 자기 공격만큼 되맞는다(뒷줄 궁수·터진 폭탄벌레는 없음). 되맞은 피해가 남은 체력과 딱 같으면 그것도 퍼펙트. 방어 칩이 금색 '패링 가능'으로 바뀌면 성립.", Ds.T24, Pal.Ink, W, X, Ds.S12);
+            doc.P("층과 막", Ds.T36, Pal.Gold, W, X, Ds.S32);
+            doc.P("보스를 쓰러뜨리면 그 층은 바로 끝난다(남은 몬스터·증원은 보상 없이 사라진다). 엘리트 층은 몬스터를 모두 치워야 끝난다. 보스·엘리트 층을 깨면 보물상자에서 유물 3개 중 하나를 고른다.", Ds.T24, Pal.Ink, W, X, Ds.S12);
+            doc.P("보통 층을 깨면 쉼터: 주사위를 굴려 1 황금마차(상점) · 2 대장장이(눈 새기기) · 3 보물상자 중 나온 곳에 들른다. 보스·엘리트 층 뒤에는 쉼터가 없다.", Ds.T24, Pal.Ink, W, X, Ds.S12);
+            doc.P("한 막은 6층. 막이 바뀌면 체력을 모두 회복하고(불씨 4단계부터는 절반), 1→2막·2→3막 때는 뼈 주사위로 매 턴 주사위 +1. 몬스터 체력·공격은 한 막 안에서는 같고 막이 오를 때 세진다.", Ds.T24, Pal.Ink, W, X, Ds.S12);
+            doc.P("유물은 개수 제한 없이 모인다. 캐릭터 고유 유물은 버릴 수 없다.", Ds.T24, Pal.Ink, W, X, Ds.S12);
+            doc.P(Rules.STAGES.Length / 6 + "막 " + Rules.STAGES.Length + "층 보스(" + Rules.MON[Rules.STAGES[Rules.STAGES.Length - 1].boss].name + ")를 쓰러뜨리면 승리. 그 뒤에는 끝없는 탑으로 계속 오를 수 있다.", Ds.T24, Pal.Ink, W, X, Ds.S12);
             doc.P("조작", Ds.T36, Pal.Gold, W, X, Ds.S32);
-            doc.P("끌어서 놓기: 주사위 이동   클릭: 고정 / 트레이로 되돌리기\n칸을 클릭해 고른 뒤 주사위 클릭 또는 숫자키: 그 칸에 놓기 (칸 위에 마우스만 올려도 숫자키)\n우클릭: 방어칸 ↔ 트레이   Q: 모두 되돌리기\nR 던지기 · 다시 굴리기: 꾹 눌렀다 뗀다 (바늘이 왼쪽 끝 칸이면 낮은 눈, 오른쪽 끝 칸이면 높은 눈이 조금 더 잘 나온다)\nF 스킬   E 또는 Space 턴 종료\n1~4 보상 선택   F1 규칙   Esc 닫기\n연출 중 화면을 누르고 있으면 빨리 감기", Ds.T24, Pal.Ink, W, X, Ds.S12);
+            doc.P("끌어서 놓기: 주사위 이동   클릭: 고정 / 트레이로 되돌리기\n칸을 클릭해 고른 뒤 주사위 클릭 또는 숫자키: 그 칸에 놓기 (칸 위에 마우스만 올려도 숫자키)\n우클릭: 방어칸 ↔ 트레이   Q: 모두 되돌리기\nR 다시 굴리기: 꾹 눌렀다 뗀다\nF 스킬   E 또는 Space 턴 종료\n1~4 보상 선택   F1 규칙   Esc 닫기\n연출 중 화면을 누르고 있으면 빨리 감기", Ds.T24, Pal.Ink, W, X, Ds.S12);
             doc.P("맵 규칙", Ds.T36, Pal.Gold, W, X, Ds.S32);
             foreach (var r in Rules.MAP_RULES) doc.P("· " + r, Ds.T24, Pal.Ink, W, X, Ds.S8);
+            sc.off = QaHelpOff;   // QA 캡처: 아래 문단까지 찍기 (평소 0)
             yield return null;
             float hT = Time.unscaledTime;
             while (!closing && !Input.GetKeyDown(KeyCode.Escape) && !Input.GetKeyDown(KeyCode.F1) && !(Hud.AutoClick >= 0 && Time.unscaledTime - hT >= Hud.AutoClick))

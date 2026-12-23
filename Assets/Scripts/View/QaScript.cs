@@ -67,7 +67,9 @@ namespace DiceKnight
                 ("CHEST_big", ChestShot("CHEST_big", r => r.big)),
                 ("CHEST_mimic", ChestShot("CHEST_mimic", r => r.mimic)),   // 물려서 체력 -3   // 쉼터 주사위: 3(보물상자)이 나온 뒤
                 ("UI_confirm", UiShot("UI_confirm", new[] { 4, 4, 3 }, ov => ov.QaConfirm())),
-                ("UI_help", UiShot("UI_help", new[] { 4, 4, 3 }, ov => ov.Help())),
+                ("UI_help", UiShot("UI_help", new[] { 4, 4, 3 }, ov => { Overlays.QaHelpOff = 0; return ov.Help(); })),
+                ("UI_help2", UiShot("UI_help2", new[] { 4, 4, 3 }, ov => { Overlays.QaHelpOff = 9.5f; return ov.Help(); })),
+                ("UI_help3", UiShot("UI_help3", new[] { 4, 4, 3 }, ov => { Overlays.QaHelpOff = 15.5f; return ov.Help(); })),   // 층과 막 ~ 조작
                 ("UI_bag", UiShot("UI_bag", new[] { 4, 4, 3 }, ov => ov.Bag(S, new string[0]))),
                 ("UI_ach", UiShot("UI_ach", new[] { 4, 4, 3 }, ov => ov.Achievements())),
                 ("UI_relic", UiShot("UI_relic", new[] { 4, 4, 3 }, ov => ov.PickRelic(Rules.Offer(S), true, _ => { }))),
