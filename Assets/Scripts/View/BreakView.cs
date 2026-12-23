@@ -1,5 +1,5 @@
 // 쉼터 주사위 (사용자 2026-12-23): 위에 1 황금마차 · 2 대장장이 · 3 보물상자 카드, 아래에 전투의 3D 주사위(면 1·2·3) 하나. 전투의 다시 굴리기 버튼(R)으로 한 번 던지면
-// 카메라를 향한 면이 바뀔 때마다 그 카드가 번쩍이고(룰렛), 착지한 눈에서 불똥이 그 카드로 올라가 떠오른 뒤 들어간다. 다시 굴리기 없음. 규칙은 Core/Break.cs, 흐름은 ShopView.FloorBreak.
+// 카메라를 향한 면이 바뀔 때마다 그 카드가 번쩍이고(룰렛), 착지한 눈에서 불똥이 그 카드로 올라가 떠오른다. 그다음 들어가기(Space) 또는 다시 굴리기 한 번(R, 사용자 2026-12-24): 다시 굴린 눈이 마지막이고 바로 들어간다. 규칙은 Core/Break.cs, 흐름은 ShopView.FloorBreak.
 // Overlays의 partial: active·NewRoot·RelicFace·CardIn·A를 같이 쓴다.
 using System;
 using System.Collections;
@@ -18,14 +18,14 @@ namespace DiceKnight
             var d = breakDim; breakDim = null; if (!d) yield break;
             yield return Tw.Wait(.35f); if (d) yield return Tw.Run(.2f, null, k => d.color = A(Layout.Dim, Layout.Dim.a * (1 - k)), d); if (d) Destroy(d.gameObject);
         }
-        public static int QaBreakRoll = -1; public static bool QaBreakLit;   // QA: 1~3이면 그 눈으로 고정 (캡처용)
+        public static int QaBreakRoll = -1, QaBreakReroll = -1; public static bool QaBreakLit, QaBreakAsk;   // QA: 1~3이면 그 눈으로 고정 (캡처용). QaBreakReroll 1~3이면 고를 차례를 띄우고 그 눈으로 한 번 다시 굴린다
         static readonly RelicDef[] BreakCards =   // boon_ id라 등급 표시가 없다
         {
             new RelicDef { id = "boon_break_" + Rules.BreakShop, name = "황금마차", desc = "상점 주인에게 산다: 회복 물약 · 네잎클로버 · 유물 3", color = 0xe8c26a },
             new RelicDef { id = "boon_break_" + Rules.BreakSmith, name = "대장장이", desc = "주사위에 눈을 새긴다 (이번 런 한정)", color = 0xff8a3d },
             new RelicDef { id = "boon_break_" + Rules.BreakChest, name = "보물상자", desc = "상자를 열어 유물 3개 중 하나를 고른다", color = 0xf2b33a },
         };
-        const float BreakCardY = .75f, BreakDieY = -3.69f, BreakDie = 1.2f, DieZ = -1.6f;   // 카드 4.3 높이: 부제(3.45) 아래 ~ -1.4, 그 아래 주사위. BreakDieY: 전투 주사위 상자(Layout.Tray -4.09)보다 조금 위. DieZ: 불투명 메시라 어둠·카드 스프라이트(root z)보다 반대각선(~1.04) 넘게 앞에
+        const float BreakAskY = -2.05f, BreakCardY = .75f, BreakDieY = -3.69f, BreakDie = 1.2f, DieZ = -1.6f;   // 카드 4.3 높이: 부제(3.45) 아래 ~ -1.4, 그 아래 주사위. BreakDieY: 전투 주사위 상자(Layout.Tray -4.09)보다 조금 위. DieZ: 불투명 메시라 어둠·카드 스프라이트(root z)보다 반대각선(~1.04) 넘게 앞에
         static readonly Vector3[] FaceN = { Vector3.zero, Inv(1), Inv(2), Inv(3), Inv(4), Inv(5), Inv(6) };   // 눈 v 면의 몸통 기준 법선
         static Vector3 Inv(int v) => Quaternion.Inverse(Dice3D.FaceRot(v)) * Vector3.back;
         static int FacingFace(Quaternion rot) { int best = 1; float bd = -2; for (int v = 1; v <= 6; v++) { float d = Vector3.Dot(rot * FaceN[v], Vector3.back); if (d > bd) { bd = d; best = v; } } return best; }   // 카메라 쪽 면
@@ -37,7 +37,7 @@ namespace DiceKnight
         // 굴린 눈(1~3)을 done으로 돌려준다. 던진 뒤 입장까지 약 2.2초: 굴림·튕김 ~.9 → 정착 .22 → 불똥 .18 → 머묾 .55(클릭으로 건너뜀) → 퇴장 .25
         IEnumerator BreakRoll(State S, Action<int> done)
         {
-            active++; var root = NewRoot("break"); const int B = 100; bool alive = true;
+            active++; QaBreakAsk = false; var root = NewRoot("break"); const int B = 100; bool alive = true;
             bool Tap() => !Paused && (Input.GetMouseButtonDown(0) || Input.GetKeyDown(KeyCode.Space) || Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter));
             var dim = Ui.Rect(root, new Vector2(20, 12), A(Layout.Dim, 0), B);
             var title = Gfx.TextS(root, "쉼터", Ds.D72, Pal.Gold, B + 10, new Vector3(0, 4.05f, 0));
@@ -98,71 +98,110 @@ namespace DiceKnight
                 halo.color = A(Pal.Gold, on * (.16f + .12f * w)); cap.color = A(Pal.Ink, on); pip.color = Color.Lerp(Pal.Ivory, Pal.Gold, on * w); btn.pulseAmp = .025f * on;
                 yield return null;
             }
-            Destroy(halo.gameObject); btn.pulseAmp = 0; pip.color = A(Pal.Line, .9f); cap.color = A(Pal.Mute, 1);
-            IEnumerator BtnOff() { while (alive && btn.root) { btn.Tick(new Vector2(99, 99), true, Time.unscaledDeltaTime); yield return null; } }
+            Destroy(halo.gameObject);
+            void BtnLock() { btn.pulseAmp = 0; pip.color = A(Pal.Line, .9f); cap.color = A(Pal.Mute, 1); }   // 홈이 꺼지고 글자가 흐려진다
+            BtnLock();
+            IEnumerator BtnOff() { while (alive && btn.root) { if (thrown) btn.Tick(new Vector2(99, 99), true, Time.unscaledDeltaTime); yield return null; } }
             StartCoroutine(BtnOff());
-            int roll = QaBreakRoll >= 1 && QaBreakRoll <= 3 ? QaBreakRoll : Rules.BreakRoll(S);   // 결과를 먼저 정하고 그 눈으로 굴린다 (전투 주사위처럼 눈은 규칙이 정한다)
-
-            // 굴림: 전투 다시 굴리기(Dice3D.Tumble)와 같은 키프레임 — 제자리에서 튀어 올라 튕기며 돌다가 정해진 눈에 선다.
-            // 카메라를 향한 면이 1·2·3이 될 때마다 그 카드가 톡 튀며 번쩍인다(룰렛). 마지막에 서는 면이 곧 나온 눈이다
-            Ui.Snd("reroll_whoosh"); Ui.Snd("dice_rattle");
-            float gr = Random.Range(27f, 33f), e = Random.Range(.38f, .46f), vz = Random.Range(9.5f, 10.5f) + 2.5f * Mathf.Clamp01(power), tFirst;
-            float tTot = Flight(0, vz, gr, e, out tFirst), tRot = tTot * .94f;
-            Quaternion target = Dice3D.FaceRot(roll, 90 * Random.Range(0, 4) + Random.Range(-4f, 4f)); Vector3 axis = Random.onUnitSphere; float spinA = Random.Range(2.4f, 3.4f) * 360f + Random.Range(0f, 360f);
-            float wob = 0, wphi = Random.Range(0f, 6.28f); Vector3 wax = new Vector3(Mathf.Cos(wphi), Mathf.Sin(wphi), 0);
-            float hh = 0, vh = vz, tt = 0; int bounces = 0, lastFace = -1;
-            while (tt < 1.8f)
+            int left = Rules.BreakRerolls, roll = QaBreakRoll >= 1 && QaBreakRoll <= 3 ? QaBreakRoll : Rules.BreakRoll(S);   // 결과를 먼저 정하고 그 눈으로 굴린다 (전투 주사위처럼 눈은 규칙이 정한다)
+            Btn cb = null; SpriteRenderer flash = null; var shades = new SpriteRenderer[3];
+            IEnumerator Land()   // 던짐 → 굴림 → 정착 → 불똥 → 나온 카드 떠오름. 다시 굴리기도 이걸 한 번 더 돈다
             {
-                float dt = Time.deltaTime; tt += dt; vh -= gr * dt; hh += vh * dt;
-                if (hh <= 0)
-                {
-                    float vi = -vh; hh = 0;
-                    if (vi <= 1.3f) break;
-                    vh = vi * e; bounces++; wob += Mathf.Min(vi * .8f, 7f);
-                    if (bounces == 1)
-                    {   // 첫 착지: 쿵 + 먼지 + 흔들림
-                        Ui.Snd("dice_land", Random.Range(.92f, 1.1f)); Ui.Snd("land_thud", 1, .7f); if (Game.I) Game.I.Shake(.05f, .14f);
-                        for (int s = -1; s <= 1; s += 2) Gfx.Burst(root.TransformPoint(home + new Vector3(s * .5f, -BreakDie / 2, 0)), A(Pal.Ivory, .6f), 7, 2.4f, .22f, .36f, -.3f, B + 29, false, Gfx.Disc());
-                    }
-                    else if (bounces <= 2) Ui.Snd("dice_clack", Random.Range(.9f, 1.15f), .6f);
-                }
-                float sk = Mathf.Clamp01(tt / tRot); wob *= Mathf.Exp(-7f * dt);
-                body.localRotation = Quaternion.AngleAxis(wob * Mathf.Sin(tt * 34f), wax) * Quaternion.AngleAxis(spinA * Mathf.Pow(1 - sk, 2f), axis) * target;
-                Pose(hh, 1);
-                int f = FacingFace(body.rotation);
-                if (f != lastFace) { lastFace = f; if (f <= 3) { for (int i = 0; i < 3; i++) cards[i].edge = i == f - 1 ? Pal.Gold : cols[i]; bump[f - 1] = 1; Ui.Snd("turn_tick", .9f + .05f * bounces + .1f * sk, .45f); } }
-                yield return null;
-            }
-            // 정착: 흔들림이 잦아들고 스냅 펀치 (전투와 같음)
-            Pose(0, 1); body.localRotation = target;
-            Ui.Snd("die_bounce", 1, .6f);
-            StartCoroutine(Tw.Run(.12f, null, k => Pose(0, 1 + .08f * Mathf.Sin(k * Mathf.PI)), g));
-            for (float st = 0; st < .22f; st += Time.deltaTime) { wob *= Mathf.Exp(-12f * Time.deltaTime); body.localRotation = Quaternion.AngleAxis(wob * Mathf.Sin(st * 40f), wax) * target; yield return null; }
-            body.localRotation = target;
-            for (int i = 0; i < 3; i++) cards[i].edge = i == roll - 1 ? Pal.Gold : cols[i]; bump[roll - 1] = 1;
-            StartCoroutine(Tw.Run(.45f, null, k => Glow(Mathf.Sin(k * Mathf.PI)), g));   // 나온 면이 금빛으로 한 번 달아오른다
-            // 사건 조명(Lighting.Pulse)은 쓰지 않는다: 어둠 덮개 밑의 전투판(조명 받는 재질)까지 밝혀 네모로 비쳤다 (2026-12-23)
-            // 불똥: 주사위에서 나온 카드의 번호 칸으로 금빛 줄기가 올라간다
-            var cb = cards[roll - 1];
-            Vector3 from = home + new Vector3(0, BreakDie / 2, 0), to = new Vector3(cb.center.x, BreakCardY - Layout.RewardCardSize.y / 2 + .55f, 0);
-            var spark = Gfx.GlowSpr(root, Pal.Gold, 1.3f, B + 46, from);
-            var beam = Gfx.Spr(root, Gfx.Pixel(), A(Pal.Gold, .7f), B + 45, from, "beam"); beam.sharedMaterial = Gfx.Additive();
-            beam.transform.localEulerAngles = new Vector3(0, 0, Mathf.Atan2(to.y - from.y, to.x - from.x) * Mathf.Rad2Deg);
-            Ui.Snd("strike_whoosh", 1.4f, .4f);
-            yield return Tw.Run(.18f, Ease.InQuad, k => { var p = Vector3.Lerp(from, to, k); spark.transform.localPosition = p; beam.transform.localPosition = (from + p) / 2; Fit(beam, Mathf.Max(.01f, (p - from).magnitude), .07f); }, spark);
-            Destroy(spark.gameObject); StartCoroutine(Tw.Run(.25f, null, k => beam.color = A(Pal.Gold, .7f * (1 - k)), beam));
 
-            // 나온 카드: 금테 + 뒤 후광으로 떠오르고, 나머지는 어두워지며 가라앉는다
-            Ui.Snd("relic_get"); cb.edge = Pal.Gold;
-            Gfx.Burst(root.TransformPoint(to), Pal.Gold, 16, 4.5f, .12f, .5f, 1.2f, B + 45, true, Gfx.Pixel());
-            var flash = Ui.Rect(transform, new Vector2(24, 14), A(Pal.Gold, 0), B + 50, new Vector3(0, 0, Layout.ZOverlay)); flash.sharedMaterial = Gfx.Additive();   // root 밖: 퇴장 뒤에도 남아 다음 화면 위에서 꺼진다
-            StartCoroutine(Tw.Run(.3f, Ease.OutQuad, k => flash.color = A(Pal.Gold, .14f * (1 - k)), flash));
-            var shades = new SpriteRenderer[3];
-            for (int i = 0; i < 3; i++) if (i != roll - 1) shades[i] = Ui.Rect(cards[i].root, Layout.RewardCardSize, A(Layout.Dim, 0), B + 40);
-            StartCoroutine(Tw.Run(.3f, Ease.OutBack, k => { cb.offPos = new Vector3(0, .3f * k, 0); pop[roll - 1] = 1 + .06f * k; }));
-            StartCoroutine(Tw.Run(.25f, Ease.OutCubic, k => { for (int i = 0; i < 3; i++) if (shades[i]) { shades[i].color = A(Layout.Dim, .65f * k); cards[i].offPos = new Vector3(0, -.18f * k, 0); pop[i] = 1 - .05f * k; } }, dim));
-            QaBreakLit = true; cb.gemBoost = 1;   // 나온 카드의 보석 빛이 밝아진다
-            for (float t = 0; t < .55f && !(t > .3f && Tap()); t += Time.deltaTime) { glowA[roll - 1] = Mathf.Min(1, t * 6) * (.65f + .2f * Mathf.Sin(t * 9)); yield return null; }   // 머묾: 클릭·Space로 건너뛴다
+                // 굴림: 전투 다시 굴리기(Dice3D.Tumble)와 같은 키프레임 — 제자리에서 튀어 올라 튕기며 돌다가 정해진 눈에 선다.
+                // 카메라를 향한 면이 1·2·3이 될 때마다 그 카드가 톡 튀며 번쩍인다(룰렛). 마지막에 서는 면이 곧 나온 눈이다
+                Ui.Snd("reroll_whoosh"); Ui.Snd("dice_rattle");
+                float gr = Random.Range(27f, 33f), e = Random.Range(.38f, .46f), vz = Random.Range(9.5f, 10.5f) + 2.5f * Mathf.Clamp01(power), tFirst;
+                float tTot = Flight(0, vz, gr, e, out tFirst), tRot = tTot * .94f;
+                Quaternion target = Dice3D.FaceRot(roll, 90 * Random.Range(0, 4) + Random.Range(-4f, 4f)); Vector3 axis = Random.onUnitSphere; float spinA = Random.Range(2.4f, 3.4f) * 360f + Random.Range(0f, 360f);
+                float wob = 0, wphi = Random.Range(0f, 6.28f); Vector3 wax = new Vector3(Mathf.Cos(wphi), Mathf.Sin(wphi), 0);
+                float hh = 0, vh = vz, tt = 0; int bounces = 0, lastFace = -1;
+                while (tt < 1.8f)
+                {
+                    float dt = Time.deltaTime; tt += dt; vh -= gr * dt; hh += vh * dt;
+                    if (hh <= 0)
+                    {
+                        float vi = -vh; hh = 0;
+                        if (vi <= 1.3f) break;
+                        vh = vi * e; bounces++; wob += Mathf.Min(vi * .8f, 7f);
+                        if (bounces == 1)
+                        {   // 첫 착지: 쿵 + 먼지 + 흔들림
+                            Ui.Snd("dice_land", Random.Range(.92f, 1.1f)); Ui.Snd("land_thud", 1, .7f); if (Game.I) Game.I.Shake(.05f, .14f);
+                            for (int s = -1; s <= 1; s += 2) Gfx.Burst(root.TransformPoint(home + new Vector3(s * .5f, -BreakDie / 2, 0)), A(Pal.Ivory, .6f), 7, 2.4f, .22f, .36f, -.3f, B + 29, false, Gfx.Disc());
+                        }
+                        else if (bounces <= 2) Ui.Snd("dice_clack", Random.Range(.9f, 1.15f), .6f);
+                    }
+                    float sk = Mathf.Clamp01(tt / tRot); wob *= Mathf.Exp(-7f * dt);
+                    body.localRotation = Quaternion.AngleAxis(wob * Mathf.Sin(tt * 34f), wax) * Quaternion.AngleAxis(spinA * Mathf.Pow(1 - sk, 2f), axis) * target;
+                    Pose(hh, 1);
+                    int f = FacingFace(body.rotation);
+                    if (f != lastFace) { lastFace = f; if (f <= 3) { for (int i = 0; i < 3; i++) cards[i].edge = i == f - 1 ? Pal.Gold : cols[i]; bump[f - 1] = 1; Ui.Snd("turn_tick", .9f + .05f * bounces + .1f * sk, .45f); } }
+                    yield return null;
+                }
+                // 정착: 흔들림이 잦아들고 스냅 펀치 (전투와 같음)
+                Pose(0, 1); body.localRotation = target;
+                Ui.Snd("die_bounce", 1, .6f);
+                StartCoroutine(Tw.Run(.12f, null, k => Pose(0, 1 + .08f * Mathf.Sin(k * Mathf.PI)), g));
+                for (float st = 0; st < .22f; st += Time.deltaTime) { wob *= Mathf.Exp(-12f * Time.deltaTime); body.localRotation = Quaternion.AngleAxis(wob * Mathf.Sin(st * 40f), wax) * target; yield return null; }
+                body.localRotation = target;
+                for (int i = 0; i < 3; i++) cards[i].edge = i == roll - 1 ? Pal.Gold : cols[i]; bump[roll - 1] = 1;
+                StartCoroutine(Tw.Run(.45f, null, k => Glow(Mathf.Sin(k * Mathf.PI)), g));   // 나온 면이 금빛으로 한 번 달아오른다
+                // 사건 조명(Lighting.Pulse)은 쓰지 않는다: 어둠 덮개 밑의 전투판(조명 받는 재질)까지 밝혀 네모로 비쳤다 (2026-12-23)
+                // 불똥: 주사위에서 나온 카드의 번호 칸으로 금빛 줄기가 올라간다
+                cb = cards[roll - 1];
+                Vector3 from = home + new Vector3(0, BreakDie / 2, 0), to = new Vector3(cb.center.x, BreakCardY - Layout.RewardCardSize.y / 2 + .55f, 0);
+                var spark = Gfx.GlowSpr(root, Pal.Gold, 1.3f, B + 46, from);
+                var beam = Gfx.Spr(root, Gfx.Pixel(), A(Pal.Gold, .7f), B + 45, from, "beam"); beam.sharedMaterial = Gfx.Additive();
+                beam.transform.localEulerAngles = new Vector3(0, 0, Mathf.Atan2(to.y - from.y, to.x - from.x) * Mathf.Rad2Deg);
+                Ui.Snd("strike_whoosh", 1.4f, .4f);
+                yield return Tw.Run(.18f, Ease.InQuad, k => { var p = Vector3.Lerp(from, to, k); spark.transform.localPosition = p; beam.transform.localPosition = (from + p) / 2; Fit(beam, Mathf.Max(.01f, (p - from).magnitude), .07f); }, spark);
+                Destroy(spark.gameObject); StartCoroutine(Tw.Run(.25f, null, k => beam.color = A(Pal.Gold, .7f * (1 - k)), beam));
+
+                // 나온 카드: 금테 + 뒤 후광으로 떠오르고, 나머지는 어두워지며 가라앉는다
+                Ui.Snd("relic_get"); cb.edge = Pal.Gold;
+                Gfx.Burst(root.TransformPoint(to), Pal.Gold, 16, 4.5f, .12f, .5f, 1.2f, B + 45, true, Gfx.Pixel());
+                flash = Ui.Rect(transform, new Vector2(24, 14), A(Pal.Gold, 0), B + 50, new Vector3(0, 0, Layout.ZOverlay)); flash.sharedMaterial = Gfx.Additive();   // root 밖: 퇴장 뒤에도 남아 다음 화면 위에서 꺼진다
+                StartCoroutine(Tw.Run(.3f, Ease.OutQuad, k => flash.color = A(Pal.Gold, .14f * (1 - k)), flash));
+                shades = new SpriteRenderer[3];
+                for (int i = 0; i < 3; i++) if (i != roll - 1) shades[i] = Ui.Rect(cards[i].root, Layout.RewardCardSize, A(Layout.Dim, 0), B + 40);
+                StartCoroutine(Tw.Run(.3f, Ease.OutBack, k => { cb.offPos = new Vector3(0, .3f * k, 0); pop[roll - 1] = 1 + .06f * k; }));
+                StartCoroutine(Tw.Run(.25f, Ease.OutCubic, k => { for (int i = 0; i < 3; i++) if (shades[i]) { shades[i].color = A(Layout.Dim, .65f * k); cards[i].offPos = new Vector3(0, -.18f * k, 0); pop[i] = 1 - .05f * k; } }, dim));
+                QaBreakLit = true; cb.gemBoost = 1;   // 나온 카드의 보석 빛이 밝아진다
+            }
+            yield return Land();
+            bool entered = false;
+            if (left > 0 && (QaBreakRoll < 0 ? Hud.AutoClick < 0 : QaBreakReroll >= 1))   // QA 자동 진행은 다시 굴리지 않고 바로 들어간다
+            {   // 고를 차례 (사용자 2026-12-24): 들어가기(Space·Enter·나온 카드 클릭) 또는 다시 굴리기 한 번
+                var ask = Gfx.Text(root, "들어가기 [Space] · 다시 굴리기 [R] (1회)", Ds.T24, A(Pal.Ivory, 0), B + 10, new Vector3(0, BreakAskY, 0));
+                cap.text = "다시 굴리기 [R]"; thrown = false; held = -1; power = 0; QaBreakAsk = true;
+                for (float t = 0; ; t += Time.unscaledDeltaTime)
+                {
+                    float dt = Time.unscaledDeltaTime, on = Mathf.Clamp01(t * 4), w = .5f + .5f * Mathf.Sin(t * 5); bool ready = t > .25f && !Paused;
+                    btn.Tick(ready ? Ui.Mouse() : new Vector2(99, 99), ready, dt);
+                    glowA[roll - 1] = .65f + .2f * Mathf.Sin(t * 9); ask.color = A(Pal.Ivory, on); cap.color = A(Pal.Ink, on); pip.color = Color.Lerp(Pal.Ivory, Pal.Gold, on * w); btn.pulseAmp = .025f * on;
+                    if (thrown) break;   // 버튼 클릭
+                    if (ready)
+                    {
+                        var m = Ui.Mouse(); bool onCard = Mathf.Abs(m.x - cb.center.x) < Layout.RewardCardSize.x / 2 && Mathf.Abs(m.y - BreakCardY) < Layout.RewardCardSize.y / 2;
+                        if (Input.GetKeyDown(KeyCode.Space) || Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter) || Input.GetMouseButtonDown(0) && onCard) { entered = true; break; }
+                        if (Input.GetKeyDown(KeyCode.R)) held = 0; else if (held >= 0) { if (Input.GetKey(KeyCode.R)) held += dt; else { power = held; thrown = true; break; } }
+                        if (QaBreakReroll >= 1 && t > 1.2f) { power = .3f; thrown = true; break; }   // QA: 한 번 다시 굴린다
+                    }
+                    yield return null;
+                }
+                QaBreakAsk = false; Destroy(ask.gameObject);
+                if (!entered)
+                {   // 다시 굴리기: 나온 카드를 내려놓고 같은 런 시드의 다음 눈으로 다시 던진다. 버튼은 잠기고 두 번째 눈이 마지막
+                    BtnLock(); glowA[roll - 1] = 0; cb.gemBoost = 0; if (flash) Destroy(flash.gameObject);
+                    var sh = (SpriteRenderer[])shades.Clone();
+                    StartCoroutine(Tw.Run(.2f, Ease.OutCubic, k => { for (int i = 0; i < 3; i++) { cards[i].offPos = Vector3.Lerp(cards[i].offPos, Vector3.zero, k); pop[i] = Mathf.Lerp(pop[i], 1, k); if (sh[i]) sh[i].color = A(Layout.Dim, .65f * (1 - k)); } }, dim));
+                    foreach (var s in sh) if (s) Destroy(s.gameObject, .25f);
+                    int r2 = Rules.BreakReroll(S, ref left); roll = QaBreakReroll >= 1 && QaBreakReroll <= 3 ? QaBreakReroll : r2;
+                    QaBreakLit = false; yield return Land();
+                }
+            }
+            if (!entered)
+                for (float t = 0; t < .55f && !(t > .3f && Tap()); t += Time.deltaTime) { glowA[roll - 1] = Mathf.Min(1, t * 6) * (.65f + .2f * Mathf.Sin(t * 9)); yield return null; }   // 머묾: 클릭·Space로 건너뛴다
 
             // 퇴장: 나온 카드가 다가오고 나머지는 떨어진다. 금빛 번쩍임과 어둠이 장면 바뀌는 순간을 덮는다
             Ui.Snd("wipe", 1, .6f);

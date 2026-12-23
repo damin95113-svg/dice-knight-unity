@@ -60,6 +60,7 @@ namespace DiceKnight
                 ("FORGE_fx2", UiShot("FORGE_fx2_end", new[] { 4, 4, 3 }, ov => { foreach (var id in new[] { "oath", "fourth" }) if (!S.relics.Contains(id)) S.relics.Add(id); S.scrap = 40; Overlays.QaCarveRow = 0; Overlays.QaFxShot = "FORGE_fx2"; return ov.QaForge(S); })),   // 두 단
                 ("UI_forge2", UiShot("UI_forge2", new[] { 4, 4, 3 }, ov => { S.relics.Add("oath"); S.relics.Add("fourth"); return ov.QaForge(S); })),   // 주사위 6개 → 2단
                 ("UI_break", BreakShot()),
+                ("UI_break_reroll", BreakRerollShot()),   // 쉼터 다시 굴리기: 고를 차례(1 → 들어가기/다시 굴리기) → 다시 굴려 3, 버튼 잠김
                 ("BREAK_flow", BreakFlow()),   // 쉼터 굴림 → 보물상자 화면 넘어가는 사이 (전투판 네모 비침 수정 확인)
                 ("CHEST_plain", ChestShot("CHEST_plain", r => !r.mimic && !r.big && r.grade == 0)),   // 쉼터 상자: 씨앗을 찾아 그 결과가 나오게 (등급·5개·미믹)
                 ("CHEST_rare", ChestShot("CHEST_rare", r => !r.mimic && !r.big && r.grade == 1)),
@@ -514,6 +515,13 @@ namespace DiceKnight
             bool done = false; Qa.Burst(id, 150, 3); G.StartCoroutine(Run(G.hud.GetComponent<Overlays>().QaChest(S), () => done = true));
             float t = 0; while (!done && t < 9) { t += Time.deltaTime; if (t > 1f && t - Time.deltaTime <= 1f) yield return Qa.ShotWait(id + "_closed"); yield return null; }
             yield return Qa.ShotWait(id + "_end"); yield return Wait(.5f);
+        }
+        static IEnumerator BreakRerollShot()
+        {
+            if (S == null) yield return NewFloor(7, new[] { 4, 4, 3 }, "knight", 0);
+            Overlays.QaBreakRoll = 1; Overlays.QaBreakReroll = 3; Overlays.QaBreakLit = false; Overlays.QaBreakAsk = false; G.StartCoroutine(G.hud.GetComponent<Overlays>().QaBreak(S));
+            while (!Overlays.QaBreakAsk) yield return null; yield return Wait(.5f); yield return Qa.ShotWait("UI_break_choice");
+            while (Overlays.QaBreakAsk || !Overlays.QaBreakLit) yield return null; yield return Wait(.3f); yield return Qa.ShotWait("UI_break_reroll"); yield return Wait(3f); Overlays.QaBreakRoll = Overlays.QaBreakReroll = -1;
         }
         static IEnumerator BreakShot()
         {
