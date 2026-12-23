@@ -283,13 +283,14 @@ namespace DiceKnight
             var close = new Btn(panel, new Vector2(7.58f, TitleY), Ds.BtnClose, Pal.Btn, Pal.Line, B + 5, "close"); Ui.ArtBox(close.box, "shop_close_btn"); close.Label("닫기 [Esc]", Ds.T24, Pal.Ink, Ds.At(Ds.CloseLabel, Ds.T24)); close.click = () => shut = true; btns.Add(close);   // 위 틀 위, 제목과 같은 높이 (오른쪽 모서리 장식 왼쪽 20)
             Gfx.Text(panel, "주사위마다 따로 · 새 주사위는 1~3부터 · 이번 런 한정 · 1~" + Mathf.Min(N, 9) + " 키", Ds.T24, Pal.Mute, B + 5, new Vector3(0, HintY, 0));
             var fv = new FaceV[N, 6]; var rb = new Btn[N]; var lab = new TextMesh[N]; var cnt = new TextMesh[N]; var costT = new TextMesh[N]; var cdia = new SpriteRenderer[N];
+            var rowsT = Gfx.Go("rows", panel).transform;   // 줄 묶음 (판 원점 그대로: Btn 판정 좌표 같음). 새기기 연출 동안 어둡게
             for (int r = 0; r < N; r++)
             {
                 int rr = r; float L = cols == 1 ? Ds.Snap(-colW / 2) : r / rows == 0 ? -colW - Ds.S20 / 2 : Ds.S20 / 2,   /* 두 단 사이 20 = 판 좌우 여백, 판 가운데 맞춤 */ y = y0 - (r % rows) * pitch;
-                Gfx.TextS(panel, "주사위 " + (r + 1), Ds.T24, Pal.Ink, B + 5, new Vector3(L, y + .14f, 0), TextAnchor.MiddleLeft);   // 이름 24 · 4 · 눈 범위 24
-                cnt[r] = Gfx.Text(panel, "", Ds.T24, Pal.Mute, B + 5, new Vector3(L, y - .14f, 0), TextAnchor.MiddleLeft);
-                for (int k = 0; k < 6; k++) fv[r, k] = new FaceV(panel, s, B + 5, new Vector3(L + lw + s / 2 + k * (s + fg), y, 0));
-                var b = rb[r] = new Btn(panel, new Vector2(L + colW - bw / 2, y), cols == 1 ? Ds.BtnWood : Ds.BtnWoodS * (s / .8f), Pal.Btn, Pal.Ember, B + 5, "carve"); if (s >= .78f) Ui.ArtBox(b.box, cols == 1 ? "shop_carve_btn" : "shop_carve_btn_s");   // 2단(.8배)은 작은 그림, 더 작으면 기존 상자
+                Gfx.TextS(rowsT, "주사위 " + (r + 1), Ds.T24, Pal.Ink, B + 5, new Vector3(L, y + .14f, 0), TextAnchor.MiddleLeft);   // 이름 24 · 4 · 눈 범위 24
+                cnt[r] = Gfx.Text(rowsT, "", Ds.T24, Pal.Mute, B + 5, new Vector3(L, y - .14f, 0), TextAnchor.MiddleLeft);
+                for (int k = 0; k < 6; k++) fv[r, k] = new FaceV(rowsT, s, B + 5, new Vector3(L + lw + s / 2 + k * (s + fg), y, 0));
+                var b = rb[r] = new Btn(rowsT, new Vector2(L + colW - bw / 2, y), cols == 1 ? Ds.BtnWood : Ds.BtnWoodS * (s / .8f), Pal.Btn, Pal.Ember, B + 5, "carve"); if (s >= .78f) Ui.ArtBox(b.box, cols == 1 ? "shop_carve_btn" : "shop_carve_btn_s");   // 2단(.8배)은 작은 그림, 더 작으면 기존 상자
                 lab[r] = b.Label("", Ds.T24, Pal.Ink, default, cols == 1 ? TextAnchor.MiddleCenter : TextAnchor.MiddleLeft);
                 cdia[r] = Ui.Diamond(b.root, .14f, Pal.Ember, B + 8); costT[r] = b.Label("", Ds.T24, Pal.Ember, default, TextAnchor.MiddleLeft);
                 b.enabled = () => Rules.CarveRunCost(S, rr) >= 0; b.click = () => carve = rr; btns.Add(b);
@@ -307,12 +308,15 @@ namespace DiceKnight
                 else { float tot = lwid + (c < 0 ? 0 : Ds.S12 + .2f + Ds.S4 + cw), x0 = -tot / 2; lab[r].transform.localPosition = new Vector3(x0, fy, 0); cdia[r].transform.localPosition = new Vector3(x0 + lwid + Ds.S12 + .1f, fy, 0); costT[r].transform.localPosition = new Vector3(x0 + lwid + Ds.S12 + .2f + Ds.S4, fy, 0); }
             }
             for (int r = 0; r < N; r++) Row(r);
+            var stage = new ForgeStage(this, panel, B, cols == 1);   // 왼쪽 대장장이·모루, 오른쪽 도가니. 두 단이면 자리가 없어 새길 때만 나타난다
+            int qaF = 0; bool qaFx = false;
             StartCoroutine(Tw.Run(.18f, Ease.OutBack, k => { if (panel) panel.localScale = Vector3.one * Mathf.LerpUnclamped(.92f, 1, k); }, panel));
             Ui.Snd("forge_whoosh", 1, .5f);
             yield return null; float fT = Time.unscaledTime;
             while (true)
             {
-                float dt = Time.unscaledDeltaTime; var m = Ui.Mouse(); foreach (var b in btns) b.Tick(m, true, dt);
+                float dt = Time.unscaledDeltaTime; var m = Ui.Mouse(); foreach (var b in btns) b.Tick(m, true, dt); stage.Tick(Time.deltaTime);
+                if (QaCarveRow >= 0 && ++qaF == 20) { carve = Mathf.Min(QaCarveRow, N - 1); QaCarveRow = -1; qaFx = true; if (Qa.Active && QaFxShot != null) Qa.Burst(QaFxShot, 66, 2); }
                 if (shut || Input.GetKeyDown(KeyCode.Escape) || Input.GetKeyDown(KeyCode.F))
                 {
                     shut = false; if (!Rules.ForgeUnused(S, carved)) break;
@@ -320,18 +324,20 @@ namespace DiceKnight
                     if (go) break; yield return null; continue;   // 같은 프레임의 Esc로 다시 열리지 않게
                 }
                 for (int r = 0; r < N && r < 9; r++) if (Input.GetKeyDown(KeyCode.Alpha1 + r) || Input.GetKeyDown(KeyCode.Keypad1 + r)) carve = r;
-                if (Hud.AutoClick >= 0 && Time.unscaledTime - fT >= Hud.AutoClick) break;
+                if (Hud.AutoClick >= 0 && QaCarveRow < 0 && carve < 0 && Time.unscaledTime - fT >= Hud.AutoClick) break;
                 if (carve >= 0)
                 {
                     int r = carve; carve = -1;
                     if (!Rules.CanCarveRun(S, r)) { rb[r].Deny(); Ui.Snd("ui_deny"); }
                     else
                     {
-                        int before = S.scrap; Rules.CarveRun(S, r); carved = true; Ui.Snd("anvil_strike"); Ui.Snd("forge_whoosh", 1.2f, .6f);
+                        int before = S.scrap, cost = Rules.CarveRunCost(S, r); Rules.CarveRun(S, r); carved = true;
                         for (int q = 0; q < N; q++) Row(q);
-                        var ft = fv[r, S.faces[r] - 1].t; StartCoroutine(Tw.Run(.25f, Ease.OutBack, k => { if (ft) ft.localScale = Vector3.one * Mathf.LerpUnclamped(1.35f, 1, k); }, ft));
+                        var ft = fv[r, S.faces[r] - 1].t;
+                        if (Hud.AutoClick < 0 || qaFx) yield return stage.Play(S.faces[r], s, ft, cost, sc, before, S.scrap, new Fader(rowsT));   // 연출 동안 버튼·Esc 안 받음
+                        else { Ui.Snd("anvil_strike"); Ui.Snd("forge_whoosh", 1.2f, .6f); ScrapCount(sc, before, S.scrap); }
+                        StartCoroutine(Tw.Run(.25f, Ease.OutBack, k => { if (ft) ft.localScale = Vector3.one * Mathf.LerpUnclamped(1.35f, 1, k); }, ft));
                         Gfx.Burst(new Vector3(ft.position.x, ft.position.y, Layout.ZOverlay), Pal.Ember, 14, 4, .14f, .5f, .6f, B + 20);
-                        ScrapCount(sc, before, S.scrap);
                         if (Game.I != null && Game.I.dice != null) Game.I.dice.Sync(S); hud.Sync(S);
                     }
                 }

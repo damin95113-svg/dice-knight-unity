@@ -54,6 +54,8 @@ namespace DiceKnight
                 ("FLOW", Flow()),
                 ("PAUSE", PauseShot()),
                 ("UI_forge", UiShot("UI_forge", new[] { 4, 4, 3 }, ov => ov.QaForge(S))),
+                ("FORGE_fx", UiShot("FORGE_fx_end", new[] { 4, 4, 3 }, ov => { S.scrap = 40; Overlays.QaCarveRow = 2; Overlays.QaFxShot = "FORGE_fx"; return ov.QaForge(S); })),   // 새기기 연출 연속 66장 (2프레임 간격)
+                ("FORGE_fx2", UiShot("FORGE_fx2_end", new[] { 4, 4, 3 }, ov => { foreach (var id in new[] { "oath", "fourth" }) if (!S.relics.Contains(id)) S.relics.Add(id); S.scrap = 40; Overlays.QaCarveRow = 0; Overlays.QaFxShot = "FORGE_fx2"; return ov.QaForge(S); })),   // 두 단
                 ("UI_forge2", UiShot("UI_forge2", new[] { 4, 4, 3 }, ov => { S.relics.Add("oath"); S.relics.Add("fourth"); return ov.QaForge(S); })),   // 주사위 6개 → 2단
                 ("UI_confirm", UiShot("UI_confirm", new[] { 4, 4, 3 }, ov => ov.QaConfirm())),
                 ("UI_help", UiShot("UI_help", new[] { 4, 4, 3 }, ov => ov.Help())),
