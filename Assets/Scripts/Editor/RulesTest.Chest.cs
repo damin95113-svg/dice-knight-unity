@@ -27,6 +27,8 @@ public static partial class RulesTest
     // 등급·미믹·5개 상자 (사용자 2026-12-23)
     static void ChestGradeTests()
     {
+        // 상자에서는 반드시 하나를 고른다: 쉼터 상자에 "그냥 닫는다" 카드가 돌아오지 않게 (사용자 2026-12-23)
+        A(!System.IO.File.ReadAllText("Assets/Scripts/View/BreakView.cs").Contains("boon_skip"), "break chest has no skip card");
         int N = 4000, mim = 0, big = 0, plain = 0;
         foreach (int st in new[] { 0, 1, 4, 9, 13, 21 })
             for (int seed = 1; seed <= N / 6; seed++)
@@ -36,6 +38,7 @@ public static partial class RulesTest
                 plain++; if (c.big) big++;
                 A(c.items.Count == (c.big ? 5 : 3) && c.items.Select(x => x.id).Distinct().Count() == c.items.Count, $"break chest {c.items.Count} distinct {st}/{seed}");
                 A(c.grade == c.items.Max(x => x.rar), "grade = top rarity");
+                A(c.items.All(x => !x.id.StartsWith("boon_")), "chest offers relics only, no skip card");
                 if (c.grade == 0) A(c.items.All(x => x.rar == 0), "plain chest holds commons only");
                 var T = R.NewGame(seed); T.stage = st; var d = R.BreakChestRoll(T);
                 A(d.mimic == c.mimic && d.big == c.big && d.items.Select(x => x.id).SequenceEqual(c.items.Select(x => x.id)), "chest roll follows run seed");
