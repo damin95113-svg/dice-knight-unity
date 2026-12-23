@@ -198,39 +198,39 @@ namespace DiceKnight
             var A = new Vector2(0, 2.9f); float lx0 = Layout.LaneX(0, 3), lx1 = Layout.LaneX(1, 3);
             switch (code)
             {
-                case 11: return Step(code, "주사위를 끌어 **적 아래 칸**에 놓자", A, Top(1), H(DieRects(3), Lane(1)), Drag(3, 1), (d, at) => at == 1 && S.dice[d].v == 3, cond: () => CountAt(1) >= 1);
-                case 12: return Step(code, "같은 눈을 **같은 칸**에 하나 더!", A, Top(1), H(DieRects(3), Lane(1)), Drag(3, 1), (d, at) => at == 1 && S.dice[d].v == 3, cond: () => CountAt(1) >= 2);
-                case 13: return Step(code, "**페어 ×1.5** — 합 6이 9가 됐다", A, new Vector2(lx1, -1.2f), H(R(new Vector3(lx1 - .2f, Layout.ProjChipY), new Vector2(1.3f, .55f))), null, auto: 1.5f, click: true);
-                case 16: SetFlag("tip_perfect"); return Step(code, "체력 **9**에 딱 **9** = **퍼펙트!**", A, Top(1), H(Lane(1)), null, auto: 2f, click: true);
-                case 17: return Step(code, "**쇠조각** + 양옆에 **파편**", A, Top(1), H(Lane(0), Lane(1), Lane(2)), null, auto: 2.5f, click: true);
-                case 14: { int n = SpotOf(TrayDie(1)); return Step(code, "남은 **1**은 키보드로! 왼쪽 칸에 마우스를 올리고 숫자키 **" + (n > 0 ? n.ToString() : "1~7") + "**", A, Top(0), H(DieRects(1), Lane(0)), ClickAt(g.board.SlotPos(0, 0)), (d, at) => at == 0 && S.dice[d].v == 1, keys: true, cond: () => CountAt(0) >= 1); }   // 숫자키 = 주사위 아래 번호 (사용자 2026-12-22)
-                case 15: return Step(code, "**턴 종료**를 누르면 공격한다", new Vector2(6f, -1.9f), Layout.EndBtn, H(R(Layout.EndBtn, Layout.EndBtnSize)), ClickAt(Layout.EndBtn), end: true, cond: () => g.endRequested);
+                case 11: return Step(code, "주사위를 끌어 **적 아래 칸**에 놓자", A, Top(1), () => H(DieRects(3), Lane(1)), Drag(3, 1), (d, at) => at == 1 && S.dice[d].v == 3, cond: () => CountAt(1) >= 1);
+                case 12: return Step(code, "같은 눈을 **같은 칸**에 하나 더!", A, Top(1), () => H(DieRects(3), Lane(1)), Drag(3, 1), (d, at) => at == 1 && S.dice[d].v == 3, cond: () => CountAt(1) >= 2);
+                case 13: return Step(code, "**페어 ×1.5** — 합 6이 9가 됐다", A, new Vector2(lx1, -1.2f), () => H(R(new Vector3(lx1 - .2f, Layout.ProjChipY), new Vector2(1.3f, .55f))), null, auto: 1.5f, click: true);
+                case 16: SetFlag("tip_perfect"); return Step(code, "체력 **9**에 딱 **9** = **퍼펙트!**", A, Top(1), () => H(Lane(1)), null, auto: 2f, click: true);
+                case 17: return Step(code, "**쇠조각** + 양옆에 **파편**", A, Top(1), () => H(Lane(0), Lane(1), Lane(2)), null, auto: 2.5f, click: true);
+                case 14: { int n = SpotOf(TrayDie(1)); return Step(code, "남은 **1**은 키보드로! 왼쪽 칸에 마우스를 올리고 숫자키 **" + (n > 0 ? n.ToString() : "1~7") + "**", A, Top(0), () => H(DieRects(1), Lane(0)), ClickAt(g.board.SlotPos(0, 0)), (d, at) => at == 0 && S.dice[d].v == 1, keys: true, cond: () => CountAt(0) >= 1); }   // 숫자키 = 주사위 아래 번호 (사용자 2026-12-22)
+                case 15: return Step(code, "**턴 종료**를 누르면 공격한다", new Vector2(6f, -1.9f), Layout.EndBtn, () => H(R(Layout.EndBtn, Layout.EndBtnSize)), ClickAt(Layout.EndBtn), end: true, cond: () => g.endRequested);
                 // 2턴: 잠금 + 리롤 → 퍼펙트 둘
-                case 21: return Step(code, "지킬 눈은 **눌러서 잠금** — **3**을 눌러 보자", A, new Vector2(0, -3f), H(DieRect(0)), () => new PtrCmd { ok = true, click = true, a = g.dice.DiePos(0) }, cond: () => S.dice[0].locked);
-                case 22: return Step(code, "나머지만 **다시 굴리기** (턴마다 2번)", new Vector2(5.6f, -1.9f), Layout.RerollBtn, H(R(Layout.RerollBtn + new Vector2(0, .16f), Layout.BtnSize + new Vector2(0, .32f))), ClickAt(Layout.RerollBtn), reroll: true, cond: () => rollCount >= 1 && g.phase == Phase.Input);
-                case 23: return Step(code, "**3**과 **1**! **퍼펙트**를 두 번 낼 수 있다", A, default, H(DieRects(-1), Lane(0), Lane(2)), null, auto: 2f, click: true);
-                case 24: return Step(code, "**3** 둘을 **고블린**에게 — 페어 **9** = 체력 **9**", A, Top(2), H(DieRects(3), Lane(2)), Drag(3, 2), (d, at) => at == 2 && S.dice[d].v == 3, cond: () => CountAt(2) >= 2);
-                case 25: return Step(code, "**1**은 체력 **1**인 **박쥐**에게", A, Top(0), H(DieRects(1), Lane(0)), Drag(1, 0), (d, at) => at == 0 && S.dice[d].v == 1, cond: () => CountAt(0) >= 1);
+                case 21: return Step(code, "지킬 눈은 **눌러서 잠금** — **3**을 눌러 보자", A, new Vector2(0, -3f), () => H(DieRect(0)), () => new PtrCmd { ok = true, click = true, a = g.dice.DiePos(0) }, cond: () => S.dice[0].locked);
+                case 22: return Step(code, "나머지만 **다시 굴리기** (턴마다 2번)", new Vector2(5.6f, -1.9f), Layout.RerollBtn, () => H(R(Layout.RerollBtn + new Vector2(0, .16f), Layout.BtnSize + new Vector2(0, .32f))), ClickAt(Layout.RerollBtn), reroll: true, cond: () => rollCount >= 1 && g.phase == Phase.Input);
+                case 23: return Step(code, "**3**과 **1**! **퍼펙트**를 두 번 낼 수 있다", A, default, () => H(DieRects(-1), Lane(0), Lane(2)), null, auto: 2f, click: true);
+                case 24: return Step(code, "**3** 둘을 **고블린**에게 — 페어 **9** = 체력 **9**", A, Top(2), () => H(DieRects(3), Lane(2)), Drag(3, 2), (d, at) => at == 2 && S.dice[d].v == 3, cond: () => CountAt(2) >= 2);
+                case 25: return Step(code, "**1**은 체력 **1**인 **박쥐**에게", A, Top(0), () => H(DieRects(1), Lane(0)), Drag(1, 0), (d, at) => at == 0 && S.dice[d].v == 1, cond: () => CountAt(0) >= 1);
                 // 3턴: 공격 예고와 방어칸
-                case 31: return Step(code, "숫자가 **1** — 이번 턴에 **3**으로 때린다", A, new Vector2(lx0, .1f), H(R(new Vector3(lx0, -1.275f), new Vector2(1.7f, 2.75f))), null, auto: 2f, click: true);
-                case 32: return Step(code, "**방어칸**에 놓으면 막는다", new Vector2(-5.2f, -1.6f), Layout.DefSlot, H(R(Layout.IncomingChip, new Vector2(1.7f, .6f)), R(Layout.DefSlot, Layout.DefSlotSize), DieRects(2)), Drag(2, Rules.Def), (d, at) => at == Rules.Def && S.dice[d].v == 2, cond: () => CountAt(Rules.Def) >= 1);
-                case 33: return Step(code, "하나 더 — 방어는 **눈의 합**만큼", new Vector2(-5.2f, -1.6f), Layout.DefSlot, H(R(Layout.DefSlot, Layout.DefSlotSize), DieRects(2)), Drag(2, Rules.Def), (d, at) => at == Rules.Def && S.dice[d].v == 2, cond: () => CountAt(Rules.Def) >= 2);
-                case 34: return Step(code, "남은 건 공격에", A, Top(0), H(DieRects(3), Lane(0)), Drag(3, 0), (d, at) => at == 0 && S.dice[d].v == 3, cond: () => CountAt(0) >= 1);
+                case 31: return Step(code, "숫자가 **1** — 이번 턴에 **3**으로 때린다", A, new Vector2(lx0, .1f), () => H(R(new Vector3(lx0, -1.275f), new Vector2(1.7f, 2.75f))), null, auto: 2f, click: true);
+                case 32: return Step(code, "**방어칸**에 놓으면 막는다", new Vector2(-5.2f, -1.6f), Layout.DefSlot, () => H(R(Layout.IncomingChip, new Vector2(1.7f, .6f)), R(Layout.DefSlot, Layout.DefSlotSize), DieRects(2)), Drag(2, Rules.Def), (d, at) => at == Rules.Def && S.dice[d].v == 2, cond: () => CountAt(Rules.Def) >= 1);
+                case 33: return Step(code, "하나 더 — 방어는 **눈의 합**만큼", new Vector2(-5.2f, -1.6f), Layout.DefSlot, () => H(R(Layout.DefSlot, Layout.DefSlotSize), DieRects(2)), Drag(2, Rules.Def), (d, at) => at == Rules.Def && S.dice[d].v == 2, cond: () => CountAt(Rules.Def) >= 2);
+                case 34: return Step(code, "남은 건 공격에", A, Top(0), () => H(DieRects(3), Lane(0)), Drag(3, 0), (d, at) => at == 0 && S.dice[d].v == 3, cond: () => CountAt(0) >= 1);
                 // 4턴: 트리플 관통
-                case 41: return Step(code, "셋 다 **박쥐**에게", A, Top(2), H(DieRects(-1), Lane(2)), Drag(-1, 2), (d, at) => at == 2, cond: () => CountAt(2) >= 3);
-                case 44: return Step(code, "잘못 놓았으면 **Q** — 놓은 주사위가 한꺼번에 돌아온다", A, Top(2), H(Lane(2), R(Layout.Tray, new Vector2(4f, 1.2f))), null, (d, at) => at == Rules.Tray, keys: true, cond: () => CountAt(Rules.Tray) == S.dice.Count);   // Q 되돌리기 (사용자 2026-12-22)
-                case 45: return Step(code, "다시 셋 다 **박쥐**에게 — 숫자키로도 된다", A, Top(2), H(DieRects(-1), Lane(2)), Drag(-1, 2), (d, at) => at == 2, keys: true, cond: () => CountAt(2) >= 3);
-                case 42: return Step(code, "**트리플 ×3** — 남는 피해는 뒤까지 **관통**", A, Top(2), H(Lane(2)), null, auto: 1.8f, click: true);
-                default: return Step(code, null, A, default, H(R(Layout.EndBtn, Layout.EndBtnSize)), ClickAt(Layout.EndBtn), end: true, cond: () => g.endRequested);
+                case 41: return Step(code, "셋 다 **박쥐**에게", A, Top(2), () => H(DieRects(-1), Lane(2)), Drag(-1, 2), (d, at) => at == 2, cond: () => CountAt(2) >= 3);
+                case 44: return Step(code, "잘못 놓았으면 **Q** — 놓은 주사위가 한꺼번에 돌아온다", A, Top(2), () => H(Lane(2), R(Layout.Tray, new Vector2(4f, 1.2f))), null, (d, at) => at == Rules.Tray, keys: true, cond: () => CountAt(Rules.Tray) == S.dice.Count);   // Q 되돌리기 (사용자 2026-12-22)
+                case 45: return Step(code, "다시 셋 다 **박쥐**에게 — 숫자키로도 된다", A, Top(2), () => H(DieRects(-1), Lane(2)), Drag(-1, 2), (d, at) => at == 2, keys: true, cond: () => CountAt(2) >= 3);
+                case 42: return Step(code, "**트리플 ×3** — 남는 피해는 뒤까지 **관통**", A, Top(2), () => H(Lane(2)), null, auto: 1.8f, click: true);
+                default: return Step(code, null, A, default, () => H(R(Layout.EndBtn, Layout.EndBtnSize)), ClickAt(Layout.EndBtn), end: true, cond: () => g.endRequested);
             }
         }
 
         // 한 단계: 강조·말풍선·손가락을 세우고 조건(또는 자동 시간/클릭)을 기다린다
-        IEnumerator Step(int code, string text, Vector2 bpos, Vector2 tail, List<Rect> hi, Func<PtrCmd> ptr, Func<int, int, bool> place = null,
+        IEnumerator Step(int code, string text, Vector2 bpos, Vector2 tail, Func<List<Rect>> hi, Func<PtrCmd> ptr, Func<int, int, bool> place = null,
             bool reroll = false, bool end = false, Func<bool> cond = null, float auto = 0, bool click = false, bool keys = false)
         {
             curCode = code; curPlace = place; curReroll = reroll; curEnd = end; stepActive = true;
-            SetHoles(hi, true);
+            var shown = hi(); SetHoles(shown, true);
             KillBubble(ref stepBubble); if (text != null) stepBubble = MakeBubble(text, Ds.T24, bpos, tail, true);
             if (stepsDone++ > 0) Ui.Snd("combo_pair");
             ptrFn = ptr; handShown = ptr != null; lastAct = Time.time; if (ptr != null) StartPtr(); else StopPtr();
@@ -240,6 +240,7 @@ namespace DiceKnight
                 if (auto > 0 && (Time.time - t0 >= auto || click && Input.GetMouseButtonDown(0))) break;
                 if (cond != null && cond()) { met = true; break; }
                 if (keys) StepKeys();
+                { var now = hi(); if (!SameRects(now, shown)) { shown = now; SetHoles(shown, true); } }   // 굴린 뒤 SortTray로 주사위 자리가 바뀌므로 강조는 매 프레임 따라간다
                 if (Input.GetMouseButton(0)) { lastAct = Time.time; if (handShown) { StopPtr(); handShown = false; } }
                 else if (!handShown && ptrFn != null && Time.time - lastAct >= 3f) { StartPtr(); handShown = true; }   // 3초 가만히 있으면 시범 처음부터
                 yield return null;
@@ -440,6 +441,12 @@ namespace DiceKnight
         }
         Rect Lane(int c) => R(new Vector3(Layout.LaneX(c, S.cols.Count), -.3f), new Vector2(1.6f, 4.85f));
         Vector2 Top(int c) => new Vector2(Layout.LaneX(c, S.cols.Count), 2.1f);
+        static bool SameRects(List<Rect> a, List<Rect> b)
+        {
+            if (a.Count != b.Count) return false;
+            for (int i = 0; i < a.Count; i++) if ((a[i].center - b[i].center).sqrMagnitude > 1e-4f || (a[i].size - b[i].size).sqrMagnitude > 1e-4f) return false;
+            return true;
+        }
         Rect DieRect(int i) => R(g.dice.DiePos(i), new Vector2(.95f, .95f));
         List<Rect> DieRects(int v)   // v<0: 트레이의 모든 주사위
         {
