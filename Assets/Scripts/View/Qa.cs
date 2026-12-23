@@ -64,6 +64,7 @@ namespace DiceKnight
 
         void Capture(string name)
         {
+            if (PerfProbe.On) return;   // 측정 중엔 캡처가 프레임 시간을 흐린다
             var cam = Boot.Cam; var prev = RenderTexture.active;
             var rt = RenderTexture.GetTemporary(W, H, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.Default, 4);
             var img = new Texture2D(W, H, TextureFormat.RGB24, false);
