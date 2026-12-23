@@ -293,26 +293,50 @@ namespace DiceKnight
             og.gameObject.SetActive(true); live = false; bool restPick = pick == offer.Count; Ui.Snd(restPick ? "rest" : "relic_get");
             for (int i = 0; i < n; i++)
                 if (i != pick) { var b = cards[i]; StartCoroutine(Tw.Run(.2f, Ease.InCubic, k => b.offPos = new Vector3(0, -9 * k, 0))); }
-            var cb = cards[pick]; cb.hoverScale = 1.15f; cb.gemBoost = 1; cb.face = Color.Lerp(Pal.Panel, Pal.Ink, .35f); StartCoroutine(Tw.Run(.12f, null, k => cb.face = Color.Lerp(Color.Lerp(Pal.Panel, Pal.Ink, .35f), Pal.Panel, k)));
+            var cb = cards[pick]; cb.hoverScale = 1.15f; cb.gemBoost = 1; cb.forceHot = true; cb.face = Color.Lerp(Pal.Panel, Pal.Ink, .35f); StartCoroutine(Tw.Run(.12f, null, k => cb.face = Color.Lerp(Color.Lerp(Pal.Panel, Pal.Ink, .35f), Pal.Panel, k)));
             float tt = Time.unscaledTime; while (Time.unscaledTime - tt < .5f) { foreach (var b in cards) b.Tick(new Vector2(99, 99), true, Time.unscaledDeltaTime); cb.offPos = new Vector3(0, .12f, 0); yield return null; }
             yield return Tw.Run(.2f, null, k => dim.color = A(Layout.Dim, Layout.Dim.a * (1 - k)));
             Destroy(root.gameObject); active--; if (discard != null) onDiscard(discard); done(restPick ? null : offer[pick].id);
         }
         // 유물 카드 한 장 (card_reward 2.8 x 4.3, 보상 선택·버릴 유물 공용). 안쪽 면(위 1.71 ~ 아래 홈 -1.31) 세로 배치: 8 · 등급 24 · 8 · 그림 90 · 8 · 이름 24 · 8 · 선 2 · 12 · 설명 · 홈 안 키 (Ds 여백)
         const float CardTagY = 1.47f, CardIconY = .86f, CardNameY = .21f, CardRuleY = 0, CardDescTop = -.13f, CardDescH = 1.1f, CardKeyY = -1.49f;
+        // 호버 배치: 아이콘 48 (등급 줄 아래) · 이름 12 · 선 · 설명 36 이 홈 위까지
+        const float HotIconY = .98f, HotNameY = .62f, HotRuleY = .52f, HotDescTop = .42f, HotDescBot = -1.27f;
         Transform RelicFace(Btn b, RelicDef rd, Color col, Color edge, string tag, string key, Color keyCol, int B, bool muteTag = false)
         {
-            Ui.ArtBox(b.box, "card_reward"); for (int g = -1; g <= 1; g += 2) Ui.Diamond(b.root, .2f, edge, B + 22, new Vector3(0, g * 2.05f, 0), "rareGem");   // 위·아래 보석 = 등급색
-            b.gemLit = b.box.art; b.gemAt = new Vector3(0, 2.05f, 0); b.gemCol = Color.Lerp(edge, new Color(1, .78f, .45f), .4f);   // 위 보석에서 틀에 비치는 빛 (UiLit, 사용자 2026-12-23). 따뜻한 금색 쪽으로
+            Ui.ArtBox(b.box, "card_reward");   // 위·아래 보석은 그림(아틀라스 도트) 그대로 보인다 — 덧그리던 등급색 마름모 없앰 (사용자 2026-12-24)
+            b.gemLit = b.box.art; b.gemAt = new Vector3(0, 2.06f, 0); b.gemCol = Color.Lerp(Pal.Violet, Color.white, .35f);   // 위 보석: 라벤더 빛이 느리게 맥동하며 틀을 비춘다 (UiLit + 가산 후광)
+            b.gemGlow = Gfx.GlowSpr(b.root, A(b.gemCol, 0), .9f, B + 23, b.gemAt);
             if (tag != null) Gfx.Text(b.root, tag, Ds.T24, muteTag ? Pal.Mute : edge, B + 24, new Vector3(b.size.x / 2 - .4f, CardTagY, 0), TextAnchor.MiddleRight);
             var ig = Gfx.Go("icon", b.root, new Vector3(0, CardIconY, 0)).transform;
             Gfx.Text(b.root, key, Ds.T24, keyCol, B + 24, new Vector3(0, CardKeyY, 0));   // 그림 아래 홈 가운데
             if (rd == null) return ig;
             if (PxArt.Icon(ig, "relic_" + rd.id, .9f, B + 24) == null) Ui.LetterTile(ig, .9f, col, Ui.First(rd.name), B + 24);
-            b.Label(Ui.Fit(rd.name, Ds.T24, 2.4f), Ds.T24, Pal.Ink, new Vector3(0, CardNameY, 0));
-            Ui.Rect(b.root, new Vector2(1.92f, .02f), A(Pal.Line, .9f), B + 24, new Vector3(0, CardRuleY, 0));   // 이름과 설명 사이 구분선
-            Ui.DescFit(Gfx.Text(b.root, "", Ds.T24, Pal.Ink, B + 24, new Vector3(0, CardDescTop, 0), TextAnchor.UpperCenter), Ui.Desc(rd.desc), 2.4f, CardDescH);   // 아래 홈 위까지
+            var nameT = b.Label(Ui.Fit(rd.name, Ds.T24, 2.4f), Ds.T24, Pal.Ink, new Vector3(0, CardNameY, 0));
+            var rule = Ui.Rect(b.root, new Vector2(1.92f, .02f), A(Pal.Line, .9f), B + 24, new Vector3(0, CardRuleY, 0));   // 이름과 설명 사이 구분선
+            var dT = Gfx.Text(b.root, "", Ds.T24, Pal.Ink, B + 24, new Vector3(0, CardDescTop, 0), TextAnchor.UpperCenter); string ds = Ui.Desc(rd.desc); Ui.DescFit(dT, ds, 2.4f, CardDescH);   // 아래 홈 위까지
+            HoverFace(b, ig, nameT, rd.name, rule.transform, dT, ds, 2.4f, B + 24, new Vector4(CardIconY, CardNameY, CardRuleY, CardDescTop), new Vector4(HotIconY, HotNameY, HotRuleY, HotDescTop), HotDescBot);
             return ig;
+        }
+        // 호버 카드 (사용자 2026-12-24): 아이콘·이름이 작아지며 위로, 설명은 36px로 커져 아래 넓은 칸을 채운다. lo/hi = 평소/호버 y (아이콘·이름·선·설명 위), hiBot = 호버 설명 아래 끝.
+        // 글자는 24·12·36 격자 그대로 찍히게 두 벌을 만들어 전환 가운데서 바꿔 낀다 (색 글자 <color>는 알파로 못 섞는다). 카드 확대(hoverScale)는 끈다: 1.05배면 36px 획이 깨진다
+        static void HoverFace(Btn b, Transform ig, TextMesh name, string nm, Transform rule, TextMesh desc, string text, float w, int ord, Vector4 lo, Vector4 hi, float hiBot)
+        {
+            var d36 = Gfx.Text(desc.transform.parent, "", Ds.T36, Pal.Ink, ord, desc.transform.localPosition, TextAnchor.UpperCenter, "desc36"); Ui.DescFit(d36, text, w, hi.w - hiBot, Ds.T36);
+            var n12 = Gfx.TextS(name.transform.parent, Ui.Fit(nm, Ds.T12, w), Ds.T12, name.color, ord, name.transform.localPosition, TextAnchor.MiddleCenter, "name12");
+            d36.gameObject.SetActive(false); n12.gameObject.SetActive(false); b.hoverScale = 1;
+            Vector3 dS = desc.transform.localScale, d36S = d36.transform.localScale, nS = name.transform.localScale, n12S = n12.transform.localScale; float dx = desc.transform.localPosition.x, f = -1;
+            b.hoverFx = e =>
+            {
+                if (f < 0) { var ico = ig.Find("ico"); var sr = ico ? ico.GetComponent<SpriteRenderer>() : null; f = sr && sr.sprite ? .48f / (sr.sprite.bounds.size.y * ico.localScale.y) : .55f; }   // 픽셀 아이콘은 48px (24칸 x2) 로 끝난다
+                bool big = e >= .5f; Vector3 Y(float y) => new Vector3(0, Ds.Snap(y), 0);
+                ig.localPosition = Y(Mathf.Lerp(lo.x, hi.x, e)); ig.localScale = Vector3.one * Mathf.Lerp(1, f, e);
+                name.gameObject.SetActive(!big); n12.gameObject.SetActive(big); name.transform.localPosition = n12.transform.localPosition = Y(Mathf.Lerp(lo.y, hi.y, e));
+                name.transform.localScale = nS * Mathf.Lerp(1, .5f, e); n12.transform.localScale = n12S * Mathf.Lerp(2, 1, e);
+                rule.localPosition = Y(Mathf.Lerp(lo.z, hi.z, e));
+                desc.gameObject.SetActive(!big); d36.gameObject.SetActive(big); desc.transform.localPosition = d36.transform.localPosition = Y(Mathf.Lerp(lo.w, hi.w, e)) + new Vector3(dx, 0, 0);
+                desc.transform.localScale = dS * Mathf.Lerp(1, 1.5f, e); d36.transform.localScale = d36S * Mathf.Lerp(2 / 3f, 1, e);
+            };
         }
         // 교체 2단계: 위에 새 유물 한 장, 아래에 가진 유물 6장. 고른 유물 id를 result로, Esc면 null.
         IEnumerator DiscardStep(Transform root, State S, RelicDef nw, Action<string> result, int B)

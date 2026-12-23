@@ -71,6 +71,7 @@ namespace DiceKnight
                 ("UI_bag", UiShot("UI_bag", new[] { 4, 4, 3 }, ov => ov.Bag(S, new string[0]))),
                 ("UI_ach", UiShot("UI_ach", new[] { 4, 4, 3 }, ov => ov.Achievements())),
                 ("UI_relic", UiShot("UI_relic", new[] { 4, 4, 3 }, ov => ov.PickRelic(Rules.Offer(S), true, _ => { }))),
+                ("UI_relichover", RelicHover()),   // 유물 카드 호버: 전·후·전환 프레임 (긴 설명 2장 + 고유 1장)
                 ("UI_lose", UiShot("UI_lose", new[] { 4, 4, 3 }, ov => ov.GameOver(S, false, 12))),
                 ("UI_win", UiShot("UI_win", new[] { 4, 4, 3 }, ov => ov.GameOver(S, true, 30))),
             };
@@ -479,6 +480,16 @@ namespace DiceKnight
 
         // 도감 미발견 "?": 절반만 만난 상태로 첫 줄(만남) → 첫 줄을 안 만난 것으로 바꿔 다시
         // 화면 하나를 열고 한 장 (닫지 않는다: -qaonly에 이 비트 하나만)
+        static IEnumerator RelicHover()
+        {
+            if (S == null) yield return NewFloor(7, new[] { 4, 4, 3 }, "knight", 0);
+            var offer = Rules.RELICS.OrderByDescending(r => Ui.Desc(r.desc).Length).Take(2).Concat(Rules.UNIQUE.Take(1)).ToList();
+            Hud.AutoClick = -1; Ui.QaMouse = new Vector2(99, 99); G.StartCoroutine(G.hud.GetComponent<Overlays>().PickRelic(offer, true, _ => { }));
+            yield return Wait(2.5f); yield return Qa.ShotWait("RH_before");
+            Ui.QaMouse = new Vector2(-1.5f * Layout.RewardPitch, .01f); yield return Qa.BurstWait("RH_anim", 16, 1); yield return Wait(.3f); yield return Qa.ShotWait("RH_after");
+            Ui.QaMouse = new Vector2(.5f * Layout.RewardPitch, .01f); yield return Wait(.5f); yield return Qa.ShotWait("RH_after_uq");
+            Ui.QaMouse = null; Hud.AutoClick = 1.2f;
+        }
         static IEnumerator UiShot(string name, int[] faces, System.Func<Overlays, IEnumerator> open)
         {
             if (S == null) yield return NewFloor(7, faces, "knight", 0);
