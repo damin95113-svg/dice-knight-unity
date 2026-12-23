@@ -1,0 +1,10 @@
+{"ui_click":"click","ui_hover":"hover","ui_deny":"deny","title_stamp":"hit-heavy","wipe":"whoosh","floor_banner":"round-start","tile_pop":"pop","turn_tick":"tick",
+"dice_rattle":"dice-roll","dice_land":"stone-drop","dice_clack":"click-hard","die_bounce":"tap","combo_hint":"plink","die_pick":"drag-start","die_place":"drop","die_return":"swipe",
+"lock_on":"piece-lock","lock_off":"toggle-off","reroll_whoosh":"swap","combo_pair":"match","combo_straight":"combo-chain","combo_triple":"line-clear","combo_cancel":"cancel",
+"strike_whoosh":"swing","hit":"sword-hit","armor_clank":"shield-on","rune_deny":"locked","rune_shatter":"dispel","pierce_lance":"stab","kill_pop":"enemy-die","soul_collect":"xp-orb",
+"charge_chime":"charge-up","land_thud":"land-heavy","split_squelch":"squish","drop_thud":"body-fall","warn_tick":"warning","enemy_windup":"growl-small","enemy_lunge":"dash",
+"block_clang":"block","hurt":"hurt","thorns":"arrow-hit","heal_chime":"heal","hex_cast":"curse","hex_land":"implosion","bomb_tick":"countdown","bomb_boom":"explosion",
+"summon_rise":"summon","freeze_arm":"ice","freeze_crack":"glass-break","freeze_thaw":"water-drop","relic_proc":"sparkle","floor_clear":"level-complete","card_deal":"card-deal",
+"relic_get":"loot-rare","rest":"checkpoint","defeat":"game-over","victory":"victory","die_tip":"card-flip","mark_glint":"ring","storm_zap":"lightning","scrap_get":"coin",
+"scrap_tally":"coin-soft","forge_ambient":"fire-crackle","anvil_strike":"metal-clang","quench":"splash","face_unlock":"unlock","hub_select":"select","char_select":"confirm",
+"char_unlock":"achievement","depart":"door-heavy","forge_whoosh":"ignite","sparks":"zap","special_ready":"notify"}
