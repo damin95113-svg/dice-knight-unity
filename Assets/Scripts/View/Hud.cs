@@ -267,7 +267,7 @@ namespace DiceKnight
             var c = Layout.InfoCard; cardG = Gfx.Go("hover", rBattle).transform;
             cardBox = Ui.Skin(Ui.MakeBox(cardG, Layout.InfoCardSize, Ui.Parch, Ui.Stone, O, c), true);
             Ui.StepArt(cardBox, "tip", Ui.TipSteps, Layout.InfoCardSize);
-            card = new CardView(cardG, c, 3.3f, O + 4, 1.45f, 1.3f, false); card.maxDescH = 3.2f; cardG.gameObject.SetActive(false);   // 새 UI 어두운 판: 밝은 글자
+            card = new CardView(cardG, c, 3.0f, O + 4, 1.45f, 1.3f, false); card.maxDescH = 3.2f; cardG.gameObject.SetActive(false);   // 새 UI 어두운 판: 밝은 글자
         }
         Ui.Box cardBox;
         // 데미지 칩 호버: 왼쪽 패널에 족보(제목) → 기여 유물 아이콘 → 연산식 (사용자 2026-12-18)
@@ -278,7 +278,7 @@ namespace DiceKnight
             calcBox = Ui.Skin(Ui.MakeBox(calcG, Layout.InfoCardSize, Ui.Parch, Ui.Stone, O, c), true);
             Ui.StepArt(calcBox, "tip", Ui.TipSteps, new Vector2(Layout.InfoCardSize.x, 2.2f));
             calcTitle = Gfx.Text(calcG, "", .4f, Pal.Gold, O + 4, new Vector3(c.x, CalcTop - .42f, 0));
-            calcBody = Gfx.Text(calcG, "", .27f, Pal.Ink, O + 4, new Vector3(c.x - Layout.InfoCardSize.x / 2 + .3f, CalcTop - 1.3f, 0), TextAnchor.UpperLeft);
+            calcBody = Gfx.Text(calcG, "", .27f, Pal.Ink, O + 4, new Vector3(c.x - Layout.InfoCardSize.x / 2 + .38f, CalcTop - 1.3f, 0), TextAnchor.UpperLeft);
             calcG.gameObject.SetActive(false);
         }
         bool qaHold; string calcKey; public void QaPanel(Rules.Calc r) { qaHold = r != null; if (r != null) ShowCalc("qa" + r.tag, r); else calcG.gameObject.SetActive(false); }   // QA: 마우스 없이 패널 고정

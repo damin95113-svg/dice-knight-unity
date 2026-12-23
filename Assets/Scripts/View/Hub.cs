@@ -126,7 +126,7 @@ namespace DiceKnight
             // 콤보표
             Ui.ArtBox(Ui.MakeBox(transform, new Vector2(5.2f, 2.0f), TealFace, Pal.Line, 2, P(Layout.HubComboTable), true, "combo"), "hub_stat_card");
             comboTitle = Gfx.TextS(transform, "", .3f, Pal.Gold, 14, P(Layout.HubComboTable + new Vector2(-2.3f, .62f)), TextAnchor.MiddleLeft);
-            comboTx = Gfx.Text(transform, "", .22f, Pal.Ink, 14, P(Layout.HubComboTable + new Vector2(-2.3f, .28f)), TextAnchor.UpperLeft);
+            comboTx = Gfx.Text(transform, "", .22f, Pal.Ink, 14, P(Layout.HubComboTable + new Vector2(-2.3f, .38f)), TextAnchor.UpperLeft); comboTx.lineSpacing = .92f;   // 4줄이 판 아래 틀에 닿지 않게
             // 캐릭터 줄 (전투 화면의 플레이어 패널 자리)
             Ui.ArtBox(Ui.MakeBox(transform, Layout.PlayerPanelSize, TealFace, Pal.Line, 2, P(Layout.PlayerPanel), true, "charPanel"), "hub_char_panel");   // 새 UI 통짜 (사용자 2026-12-22)
             Gfx.TextS(transform, "캐릭터", .3f, Pal.Pip, 24, P(Layout.PlayerPanel + new Vector2(0, 1.37f)));   // 그림 위쪽 크림 탭
