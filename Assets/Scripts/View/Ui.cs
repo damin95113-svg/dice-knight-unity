@@ -275,7 +275,7 @@ namespace DiceKnight
             }
             return w;
         }
-        public const float LineK = 1.32f;   // 줄 높이 = 글자 크기 × LineK × lineSpacing
+        public const float LineK = 4f / 3;   // 줄 높이 = 글자 크기 × LineK × lineSpacing (물마루 24px 글자 = 32px 줄)
         // maxH 안에 들어올 때까지 글자를 줄인다 (minSize까지). size에 쓴 크기를 돌려준다.
         public static string WrapFit(string s, ref float size, float maxW, float maxH, float minSize, float spacing = 1f)
         {
@@ -291,7 +291,16 @@ namespace DiceKnight
         {
             Set(t, wrapped); t.lineSpacing = spacing; t.transform.localScale = Vector3.one * (size / baseSize);
         }
-        public const float DescSpacing = 1.12f;
+        public const float DescSpacing = 1.125f;   // 24px 글자 줄 간격 36px (글자 + 12)
+        public static float DescH(string wrapped, float size, float spacing) => size * (1 + (Lines(wrapped) - 1) * LineK * spacing);
+        // 설명 글을 24px 격자 그대로 칸(maxW x maxH)에 넣는다: 줄 간격 36 → 32px 순으로 줄이고, 그래도 넘칠 때만 비율 축소. 쓴 높이를 돌려준다
+        public static float DescFit(TextMesh t, string s, float maxW, float maxH)
+        {
+            float sz = Ds.T24, sp = DescSpacing; string w = Wrap(s, sz, maxW);
+            if (DescH(w, sz, sp) > maxH + .001f) sp = 1f;
+            if (DescH(w, sz, sp) > maxH + .001f) w = WrapFit(s, ref sz, maxW, maxH, .16f, sp);   // shortcut: 32px 줄로도 넘치는 긴 설명은 글자를 비율로 줄인다(12px 격자를 벗어남), 칸 그림을 키우면 없앤다
+            SetDesc(t, w, Ds.T24, sz, sp); return DescH(w, sz, sp);
+        }
 
         // ── 아이템 설명 가독성: 문장마다 줄을 나누고, 끝의 (조건)은 따로 한 줄에 흐리게, 숫자는 금색으로 ──
         public const string NumHex = "#ffc94a", NoteHex = "#a79cc4";

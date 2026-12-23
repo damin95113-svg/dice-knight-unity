@@ -78,7 +78,7 @@ namespace DiceKnight
             handSr = Gfx.Spr(root, hs != null ? hs : Gfx.Disc(), Color.white, OrdHand, default, "hand"); handSr.enabled = false;
             if (hs == null) handSr.transform.localScale = Vector3.one * .3f;
             var gp = Gfx.Panel(root, new Vector2(.6f, .6f), new Color(Pal.Ivory.r, Pal.Ivory.g, Pal.Ivory.b, .4f), OrdGhost, default, 12, "ghost");
-            ghost = gp.transform; ghostTxt = Gfx.Text(ghost, "", .4f, new Color(Pal.Pip.r, Pal.Pip.g, Pal.Pip.b, .6f), OrdGhost + 1); ghost.gameObject.SetActive(false);
+            ghost = gp.transform; ghostTxt = Gfx.Text(ghost, "", Ds.T36, new Color(Pal.Pip.r, Pal.Pip.g, Pal.Pip.b, .6f), OrdGhost + 1); ghost.gameObject.SetActive(false);
         }
         void Start() { g = Game.I; if (g && g.dice) { g.dice.OnBlankTip += OnBlank; g.dice.OnHand += OnHand; } }
         void OnDestroy() { if (g && g.dice) { g.dice.OnBlankTip -= OnBlank; g.dice.OnHand -= OnHand; } }
@@ -231,7 +231,7 @@ namespace DiceKnight
         {
             curCode = code; curPlace = place; curReroll = reroll; curEnd = end; stepActive = true;
             SetHoles(hi, true);
-            KillBubble(ref stepBubble); if (text != null) stepBubble = MakeBubble(text, .34f, bpos, tail, true);
+            KillBubble(ref stepBubble); if (text != null) stepBubble = MakeBubble(text, Ds.T24, bpos, tail, true);
             if (stepsDone++ > 0) Ui.Snd("combo_pair");
             ptrFn = ptr; handShown = ptr != null; lastAct = Time.time; if (ptr != null) StartPtr(); else StopPtr();
             float t0 = Time.time; bool met = false;
@@ -353,7 +353,7 @@ namespace DiceKnight
         {
             tipBusy = true; SetHoles(H(hi), false);
             float by = hi.center.y < 2f ? hi.yMax + .6f : hi.yMin - .6f;
-            KillBubble(ref stepBubble); stepBubble = MakeBubble(text, .26f, new Vector2(hi.center.x, by), hi.center, false);
+            KillBubble(ref stepBubble); stepBubble = MakeBubble(text, Ds.T24, new Vector2(hi.center.x, by), hi.center, false);
             if (clickDemo) { ptrFn = ClickAt(hi.center); StartPtr(); }
             float t0 = Time.time; yield return Tw.Wait(.25f);
             while (Time.time - t0 < 4f && g.phase == Phase.Input && !scripted && !Input.GetMouseButtonDown(0)) { if (clickDemo && Time.time - t0 > 1.6f) StopPtr(); yield return null; }
@@ -361,7 +361,7 @@ namespace DiceKnight
         }
         IEnumerator Side(string text, float sec, Vector2 pos, Vector2 tail)
         {
-            KillBubble(ref sideBubble); sideBubble = MakeBubble(text, .34f, pos, tail, true);
+            KillBubble(ref sideBubble); sideBubble = MakeBubble(text, Ds.T24, pos, tail, true);
             yield return Tw.Wait(sec); KillBubble(ref sideBubble);
         }
 
@@ -512,7 +512,7 @@ namespace DiceKnight
         // 말풍선: Panel 면 + 대상 쪽 꼬리. 등장 0→1 (0.15s OutBack)
         GameObject MakeBubble(string text, float size, Vector2 pos, Vector2 tailTo, bool pop)
         {
-            float w = Ui.TextW(Plain(text), size) + .8f, h = size + .5f; pos.x = Mathf.Clamp(pos.x, -9.5f + w / 2, 9.5f - w / 2);
+            float w = Ui.TextW(Plain(text), size) + 2 * Ds.S32, h = size + .5f; pos.x = Mathf.Clamp(pos.x, -9.5f + w / 2, 9.5f - w / 2);   // 글자 좌우 32px 이상 (구운 단계 그림이 그보다 넓다)
             var go = Gfx.Go("bubble", root, new Vector3(pos.x, pos.y, 0));
             var bx = Ui.MakeBox(go.transform, new Vector2(w, h), Pal.Panel, Pal.Line, OrdBubble, default, true, "box", .035f);
             var st = Ui.StepArt(bx, "bub", Ui.BubSteps, new Vector2(w, h)); w = st.x; h = st.y; pos.x = Mathf.Clamp(pos.x, -9.5f + w / 2, 9.5f - w / 2); go.transform.localPosition = new Vector3(pos.x, pos.y, 0);   // 구운 크기 단계 통짜

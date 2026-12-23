@@ -47,8 +47,8 @@ namespace DiceKnight
         {
             active++; var root = NewRoot("chest"); const int B = 100; const float T = Gfx.Texel;
             var dim = Ui.Rect(root, new Vector2(20, 12), A(Layout.Dim, 0), B);
-            Gfx.TextS(root, title, .9f, Pal.Gold, B + 10, new Vector3(0, Layout.RewardTitleY + .45f, 0));
-            var hint = Gfx.Text(root, "클릭 · Space 상자 열기", .24f, A(Pal.Mute, 0), B + 10, new Vector3(0, -2.6f, 0));
+            Gfx.TextS(root, title, Ds.D72, Pal.Gold, B + 10, new Vector3(0, Layout.RewardTitleY + .52f, 0));
+            var hint = Gfx.Text(root, "클릭 · Space 상자 열기", Ds.T24, A(Pal.Mute, 0), B + 10, new Vector3(0, -2.6f, 0));
             var home = new Vector3(0, -1.5f, 0); var g = Gfx.Go("box", root, home).transform; g.localScale = Vector3.one * 3;
             var glow = Gfx.GlowSpr(g, boss ? Pal.Violet : Pal.Gold, 1.9f, B + 11, new Vector3(0, 13 * T, 0));
             Gfx.Spr(g, ChestArt("body", boss), Color.white, B + 14, default, "body");

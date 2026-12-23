@@ -60,14 +60,14 @@ namespace DiceKnight
 
         // §2.8 오버레이
         public static readonly Color Dim = new Color(11 / 255f, 8 / 255f, 20 / 255f, .85f);
-        public static readonly Vector2 RewardCardSize = new Vector2(2.8f, 4.3f); public const float RewardPitch = 3.2f, RewardTitleY = 3.2f;
+        public static readonly Vector2 RewardCardSize = new Vector2(2.8f, 4.3f); public const float RewardPitch = 2.8f + Ds.S52, RewardTitleY = 3.2f;   // 카드 사이 52px
         public static readonly Vector2 BigPanelSize = new Vector2(12f, 9f);
 
         // §2.9 허브(대장간)
         public static readonly Vector2 HubBlacksmith = new Vector2(-6.6f, -.6f), HubBubble = new Vector2(-6.4f, 2.9f), HubAnvil = new Vector2(-4.3f, -2.2f), HubForgeLight = new Vector2(-8.4f, .5f);
         public static readonly float[] HubShelfX = { -1.6f, 0, 1.6f }; public const float HubShelfY = 3.4f;
         public static readonly Vector2 HubSummary = new Vector2(0, -2.5f), HubActBtn = new Vector2(0, -3.4f), HubActBtnSize = new Vector2(3.4f, .95f);
-        public static readonly Vector2 HubEngraveList = new Vector2(6.6f, 1.6f), HubComboTable = new Vector2(6.6f, -1.5f);
+        public static readonly Vector2 HubEngraveList = new Vector2(6.6f, 1.6f), HubComboTable = new Vector2(6.43f, -1.59f);
         public static readonly float[] HubCharX = { -8.545f, -7.745f, -6.945f, -6.145f, -5.345f, -4.545f };  public const float HubCharY = -3.8f;   // 돌 틀 안쪽(.09u)에 들어가게
         // 면 전개도 (십자): 면 번호(1~6) → 위치
         public static Vector2 NetFace(int face) => face switch { 1 => new Vector2(-2.1f, .2f), 2 => new Vector2(-.7f, .2f), 6 => new Vector2(.7f, .2f), 5 => new Vector2(2.1f, .2f), 3 => new Vector2(-.7f, 1.6f), _ => new Vector2(-.7f, -1.2f) };

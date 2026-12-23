@@ -14,13 +14,14 @@ namespace DiceKnight
         {
             active++; Paused = true; var root = NewRoot("pause"); const int B = 150; int pick = -1;
             Ui.Rect(root, new Vector2(20, 12), Layout.Dim, B);
-            Ui.ArtBox(Ui.MakeBox(root, new Vector2(4.6f, 4.4f), Pal.Panel, Pal.Line, B + 1), "ov_pause_menu");
-            Gfx.TextS(root, "일시 정지", .34f, Pal.Pip, B + 5, new Vector3(0, 1.72f, 0));   // 그림 위 크림 판
+            // ov_pause_menu (중심 y .01, 그림 높이가 홀수 칸). 가운데 열 안쪽 면 1.08 ~ -1.60: 장식 아래 4 · 버튼 80 × 3 (사이 8) · 아래 8
+            Ui.ArtBox(Ui.MakeBox(root, Ds.PauseMenu, Pal.Panel, Pal.Line, B + 1, new Vector3(0, .01f, 0)), "ov_pause_menu");
+            Gfx.TextS(root, "일시 정지", Ds.T24, Pal.Pip, B + 5, new Vector3(0, 1.7f, 0));   // 그림 위 크림 판
             var btns = new List<Btn>(); string[] L = { "계속 [Esc]", "다시 시작", "메인화면" };
             for (int i = 0; i < 3; i++)
             {
-                int ii = i; var b = new Btn(root, new Vector2(0, .6f - i * 1.05f), new Vector2(3.4f, .85f), Pal.Btn, Pal.Line, B + 5, "pause" + i);
-                Ui.ArtBox(b.box, "shop_carve_btn"); b.Label(L[i], .3f, Pal.Ink, default); b.click = () => { if (pick < 0) pick = ii; }; btns.Add(b);
+                int ii = i; var b = new Btn(root, new Vector2(0, .64f - i * (.8f + Ds.S8)), Ds.BtnWoodS, Pal.Btn, Pal.Line, B + 5, "pause" + i);
+                Ui.ArtBox(b.box, "shop_carve_btn_s"); b.Label(L[i], Ds.T24, Pal.Ink, Ds.WoodLabel); b.click = () => { if (pick < 0) pick = ii; }; btns.Add(b);   // 큰 나무 버튼(1.02) 셋은 판 안쪽 면(2.68)에 안 들어간다
             }
             yield return null;
             while (pick < 0)
