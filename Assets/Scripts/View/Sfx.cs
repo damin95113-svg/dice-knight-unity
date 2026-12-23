@@ -79,7 +79,13 @@ namespace DiceKnight
         }
         static int Variants(string c)
         {
-            switch (c) { case "dice_clack": return 4; case "dice_rattle": return 3; case "die_bounce": return 3; case "hit": return 3; case "dice_land": return 2; default: return 1; }
+            switch (c)
+            {
+                case "ui_click": case "ui_hover": case "tile_pop": case "turn_tick": case "dice_rattle": case "dice_land": case "dice_clack":
+                case "die_bounce": case "die_pick": case "die_place": case "hit": case "hurt": case "block_clang": case "kill_pop":
+                case "strike_whoosh": case "scrap_get": case "scrap_tally": case "armor_clank": case "enemy_lunge": case "thorns": return 4;
+                default: return 1;
+            }
         }
         static float Gap(string c)
         {
