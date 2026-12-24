@@ -11,7 +11,7 @@ const hm = t => new Date(t).toLocaleTimeString('ko-KR', { hour: '2-digit', minut
 // ───────────── 필드 이름 (한글) ─────────────
 const MONF = {
   name: ['이름', 'str'], hp: ['체력 (기본)', 'int', '1막 기준. 막·층 배율이 곱해진다'], hp1: ['1막 체력 (고정)', 'int', '막별 고정이 켜졌을 때 1막 체력. 0 = 기본 사용'], hp2: ['2막 체력', 'int', '2막 1층(7층) 체력, 그 뒤는 곡선 비율'],
-  atk: ['공격력 (기본)', 'int', '1막 곡선 기준'], atk2: ['2막부터 고정 공격', 'int', '곡선 대신, 막마다 +AtkFixAdd'], every: ['행동 주기 (턴)', 'int'], cost: ['예산 비용', 'int', '층 예산에서 빠지는 값. 0 = 예산 밖'],
+  atk: ['공격력 (기본)', 'int', '1막 곡선 기준'], atk2: ['2막부터 고정 공격', 'int', '곡선 대신, 막마다 +AtkFixAdd'], atkL: ['3~5막 보스·엘리트 공격 (고정)', 'int', '곡선 무시하고 이 값 그대로. 0 = 곡선'], every: ['행동 주기 (턴)', 'int'], cost: ['예산 비용', 'int', '층 예산에서 빠지는 값. 0 = 예산 밖'],
   armor: ['방어도', 'int', '맞을 때마다 피해 감소'], rune: ['룬 보호막', 'bool', '표시된 눈이 그 열에 있어야 피해'], heal: ['회복량', 'int'], back: ['뒷줄에서 시작', 'bool'], reinfOnly: ['증원으로만 나옴', 'bool'],
   hex: ['저주 (주사위 1로)', 'bool'], boom: ['자폭', 'bool'], boss: ['보스', 'bool'], elite: ['엘리트', 'bool'], split: ['쓰러지면 분열 → 몹', 'mob'], summon: ['소환하는 몹', 'mob'], summonMax: ['소환 최대 수', 'int'], summonLag: ['소환 지연 (턴)', 'int'],
   jinx: ['흑마법 (seal 리롤 봉인 / pair 페어 약화)', 'str'], ranged: ['뒷줄에서도 공격', 'bool'], lockDef: ['방어칸 잠금', 'bool'], tome: ['책장 (대마법사)', 'bool'], ban: ['금지된 눈', 'bool'], alt: ['공격·소환 번갈아', 'bool'],
@@ -25,13 +25,13 @@ const MON_CORE = ['hp', 'hp1', 'hp2', 'atk', 'atk2', 'every', 'cost', 'armor', '
 const STF = { cols: ['열 수', 'int'], rows: ['줄 수', 'int'], wide: ['동시에 서는 열 (0 = 전부)', 'int'], budget: ['예산', 'int', '몹 cost 합계만큼 뽑는다'], start: ['처음에 서는 마리', 'int'], every: ['증원 주기 (턴)', 'int'], boss: ['보스·엘리트', 'mob'], pool: ['몹 풀 (같은 몹 여러 장 = 더 자주)', 'mobs'], once: ['한 전투에 한 마리만', 'mobs'] };
 const CHF = { name: ['이름', 'str'], hp: ['체력', 'int'], dice: ['주사위 수', 'int'], rerolls: ['리롤 횟수', 'int'], pair: ['페어 배수', 'num'], triple: ['트리플 배수', 'num'], pierce: ['관통', 'bool'], storm: ['폭풍', 'bool'],
   skill: ['스킬', 'str'], charges: ['스킬 최대 충전', 'int'], chargeBy: ['충전 방식 (kill / perfect)', 'str'], recoil: ['퍼펙트 아닌 처치 자해', 'bool'], apen: ['방어도 관통', 'int'], rpen: ['룬 관통', 'int'], relic: ['고유 유물', 'str'], cost: ['해금 쇠조각', 'int'], line: ['한 줄 소개', 'str'], desc: ['설명', 'text'] };
-const PLF = { colMax: ['한 열에 최대', 'int0'], boardMax: ['판 위 동시 최대 (그룹 합계)', 'int0'], group: ['묶음 이름', 'str'], lane: ['선호 열', 'lane'], alone: ['빈 열에만', 'bool'], noStack: ['같은 종류 뒤에 안 섬', 'bool'], maxRow: ['이 줄보다 뒤에 안 섬 (1 = 맨 앞)', 'int0'], avoid: ['이 몹 있는 열 피함', 'mobs0'], pair: ['둘이 한 쌍', 'bool'] };
+const PLF = { colMax: ['한 열에 최대', 'int0'], boardMax: ['판 위 동시 최대 (그룹 합계)', 'int0'], group: ['묶음 이름', 'str'], lane: ['선호 열', 'lane'], alone: ['빈 열에만', 'bool'], noStack: ['같은 종류 뒤에 안 섬', 'bool'], maxRow: ['이 줄보다 뒤에 안 섬 (1 = 맨 앞)', 'int0'], avoid: ['이 몹 있는 열 피함', 'mobs0'], pair: ['둘이 한 쌍', 'bool'], lateMax: ['3막부터 판 위 최대', 'int0', '3막부터 판 위 최대 대신 쓴다'], lateGroup: ['3막부터 같이 세는 묶음', 'str'] };
 const LANES = { '': '아무 데나', edge: '가장자리', center: '가운데', near: '같은 종류 옆', far: '같은 종류와 떨어져' };
 const INJF = { mobs: ['끼울 몹', 'mobs'], acts: ['막 (비우면 전부)', 'iarr'], floors: ['막 안 1~6층별 마리 수', 'arr6'], first: ['증원 줄 몇 번째부터', 'int'], spacing: ['몇 칸 간격', 'int'] };
 const CON = {
   Act1HpF: '1막 층당 체력 +', Act1AtkF: '1막 층당 공격 +', ActHeal: '막 이동 회복 (최대 체력 비율)', ActHealEmber: '불씨 4단계+ 막 이동 회복', Act3Hp: '3막+ 체력 추가 (2막마다)', Act3Atk: '3막+ 공격 추가', Act3AtkF: '3막+ 층당 공격 추가', BossHp23: '2막+ 보스 체력 배수',
   Act3HpX: '3막 층별 체력 배수', Act3AtkX: '3막 층별 공격 배수', ActAtkX: '막별 공격 배수', AtkFixAdd: '막별 고정 공격 +', Act2Shift: '2막 곡선 시작 위치', Act2Slope: '2막 층당 곡선 기울기', HpBase: '2막+ 체력 곡선 기본', HpPerAct: '체력 곡선: 막당 +', HpPerFloor: '체력 곡선: 층 위치당 +',
-  AtkBase: '2막+ 공격 곡선 기본', AtkPerAct: '공격 곡선: 막당 +', AtkPerFloor: '공격 곡선: 층 위치당 +', ActArmor: '막별 최소 방어도', ActHpX: '막별 일반 몹 체력 배수', BossHpX: '막별 보스 체력 배수', MinDmgFrac: '막별 최소 피해 비율', QueueTick: '막별 증원 줄 단축', AtkFixMul: '막별 고정 공격 배수', ActFlat: '막별 체력 고정 (1 켜기 / 0 층별)',
+  AtkBase: '2막+ 공격 곡선 기본', AtkPerAct: '공격 곡선: 막당 +', AtkPerFloor: '공격 곡선: 층 위치당 +', ActArmor: '막별 최소 방어도', ActHpX: '막별 일반 몹 체력 배수', BossHpX: '막별 보스 체력 배수', MinDmgFrac: '막별 최소 피해 비율', QueueTick: '막별 증원 줄 단축', AtkFixMul: '막별 고정 공격 배수', ActFlat: '막별 체력 고정 (1 켜기 / 0 층별)', EveryCut: '막별 공격 주기 단축 (3턴 이상 몹)', CapDefX: '막별 최대 방어 가정 배수 (최악 턴 테스트용)',
   EndlessBudget: '무한 탑 예산', EndlessHpX: '무한 탑 웨이브마다 체력 ×', EndlessBoss: '무한 탑 보스 순서',
   StraightMult: '스트레이트 배수', TwoPairMult: '투페어 배수', LongMult: '롱 스트레이트 배수', FullMult: '풀하우스 배수', FourMult: '포카드 배수', FiveMult: '파이브카드 배수',
   ScrapKill: '처치 쇠조각', ScrapBoss: '보스 쇠조각', ScrapMin: '정산 최소', PerfectCap: '퍼펙트 쇠조각 최대', SettleRate: '런 → 대장간 환산율', GoldChance: '황금 고블린 확률', GoldHit: '황금 고블린 맞을 때 쇠조각', FloorScrap: '층 돌파 쇠조각 (× 막 안 층 번호)', GoldBase: '황금 고블린 보너스 기본', GoldPerAct: '황금 고블린 보너스 막당 +',
