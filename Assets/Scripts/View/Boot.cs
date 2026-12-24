@@ -20,6 +20,7 @@ namespace DiceKnight
             lg.transform.rotation = Quaternion.Euler(38, -32, 0); l.shadows = LightShadows.None;
             RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat; RenderSettings.ambientLight = new Color(.42f, .37f, .56f);
             new GameObject("Game").AddComponent<Game>();
+            new GameObject("DKLive").AddComponent<LiveBalance>();   // 밸런스 랩 수신 (웹 페이지가 SendMessage 로 표 값을 바꾼다)
         }
     }
 }

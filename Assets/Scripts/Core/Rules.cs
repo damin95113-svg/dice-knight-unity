@@ -110,20 +110,19 @@ namespace DiceKnight
         public const bool PerfectPipSum = true;   // 눈 합 퍼펙트: 주사위 눈의 순수 합 == 남은 체력이어도 퍼펙트 (사용자 2026-12-20)
         public static bool PerfectSplash = true;   // 퍼펙트 파편 on/off (옛 유물 테스트는 끄고 측정)
         public static bool UniqueOn = true;   // 측정·옛 테스트용: false면 사냥꾼의 표식 말고는 고유 유물 없이 시작 (웹판 패리티)
-        public static int HealAmt(State S) => Ch(S).id == "monk" ? MonkHeal : JsRound(S.max * .3);   // 수도사 회복 10 고정 (사용자 2026-12-24)
-        public const int MonkHeal = 10;
+        public static int HealAmt(State S) => Ch(S).id == "monk" ? MonkHeal : JsRound(S.max * HealPct);   // 수도사 회복 10 고정 (사용자 2026-12-24)
         public static CharDef Ch(State S) => CHARS[S.ch];
         // 쇠조각 (§2)
         // ScrapKill, ScrapBoss, ScrapMin → balance/balance.json
         public static bool ShopFloor(int stage) => !ActEnd(stage) && !EliteFloor(stage);   // 쉼터는 매 층 뒤, 보스(막 끝)·엘리트 층 뒤만 빼고 (사용자 2026-12-22)
         public const string PerfectId = "perfect";   // Ev burst t (유물이 아님)   // 퍼펙트 처치 쇠조각 = 지금 콤보 (1, 2, 2, 2, …)
-        public static int ScrapFloor(int stage) => JsRound(3.5 * (stage % 6 + 1));   // 막마다 4,7,11,14,18,21 (예전 5×층의 약 70%)
+        public static int ScrapFloor(int stage) => JsRound(FloorScrap * (stage % 6 + 1));   // 막마다 4,7,11,14,18,21 (예전 5×층의 약 70%)
         // SettleRate → balance/balance.json
         public static int ScrapSettle(State S) { int e = JsRound((S.scrap + S.scrapSpent) * SettleRate); return S.ember > 0 ? JsRound(Math.Max(ScrapMin, e) * (1 + .1 * S.ember)) : Math.Max(ScrapMin, e); }   // 번 총량 기준 (상점에서 쓴 것도 정산에 든다)   // 불씨 단계당 +10%
         // 황금 고블린 (사용자 2026-12-19: 5% 이하, 2막부터, 한 턴만 산다, 때릴수록 많이 떨군다)
         // GoldChance, GoldHit → balance/balance.json
-        public static int GoldBonus(int stage) => 3 + 3 * Act(stage);   // 처치 보너스 (2막 6, 3막 9)
-        public static int GoldSteal(int stage) => 3 + 3 * Act(stage);   // 달아나며 훔치는 양 (가진 만큼까지)
+        public static int GoldBonus(int stage) => GoldBase + GoldPerAct * Act(stage);   // 처치 보너스 (2막 6, 3막 9)
+        public static int GoldSteal(int stage) => GoldBase + GoldPerAct * Act(stage);   // 달아나며 훔치는 양 (가진 만큼까지)
         public const int EmberMax = 6;
         // FaceCost → balance/balance.json
         public const int MaxMarksPerDie = 2;
@@ -157,8 +156,8 @@ namespace DiceKnight
         // 막 톱니 곡선: 1막은 예전 선형 그대로(패리티), 2·3막은 막 첫 층에서 낮아졌다가 완만히 오른다
         // Act1HpF → balance/balance.json
         public static bool Inflate = true;   // 측정용: false = 묶음 1217b 이전 곡선
-        public static double HpK(int s) { if (Endless(s)) return HpK(STAGES.Length - 1) * Math.Pow(EndlessHpX, Math.Min(Wave(s), 60)); int a = s / 6, f = s % 6; return a == 0 ? 1 + Act1HpF * s : Inflate ? 1.3 + .5 * a + .22 * CurveF(s) + Act3Hp * (a / 2) : 1.2 + .4 * a + .12 * f; }   // 무한: 60웨이브에서 배율 멈춤 (체력 int 넘침 방지)
-        public static double AtkK(int s) { int a = s / 6, f = s % 6; return a == 0 ? 1 + .15 * s : Inflate ? 1.15 + .35 * a + .12 * CurveF(s) + (Act3Atk + Act3AtkF * f) * (a / 2) : 1.1 + .3 * a + .08 * f; }
+        public static double HpK(int s) { if (Endless(s)) return HpK(STAGES.Length - 1) * Math.Pow(EndlessHpX, Math.Min(Wave(s), 60)); int a = s / 6, f = s % 6; return a == 0 ? 1 + Act1HpF * s : Inflate ? HpBase + HpPerAct * a + HpPerFloor * CurveF(s) + Act3Hp * (a / 2) : 1.2 + .4 * a + .12 * f; }   // 무한: 60웨이브에서 배율 멈춤 (체력 int 넘침 방지)
+        public static double AtkK(int s) { int a = s / 6, f = s % 6; return a == 0 ? 1 + Act1AtkF * s : Inflate ? AtkBase + AtkPerAct * a + AtkPerFloor * CurveF(s) + (Act3Atk + Act3AtkF * f) * (a / 2) : 1.1 + .3 * a + .08 * f; }
         // 2막 일반층 곡선 위치 (사용자 2026-12-21 "2막 5층 밸런스가 1층부터"): 7~11층 = Act2Shift + 층×Act2Slope (보스층은 그대로). Act2Shift·Act2Slope → balance/balance.json
         static double CurveF(int s) { int a = s / 6, f = s % 6; return a == 1 && f < 5 ? Act2Shift + f * Act2Slope : f; }
         // Act3Hp, Act3Atk, Act3AtkF, BossHp23 → balance/balance.json
