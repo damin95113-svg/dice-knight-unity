@@ -42,11 +42,11 @@ namespace DiceKnight
         // 판 위 같은 그룹(또는 같은 종류) 수
         static int GroupCount(State S, string t, PlaceDef p) => p.group == null ? S.cols.Sum(col => col.Count(m => m.t == t)) : S.cols.Sum(col => col.Count(m => Place(m.t).group == p.group));
         // 표 규칙만 본다 (줄 수·보스 열·처음 배치 뒷줄형은 CanPlace)
-        static bool PlaceOk(State S, int c, string t)
+        static bool PlaceOk(State S, int c, string t, bool late = true)   // late false: 보스가 직접 부르는 몹은 3막 판 위 최대 수(lateMax)를 따르지 않는다 (보스 소환 상한이 따로 있다)
         {
             var p = Place(t); if (ReferenceEquals(p, NoRule)) return true; var col = S.cols[c];
             if (p.alone && (col.Count > 0 || Held(S, c))) return false;
-            if (p.lateMax > 0 && Act(S.stage) >= 2) { string g = LateGroup(t); if (S.cols.Sum(col => col.Count(m => LateGroup(m.t) == g)) >= p.lateMax) return false; }
+            if (p.lateMax > 0 && Act(S.stage) >= 2) { if (late) { string g = LateGroup(t); if (S.cols.Sum(col => col.Count(m => LateGroup(m.t) == g)) >= p.lateMax) return false; } }
             else if (p.boardMax > 0 && GroupCount(S, t, p) >= p.boardMax) return false;
             if (p.colMax > 0 && col.Count(m => m.t == t) >= p.colMax) return false;
             if (p.noStack && col.Count > 0 && col[col.Count - 1].t == t) return false;

@@ -108,6 +108,9 @@ namespace DiceKnight
         // 3막부터 일반 몹 공격 주기를 EveryCut[막] 만큼 줄인다 (3턴 이상 공격 몹만: 폭탄·회복·소환·부화 제외): 한 방은 작게, 대신 자주 (사용자 2026-12-24 "공격턴 나눠")
         public static int LateEvery(MonDef m, int s) => m.every >= 3 && m.atk > 0 && m.heal == 0 && m.summon == null && m.hatch == null && !m.boss && !m.elite && !m.boom && !m.royal && !m.kguard ? Math.Max(2, m.every - EveryCut[Math.Min(Act(s), EveryCut.Length - 1)]) : m.every;
 
+        // 회복 몹(사제): 3막부터 막 체력 배율(ActHpX)은 회복량에 얹지 않는다. 체력을 크게 올려도 회복이 따라 불어나 끝없이 버티지 않게 (2026-12-24)
+        public static double HealDiv(MonDef m, int s) => !m.boss && !m.elite && Act(s) >= 2 && s < STAGES.Length ? Math.Max(1, ActHpX[Math.Min(Act(s), ActHpX.Length - 1)]) : 1;
+
         public static void LateStagger(State S)
         {
             if (QueueTick[Math.Min(Act(S.stage), QueueTick.Length - 1)] <= 0) return;
