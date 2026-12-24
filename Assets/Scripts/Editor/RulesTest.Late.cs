@@ -23,6 +23,8 @@ public static partial class RulesTest
         // 군기: 다른 앞줄 적은 한 방에 최대 체력 절반까지만
         { var S = One(C(L("slime"), L("goblin", "bannerman"))); var m = S.cols[0][0]; int cap = (m.max + 1) / 2; R.Hit(S, 0, 999, false, new List<Ev>()); A(S.cols[0].Count == 1 && m.hp == m.max - cap, "banner caps a hit to half max " + m.hp + "/" + m.max);
           S.cols[1].Clear(); R.Hit(S, 0, 999, false, new List<Ev>()); A(S.cols[0].Count == 0, "no banner: one hit kills"); }
+        { var S = One(C(L("bomb"), L("goblin", "bannerman"))); R.Hit(S, 0, 999, false, new List<Ev>()); A(S.cols[0].Count == 0, "banner does not shield bombs (one hit kills a bomb)");
+          S = One(C(L("bomb"), L("goblin"), L("goblin"))); S.stage = 15; S.cols[0][0].cd = 4; R.LateStagger(S); A(S.cols[0][0].cd == 4, "stagger leaves bomb countdown alone"); }
         // 침묵: 앞줄에서 행동하면 유물 하나가 잠든다 (고유 제외), 쓰러뜨리면 깨어난다
         { var S = One(C(L("mutemonk")), "kshield", "fourth", "thorns", "fang"); var m = S.cols[0][0]; m.cd = 1; S.block = 99; R.ResolveEnemies(S); A(S.mute == "fang" && !R.Has(S, "fang") && R.Has(S, "kshield") && R.Has(S, "fourth"), "silence mutes the newest eligible relic " + S.mute);
           R.Hit(S, 0, 999, false, new List<Ev>()); A(S.mute == null && R.Has(S, "fang"), "relic wakes when the monk dies"); }

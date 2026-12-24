@@ -2,7 +2,7 @@
 // 커진 빌드(주사위 수·유물 수·한 칸 몰빵·광역 삭제·방어 쌓기)에 적이 하나씩 답하게 한다. 필드는 MonDef라 balance.json 어느 몹에도 붙는다.
 //  plates N 겹방패: 주사위 공격 한 번에 한 겹만 벗겨지고 피해는 없다 (유물 피해는 막힘). 다 벗기면 그때부터 맞는다. 한 턴 동안 안 맞으면 적 턴 끝에 1겹 다시 (최대 N)
 //  sunder   파갑:   이 적의 공격은 방어 주사위로 절반까지만 막힌다 (나머지는 그대로 들어온다)
-//  banner   군기:   살아 있는 동안 다른 앞줄 적은 한 번에 최대 체력의 절반까지만 맞는다 (한 방에 못 잡는다)
+//  banner   군기:   살아 있는 동안 다른 앞줄 적은 한 번에 최대 체력의 절반까지만 맞는다 (한 방에 못 잡는다). 폭탄벌레(boom)는 빼고 (사용자 2026-12-24 "군기수랑 자폭병 같이뜨면 무조건 죽음")
 //  silence  침묵:   앞줄에서 행동할 때마다 가장 최근에 얻은 유물 하나를 잠재운다 (고유·주사위 수·최대 체력 유물 제외). 이 적이 앞줄에서 사라지면 깨어난다
 // 보스 관문 (Gate): 보스는 한 턴에 다음 페이즈 경계 아래로 내려가지 않는다 (페이즈를 건너뛰지 못함)
 // 강타 (Sunder 상수): 종지기 타종·마지막 눈 종말은 방어로 절반까지만 막는다
@@ -45,7 +45,7 @@ namespace DiceKnight
             var T = MON[m.t];
             if (T.plates > 0 && Plates(m) > 0 && !dice) { ev.Add(new Ev { k = "miss", c = c, t = "겹방패" }); return true; }   // 유물 피해는 겹방패에 막힌다 (벗기는 건 주사위 공격만)
             if (T.plates > 0 && Plates(m) > 0) { m.pl--; m.hurt = true; ev.Add(new Ev { k = "miss", c = c, t = m.pl > 0 ? "겹방패 " + m.pl : "방패 깨짐" }); return true; }
-            if (!T.banner && !T.boss && d > 1 && BannerOn(S)) { int cap = Math.Max(1, (m.max + 1) / 2); if (d > cap) { d = cap; ev.Add(new Ev { k = "cap", c = c, v = cap }); } }
+            if (!T.banner && !T.boss && !T.boom && d > 1 && BannerOn(S)) { int cap = Math.Max(1, (m.max + 1) / 2); if (d > cap) { d = cap; ev.Add(new Ev { k = "cap", c = c, v = cap }); } }
             return false;
         }
 
@@ -109,7 +109,7 @@ namespace DiceKnight
             if (QueueTick[Math.Min(Act(S.stage), QueueTick.Length - 1)] <= 0) return;
             for (int c = 0; c < S.cols.Count; c++) for (int r = 0; r < S.cols[c].Count; r++)
             {
-                var m = S.cols[c][r]; var T = MON[m.t]; if (T.boss || T.elite || T.royal || T.kguard || m.every <= 2) continue;   // 근위대는 창을 세운 채(대기 1) 나온다
+                var m = S.cols[c][r]; var T = MON[m.t]; if (T.boss || T.elite || T.royal || T.kguard || T.boom || m.every <= 2) continue;   // 근위대는 창을 세운 채(대기 1) 나온다
                 m.cd = 2 + (c + r) % (m.every - 1);
             }
         }
