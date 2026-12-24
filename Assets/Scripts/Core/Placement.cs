@@ -14,6 +14,8 @@ namespace DiceKnight
         public bool noStack;    // 같은 종류 바로 뒤에 서지 않는다
         public int colMax;      // 한 열에 이 종류 최대 수 (0 = 제한 없음)
         public int boardMax;    // 판 위에 동시에 최대 수 (group 이 있으면 그룹 합계, 0 = 제한 없음)
+        public string lateGroup;   // lateMax 를 함께 세는 묶음 (3막부터만, 비면 group 또는 같은 종류)
+        public int lateMax;     // 3막부터 boardMax 대신 쓰는 판 위 최대 수 (0 = boardMax 그대로, 사용자 2026-12-24 최악 피해 상한)
         public string group;    // boardMax 를 함께 세는 묶음 이름 (예: dark = 흑마법사·흑마녀)
         public string lane;     // 선호 열: null/any, edge 가장자리, center 가운데, near 같은 종류 옆, far 같은 종류와 떨어져
         public string[] avoid;  // 이 몹들이 있는 열에는 서지 않는다
@@ -44,7 +46,8 @@ namespace DiceKnight
         {
             var p = Place(t); if (ReferenceEquals(p, NoRule)) return true; var col = S.cols[c];
             if (p.alone && (col.Count > 0 || Held(S, c))) return false;
-            if (p.boardMax > 0 && GroupCount(S, t, p) >= p.boardMax) return false;
+            if (p.lateMax > 0 && Act(S.stage) >= 2) { string g = LateGroup(t); if (S.cols.Sum(col => col.Count(m => LateGroup(m.t) == g)) >= p.lateMax) return false; }
+            else if (p.boardMax > 0 && GroupCount(S, t, p) >= p.boardMax) return false;
             if (p.colMax > 0 && col.Count(m => m.t == t) >= p.colMax) return false;
             if (p.noStack && col.Count > 0 && col[col.Count - 1].t == t) return false;
             if (p.maxRow > 0 && col.Count >= p.maxRow) return false;
@@ -52,7 +55,8 @@ namespace DiceKnight
             return true;
         }
         // 자리 제약이 있어서 기다릴 수 있는 몹 (증원 줄에서 설 곳이 없으면 다음 몹이 먼저)
-        public static bool Picky(string t) { var p = Place(t); return p.alone || p.boardMax > 0; }
+        public static bool Picky(string t) { var p = Place(t); return p.alone || p.boardMax > 0 || p.lateMax > 0; }
+        public static string LateGroup(string t) { var p = Place(t); return p.lateGroup ?? p.group ?? t; }
         // 선호 열로 좁힌다 (후보가 남을 때만). 난수를 쓰지 않는다
         static List<int> LanePref(State S, string t, List<int> ok)
         {

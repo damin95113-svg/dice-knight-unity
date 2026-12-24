@@ -17,6 +17,7 @@ namespace DiceKnight
     {
         public int plates;     // 겹방패 수
         public bool sunder;    // 파갑 공격
+        public int atkL;       // 보스·엘리트: 3~5막 자기 층에서 쓰는 공격력 그대로 (곡선 무시, 사용자 2026-12-24 최악 피해 상한)
         public bool banner;    // 군기 (다른 앞줄 적 한 방 피해 상한 = 최대 체력 절반)
         public bool silence;   // 침묵 (유물 하나 잠재움)
         public int hp1;        // 1막 고정 체력 (막별 체력 고정이 켜졌을 때만, 0 = 배율대로; 사용자 2026-12-23 "닭 체력 1막 12")
@@ -103,14 +104,17 @@ namespace DiceKnight
             if (!any) S.mute = null;
         }
 
-        // 층 시작: 3막부터(QueueTick 막) 일반 몹의 첫 대기를 열·줄마다 엇갈리게 (2 … every). 뒷줄 대기가 흐르는 막이라 다 같이 덤비는 한 방을 막는다
+        // 층 시작: 3막부터(QueueTick 막) 일반 몹의 첫 대기를 열·줄마다 엇갈리게 (2 … every, 1·2턴 몹은 every 또는 every+1). 뒷줄 대기가 흐르는 막이라 다 같이 덤비는 한 방을 막는다
+        // 3막부터 일반 몹 공격 주기를 EveryCut[막] 만큼 줄인다 (3턴 이상 공격 몹만: 폭탄·회복·소환·부화 제외): 한 방은 작게, 대신 자주 (사용자 2026-12-24 "공격턴 나눠")
+        public static int LateEvery(MonDef m, int s) => m.every >= 3 && m.atk > 0 && m.heal == 0 && m.summon == null && m.hatch == null && !m.boss && !m.elite && !m.boom && !m.royal && !m.kguard ? Math.Max(2, m.every - EveryCut[Math.Min(Act(s), EveryCut.Length - 1)]) : m.every;
+
         public static void LateStagger(State S)
         {
             if (QueueTick[Math.Min(Act(S.stage), QueueTick.Length - 1)] <= 0) return;
             for (int c = 0; c < S.cols.Count; c++) for (int r = 0; r < S.cols[c].Count; r++)
             {
-                var m = S.cols[c][r]; var T = MON[m.t]; if (T.boss || T.elite || T.royal || T.kguard || T.boom || m.every <= 2) continue;   // 근위대는 창을 세운 채(대기 1) 나온다
-                m.cd = 2 + (c + r) % (m.every - 1);
+                var m = S.cols[c][r]; var T = MON[m.t]; if (T.boss || T.elite || T.royal || T.kguard || T.boom) continue;   // 근위대는 창을 세운 채(대기 1) 나온다
+                m.cd = m.every <= 2 ? m.every + (c + r) % 2 : 2 + (c + r) % (m.every - 1);   // 1·2턴 몹은 이웃 칸끼리 한 턴씩 어긋난다 (사용자 2026-12-24 "공격턴 나눠")
             }
         }
 
