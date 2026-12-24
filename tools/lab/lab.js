@@ -526,6 +526,18 @@ function flashGame(n) { const e = $('#applied'); e.textContent = '게임에 ' + 
 function loadScript(src) { return new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => no(new Error(src + ' 못 불러옴')); document.body.appendChild(s); }); }
 async function startGame() {
   const base = 'builds/' + BUILD.id + '/Build/';
+  // 키보드: Unity 웹빌드는 창 전체의 키 입력을 가져가 막는다 (WebGLInput.captureAllKeyboardInput). 그러면 랩의 글자 칸에 영문·숫자가 안 쳐진다.
+  // 지금부터 window·document 에 붙는 키 리스너(= Unity 것)는 입력 칸에서 친 키를 받지 않게 감싼다. 랩 자신의 리스너는 이미 붙어 있어 그대로
+  const field = e => { const t = e.target; return t && t.closest && !!t.closest('input,textarea,select,[contenteditable]'); };
+  const addEL = EventTarget.prototype.addEventListener, rmEL = EventTarget.prototype.removeEventListener, wrapped = new WeakMap();
+  EventTarget.prototype.addEventListener = function (type, fn, opt) {
+    if ((this === window || this === document) && /^key(down|up|press)$/.test(type) && typeof fn === 'function') {
+      let w = wrapped.get(fn); if (!w) { w = function (e) { if (field(e)) return; return fn.call(this, e); }; wrapped.set(fn, w); }
+      return addEL.call(this, type, w, opt);
+    }
+    return addEL.call(this, type, fn, opt);
+  };
+  EventTarget.prototype.removeEventListener = function (type, fn, opt) { return rmEL.call(this, type, wrapped.get(fn) || fn, opt); };
   // 오디오: 입력마다 깨운다 (임베드 프레임)
   const O = window.AudioContext || window.webkitAudioContext;
   if (O) { const all = []; function W(...a) { const c = new O(...a); all.push(c); return c; } W.prototype = O.prototype; window.AudioContext = W; if (window.webkitAudioContext) window.webkitAudioContext = W;
