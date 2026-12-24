@@ -509,15 +509,61 @@ async function startGame() {
 function itemHTML(k, v, who, at, extraBtn) {
   return `<div class="item"><span class="k" data-go="${esc(k)}">${esc(label(k))}</span><span class="t">${esc(show(baseOf(k)))} →</span><span class="v">${esc(show(v))}</span><span class="grow"></span><span class="t">${esc(who)} · ${esc(ago(at))}</span>${extraBtn}</div>`;
 }
+// 한 줄 설명: "무엇이 · 얼마에서 얼마로 · 얼마나"
+function explain(k, v) {
+  const b = baseOf(k), L = label(k);
+  if (typeof b === 'number' && typeof +v === 'number' && !Array.isArray(v) && v !== '' && !isNaN(+v)) {
+    const d = +v - b, pc = b ? Math.round(100 * d / b) : null, dir = d > 0 ? '올림' : d < 0 ? '내림' : '그대로';
+    return { what: L, from: show(b), to: show(v), why: `${d > 0 ? '+' : ''}${+d.toFixed(3)}${pc !== null && d ? ` (${pc > 0 ? '+' : ''}${pc}%)` : ''} ${dir}` };
+  }
+  const numArr = a => Array.isArray(a) && a.length && a.every(x => typeof x === 'number' || (x !== '' && !isNaN(+x)));
+  if (numArr(b) && numArr(v)) {
+    const parts = []; for (let i = 0; i < Math.max(b.length, v.length); i++) if (b[i] !== v[i]) parts.push(`${i + 1}막 ${b[i] ?? '–'}→${v[i] ?? '–'}`);
+    return { what: L, from: '', to: '', why: parts.join(' · ') || '그대로' };
+  }
+  if (Array.isArray(v) || Array.isArray(b)) {
+    const cnt = a => { const c = {}; for (const x of a || []) c[x] = (c[x] || 0) + 1; return c; }, cb = cnt(b), cv = cnt(v), out = [];
+    for (const id of new Set([...Object.keys(cb), ...Object.keys(cv)])) { const d = (cv[id] || 0) - (cb[id] || 0); if (d) out.push(`${mname(id)} ${d > 0 ? '+' : ''}${d}장`); }
+    return { what: L, from: '', to: '', why: out.join(' · ') || '순서만 바뀜' };
+  }
+  return { what: L, from: show(b), to: show(v), why: '' };
+}
+function exHTML(k, v, tail) {
+  const e = explain(k, v);
+  return `<div class="ex"><div class="exl"><span class="k" data-go="${esc(k)}">${esc(e.what)}</span>${e.from || e.to ? `<span class="ft"><s>${esc(e.from)}</s> → <b>${esc(e.to)}</b></span>` : ''}${e.why ? `<span class="why">${esc(e.why)}</span>` : ''}</div>${tail || ''}</div>`;
+}
+function curChanges() { const o = {}; for (const [k, x] of ov) o[k] = x.v; for (const [k, v] of mine) o[k] = v; return o; }
+function autoNote(ch) {
+  const ks = Object.keys(ch); if (!ks.length) return '';
+  const g = {}; for (const k of ks) { const p = k.split('.'); const t = p[0] === 'mon' ? '몬스터' : p[0] === 'stage' ? '층 구성' : p[0] === 'char' ? '캐릭터' : p[0] === 'place' || p[0] === 'inject' ? '배치 규칙' : p[0] === 'curve' ? '막별 곡선' : '기타'; (g[t] = g[t] || []).push(k); }
+  return Object.entries(g).map(([t, a]) => `${t} ${a.length}개`).join(', ');
+}
+let subOpen = false;
+function renderSubForm() {
+  const f = $('#subform'); f.hidden = !subOpen; if (!subOpen) return;
+  const ch = curChanges(), ks = Object.keys(ch);
+  const incl = `<b>이 수정안에 들어가는 것 ${ks.length}개</b> <small>${esc(autoNote(ch))}</small>${ks.map(k => exHTML(k, ch[k])).join('') || '<p class="empty">아직 바꾼 값이 없어요.</p>'}`;
+  if ($('#subfm')) { $('#subfm .incl').innerHTML = incl; $('#subfm [type=submit]').disabled = !ks.length; return; }
+  const keep = { t: $('#subt')?.value || '', n: $('#subn')?.value || '' };
+  f.innerHTML = `<form id="subfm"><h3>수정안 제출</h3>
+    <label class="fl2"><span>제목</span><input id="subt" type="text" maxlength="60" required placeholder="예: 2막 몹 수 줄이고 오크 체력 올림" autocomplete="off"></label>
+    <label class="fl2"><span>설명 <small>왜 바꿨는지, 해 보니 어땠는지</small></span><textarea id="subn" rows="4" maxlength="1500" placeholder="예: 8층에서 몹이 너무 많이 몰려서 몹 총량을 줄였어요. 대신 오크가 너무 쉽게 죽어서 체력을 올렸어요."></textarea></label>
+    <div class="incl">${incl}</div>
+    <div class="acts"><button type="submit" class="pri" ${ks.length ? '' : 'disabled'}>제출하기</button><button type="button" id="subx">취소</button></div></form>`;
+  $('#subt').value = keep.t; $('#subn').value = keep.n;
+}
 function renderChanged() {
-  const M = [...mine.entries()];
-  $('#mine').innerHTML = M.length ? `<h3>나만 시험 중 ${M.length}개</h3><div class="acts"><button type="button" id="pushmine">모두 공유로 올리기</button><button type="button" id="dropmine">버리기</button></div>`
-    + M.map(([k, v]) => itemHTML(k, v, '나', Date.now(), `<button class="sm" type="button" data-pushone="${esc(k)}">올리기</button>`)).join('') : '';
-  const L = [...ov.values()].sort((a, b) => b.at - a.at);
-  $('#chg').innerHTML = `<h3>공유된 변경 ${L.length}개</h3>` + (L.length ? L.map(o => itemHTML(o.k, o.v, nm(o.by), o.at, `<button class="sm" type="button" data-reset="${esc(o.k)}">되돌리기</button>`)).join('') : '<p class="empty">아직 바뀐 값이 없어요. 기본값 그대로 플레이 중.</p>');
-  $('#sets').innerHTML = `<h3>값 묶음 (안)</h3><p class="note">지금 공유된 변경을 이름 붙여 저장해 두고, 나중에 통째로 불러와 비교해요. 불러오면 지금 변경은 그 묶음으로 바뀌어요.</p>
-    <form id="setf"><input id="setn" type="text" maxlength="60" placeholder="묶음 이름 (예: 3막 쉽게 A안)" autocomplete="off"><button type="submit">지금 값 저장 (${ov.size}개)</button></form>`
-    + (sets.length ? sets.map(s => `<div class="item"><b>${esc(s.name)}</b><span class="t">${Object.keys(s.changes || {}).length}개 · ${esc(nm(s.by))} · ${esc(ago(s.at))}</span><span class="grow"></span><button class="sm" type="button" data-loadset="${esc(s.id)}">불러오기</button>${s.by === myId ? `<button class="sm" type="button" data-delset="${esc(s.id)}">지우기</button>` : ''}</div>`).join('') : '<p class="empty">저장한 묶음이 없어요.</p>');
+  const M = [...mine.entries()], L = [...ov.values()].sort((a, b) => b.at - a.at), n = new Set([...ov.keys(), ...mine.keys()]).size;
+  $('#subhead').innerHTML = `<div class="subh"><div><h2>수정사항 <span class="num">${n}</span></h2><p>지금 게임에 들어간 값 중 기본값과 다른 것이에요. 다 고쳤으면 수정안으로 제출해 팀에 남겨요.</p></div><button type="button" id="subopen" class="pri" ${n ? '' : 'disabled'}>수정 제출</button></div>`;
+  renderSubForm();
+  $('#mine').innerHTML = M.length ? `<h3>나만 시험 중 <span class="num">${M.length}</span></h3><p class="note">아직 팀과 공유하지 않은 값이에요.</p><div class="acts"><button type="button" id="pushmine">모두 공유로 올리기</button><button type="button" id="dropmine">버리기</button></div>`
+    + M.map(([k, v]) => exHTML(k, v, `<div class="exr"><span class="t">나</span><button class="sm" type="button" data-pushone="${esc(k)}">올리기</button></div>`)).join('') : '';
+  $('#chg').innerHTML = `<h3>팀이 같이 쓰는 수정사항 <span class="num">${L.length}</span></h3>` + (L.length ? L.map(o => exHTML(o.k, o.v, `<div class="exr"><span class="t">${esc(nm(o.by))} · ${esc(ago(o.at))}</span><button class="sm" type="button" data-reset="${esc(o.k)}">되돌리기</button></div>`)).join('') : '<p class="empty">아직 바뀐 값이 없어요. 기본값 그대로 플레이 중이에요.</p>');
+  $('#sets').innerHTML = `<h3>제출된 수정안 <span class="num">${sets.length}</span></h3><p class="note">"불러와 플레이"를 누르면 지금 수정사항이 그 수정안으로 바뀌어요 (팀 모두에게).</p>`
+    + (sets.length ? sets.map(s => { const ch = s.changes || {}, ks = Object.keys(ch);
+      return `<article class="prop"><header><b>${esc(s.name)}</b><span class="t">${esc(nm(s.by))} · ${esc(ago(s.at))} · ${ks.length}개${s.build ? ' · 빌드 ' + esc(s.build) : ''}</span></header>
+        ${s.note ? `<p class="pn">${esc(s.note)}</p>` : ''}<details><summary>들어간 내용 ${ks.length}개 <small>${esc(autoNote(ch))}</small></summary>${ks.map(k => exHTML(k, ch[k])).join('')}</details>
+        <div class="acts"><button class="sm" type="button" data-loadset="${esc(s.id)}">불러와 플레이</button><button class="sm" type="button" data-copyset="${esc(s.id)}">글로 복사</button>${s.by === myId ? `<button class="sm" type="button" data-delset="${esc(s.id)}">지우기</button>` : ''}</div></article>`; }).join('') : '<p class="empty">아직 제출된 수정안이 없어요.</p>');
   resolveNames([...L.map(o => o.by), ...sets.map(s => s.by)]);
 }
 let logKey = null;
@@ -651,6 +697,11 @@ document.addEventListener('click', e => {
   if (t.dataset.undo) { const l = logs.find(x => x.id === t.dataset.undo); if (l) withShared(() => commit(l.k, l.from)); return; }
   if (t.dataset.pushone) { const k = t.dataset.pushone, v = mine.get(k); mine.delete(k); withShared(() => commit(k, v, true)); return; }
   if (t.dataset.loadset) { const s = sets.find(x => x.id === t.dataset.loadset); if (!s) return; const ch = s.changes || {}; withShared(() => { for (const k of new Set([...ov.keys(), ...Object.keys(ch)])) commit(k, k in ch ? ch[k] : baseOf(k)); }); toast('"' + s.name + '" 불러옴'); return; }
+  if (t.id === 'subopen') { subOpen = true; renderSubForm(); $('#subt')?.focus(); return; }
+  if (t.id === 'subx') { subOpen = false; $('#subform').innerHTML = ''; renderSubForm(); return; }
+  if (t.dataset.copyset) { const s = sets.find(x => x.id === t.dataset.copyset); if (!s) return; const ch = s.changes || {};
+    const txt = `[수정안] ${s.name} (${nm(s.by)}, ${new Date(s.at).toLocaleString('ko-KR')})\n${s.note ? s.note + '\n' : ''}` + Object.keys(ch).map(k => { const x = explain(k, ch[k]); return `- ${x.what}${x.from || x.to ? ': ' + x.from + ' → ' + x.to : ''}${x.why ? ' (' + x.why + ')' : ''}`; }).join('\n') + '\n\nJSON: ' + JSON.stringify(ch);
+    navigator.clipboard.writeText(txt).then(() => toast('복사했어요'), () => toast('복사 못 함', true)); return; }
   if (t.dataset.delset) { db?.doc('sets/' + t.dataset.delset).delete().catch(er => toast('지우지 못함: ' + (er?.message || er), true)); return; }
   if (t.id === 'undo') { doUndo(); return; }
   if (t.id === 'widen') { document.body.classList.toggle('wide'); t.textContent = document.body.classList.contains('wide') ? '게임 크게' : '표 크게'; return; }
@@ -668,11 +719,12 @@ document.addEventListener('click', e => {
   }
 });
 document.addEventListener('submit', async e => {
-  if (e.target.id !== 'setf') return; e.preventDefault();
-  const n = $('#setn').value.trim(); if (!n) { toast('묶음 이름을 넣어 주세요', true); return; }
-  if (!db) { toast('공유 연결이 없어 저장할 수 없어요', true); return; }
-  const o = {}; for (const [k, x] of ov) o[k] = x.v;
-  try { await db.collection('sets').add({ name: n, changes: o, by: myId, at: Date.now() }); toast('"' + n + '" 저장 (' + ov.size + '개)'); } catch (er) { toast('저장 못 함: ' + (er?.message || er), true); }
+  if (e.target.id !== 'subfm') return; e.preventDefault();
+  const n = $('#subt').value.trim(), note = $('#subn').value.trim(); if (!n) { toast('제목을 넣어 주세요', true); return; }
+  if (!db) { toast('공유 연결이 없어 제출할 수 없어요', true); return; }
+  const o = curChanges(), c = Object.keys(o).length;
+  try { await db.collection('sets').add({ name: n, note, changes: o, build: String(BUILD?.id || ''), by: myId, at: Date.now() }); subOpen = false; $('#subform').innerHTML = ''; renderChanged(); toast('수정안 "' + n + '" 제출 (' + c + '개)');
+    db.collection('chat').add({ t: '수정안 제출: ' + n + ' (' + c + '개)', by: myId, at: Date.now() }).catch(() => {}); } catch (er) { toast('제출 못 함: ' + (er?.message || er), true); }
 });
 $('#chatk').addEventListener('click', () => { chatKey = null; $('#chatk').hidden = true; });
 $('#chatf').addEventListener('submit', async e => {

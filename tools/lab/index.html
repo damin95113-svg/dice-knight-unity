@@ -36,7 +36,7 @@
   <aside id="panel">
     <nav id="tabs" role="tablist">
       <button data-tab="edit" class="on">값 고치기</button>
-      <button data-tab="changed">바뀐 값 <span id="nchg">0</span></button>
+      <button data-tab="changed">수정사항 <span id="nchg">0</span></button>
       <button data-tab="log">기록</button>
       <button data-tab="chat">대화 <span id="nchat"></span></button>
     </nav>
@@ -50,15 +50,19 @@
     </div>
     <div id="insp" aria-live="polite"></div>
     <div id="tab-changed" class="tab" hidden>
-      <div class="acts">
-        <button id="copyjson" type="button">변경값 JSON 복사</button>
-        <button id="toclaude" type="button" hidden>Claude에게 반영 요청</button>
-        <button id="resetall" type="button" class="warn">모두 기본값으로</button>
-      </div>
-      <p class="note">게임 표(balance.json)에 넣을 때: 복사한 JSON을 파일로 저장해 <code>python tools/bal.py lab 파일.json</code>, 또는 Claude에게 "밸런스 랩 값 반영해"라고 하면 됩니다.</p>
+      <div id="subhead"></div>
+      <div id="subform" hidden></div>
       <div id="mine"></div>
       <div id="chg"></div>
       <div id="sets"></div>
+      <details class="tools"><summary>게임 표에 넣기 · 전부 되돌리기</summary>
+        <div class="acts">
+          <button id="copyjson" type="button">수정사항 JSON 복사</button>
+          <button id="toclaude" type="button" hidden>Claude에게 반영 요청</button>
+          <button id="resetall" type="button" class="warn">모두 기본값으로</button>
+        </div>
+        <p class="note">게임 표(balance.json)에 넣을 때: 복사한 JSON을 파일로 저장해 <code>python tools/bal.py lab 파일.json</code>, 또는 Claude에게 "밸런스 랩 수정안 반영해"라고 하면 돼요.</p>
+      </details>
     </div>
     <div id="tab-log" class="tab" hidden><div id="logl"></div></div>
     <div id="tab-chat" class="tab" hidden>
