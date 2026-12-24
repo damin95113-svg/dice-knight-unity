@@ -20,7 +20,7 @@ namespace DiceKnight
         string last; float next;
         readonly List<string> bad = new List<string>();
 
-        void Start() => DKLiveReady();
+        void Start() { Rules.LiveKeep = true; DKLiveReady(); }
 
         // 페이지가 부른다 (SendMessage). 결과 "n개|모르는키,…"
         public void Apply(string text)
@@ -30,6 +30,14 @@ namespace DiceKnight
             var g = Game.I;
             if (g != null && g.hud != null && n > 0) g.hud.Log("[밸런스 랩] 값 " + n + "개 반영");
             DKLiveResult(n + "|" + string.Join(",", bad));
+        }
+
+        // 페이지가 부른다: 지금 층을 고친 값으로 처음부터 ("now" = 지금 체력·충전·유물 그대로, 그 밖 = 층에 들어올 때 상태). 결과 "R|ok" 또는 "R|못 한 이유"
+        public void Restart(string mode)
+        {
+            var g = Game.I;
+            string why = g == null || g.S == null ? "게임 중이 아니에요" : g.LiveRestart(mode == "now");
+            DKLiveResult("R|" + (why ?? "ok"));
         }
 
         void Update()

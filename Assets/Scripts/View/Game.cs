@@ -246,9 +246,21 @@ namespace DiceKnight
             bt.localPosition = a; bt.gameObject.SetActive(true);   // Build 가 새 층을 제자리에 다시 깐다 (FloorIntro 가 타일을 0에서 키우고 레인을 아래에서 올림)
         }
 
+        // 밸런스 랩 "이 층 다시" (LiveBalance.Restart): 내 턴 입력 중에만. 지금 턴을 접고 Floor 가 이 상태로 층을 새로 깐다. null = 됨, 아니면 못 한 이유
+        State liveNext;
+        public string LiveRestart(bool keepNow)
+        {
+            if (!Tutorial.Done) return "튜토리얼 중에는 안 돼요";
+            if (phase != Phase.Input || hud.Modal || resolving) return "내 턴(주사위 놓는 중)에만 돼요";
+            var T = Rules.LiveRestart(S, keepNow); if (T == null) return "이 층 시작 기록이 없어요";
+            liveNext = T; return null;
+        }
+
         // 한 층: 끝나면 S.hp<=0 이거나 Cleared
         public IEnumerator Floor()
         {
+          for (; ; )
+          {
             phase = Phase.Busy;
             if (actFade) { actFade = climb = false; yield return ActFade(); }
             if (climb) { climb = false; yield return Climb(); }   // 층 오르기: 지난 보드는 흐려지고 벽이 흘러내린다 (사용자 2026-12-19)
@@ -258,10 +270,14 @@ namespace DiceKnight
             for (; ; )
             {
                 yield return Turn();
+                if (liveNext != null) break;
                 if (S.hp <= 0) yield break;
                 if (Rules.Cleared(S)) { AchRules.FloorClear(S, Stats); Meta.CheckAch(S, Stats); yield return board.FloorClear(S); yield break; }
                 Rules.StartTurn(S);
             }
+            S = liveNext; liveNext = null; runS = S;   // 런 기록(업적)은 이어서
+            hud.Log("[밸런스 랩] " + (S.stage + 1) + "층을 처음부터 다시");
+          }
         }
 
         // 한 턴: 굴림 → 입력 → 내 공격 → 적 턴
@@ -272,8 +288,9 @@ namespace DiceKnight
             yield return hud.TurnBanner(S);
             yield return dice.RollAll(S, AllIdx(), true);
             phase = Phase.Input; dice.InputEnabled = true; AfterChange();   // 입력 단계에서 동기화해야 방어 미리보기가 맞다
-            while (!endRequested) yield return null;
+            while (!endRequested && liveNext == null) yield return null;
             dice.InputEnabled = false; phase = Phase.Busy;
+            if (liveNext != null) yield break;   // 밸런스 랩: 이 층 다시
             yield return Resolve();
         }
 

@@ -31,6 +31,24 @@ public static partial class RulesTest
             R.LiveApply("place.moss.colMax=1");
         }
         A(R.MON["orc"].hp == orc && R.RelicPrice[1] == rp[1] && R.Place("moss").colMax == 1 && R.Place("orc").lane == null, "live restore");
+        // 이 층 다시: 층 시작 상태로 같은 판, 표를 바꾸면 그 값으로 다시 뽑고, keepNow 는 지금 체력·충전·유물을 가져간다
+        R.LiveKeep = true;
+        try
+        {
+            var S = R.NewGame(7, new Loadout()); string Board(State x) => string.Join(",", x.cols.ConvertAll(c => string.Join("+", c.ConvertAll(m => m.t))));
+            string b0 = Board(S); int hp0 = S.hp, st = S.stage;
+            S.hp -= 5; S.charge = 1; S.kills += 3; S.cols[0].Clear(); S.relics.Add("fourth");
+            var T = R.LiveRestart(S, false);
+            A(T != null && T.stage == st && T.hp == hp0 && T.kills == 0 && Board(T) == b0 && !T.relics.Contains("fourth"), "live restart = floor start " + (T == null ? "null" : Board(T) + " vs " + b0));
+            var U = R.LiveRestart(S, true);
+            A(U != null && U.hp == hp0 - 5 && U.charge == 1 && U.relics.Contains("fourth") && U.kills == 0, "live restart keepNow");
+            int bud = R.STAGES[0].budget; R.LiveApply("stage.1.budget=" + (bud + 20));
+            var V = R.LiveRestart(S, false); int n0 = 0, n1 = 0; foreach (var c in T.cols) n0 += c.Count; n0 += T.reinf.Count; foreach (var c in V.cols) n1 += c.Count; n1 += V.reinf.Count;
+            R.LiveApply("stage.1.budget=" + bud);
+            A(n1 > n0, "live restart uses new table " + n0 + "→" + n1);
+            R.NextStage(V); A(R.LiveRestart(S, false) == null, "live restart other floor = null");
+        }
+        finally { R.LiveKeep = false; }
         Debug.Log("live done, fails=" + fails);
     }
 }

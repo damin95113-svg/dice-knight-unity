@@ -497,6 +497,7 @@ namespace DiceKnight
 
         public static void StartStage(State S)
         {
+            LiveMark(S);   // 밸런스 랩: 층 시작 직전 상태를 남겨 "이 층 다시"에 쓴다 (Core/Live.cs)
             var G = Stage(S.stage); S.pfloor = 0; S.pchain = 0; S.rows = G.rows; S.cols = new List<List<Mon>>(); for (int i = 0; i < G.cols; i++) S.cols.Add(new List<Mon>());
             S.bossCol = -1; S.reinf = new List<string>(); S.hold = new bool[G.cols];
             if (G.boss != null) { S.bossCol = G.cols >> 1; S.cols[S.bossCol].Add(Mk(G.boss, S.stage, S)); }

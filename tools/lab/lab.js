@@ -274,6 +274,7 @@ function renderFloor() {
   const html = `<div id="fhead"><b class="ttl">지금 층</b><button type="button" class="sm" data-fstep="-1" aria-label="이전 층">◀</button><span class="big">${fl}층</span><button type="button" class="sm" data-fstep="1" aria-label="다음 층">▶</button>
       <span class="sub">${a + 1}막 ${i % 6 + 1}층${boss ? ' · ' + (MID(boss)?.boss ? '보스' : '엘리트') + ' 층' : ''}</span>${badge(chgCount(pre))}
       <button type="button" id="ffollow" class="sm ${fp.follow ? 'on' : ''}" aria-pressed="${fp.follow}">${fp.follow ? '● 게임 층 따라가는 중' : '○ 게임 층 따라가기'}</button><span class="gs"></span></div>
+    <div class="frs"><b>고친 값으로 이 층 다시</b><button type="button" class="pri" data-restart="start" title="이 층에 들어올 때의 체력·스킬·유물로">층 처음 상태로</button><button type="button" data-restart="now" title="지금 체력·스킬 충전·유물을 그대로 가져가서">지금 체력·유물 그대로</button><small>내 턴(주사위 놓는 중)에만 돼요. 몹은 지금 표 값으로 다시 뽑아요.</small></div>
     <div class="fsum">이 층은 몹 <b>약 ${estN}마리</b> (몹 총량 ${num('budget')} · 몹 평균 등장 비용 ${avg ? avg.toFixed(1) : '–'}). ${left ? `처음 <b>${startN}마리</b>가 서 있고, 나머지 <b>${left}마리</b>는 ${num('every')}턴마다 ${wave}마리씩 내려와서 <b>${waves * num('every')}턴쯤</b> 다 나와요.` : `<b>${startN}마리</b>가 처음부터 다 서 있어요 (증원 없음).`}${boss ? ` 여기에 ${esc(mname(boss))}${br ? ` (체력 ${br.hp} · 공격 ${br.atk})` : ''}가 따로 나와요.` : ''}</div>
     <div class="fgrid">${fbox(pre + 'budget', 'int', STF.budget[0], `지금 → 몹 약 ${estN}마리`)}${fbox(pre + 'start', 'int', STF.start[0], `나머지 ${left}마리는 증원 줄`)}${fbox(pre + 'every', 'int', STF.every[0], waves ? `증원 ${waves}번 → ${waves * num('every')}턴쯤 다 나옴` : '증원 없음')}
       ${fbox(pre + 'cols', 'int', STF.cols[0])}${fbox(pre + 'rows', 'int', STF.rows[0])}${fbox(pre + 'wide', 'int', STF.wide[0], num('wide') ? '' : '지금: 모든 열')}
@@ -509,9 +510,18 @@ window.dkLive = {
     if (s !== 'hub' && fp.follow && +p[0] !== fp.floor && +p[0] <= (B?.stages.length || 0)) { fp.floor = +p[0]; renderFloor(); } else renderFloorHead();
     room?.presence({ st: s }).catch(() => {});
   },
-  result(s) { const [n, bad] = s.split('|'); if (bad) toast('게임이 모르는 키: ' + bad, true); else if (+n) flashGame(n); },
+  result(s) { if (s.startsWith('R|')) { clearTimeout(rsT); const w = s.slice(2); if (w === 'ok') toast('이 층을 고친 값으로 처음부터 다시 해요'); else toast('다시 하지 못했어요: ' + w, true); return; }
+    const [n, bad] = s.split('|'); if (bad) toast('게임이 모르는 키: ' + bad, true); else if (+n) flashGame(n); },
 };
-let flashT = 0;
+let flashT = 0, rsT = 0;
+// 이 층 다시: now = 지금 체력·충전·유물 그대로, start = 층에 들어올 때 상태 (게임 Game.LiveRestart, 내 턴에만)
+function restartFloor(mode) {
+  if (!unity || !gameReady) { toast('게임이 아직 안 열렸어요', true); return; }
+  if (!myState || myState === 'hub') { toast('전투 중일 때만 돼요', true); return; }
+  pushToGame();
+  try { unity.SendMessage('DKLive', 'Restart', mode); } catch (e) { toast('게임에 보내지 못함: ' + e, true); return; }
+  clearTimeout(rsT); rsT = setTimeout(() => toast('이 빌드는 "이 층 다시"를 몰라요. 새 빌드가 필요해요.', true), 2000);
+}
 function flashGame(n) { const e = $('#applied'); e.textContent = '게임에 ' + n + '개 들어감'; e.classList.add('on'); clearTimeout(flashT); flashT = setTimeout(() => e.classList.remove('on'), 1800); }
 function loadScript(src) { return new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => no(new Error(src + ' 못 불러옴')); document.body.appendChild(s); }); }
 async function startGame() {
@@ -760,6 +770,7 @@ document.addEventListener('click', e => {
   if (t.dataset.pushone) { const k = t.dataset.pushone, v = mine.get(k); mine.delete(k); withShared(() => commit(k, v, true)); return; }
   if (t.dataset.loadset) { const s = sets.find(x => x.id === t.dataset.loadset); if (!s) return; const ch = s.changes || {}; withShared(() => { for (const k of new Set([...ov.keys(), ...Object.keys(ch)])) commit(k, k in ch ? ch[k] : baseOf(k)); }); toast('"' + s.name + '" 불러옴'); return; }
   if (t.dataset.openprop) { propF = 'all'; setTab('changed'); setTimeout(() => document.querySelector(`[data-status="${CSS.escape(t.dataset.openprop)}"]`)?.closest('article')?.scrollIntoView({ block: 'center', behavior: 'smooth' }), 50); return; }
+  if (t.dataset.restart) { if (fp.floor !== +String(myState).split('|')[0]) { toast('게임은 ' + (myState && myState !== 'hub' ? String(myState).split('|')[0] + '층' : '대기실') + '이에요. 게임에서 플레이 중인 층만 다시 할 수 있어요.', true); return; } restartFloor(t.dataset.restart); return; }
   if (t.id === 'bulkbtn') { bulk.open = !bulk.open; renderBulk(); return; }
   if (t.id === 'bulkx') { bulk.open = false; renderBulk(); return; }
   if (t.id === 'bulkgo') { bulkApply(); renderBulk(); return; }

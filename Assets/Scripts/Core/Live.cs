@@ -6,6 +6,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 
 namespace DiceKnight
 {
@@ -30,6 +31,33 @@ namespace DiceKnight
             if (n > 0) LiveVersion++;
             return n;
         }
+        // "이 층 다시" (사용자 2026-12-24 "플레이중인 층 수정해서 체력이나 스킬이나 유물 상태 그대로 다시 수정된층부터 플레이 가능하게"):
+        // StartStage 가 몹을 뽑기 직전의 런 상태를 복사해 둔다. 다시 하면 그 복사본으로 고친 표 값에 맞춰 몹을 새로 뽑는다 (같은 시드라 표가 같으면 같은 판)
+        public static bool LiveKeep;   // LiveBalance 가 켠다 (봇·테스트는 끔 = 복사 안 함)
+        static State liveEntry;
+        static void LiveMark(State S)
+        {
+            if (!LiveKeep) return;
+            if (S.reinf == null) S.reinf = new List<string>();   // 첫 층은 아직 없다 (StartStage 가 바로 새로 만든다)
+            liveEntry = LiveCopy(S);
+        }
+        static State LiveCopy(State s)
+        {
+            var t = Clone(s);
+            t.marks = s.marks?.Select(a => a?.Select(m => m == null ? null : new Mark { type = m.type, lv = m.lv }).ToArray()).ToArray();
+            t.rust = s.rust?.ToArray();
+            return t;
+        }
+        /// 지금 층을 처음부터. keepNow = 지금 체력·스킬 충전·유물을 그대로 가져감, 아니면 층에 들어올 때 상태. 기록이 없으면 null
+        public static State LiveRestart(State now, bool keepNow)
+        {
+            if (liveEntry == null || now == null || liveEntry.stage != now.stage || liveEntry.endless != now.endless) return null;
+            var T = LiveCopy(liveEntry);
+            if (keepNow) { T.hp = now.hp; T.max = now.max; T.charge = now.charge; T.relics = new List<string>(now.relics); T.boons = new List<string>(now.boons); T.tossed = new List<string>(now.tossed); }
+            StartStage(T);
+            return T;
+        }
+
         /// 실시간으로 몇 번 바뀌었나 (화면이 다시 그릴지 볼 때)
         public static int LiveVersion;
 
