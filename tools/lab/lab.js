@@ -11,9 +11,9 @@ const hm = t => new Date(t).toLocaleTimeString('ko-KR', { hour: '2-digit', minut
 
 // ───────────── 필드 이름 (한글) ─────────────
 const MONF = {
-  name: ['이름', 'str'], hp: ['체력 (기본)', 'int', '1막 기준. 막·층 배율이 곱해진다'], hp1: ['1막 체력 (고정)', 'int', '막별 고정이 켜졌을 때 1막 체력. 0 = 기본 사용'], hp2: ['2막 체력', 'int', '2막 1층(7층) 체력, 그 뒤는 곡선 비율'],
-  atk: ['공격력 (기본)', 'int', '1막 곡선 기준'], atk2: ['2막부터 고정 공격', 'int', '곡선 대신, 막마다 +AtkFixAdd'], atkL: ['3~5막 보스·엘리트 공격 (고정)', 'int', '곡선 무시하고 이 값 그대로. 0 = 곡선'], every: ['행동 주기 (턴)', 'int'], cost: ['예산 비용', 'int', '층 예산에서 빠지는 값. 0 = 예산 밖'],
-  armor: ['방어도', 'int', '맞을 때마다 피해 감소'], rune: ['룬 보호막', 'bool', '표시된 눈이 그 열에 있어야 피해'], heal: ['회복량', 'int'], back: ['뒷줄에서 시작', 'bool'], reinfOnly: ['증원으로만 나옴', 'bool'],
+  name: ['이름', 'str'], hp: ['체력 (1막 기준)', 'int', '1막에서의 체력. 2막부터는 막별 배수가 곱해져 커져요 (아래 실제 표)'], hp1: ['1막 체력 고정값', 'int', '0이 아니면 1막에서는 계산 없이 이 체력. 0 = 위 1막 기준값 사용'], hp2: ['2막 시작 체력', 'int', '0이 아니면 2막 첫 층(7층) 체력을 이 값으로 잡고, 그 뒤는 같은 비율로 커져요'],
+  atk: ['공격력 (1막 기준)', 'int', '1막에서의 한 번 공격 피해. 2막부터는 막별 배수가 곱해져요'], atk2: ['2막부터 고정 공격', 'int', '0이 아니면 2막부터 배수 계산 대신 이 값 × 막별 고정 공격 배수'], atkL: ['3~5막 보스 공격 고정', 'int', '보스·엘리트만: 3~5막에서 계산 없이 이 공격력. 0 = 계산값'], every: ['공격 주기 (턴)', 'int', '이 턴 수마다 한 번 공격(행동)해요. 1 = 매 턴, 3 = 세 턴에 한 번'], cost: ['등장 비용', 'int', '층의 "몹 총량"에서 이 몹 한 마리가 차지하는 값. 클수록 같은 총량에서 덜 나와요'],
+  armor: ['방어도', 'int', '맞을 때마다 피해를 이만큼 줄여요'], rune: ['룬 보호막', 'bool', '표시된 눈이 그 열에 있어야 피해'], heal: ['회복량', 'int', '행동할 때 다른 몹 체력을 이만큼 채워요'], back: ['뒷줄에서 시작', 'bool'], reinfOnly: ['증원으로만 나옴', 'bool'],
   hex: ['저주 (주사위 1로)', 'bool'], boom: ['자폭', 'bool'], boss: ['보스', 'bool'], elite: ['엘리트', 'bool'], split: ['쓰러지면 분열 → 몹', 'mob'], summon: ['소환하는 몹', 'mob'], summonMax: ['소환 최대 수', 'int'], summonLag: ['소환 지연 (턴)', 'int'],
   jinx: ['흑마법 (seal 리롤 봉인 / pair 페어 약화)', 'str'], ranged: ['뒷줄에서도 공격', 'bool'], lockDef: ['방어칸 잠금', 'bool'], tome: ['책장 (대마법사)', 'bool'], ban: ['금지된 눈', 'bool'], alt: ['공격·소환 번갈아', 'bool'],
   dodge: ['회피: 주사위 n개 이상 공격 피함', 'int'], guard: ['양옆 열 방어도 +', 'int'], grow: ['안 맞으면 공격 +', 'int'], maxFace: ['이 눈 초과가 섞이면 통과', 'int'], taunt: ['도발 (다른 열 피해 절반)', 'bool'], divine: ['천상의 보호막 (첫 피해 무효)', 'bool'],
@@ -23,9 +23,16 @@ const MONF = {
   desc: ['설명', 'text'],
 };
 // 몹 카드 묶음: 늘 보이는 칸
-const MON_GROUPS = [['체력', [['hp', '기본'], ['hp1', '1막 고정'], ['hp2', '2막']]], ['공격', [['atk', '기본'], ['atk2', '2막+ 고정'], ['atkL', '3~5막 보스']]], ['행동', [['every', '주기'], ['cost', '비용']]], ['방어', [['armor', '방어도']]]];
+const MON_GROUPS = [['체력', [['hp', '1막 기준'], ['hp1', '1막 고정값'], ['hp2', '2막 시작']]], ['공격', [['atk', '1막 기준'], ['atk2', '2막부터 고정'], ['atkL', '3~5막 보스']]], ['행동', [['every', '몇 턴마다'], ['cost', '등장 비용']]], ['방어', [['armor', '방어도']]]];
 const MON_CORE = ['hp', 'hp1', 'hp2', 'atk', 'atk2', 'atkL', 'every', 'cost', 'armor', 'rune', 'boss', 'elite', 'name', 'desc'];
-const STF = { cols: ['열 수', 'int'], rows: ['줄 수', 'int'], wide: ['동시에 서는 열 (0 = 전부)', 'int'], budget: ['예산', 'int', '몹 cost 합계만큼 뽑는다'], start: ['처음에 서는 마리', 'int'], every: ['증원 주기 (턴)', 'int'], boss: ['보스·엘리트', 'mob'], pool: ['몹 풀 (같은 몹 여러 장 = 더 자주)', 'mobs'], once: ['한 전투에 한 마리만', 'mobs'] };
+const STF = {
+  budget: ['몹 총량', 'int', '이 층에서 뽑는 몹들의 "등장 비용" 합계. 몹마다 등장 비용(보통 1~6)이 있어서, 합이 이 값에 닿을 때까지 몹 풀에서 뽑아요. 클수록 몹이 많아요'],
+  start: ['처음 서 있는 몹', 'int', '전투 시작 때 판에 서 있는 마리 수. 뽑힌 나머지는 증원 줄에서 기다려요'],
+  every: ['증원 간격 (턴)', 'int', '이 턴 수마다 증원 줄에서 몹이 한 번 내려와요 (한 번에 "몹이 서는 열 수"만큼)'],
+  cols: ['판 열 수', 'int', '판의 세로줄 수. 열마다 내 공격칸이 하나'], rows: ['판 줄 수', 'int', '한 열에 앞뒤로 설 수 있는 몹 수'],
+  wide: ['몹이 서는 열 수', 'int', '몹이 동시에 설 수 있는 열 수. 0 = 모든 열'],
+  boss: ['보스·엘리트', 'mob', '이 층에 따로 나오는 보스나 엘리트. 몹 총량과 별개'],
+  pool: ['몹 풀', 'mobs', '이 층에서 뽑을 몹 목록. 같은 몹을 여러 장 넣으면 더 자주 나와요'], once: ['한 전투에 한 번만', 'mobs', '이 몹은 이 층 전투에서 많아야 한 마리'] };
 const CHF = { name: ['이름', 'str'], hp: ['체력', 'int'], dice: ['주사위 수', 'int'], rerolls: ['리롤 횟수', 'int'], pair: ['페어 배수', 'num'], triple: ['트리플 배수', 'num'], pierce: ['관통', 'bool'], storm: ['폭풍', 'bool'],
   skill: ['스킬', 'str'], charges: ['스킬 최대 충전', 'int'], chargeBy: ['충전 방식 (처치 / 퍼펙트)', 'cby'], recoil: ['퍼펙트 아닌 처치 자해', 'bool'], apen: ['방어도 관통', 'int'], rpen: ['룬 관통', 'int'], relic: ['고유 유물', 'str'], cost: ['해금 쇠조각', 'int'], line: ['한 줄 소개', 'str'], desc: ['설명', 'text'] };
 const CH_GROUPS = [['기본', [['hp', '체력'], ['dice', '주사위'], ['rerolls', '리롤'], ['cost', '해금 값']]], ['족보', [['pair', '페어 ×'], ['triple', '트리플 ×']]], ['스킬', [['charges', '최대 충전'], ['chargeBy', '충전 방식']]], ['관통', [['apen', '방어도'], ['rpen', '룬']]]];
@@ -78,6 +85,13 @@ function baseOf(k) {
   if (p[0] === 'inject') { const d = B.place.inject.find(x => x.id === p[1]); return d?.[p[2]] ?? null; }
   return B[p[0]]?.[p[1]];
 }
+function helpOf(k) {
+  const p = k.split('.');
+  if (p[0] === 'mon') return MONF[p[2]]?.[2] || ''; if (p[0] === 'stage') return STF[p[2]]?.[2] || ''; if (p[0] === 'char') return CHF[p[2]]?.[2] || '';
+  if (p[0] === 'place') return PLF[p[2]]?.[2] || ''; if (p[0] === 'inject') return '';
+  return CURVE_HELP[p[1]] || noteOf(p[1]);
+}
+const CURVE_HELP = { ActHpX: '일반 몹 체력에 막마다 곱하는 값. 1.5 = 그 막 몹 체력 1.5배', BossHpX: '보스 체력에 막마다 곱하는 값', ActAtkX: '몹 공격력에 막마다 곱하는 값', AtkFixMul: '"2막부터 고정 공격"이 있는 몹에 막마다 곱하는 값', AtkFixAdd: '"2막부터 고정 공격"에 막마다 더하는 값', ActArmor: '그 막 몹의 최소 방어도 (몹 방어도가 이보다 낮으면 이 값)', EveryCut: '3턴 이상 주기 몹의 공격 주기를 이만큼 줄여요 (최소 2턴)', QueueTick: '증원 간격을 이만큼 줄여요', MinDmgFrac: '방어해도 최소로 들어오는 피해 비율', ActFlat: '1 = 그 막 일반 몹은 층마다 같은 배수 (막 평균), 0 = 층마다 커짐' };
 const shared = k => ov.has(k) ? ov.get(k).v : baseOf(k);
 const eff = k => mine.has(k) ? mine.get(k) : shared(k);
 const changed = k => ov.has(k) || mine.has(k);
@@ -167,6 +181,75 @@ function realRow(m) {
     <tbody><tr><th>체력</th>${cols.map(c => td(c, c.h)).join('')}</tr><tr><th>공격</th>${cols.map(c => td(c, c.a)).join('')}</tr></tbody></table>`;
 }
 
+// ───────────── 지금 층 (게임 아래) ─────────────
+const fp = { follow: true, floor: 1 };
+function ratiosAt(m, a) {
+  const pre = 'mon.' + m.id + '.', rat = f => { const b = baseOf(pre + f), v = eff(pre + f); return b > 0 && v !== b ? v / b : 1; };
+  return [a === 0 && baseOf(pre + 'hp1') > 0 ? rat('hp1') : a >= 1 && baseOf(pre + 'hp2') > 0 ? rat('hp2') : rat('hp'),
+    a >= 2 && baseOf(pre + 'atkL') > 0 && (m.boss || m.elite) ? rat('atkL') : a >= 1 && baseOf(pre + 'atk2') > 0 && !m.boss && !m.elite ? rat('atk2') : rat('atk')];
+}
+function realAt(id, fl) {
+  const m = MID(id), r = EFF?.[id]?.find(x => x.f === fl); if (!m || !r) return null;
+  const [rh, ra] = ratiosAt(m, Math.floor((fl - 1) / 6));
+  return { hp: Math.round(r.hp * rh), atk: Math.round(r.atk * ra), est: rh !== 1 || ra !== 1 };
+}
+function fbox(k, t, lab, extra, wideCtl) {
+  return `<div class="fb" data-row="${esc(k)}"><div class="ft">${esc(lab)}</div><div class="fc ctl">${ctl(k, t)}</div><i class="was"></i><p class="fh">${esc(helpOf(k))}</p>${extra ? `<p class="fx">${extra}</p>` : ''}</div>`;
+}
+function actCell(name, a, lab) {
+  const k = 'curve.' + name, v = eff(k); if (!Array.isArray(v) || v.length <= a) return '';
+  return `<div class="fb sm" data-row="${esc(k)}"><div class="ft">${esc(lab)}</div><div class="fc arr one" data-k="${esc(k)}" data-t="arr"><input type="text" inputmode="decimal" data-i="${a}" value="${esc(v[a])}" aria-label="${esc(lab)}"></div><p class="fh">${esc(CURVE_HELP[name] || '')}</p></div>`;
+}
+// 게임과 같은 뽑기: 남은 총량 안에 드는 풀 카드 중 하나를 고르게 뽑고 비용만큼 뺀다 (짝·끼워 넣기 제외)
+function simCount(pool, once, budget) {
+  const c = pool.map(x => +eff('mon.' + x + '.cost') || 0); if (!pool.length) return 0; let tot = 0;
+  for (let r = 0; r < 300; r++) { let b = budget, n = 0; const used = new Set();
+    for (;;) { const o = []; for (let i = 0; i < pool.length; i++) if (c[i] <= b && !(once.includes(pool[i]) && used.has(pool[i]))) o.push(i);
+      if (!o.length || n > 200) break; const i = o[Math.floor(Math.random() * o.length)]; b -= c[i]; n++; used.add(pool[i]); if (c[i] <= 0 && n > 60) break; }
+    tot += n; }
+  return Math.round(tot / 300);
+}
+function renderFloorHead() {
+  const h = $('#fhead .gs'); if (!h) return;
+  const g = myState && myState !== 'hub' ? +myState.split('|')[0] : 0;
+  h.textContent = !myState ? '게임 여는 중' : myState === 'hub' ? '게임: 대기실' : '게임: ' + g + '층' + (g !== fp.floor ? ' (다른 층을 보는 중)' : '');
+}
+function renderFloor() {
+  const el = $('#floor'); if (!B || !el) return;
+  const fl = fp.floor, i = fl - 1, a = Math.floor(i / 6), pre = 'stage.' + fl + '.';
+  if (!B.stages[i]) { el.innerHTML = ''; return; }
+  const num = f => +eff(pre + f) || 0;
+  const pool = eff(pre + 'pool') || [], once = eff(pre + 'once') || [], cnt = {}; for (const x of pool) cnt[x] = (cnt[x] || 0) + 1;
+  const costs = pool.map(x => +eff('mon.' + x + '.cost') || 0).filter(c => c > 0), avg = costs.length ? costs.reduce((s, c) => s + c, 0) / costs.length : 0;
+  const estN = simCount(pool, once, num('budget')), startN = Math.min(num('start'), estN), wave = num('wide') || num('cols'), left = Math.max(0, estN - startN);
+  const waves = wave ? Math.ceil(left / wave) : 0, boss = eff(pre + 'boss'), br = boss ? realAt(boss, fl) : null;
+  const ids = Object.keys(cnt), n = pool.length;
+  const rows = ids.map(id => {
+    const r = realAt(id, fl), p = 'mon.' + id + '.';
+    return `<tr><td class="mn"><button type="button" class="lnk" data-go="${esc(p + 'hp')}" title="몬스터 카드로">${thumb('mon.' + id, 36, 'ti')}<b>${esc(mname(id))}</b></button></td>
+      <td class="pc"><button type="button" class="sm" data-padj="${esc(id)}:-1" aria-label="${esc(mname(id))} 한 장 빼기">−</button><b>${cnt[id]}</b><button type="button" class="sm" data-padj="${esc(id)}:1" aria-label="${esc(mname(id))} 한 장 더">+</button></td>
+      <td class="pct">${Math.round(100 * cnt[id] / n)}%</td>
+      <td>${cell(p + 'cost', 'int', '', MONF.cost[2])}</td>
+      <td class="rv ${r?.est ? 'est' : ''}">${r ? (r.est ? '≈' : '') + r.hp : '–'}</td><td class="rv ${r?.est ? 'est' : ''}">${r ? (r.est ? '≈' : '') + r.atk : '–'}</td>
+      <td>${cell(p + 'hp', 'int', '', MONF.hp[2])}</td><td>${cell(p + 'atk', 'int', '', MONF.atk[2])}</td><td>${cell(p + 'every', 'int', '', MONF.every[2])}</td>
+      <td><button type="button" class="sm ${once.includes(id) ? 'on' : ''}" data-once="${esc(id)}" title="${esc(STF.once[2])}">${once.includes(id) ? '한 번만' : '여러 번'}</button></td></tr>`;
+  }).join('');
+  const html = `<div id="fhead"><b class="ttl">지금 층</b><button type="button" class="sm" data-fstep="-1" aria-label="이전 층">◀</button><span class="big">${fl}층</span><button type="button" class="sm" data-fstep="1" aria-label="다음 층">▶</button>
+      <span class="sub">${a + 1}막 ${i % 6 + 1}층${boss ? ' · ' + (MID(boss)?.boss ? '보스' : '엘리트') + ' 층' : ''}</span>${badge(chgCount(pre))}
+      <button type="button" id="ffollow" class="sm ${fp.follow ? 'on' : ''}" aria-pressed="${fp.follow}">${fp.follow ? '● 게임 층 따라가는 중' : '○ 게임 층 따라가기'}</button><span class="gs"></span></div>
+    <div class="fsum">이 층은 몹 <b>약 ${estN}마리</b> (몹 총량 ${num('budget')} · 몹 평균 등장 비용 ${avg ? avg.toFixed(1) : '–'}). 처음 <b>${startN}마리</b>가 서 있고, 나머지 <b>${left}마리</b>는 ${num('every')}턴마다 ${wave}마리씩 내려와서 <b>${waves ? waves * num('every') + '턴쯤' : '처음부터'}</b> 다 나와요.${boss ? ` 여기에 ${esc(mname(boss))}${br ? ` (체력 ${br.hp} · 공격 ${br.atk})` : ''}가 따로 나와요.` : ''}</div>
+    <div class="fgrid">${fbox(pre + 'budget', 'int', STF.budget[0], `지금 → 몹 약 ${estN}마리`)}${fbox(pre + 'start', 'int', STF.start[0], `나머지 ${left}마리는 증원 줄`)}${fbox(pre + 'every', 'int', STF.every[0], waves ? `증원 ${waves}번 → ${waves * num('every')}턴쯤 다 나옴` : '증원 없음')}
+      ${fbox(pre + 'cols', 'int', STF.cols[0])}${fbox(pre + 'rows', 'int', STF.rows[0])}${fbox(pre + 'wide', 'int', STF.wide[0], num('wide') ? '' : '지금: 모든 열')}
+      <div class="fb wide2" data-row="${esc(pre + 'boss')}"><div class="ft">${esc(STF.boss[0])}</div><div class="fc ctl">${boss ? thumb('mon.' + boss, 32, 'ti') : ''}${ctl(pre + 'boss', 'mob')}</div><p class="fh">${esc(STF.boss[2])}</p></div></div>
+    <h4 class="mt">나오는 몹 · 몹 풀 ${n}장 <small>장수가 많을수록 자주 뽑혀요. 실제 체력·공격은 이 층 기준${EFF ? '' : ' (이 빌드는 실제 수치 표가 없어요)'}</small></h4>
+    <div class="ftab"><table class="fmob"><thead><tr><th>몹</th><th>장수</th><th>뽑힐 확률</th><th>등장 비용</th><th>이 층 체력</th><th>이 층 공격</th><th>체력 (1막 기준)</th><th>공격 (1막 기준)</th><th>몇 턴마다</th><th>이 층에서</th></tr></thead><tbody>${rows || '<tr><td colspan="10" class="empty">몹 풀이 비었어요</td></tr>'}</tbody></table></div>
+    <div class="add"><select data-addpool aria-label="몹 풀에 몹 넣기"><option value="">+ 이 층 몹 풀에 몹 넣기</option>${MON().filter(m => !m.boss).map(m => `<option value="${esc(m.id)}">${esc(m.name)}</option>`).join('')}</select></div>
+    <h4 class="mt">${a + 1}막 전체 배수 <small>이 값은 ${a + 1}막 모든 층에 같이 들어가요</small></h4>
+    <div class="fgrid">${actCell('ActHpX', a, '몹 체력 배수')}${actCell('BossHpX', a, '보스 체력 배수')}${actCell('ActAtkX', a, '몹 공격 배수')}${actCell('AtkFixMul', a, '고정 공격 배수')}${actCell('ActArmor', a, '최소 방어도')}${actCell('EveryCut', a, '공격 주기 단축')}${actCell('QueueTick', a, '증원 간격 단축')}</div>`;
+  el.innerHTML = html; renderFloorHead(); patchRows();
+}
+function renderFloorSoft() { if ($('#floor').contains(document.activeElement)) patchRows(); else renderFloor(); }
+
 // ───────────── 카테고리별 화면 ─────────────
 const gimsOf = m => { const pre = 'mon.' + m.id + '.'; return Object.keys(MONF).filter(f => !MON_CORE.includes(f) && (extra.has(pre + f) || ((v => v !== null && v !== false && v !== 0 && v !== '')(eff(pre + f))))); };
 function monCard(m) {
@@ -200,13 +283,13 @@ function monView() {
     <p class="count">${list.length}마리</p><div class="grid">${list.map(monCard).join('')}</div>`;
 }
 function stageView() {
-  let h = '<p class="note">층마다 예산·시작 마리·증원 주기·판 크기와 몹 풀. 몹 풀 칸을 누르면 펼쳐서 고친다.</p>';
+  let h = '<div class="legend"><b>몹 총량</b> 몹들의 등장 비용 합 (클수록 몹이 많음) · <b>처음 몹</b> 시작할 때 판에 선 마리 · <b>증원 턴</b> 몇 턴마다 증원이 내려오는지 · <b>열·줄</b> 판 크기 · <b>서는 열</b> 몹이 설 수 있는 열 수 (0 = 전부). 층 번호를 누르면 게임 아래 "지금 층"에서 자세히 보고 고쳐요.</div>';
   for (let a = 0; a < 5; a++) {
-    h += `<section class="act"><h3>${a + 1}막</h3><div class="sh"><span>층</span><span>보스·엘리트</span><span>예산</span><span>시작</span><span>증원</span><span>열</span><span>줄</span><span>동시 열</span></div>`;
+    h += `<section class="act"><h3>${a + 1}막</h3><div class="sh"><span>층</span><span>보스·엘리트</span><span>몹 총량</span><span>처음 몹</span><span>증원 턴</span><span>열</span><span>줄</span><span>서는 열</span></div>`;
     for (let i = a * 6; i < a * 6 + 6 && i < B.stages.length; i++) {
       const pre = 'stage.' + (i + 1) + '.', n = chgCount(pre), pool = eff(pre + 'pool') || [];
       const cnt = {}; for (const x of pool) cnt[x] = (cnt[x] || 0) + 1;
-      h += `<div class="srow card ${n ? 'hot' : ''}" data-card="${esc(pre)}"><div class="sr"><b class="fl">${i + 1}<small>${i % 6 + 1}층</small></b>
+      h += `<div class="srow card ${n ? 'hot' : ''}" data-card="${esc(pre)}"><div class="sr"><button type="button" class="fl" data-showfloor="${i + 1}" title="게임 아래에서 이 층 자세히">${i + 1}<small>${i % 6 + 1}층 ▸</small></button>
         <span data-row="${esc(pre + 'boss')}" class="cell bs"><span class="ctl">${ctl(pre + 'boss', 'mob')}</span></span>
         ${['budget', 'start', 'every', 'cols', 'rows', 'wide'].map(f => `<span class="cell" data-row="${esc(pre + f)}" title="${esc(STF[f][0])}"><span class="ctl">${ctl(pre + f, 'int')}</span><i class="was"></i></span>`).join('')}</div>
         <details class="pool" data-dk="${esc(pre)}pool"><summary><span class="pt">몹 풀 ${pool.length}장</span>${Object.entries(cnt).map(([x, c]) => `<span class="pm" title="${esc(mname(x))}">${thumb('mon.' + x, 28, 'ti')}${c > 1 ? `<i>${c}</i>` : ''}</span>`).join('')}${badge(n)}</summary>
@@ -294,7 +377,7 @@ function allKeys() {
 // 값·강조만 제자리에서 고친다 (입력 중인 칸은 건드리지 않음)
 function patchRows() {
   const act = document.activeElement;
-  for (const el of document.querySelectorAll('#list [data-row]')) {
+  for (const el of document.querySelectorAll('#list [data-row], #floor [data-row]')) {
     const k = el.dataset.row, v = eff(k), o = ov.get(k), m = mine.has(k);
     el.classList.toggle('chg', !!o && !m); el.classList.toggle('mine', m);
     el.classList.toggle('seen', peers.some(p => !p.isMe && p.presence?.k === k));
@@ -315,7 +398,7 @@ function renderInsp() {
   const el = $('#insp'), k = inspK;
   if (!k || !B) { el.innerHTML = '<span class="dim">칸을 누르면 여기서 기본값, 누가 바꿨는지, 같이 보는 사람을 보여 줘요.</span>'; return; }
   const o = ov.get(k), m = mine.has(k), eyes = peers.filter(p => !p.isMe && p.presence?.k === k).map(p => nm(p.by || p.presence?.u));
-  el.innerHTML = `<div class="il"><b>${esc(label(k))}</b><span>지금 <em>${esc(show(eff(k)))}</em> · 기본 ${esc(show(baseOf(k)))}${o ? ` · ${esc(nm(o.by))} ${esc(ago(o.at))}` : ''}${m ? ' · <u>나만 시험 중</u>' : ''}${eyes.length ? ` · ${esc(eyes.join(', '))} 보는 중` : ''}</span></div>
+  el.innerHTML = `<div class="il"><b>${esc(label(k))}</b>${helpOf(k) ? `<small class="hp">${esc(helpOf(k))}</small>` : ''}<span>지금 <em>${esc(show(eff(k)))}</em> · 기본 ${esc(show(baseOf(k)))}${o ? ` · ${esc(nm(o.by))} ${esc(ago(o.at))}` : ''}${m ? ' · <u>나만 시험 중</u>' : ''}${eyes.length ? ` · ${esc(eyes.join(', '))} 보는 중` : ''}</span></div>
     <div class="ib">${o || m ? `<button type="button" data-reset="${esc(k)}">기본값으로</button>` : ''}<button type="button" data-talk="${esc(k)}">말하기</button><button type="button" data-look="${esc(k)}">여기 봐</button><button type="button" data-hist="${esc(k)}">기록</button></div>`;
   resolveNames([o?.by].filter(Boolean));
 }
@@ -359,7 +442,7 @@ async function commit(k, v, noUndo) {
   }
 }
 function withShared(f) { const sb = $('#sandbox').checked; $('#sandbox').checked = false; try { f(); } finally { $('#sandbox').checked = sb; } }
-function afterChange() { patchRows(); pushToGame(); if (tab === 'changed') renderChanged(); refreshCards(); }
+function afterChange() { patchRows(); pushToGame(); if (tab === 'changed') renderChanged(); refreshCards(); renderFloorSoft(); }
 // 카드 머리 배지·강조만 다시
 function refreshCards() {
   for (const d of document.querySelectorAll('#list [data-card]')) {
@@ -386,6 +469,7 @@ window.dkLive = {
     myState = s; const p = s.split('|');
     const ch = B?.chars.find(c => c.id === p[1])?.name || p[1];
     $('#gstate').textContent = s === 'hub' ? '대기실' : `${p[0]}층 · ${ch} · 체력 ${p[2]} · ${p[3]}턴`;
+    if (s !== 'hub' && fp.follow && +p[0] !== fp.floor && +p[0] <= (B?.stages.length || 0)) { fp.floor = +p[0]; renderFloor(); } else renderFloorHead();
     room?.presence({ st: s }).catch(() => {});
   },
   result(s) { const [n, bad] = s.split('|'); if (bad) toast('게임이 모르는 키: ' + bad, true); else if (+n) flashGame(n); },
@@ -489,7 +573,7 @@ async function connect() {
     if (!first0) for (const o of news.slice(0, 3)) toast(`${nm(o.by)}: ${label(o.k)} → ${show(o.v)}`, false, ['보기', () => goTo(o.k)]);
     if (!snap.metadata?.fromCache) first0 = false;
     resolveNames([...ov.values()].map(o => o.by));
-    renderListSoft(); renderCats(); pushToGame(); if (tab === 'changed') renderChanged();
+    renderListSoft(); renderFloorSoft(); renderCats(); pushToGame(); if (tab === 'changed') renderChanged();
   }, e => { conn.textContent = '공유 끊김'; conn.className = 'pill bad'; });
   db.collection('log').orderBy('at', 'desc').limit(200).onSnapshot(s => { logs = s.docs.map(d => ({ id: d.id, ...d.data() })); if (tab === 'log') renderLog(); }, () => {});
   db.collection('sets').orderBy('at', 'desc').limit(50).onSnapshot(s => { sets = s.docs.map(d => ({ id: d.id, ...d.data() })); if (tab === 'changed') renderChanged(); }, () => {});
@@ -524,15 +608,16 @@ function readInput(el) {
     commit(k, parse(t, t === 'bool' ? el.checked : el.value, k));
   } catch (e) { toast('숫자를 넣어 주세요', true); patchRows(); }
 }
-$('#list').addEventListener('change', e => {
+for (const host of ['#list', '#floor']) $(host).addEventListener('change', e => {
   const el = e.target;
   if (el.matches('[data-addf]')) { if (el.value) { extra.add(el.dataset.addf + el.value); goTo(el.dataset.addf + el.value); } return; }
   if (el.id === 'addplace') { if (el.value) { const k = 'place.' + el.value + '.colMax'; extra.add(k); goTo(k); } return; }
   if (el.id === 'msort') { mf.sort = el.value; renderList(); return; }
+  if (el.matches('[data-addpool]')) { const k = 'stage.' + fp.floor + '.pool'; if (el.value) commit(k, [...(eff(k) || []), el.value]); return; }
   if (el.matches('[data-addmob]')) { const ch = el.closest('.chips'), k = ch.dataset.k; if (el.value) commit(k, [...(eff(k) || []), el.value]); return; }
   readInput(el);
 });
-$('#list').addEventListener('keydown', e => {
+for (const host of ['#list', '#floor']) $(host).addEventListener('keydown', e => {
   if (e.key === 'Enter' && e.target.matches('input[type=text]')) e.target.blur();
   if (e.key === 'Escape' && e.target.matches('input')) { patchRows(); e.target.blur(); }
   // 숫자 칸에서 ↑↓ = 1씩 (Shift = 10씩)
@@ -542,7 +627,7 @@ $('#list').addEventListener('keydown', e => {
     e.target.value = String(+(n + (e.key === 'ArrowUp' ? step : -step)).toFixed(3)); readInput(e.target);
   }
 });
-$('#list').addEventListener('focusin', e => { const r = e.target.closest('[data-row]'); if (r) { inspK = r.dataset.row; renderInsp(); room?.presence({ k: inspK }).catch(() => {}); } });
+for (const host of ['#list', '#floor']) $(host).addEventListener('focusin', e => { const r = e.target.closest('[data-row]'); if (r) { inspK = r.dataset.row; renderInsp(); room?.presence({ k: inspK }).catch(() => {}); } });
 document.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key === 'z' && !e.target.matches('input,textarea,select')) { e.preventDefault(); doUndo(); } });
 function doUndo() { const u = undo.pop(); if (!u) { toast('되돌릴 게 없어요'); return; } commit(u.k, u.from, true); toast('되돌림: ' + label(u.k) + ' → ' + show(u.from)); }
 document.addEventListener('click', e => {
@@ -550,6 +635,11 @@ document.addEventListener('click', e => {
   if (t.dataset.cat) { cat = t.dataset.cat; $('#q').value = ''; renderCats(); renderList(); return; }
   if (t.dataset.tab) { setTab(t.dataset.tab); return; }
   if (t.dataset.mf) { const [a, b] = t.dataset.mf.split(':'); mf[a] = a === 'act' ? +b : b; renderList(); return; }
+  if (t.dataset.showfloor) { fp.floor = +t.dataset.showfloor; fp.follow = false; renderFloor(); $('#floor').scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
+  if (t.dataset.fstep) { const n = fp.floor + +t.dataset.fstep; if (n >= 1 && n <= B.stages.length) { fp.floor = n; fp.follow = false; renderFloor(); } return; }
+  if (t.id === 'ffollow') { fp.follow = !fp.follow; const g = +myState.split('|')[0]; if (fp.follow && g) fp.floor = g; renderFloor(); return; }
+  if (t.dataset.padj) { const [id, d] = t.dataset.padj.split(':'), k = 'stage.' + fp.floor + '.pool', v = [...(eff(k) || [])]; if (+d > 0) v.push(id); else { const j = v.lastIndexOf(id); if (j >= 0) v.splice(j, 1); } commit(k, v); return; }
+  if (t.dataset.once) { const id = t.dataset.once, k = 'stage.' + fp.floor + '.once', v = [...(eff(k) || [])]; const j = v.indexOf(id); if (j >= 0) v.splice(j, 1); else v.push(id); commit(k, v); return; }
   if (t.dataset.place) { cat = 'place'; renderCats(); renderList(); return; }
   if (t.dataset.rm !== undefined) { const ch = t.closest('.chips'), k = ch.dataset.k, v = [...(eff(k) || [])]; v.splice(+t.dataset.rm, 1); commit(k, ch.dataset.t === 'mobs0' && !v.length ? null : v); return; }
   if (t.dataset.reset) { const k = t.dataset.reset; if (mine.has(k) && $('#sandbox').checked) { mine.delete(k); afterChange(); } else { mine.delete(k); withShared(() => commit(k, baseOf(k))); } return; }
@@ -611,6 +701,6 @@ setInterval(() => { renderInsp(); }, 60000);
     const r = await fetch('builds/' + BUILD.id + '/effective.json', { cache: 'no-store' });
     if (r.ok) { EFF = {}; for (const [id, rows] of Object.entries(await r.json())) EFF[id] = rows.map(([f, hp, atk]) => ({ f, hp, atk })); }
   } catch (e) { EFF = null; }
-  renderCats(); renderList(); startGame(); connect();
+  renderCats(); renderList(); renderFloor(); startGame(); connect();
 })();
 }
