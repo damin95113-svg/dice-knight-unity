@@ -415,3 +415,47 @@ table.fmob button.on{background:var(--ink);color:#fff}
   .row .ctl input.wide{width:150px}
 }
 @media(prefers-reduced-motion:reduce){.flash{animation:none!important}#fill{transition:none}.pill.ok::before{animation:none}}
+
+/* 일괄 수정 */
+#toolbar #bulkbtn{flex:none;min-height:40px}
+#toolbar #bulkbtn.on{background:var(--ink);color:#fff}
+#bulk{border:2px solid var(--ink);background:var(--soft);padding:12px 14px;margin:0 0 10px;display:flex;flex-direction:column;gap:10px}
+#bulk .bh{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+#bulk .bh b{font:900 17px/1.2 var(--disp)}
+#bulk .bh small{flex:1;font-size:13px;color:var(--dim)}
+#bulk .brow{display:flex;gap:8px 12px;align-items:flex-end;flex-wrap:wrap}
+#bulk label{display:flex;flex-direction:column;gap:3px;font-size:12.5px;font-weight:600}
+#bulk select,#bulk input{min-height:36px;padding:4px 8px;border:1px solid var(--ink);background:#fff;font-size:14px}
+#bulk #bv{width:90px;font:600 16px var(--num);text-align:end}
+#bulk .rng{display:flex;align-items:center;gap:4px}#bulk .rng input{width:56px;font:600 15px var(--num);text-align:end}
+#bulk .qk{display:flex;gap:4px}#bulk .qk .sm{min-height:36px}
+#bulk #bulkgo{margin-left:auto}
+#bulk .bprev{display:flex;flex-wrap:wrap;gap:4px 6px;max-height:132px;overflow:auto;background:#fff;border:1px solid var(--line);padding:8px}
+#bulk .bprev span{display:inline-flex;align-items:center;gap:4px;font-size:13px;border:1px solid var(--line);padding:2px 6px}
+#bulk .bprev s{color:var(--dim);font-family:var(--num)}#bulk .bprev b{font-family:var(--num)}
+/* 골라서 제출 */
+.incl .ih{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding-bottom:8px}
+.incl .ih b{font-size:14px}.incl .ih small{font-size:13px;color:var(--dim)}
+.ex .pick{min-width:56px;min-height:32px;font-size:13px}
+.ex .pick.on{background:var(--ink);color:#fff;font-weight:700}
+.ex .pick:not(.on){border-style:dashed;color:var(--dim)}
+.incl .play{margin:6px 0 8px;padding-top:8px;border-top:1px solid var(--line);font-size:13px;color:var(--dim)}
+/* 수정안 검토 */
+.pfs{margin:0 0 12px;flex-wrap:wrap}
+.prop .badge{font-size:12px;font-weight:700;border:1px solid var(--ink);padding:1px 7px;margin-right:auto}
+.prop.st-ok .badge{background:var(--ink);color:#fff}
+.prop.st-hold .badge{border-style:dashed}
+.prop.st-no{opacity:.62}.prop.st-no .badge{text-decoration:line-through}
+.prop.st-ok{border-top-width:5px}
+.prop .pp{margin:4px 0;font-size:13px;color:var(--dim)}
+.prop .pg{margin:4px 0;font-size:13px;color:var(--dim)}.prop .pg.eq{color:var(--ink);font-weight:700}
+.prop .pv{display:flex;align-items:center;gap:6px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:10px}
+.prop .pv .sm.on{background:var(--ink);color:#fff;font-weight:700}
+.prop .stl{display:flex;align-items:center;gap:6px;font-size:13px}
+.prop .stl select{min-height:32px;border:1px solid var(--ink);background:#fff;padding:2px 6px;font-size:13px}
+.prop .pcm{background:var(--soft);padding:8px 10px;margin:4px 0 0}
+.prop .pc{font-size:13.5px;line-height:1.5;padding:3px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+.prop .pcf{display:flex;gap:6px;margin-top:6px}
+.prop .pcf input{flex:1;min-height:34px;border:1px solid var(--ink);padding:4px 8px;background:#fff;font-size:14px}
+#chatl button.k{border:0;padding:0;min-height:0;background:none;text-decoration:underline;font-weight:600;font-size:13px;display:block}
+@media(max-width:900px){#bulk #bulkgo{margin-left:0;width:100%}.prop .stl{width:100%}}

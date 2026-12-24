@@ -69,6 +69,7 @@ const applied = new Map();  // 게임에 마지막으로 보낸 문자열
 const extra = new Set();    // 몹 카드에 펼쳐 둔 기믹 칸 (mon.id.f)
 const undo = [];            // 내가 바꾼 것 {k, from}
 let cat = 'mon', db = null, room = null, user = null, myId = null, unity = null, gameReady = false, myState = '', canWrite = true, inspK = null;
+let votes = [], playFloors = new Set(), subOff = new Set(), propF = 'all', bulk = { open: false, kind: 'mon', mk: 'norm', act: 0, from: 1, to: 6, f: 'hp', op: 'mul', v: '1.2' };
 let logs = [], chats = [], sets = [], peers = [], chatKey = null, lastChatSeen = 0, tab = 'edit';
 const mf = { kind: 'all', act: 0, sort: 'list' };   // 몬스터 거르기
 const names = new Map();
@@ -200,6 +201,42 @@ function actCell(name, a, lab) {
   const k = 'curve.' + name, v = eff(k); if (!Array.isArray(v) || v.length <= a) return '';
   return `<div class="fb sm" data-row="${esc(k)}"><div class="ft">${esc(lab)}</div><div class="fc arr one" data-k="${esc(k)}" data-t="arr"><input type="text" inputmode="decimal" data-i="${a}" value="${esc(v[a])}" aria-label="${esc(lab)}"></div><p class="fh">${esc(CURVE_HELP[name] || '')}</p></div>`;
 }
+// ───────────── 일괄 수정 ─────────────
+const BULK_MF = [['hp', '체력 (1막 기준)'], ['atk', '공격력 (1막 기준)'], ['every', '공격 주기'], ['cost', '등장 비용'], ['armor', '방어도'], ['hp2', '2막 시작 체력'], ['atk2', '2막부터 고정 공격']];
+const BULK_SF = [['budget', '몹 총량'], ['start', '처음 서 있는 몹'], ['every', '증원 간격'], ['wide', '몹이 서는 열 수'], ['cols', '판 열 수'], ['rows', '판 줄 수']];
+function bulkTargets() {
+  if (bulk.kind === 'mon') return MON().filter(m => { const pre = 'mon.' + m.id + '.', b = eff(pre + 'boss'), e = eff(pre + 'elite');
+    if (bulk.mk === 'norm' && (b || e)) return false; if (bulk.mk === 'elite' && !e) return false; if (bulk.mk === 'boss' && !b) return false;
+    return !bulk.act || actsOf(m.id).includes(bulk.act); }).map(m => ({ k: 'mon.' + m.id + '.' + bulk.f, name: m.name, id: m.id }));
+  const out = []; for (let f = Math.max(1, +bulk.from); f <= Math.min(B.stages.length, +bulk.to); f++) out.push({ k: 'stage.' + f + '.' + bulk.f, name: f + '층' }); return out;
+}
+function bulkNew(v) {
+  const x = +bulk.v; if (isNaN(x) || typeof v !== 'number') return v;
+  let n = bulk.op === 'mul' ? v * x : bulk.op === 'add' ? v + x : x; n = Math.round(n);
+  const minV = ['every', 'cols', 'rows'].includes(bulk.f) ? 1 : 0; return Math.max(minV, n);
+}
+function bulkPlan() { return bulkTargets().map(t => ({ ...t, from: eff(t.k), to: bulkNew(eff(t.k)) })).filter(t => typeof t.from === 'number' && t.from !== t.to && !(bulk.kind === 'mon' && t.from === 0 && bulk.op !== 'set')); }
+function renderBulk() {
+  const el = $('#bulk'); el.hidden = !bulk.open; $('#bulkbtn')?.classList.toggle('on', bulk.open); if (!bulk.open) return;
+  const fs = bulk.kind === 'mon' ? BULK_MF : BULK_SF; if (!fs.some(f => f[0] === bulk.f)) bulk.f = fs[0][0];
+  const P = bulkPlan(), opt = (arr, v) => arr.map(([a, b]) => `<option value="${a}" ${String(v) === String(a) ? 'selected' : ''}>${esc(b)}</option>`).join('');
+  const keep = el.contains(document.activeElement) ? document.activeElement.id : null;
+  el.innerHTML = `<div class="bh"><b>일괄 수정</b><small>여러 몹이나 여러 층을 한 번에 바꿔요. 되돌리기 한 번이면 전부 돌아가요.</small><button type="button" class="sm" id="bulkx" aria-label="닫기">닫기</button></div>
+    <div class="brow"><label>대상<select id="bk">${opt([['mon', '몬스터'], ['stage', '층']], bulk.kind)}</select></label>
+    ${bulk.kind === 'mon' ? `<label>종류<select id="bmk">${opt([['all', '전체'], ['norm', '일반'], ['elite', '엘리트'], ['boss', '보스']], bulk.mk)}</select></label><label>나오는 막<select id="bact">${opt([[0, '모든 막'], [1, '1막'], [2, '2막'], [3, '3막'], [4, '4막'], [5, '5막']], bulk.act)}</select></label>`
+      : `<label>층<span class="rng"><input id="bfrom" type="text" inputmode="numeric" value="${esc(bulk.from)}">~<input id="bto" type="text" inputmode="numeric" value="${esc(bulk.to)}"></span></label><span class="qk">${[1, 2, 3, 4, 5].map(a => `<button type="button" class="sm" data-bact="${a}">${a}막</button>`).join('')}</span>`}</div>
+    <div class="brow"><label>항목<select id="bf">${opt(fs, bulk.f)}</select></label><label>방법<select id="bop">${opt([['mul', '× 곱하기'], ['add', '+ 더하기 (빼려면 -)'], ['set', '= 이 값으로']], bulk.op)}</select></label><label>값<input id="bv" type="text" inputmode="decimal" value="${esc(bulk.v)}"></label>
+      <button type="button" id="bulkgo" class="pri" ${P.length ? '' : 'disabled'}>${P.length}개 바꾸기</button></div>
+    <div class="bprev">${P.length ? P.slice(0, 40).map(t => `<span>${bulk.kind === 'mon' ? thumb('mon.' + t.id, 20, 'ti') : ''}${esc(t.name)} <s>${t.from}</s>→<b>${t.to}</b></span>`).join('') + (P.length > 40 ? `<span>외 ${P.length - 40}개</span>` : '') : '<span class="empty">바뀌는 값이 없어요 (반올림하면 그대로이거나 0인 값).</span>'}</div>`;
+  if (keep) { const k = $('#' + keep); if (k) { k.focus(); if (k.setSelectionRange && k.type === 'text') k.setSelectionRange(k.value.length, k.value.length); } }
+}
+function bulkApply() {
+  const P = bulkPlan(); if (!P.length) return;
+  const g = P.map(t => ({ k: t.k, from: t.from })); for (const t of P) commit(t.k, t.to, true);
+  undo.push({ g }); if (undo.length > 100) undo.shift(); patchRows();
+  toast(`일괄 수정: ${P.length}개 바꿨어요`, false, ['되돌리기', doUndo]);
+}
+
 // 게임과 같은 뽑기: 남은 총량 안에 드는 풀 카드 중 하나를 고르게 뽑고 비용만큼 뺀다 (짝·끼워 넣기 제외)
 function simCount(pool, once, budget) {
   const c = pool.map(x => +eff('mon.' + x + '.cost') || 0); if (!pool.length) return 0; let tot = 0;
@@ -237,7 +274,7 @@ function renderFloor() {
   const html = `<div id="fhead"><b class="ttl">지금 층</b><button type="button" class="sm" data-fstep="-1" aria-label="이전 층">◀</button><span class="big">${fl}층</span><button type="button" class="sm" data-fstep="1" aria-label="다음 층">▶</button>
       <span class="sub">${a + 1}막 ${i % 6 + 1}층${boss ? ' · ' + (MID(boss)?.boss ? '보스' : '엘리트') + ' 층' : ''}</span>${badge(chgCount(pre))}
       <button type="button" id="ffollow" class="sm ${fp.follow ? 'on' : ''}" aria-pressed="${fp.follow}">${fp.follow ? '● 게임 층 따라가는 중' : '○ 게임 층 따라가기'}</button><span class="gs"></span></div>
-    <div class="fsum">이 층은 몹 <b>약 ${estN}마리</b> (몹 총량 ${num('budget')} · 몹 평균 등장 비용 ${avg ? avg.toFixed(1) : '–'}). 처음 <b>${startN}마리</b>가 서 있고, 나머지 <b>${left}마리</b>는 ${num('every')}턴마다 ${wave}마리씩 내려와서 <b>${waves ? waves * num('every') + '턴쯤' : '처음부터'}</b> 다 나와요.${boss ? ` 여기에 ${esc(mname(boss))}${br ? ` (체력 ${br.hp} · 공격 ${br.atk})` : ''}가 따로 나와요.` : ''}</div>
+    <div class="fsum">이 층은 몹 <b>약 ${estN}마리</b> (몹 총량 ${num('budget')} · 몹 평균 등장 비용 ${avg ? avg.toFixed(1) : '–'}). ${left ? `처음 <b>${startN}마리</b>가 서 있고, 나머지 <b>${left}마리</b>는 ${num('every')}턴마다 ${wave}마리씩 내려와서 <b>${waves * num('every')}턴쯤</b> 다 나와요.` : `<b>${startN}마리</b>가 처음부터 다 서 있어요 (증원 없음).`}${boss ? ` 여기에 ${esc(mname(boss))}${br ? ` (체력 ${br.hp} · 공격 ${br.atk})` : ''}가 따로 나와요.` : ''}</div>
     <div class="fgrid">${fbox(pre + 'budget', 'int', STF.budget[0], `지금 → 몹 약 ${estN}마리`)}${fbox(pre + 'start', 'int', STF.start[0], `나머지 ${left}마리는 증원 줄`)}${fbox(pre + 'every', 'int', STF.every[0], waves ? `증원 ${waves}번 → ${waves * num('every')}턴쯤 다 나옴` : '증원 없음')}
       ${fbox(pre + 'cols', 'int', STF.cols[0])}${fbox(pre + 'rows', 'int', STF.rows[0])}${fbox(pre + 'wide', 'int', STF.wide[0], num('wide') ? '' : '지금: 모든 열')}
       <div class="fb wide2" data-row="${esc(pre + 'boss')}"><div class="ft">${esc(STF.boss[0])}</div><div class="fc ctl">${boss ? thumb('mon.' + boss, 32, 'ti') : ''}${ctl(pre + 'boss', 'mob')}</div><p class="fh">${esc(STF.boss[2])}</p></div></div>
@@ -466,7 +503,7 @@ function pushToGame() {
 window.dkLive = {
   ready() { gameReady = true; applied.clear(); pushToGame(); },
   state(s) {
-    myState = s; const p = s.split('|');
+    myState = s; const p = s.split('|'); if (s !== 'hub' && +p[0]) playFloors.add(+p[0]);
     const ch = B?.chars.find(c => c.id === p[1])?.name || p[1];
     $('#gstate').textContent = s === 'hub' ? '대기실' : `${p[0]}층 · ${ch} · 체력 ${p[2]} · ${p[3]}턴`;
     if (s !== 'hub' && fp.follow && +p[0] !== fp.floor && +p[0] <= (B?.stages.length || 0)) { fp.floor = +p[0]; renderFloor(); } else renderFloorHead();
@@ -539,17 +576,40 @@ function autoNote(ch) {
   return Object.entries(g).map(([t, a]) => `${t} ${a.length}개`).join(', ');
 }
 let subOpen = false;
+const STATUS = { open: '검토 중', ok: '채택', hold: '보류', no: '반려' };
+const stripId = o => { const { id, ...r } = o; return r; };
+function stateText(st) { const q = String(st).split('|'); if (!q[0] || q[0] === 'hub') return '대기실'; const ch = B?.chars.find(c => c.id === q[1])?.name || q[1] || ''; return `${q[0]}층 · ${ch}${q[2] ? ' · 체력 ' + q[2] : ''}${q[3] ? ' · ' + q[3] + '턴' : ''}`; }
+function propHTML(x, cur) {
+  const ch = x.changes || {}, ks = Object.keys(ch), V = votes.filter(v => v.p === x.id), up = V.filter(v => v.v > 0), dn = V.filter(v => v.v < 0), my = V.find(v => v.by === myId)?.v || 0;
+  const C = chats.filter(c => c.p === x.id).sort((a, b) => a.at - b.at), live = ks.filter(k => same(cur[k] ?? baseOf(k), ch[k])).length, st = x.status || 'open';
+  const extra = Object.keys(cur).filter(k => !(k in ch)).length;
+  const inGame = live === ks.length && !extra ? '지금 게임에 이 수정안 그대로 들어가 있어요' : `지금 게임과 같은 값 ${live}/${ks.length}개${extra ? ` · 이 수정안에 없는 수정 ${extra}개가 더 들어가 있어요` : ''}`;
+  return `<article class="prop st-${st}"><header><b>${esc(x.name)}</b><span class="badge">${STATUS[st]}</span><span class="t">${esc(nm(x.by))} · ${esc(ago(x.at))}${x.edited ? ' (고침)' : ''} · ${ks.length}개${x.build ? ' · 빌드 ' + esc(x.build) : ''}</span></header>
+    ${x.note ? `<p class="pn">${esc(x.note)}</p>` : ''}
+    ${x.play && (x.play.floors?.length || x.play.last) ? `<p class="pp">플레이: ${x.play.floors?.length ? esc(x.play.floors.join(', ')) + '층 봄' : ''}${x.play.last && x.play.last !== 'hub' ? ' · 제출 때 ' + esc(stateText(x.play.last)) : ''}</p>` : ''}
+    <p class="pg ${live === ks.length && !extra ? 'eq' : ''}">${esc(inGame)}</p>
+    <details><summary>들어간 내용 ${ks.length}개 <small>${esc(autoNote(ch))}</small></summary>${ks.map(k => exHTML(k, ch[k], same(cur[k] ?? baseOf(k), ch[k]) ? '<span class="t">지금 게임에 있음</span>' : `<span class="t">지금 ${esc(show(cur[k] ?? baseOf(k)))}</span>`)).join('')}</details>
+    <div class="acts pv"><button class="sm ${my > 0 ? 'on' : ''}" type="button" data-vote="${esc(x.id)}:1" aria-pressed="${my > 0}">찬성 ${up.length}</button><button class="sm ${my < 0 ? 'on' : ''}" type="button" data-vote="${esc(x.id)}:-1" aria-pressed="${my < 0}">반대 ${dn.length}</button>
+      ${V.length ? `<span class="t">${esc([...up.map(v => nm(v.by) + ' 찬성'), ...dn.map(v => nm(v.by) + ' 반대')].join(', '))}</span>` : ''}<span class="grow"></span>
+      <label class="stl">상태 <select data-status="${esc(x.id)}">${Object.entries(STATUS).map(([k, n]) => `<option value="${k}" ${k === st ? 'selected' : ''}>${n}</option>`).join('')}</select></label></div>
+    <div class="pcm">${C.map(c => `<div class="pc"><b>${esc(nm(c.by))}</b> <span class="t">${esc(hm(c.at))}</span> ${esc(c.t)}</div>`).join('')}
+      <form class="pcf" data-p="${esc(x.id)}"><input type="text" maxlength="500" placeholder="이 수정안에 의견 남기기" autocomplete="off" aria-label="의견"><button type="submit" class="sm">남기기</button></form></div>
+    <div class="acts"><button class="sm" type="button" data-loadset="${esc(x.id)}">불러와 플레이</button><button class="sm" type="button" data-copyset="${esc(x.id)}">글로 복사</button>${x.by === myId ? `<button class="sm" type="button" data-refresh="${esc(x.id)}" title="이 수정안의 값을 지금 게임의 수정사항으로 바꿔요">지금 값으로 고치기</button><button class="sm" type="button" data-delset="${esc(x.id)}">지우기</button>` : ''}</div></article>`;
+}
 function renderSubForm() {
   const f = $('#subform'); f.hidden = !subOpen; if (!subOpen) return;
   const ch = curChanges(), ks = Object.keys(ch);
-  const incl = `<b>이 수정안에 들어가는 것 ${ks.length}개</b> <small>${esc(autoNote(ch))}</small>${ks.map(k => exHTML(k, ch[k])).join('') || '<p class="empty">아직 바꾼 값이 없어요.</p>'}`;
-  if ($('#subfm')) { $('#subfm .incl').innerHTML = incl; $('#subfm [type=submit]').disabled = !ks.length; return; }
+  const on = k => !subOff.has(k), nOn = ks.filter(on).length;
+  const incl = `<div class="ih"><b>이 수정안에 넣을 것 ${nOn}/${ks.length}개</b> <small>${esc(autoNote(ch))}</small><span class="grow"></span><button type="button" class="sm" data-pickall="1">전부</button><button type="button" class="sm" data-pickall="0">비우기</button></div>`
+    + (ks.map(k => exHTML(k, ch[k], `<button type="button" class="pick ${on(k) ? 'on' : ''}" data-pick="${esc(k)}" aria-pressed="${on(k)}" aria-label="${esc(label(k))} 넣기">${on(k) ? '넣음' : '뺌'}</button>`)).join('') || '<p class="empty">아직 바꾼 값이 없어요.</p>')
+    + `<p class="play">플레이 기록도 같이 남아요: ${playFloors.size ? '이번에 본 층 ' + [...playFloors].sort((a, b) => a - b).join(', ') : '아직 게임에서 층을 안 봤어요'}${myState && myState !== 'hub' ? ' · 지금 ' + esc(stateText(myState)) : ''}</p>`;
+  if ($('#subfm')) { $('#subfm .incl').innerHTML = incl; $('#subfm [type=submit]').disabled = !nOn; $('#subfm [type=submit]').textContent = nOn + '개 제출하기'; return; }
   const keep = { t: $('#subt')?.value || '', n: $('#subn')?.value || '' };
   f.innerHTML = `<form id="subfm"><h3>수정안 제출</h3>
     <label class="fl2"><span>제목</span><input id="subt" type="text" maxlength="60" required placeholder="예: 2막 몹 수 줄이고 오크 체력 올림" autocomplete="off"></label>
     <label class="fl2"><span>설명 <small>왜 바꿨는지, 해 보니 어땠는지</small></span><textarea id="subn" rows="4" maxlength="1500" placeholder="예: 8층에서 몹이 너무 많이 몰려서 몹 총량을 줄였어요. 대신 오크가 너무 쉽게 죽어서 체력을 올렸어요."></textarea></label>
     <div class="incl">${incl}</div>
-    <div class="acts"><button type="submit" class="pri" ${ks.length ? '' : 'disabled'}>제출하기</button><button type="button" id="subx">취소</button></div></form>`;
+    <div class="acts"><button type="submit" class="pri" ${nOn ? '' : 'disabled'}>${nOn}개 제출하기</button><button type="button" id="subx">취소</button></div></form>`;
   $('#subt').value = keep.t; $('#subn').value = keep.n;
 }
 function renderChanged() {
@@ -559,11 +619,11 @@ function renderChanged() {
   $('#mine').innerHTML = M.length ? `<h3>나만 시험 중 <span class="num">${M.length}</span></h3><p class="note">아직 팀과 공유하지 않은 값이에요.</p><div class="acts"><button type="button" id="pushmine">모두 공유로 올리기</button><button type="button" id="dropmine">버리기</button></div>`
     + M.map(([k, v]) => exHTML(k, v, `<div class="exr"><span class="t">나</span><button class="sm" type="button" data-pushone="${esc(k)}">올리기</button></div>`)).join('') : '';
   $('#chg').innerHTML = `<h3>팀이 같이 쓰는 수정사항 <span class="num">${L.length}</span></h3>` + (L.length ? L.map(o => exHTML(o.k, o.v, `<div class="exr"><span class="t">${esc(nm(o.by))} · ${esc(ago(o.at))}</span><button class="sm" type="button" data-reset="${esc(o.k)}">되돌리기</button></div>`)).join('') : '<p class="empty">아직 바뀐 값이 없어요. 기본값 그대로 플레이 중이에요.</p>');
-  $('#sets').innerHTML = `<h3>제출된 수정안 <span class="num">${sets.length}</span></h3><p class="note">"불러와 플레이"를 누르면 지금 수정사항이 그 수정안으로 바뀌어요 (팀 모두에게).</p>`
-    + (sets.length ? sets.map(s => { const ch = s.changes || {}, ks = Object.keys(ch);
-      return `<article class="prop"><header><b>${esc(s.name)}</b><span class="t">${esc(nm(s.by))} · ${esc(ago(s.at))} · ${ks.length}개${s.build ? ' · 빌드 ' + esc(s.build) : ''}</span></header>
-        ${s.note ? `<p class="pn">${esc(s.note)}</p>` : ''}<details><summary>들어간 내용 ${ks.length}개 <small>${esc(autoNote(ch))}</small></summary>${ks.map(k => exHTML(k, ch[k])).join('')}</details>
-        <div class="acts"><button class="sm" type="button" data-loadset="${esc(s.id)}">불러와 플레이</button><button class="sm" type="button" data-copyset="${esc(s.id)}">글로 복사</button>${s.by === myId ? `<button class="sm" type="button" data-delset="${esc(s.id)}">지우기</button>` : ''}</div></article>`; }).join('') : '<p class="empty">아직 제출된 수정안이 없어요.</p>');
+  const SL = sets.filter(x => propF === 'all' || (x.status || 'open') === propF), cur = curChanges();
+  $('#sets').innerHTML = `<h3>제출된 수정안 <span class="num">${sets.length}</span></h3>
+    <div class="seg pfs" role="group">${[['all', '전체'], ...Object.entries(STATUS)].map(([k, n]) => `<button type="button" data-pf="${k}" class="${propF === k ? 'on' : ''}">${n} ${k === 'all' ? sets.length : sets.filter(x => (x.status || 'open') === k).length}</button>`).join('')}</div>`
+    + (SL.length ? SL.map(x => propHTML(x, cur)).join('') : '<p class="empty">여기에 해당하는 수정안이 없어요.</p>');
+  resolveNames([...votes.map(v => v.by), ...chats.filter(c => c.p).map(c => c.by)]);
   resolveNames([...L.map(o => o.by), ...sets.map(s => s.by)]);
 }
 let logKey = null;
@@ -574,7 +634,7 @@ function renderLog() {
   resolveNames(L.map(l => l.by));
 }
 function renderChat() {
-  $('#chatl').innerHTML = chats.length ? [...chats].reverse().map(c => `<div class="msg ${c.by === myId ? 'me' : ''}"><div class="h"><b>${esc(nm(c.by))}</b> · ${esc(hm(c.at))}</div>${c.k ? `<span class="k" data-go="${esc(c.k)}">${esc(label(c.k))} = ${esc(show(c.v))}</span>` : ''}${esc(c.t)}</div>`).join('') : '<p class="empty">아직 대화가 없어요. 칸을 누르고 아래 띠의 "말하기"로 그 값을 붙여 의견을 남길 수 있어요.</p>';
+  $('#chatl').innerHTML = chats.length ? [...chats].reverse().map(c => `<div class="msg ${c.by === myId ? 'me' : ''}"><div class="h"><b>${esc(nm(c.by))}</b> · ${esc(hm(c.at))}</div>${c.k ? `<span class="k" data-go="${esc(c.k)}">${esc(label(c.k))} = ${esc(show(c.v))}</span>` : ''}${c.p ? `<button type="button" class="k" data-openprop="${esc(c.p)}">수정안: ${esc(sets.find(x => x.id === c.p)?.name || '지워짐')}</button>` : ''}${esc(c.t)}</div>`).join('') : '<p class="empty">아직 대화가 없어요. 칸을 누르고 아래 띠의 "말하기"로 그 값을 붙여 의견을 남길 수 있어요.</p>';
   resolveNames(chats.map(c => c.by));
   const el = $('#tab-chat'); el.scrollTop = el.scrollHeight;
 }
@@ -628,8 +688,9 @@ async function connect() {
     const old = new Set(chats.map(c => c.id)); chats = s.docs.map(d => ({ id: d.id, ...d.data() }));
     if (first) { first = false; lastChatSeen = chats[0]?.at || 0; }
     else for (const c of chats) if (!old.has(c.id) && c.by !== myId && tab !== 'chat') toast(`${nm(c.by)}: ${c.t}`, false, ['대화 열기', () => setTab('chat')]);
-    if (tab === 'chat') renderChat(); badgeChat();
+    if (tab === 'chat') renderChat(); else if (tab === 'changed') renderChanged(); badgeChat();
   }, () => {});
+  db.collection('votes').limit(500).onSnapshot(s => { votes = s.docs.map(d => ({ id: d.id, ...d.data() })); if (tab === 'changed') renderChanged(); }, () => {});
   try {
     room = await window.claude?.use?.('room');
     if (room) {
@@ -654,6 +715,7 @@ function readInput(el) {
     commit(k, parse(t, t === 'bool' ? el.checked : el.value, k));
   } catch (e) { toast('숫자를 넣어 주세요', true); patchRows(); }
 }
+$('#bulk').addEventListener('input', e => { const m = { bk: 'kind', bmk: 'mk', bact: 'act', bfrom: 'from', bto: 'to', bf: 'f', bop: 'op', bv: 'v' }[e.target.id]; if (!m) return; bulk[m] = m === 'act' ? +e.target.value : e.target.value; renderBulk(); });
 for (const host of ['#list', '#floor']) $(host).addEventListener('change', e => {
   const el = e.target;
   if (el.matches('[data-addf]')) { if (el.value) { extra.add(el.dataset.addf + el.value); goTo(el.dataset.addf + el.value); } return; }
@@ -675,7 +737,7 @@ for (const host of ['#list', '#floor']) $(host).addEventListener('keydown', e =>
 });
 for (const host of ['#list', '#floor']) $(host).addEventListener('focusin', e => { const r = e.target.closest('[data-row]'); if (r) { inspK = r.dataset.row; renderInsp(); room?.presence({ k: inspK }).catch(() => {}); } });
 document.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key === 'z' && !e.target.matches('input,textarea,select')) { e.preventDefault(); doUndo(); } });
-function doUndo() { const u = undo.pop(); if (!u) { toast('되돌릴 게 없어요'); return; } commit(u.k, u.from, true); toast('되돌림: ' + label(u.k) + ' → ' + show(u.from)); }
+function doUndo() { const u = undo.pop(); if (!u) { toast('되돌릴 게 없어요'); return; } if (u.g) { for (const x of u.g) commit(x.k, x.from, true); toast('되돌림: 일괄 수정 ' + u.g.length + '개'); return; } commit(u.k, u.from, true); toast('되돌림: ' + label(u.k) + ' → ' + show(u.from)); }
 document.addEventListener('click', e => {
   const t = e.target.closest('button,[data-go]'); if (!t) return;
   if (t.dataset.cat) { cat = t.dataset.cat; $('#q').value = ''; renderCats(); renderList(); return; }
@@ -697,8 +759,20 @@ document.addEventListener('click', e => {
   if (t.dataset.undo) { const l = logs.find(x => x.id === t.dataset.undo); if (l) withShared(() => commit(l.k, l.from)); return; }
   if (t.dataset.pushone) { const k = t.dataset.pushone, v = mine.get(k); mine.delete(k); withShared(() => commit(k, v, true)); return; }
   if (t.dataset.loadset) { const s = sets.find(x => x.id === t.dataset.loadset); if (!s) return; const ch = s.changes || {}; withShared(() => { for (const k of new Set([...ov.keys(), ...Object.keys(ch)])) commit(k, k in ch ? ch[k] : baseOf(k)); }); toast('"' + s.name + '" 불러옴'); return; }
+  if (t.dataset.openprop) { propF = 'all'; setTab('changed'); setTimeout(() => document.querySelector(`[data-status="${CSS.escape(t.dataset.openprop)}"]`)?.closest('article')?.scrollIntoView({ block: 'center', behavior: 'smooth' }), 50); return; }
+  if (t.id === 'bulkbtn') { bulk.open = !bulk.open; renderBulk(); return; }
+  if (t.id === 'bulkx') { bulk.open = false; renderBulk(); return; }
+  if (t.id === 'bulkgo') { bulkApply(); renderBulk(); return; }
+  if (t.dataset.bact) { const a = +t.dataset.bact; bulk.from = a * 6 - 5; bulk.to = a * 6; renderBulk(); return; }
+  if (t.dataset.vote) { const [id, v] = t.dataset.vote.split(':'); if (!db) return; const mineV = votes.find(x => x.p === id && x.by === myId);
+    const d = db.doc('votes/' + id + '_' + myId); (mineV && mineV.v === +v ? d.delete() : d.set({ p: id, by: myId, v: +v, at: Date.now() })).catch(er => toast('못 남김: ' + (er?.message || er), true)); return; }
+  if (t.dataset.pf) { propF = t.dataset.pf; renderChanged(); return; }
+  if (t.dataset.pick) { const k = t.dataset.pick; if (subOff.has(k)) subOff.delete(k); else subOff.add(k); renderSubForm(); return; }
+  if (t.dataset.pickall) { subOff = t.dataset.pickall === '1' ? new Set() : new Set(Object.keys(curChanges())); renderSubForm(); return; }
+  if (t.dataset.refresh) { const s = sets.find(x => x.id === t.dataset.refresh); if (!s || !db) return; const ch = curChanges();
+    db.doc('sets/' + s.id).set({ ...stripId(s), changes: ch, build: String(BUILD?.id || ''), edited: Date.now() }).then(() => toast('"' + s.name + '"을 지금 값 ' + Object.keys(ch).length + '개로 고쳤어요'), er => toast('못 고침: ' + (er?.message || er), true)); return; }
   if (t.id === 'subopen') { subOpen = true; renderSubForm(); $('#subt')?.focus(); return; }
-  if (t.id === 'subx') { subOpen = false; $('#subform').innerHTML = ''; renderSubForm(); return; }
+  if (t.id === 'subx') { subOff.clear(); subOpen = false; $('#subform').innerHTML = ''; renderSubForm(); return; }
   if (t.dataset.copyset) { const s = sets.find(x => x.id === t.dataset.copyset); if (!s) return; const ch = s.changes || {};
     const txt = `[수정안] ${s.name} (${nm(s.by)}, ${new Date(s.at).toLocaleString('ko-KR')})\n${s.note ? s.note + '\n' : ''}` + Object.keys(ch).map(k => { const x = explain(k, ch[k]); return `- ${x.what}${x.from || x.to ? ': ' + x.from + ' → ' + x.to : ''}${x.why ? ' (' + x.why + ')' : ''}`; }).join('\n') + '\n\nJSON: ' + JSON.stringify(ch);
     navigator.clipboard.writeText(txt).then(() => toast('복사했어요'), () => toast('복사 못 함', true)); return; }
@@ -722,9 +796,18 @@ document.addEventListener('submit', async e => {
   if (e.target.id !== 'subfm') return; e.preventDefault();
   const n = $('#subt').value.trim(), note = $('#subn').value.trim(); if (!n) { toast('제목을 넣어 주세요', true); return; }
   if (!db) { toast('공유 연결이 없어 제출할 수 없어요', true); return; }
-  const o = curChanges(), c = Object.keys(o).length;
-  try { await db.collection('sets').add({ name: n, note, changes: o, build: String(BUILD?.id || ''), by: myId, at: Date.now() }); subOpen = false; $('#subform').innerHTML = ''; renderChanged(); toast('수정안 "' + n + '" 제출 (' + c + '개)');
+  const all = curChanges(), o = {}; for (const k of Object.keys(all)) if (!subOff.has(k)) o[k] = all[k]; const c = Object.keys(o).length; if (!c) { toast('넣을 값을 하나 이상 골라 주세요', true); return; }
+  const play = { floors: [...playFloors].sort((a, b) => a - b), last: myState || '' };
+  try { await db.collection('sets').add({ name: n, note, changes: o, play, status: 'open', build: String(BUILD?.id || ''), by: myId, at: Date.now() }); subOff.clear(); subOpen = false; $('#subform').innerHTML = ''; renderChanged(); toast('수정안 "' + n + '" 제출 (' + c + '개)');
     db.collection('chat').add({ t: '수정안 제출: ' + n + ' (' + c + '개)', by: myId, at: Date.now() }).catch(() => {}); } catch (er) { toast('제출 못 함: ' + (er?.message || er), true); }
+});
+document.addEventListener('change', e => {
+  const el = e.target; if (!el.matches?.('[data-status]')) return; const s = sets.find(x => x.id === el.dataset.status); if (!s || !db) return;
+  db.doc('sets/' + s.id).set({ ...stripId(s), status: el.value, statusBy: myId, statusAt: Date.now() }).then(() => db.collection('chat').add({ t: `수정안 "${s.name}" → ${STATUS[el.value]}`, p: s.id, by: myId, at: Date.now() }).catch(() => {}), er => toast('못 바꿈: ' + (er?.message || er), true));
+});
+document.addEventListener('submit', async e => {
+  const f = e.target; if (!f.matches?.('form.pcf')) return; e.preventDefault(); const inp = f.querySelector('input'), t = inp.value.trim(); if (!t || !db) return;
+  inp.value = ''; try { await db.collection('chat').add({ t, p: f.dataset.p, by: myId, at: Date.now() }); } catch (er) { inp.value = t; toast('못 남김: ' + (er?.message || er), true); }
 });
 $('#chatk').addEventListener('click', () => { chatKey = null; $('#chatk').hidden = true; });
 $('#chatf').addEventListener('submit', async e => {
