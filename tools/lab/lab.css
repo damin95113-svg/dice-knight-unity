@@ -485,3 +485,6 @@ table.fmob button.on{background:var(--ink);color:#fff}
 .rep .rr{border-left:4px solid var(--ink);padding:6px 10px;background:var(--soft);font-size:14.5px;line-height:1.55;white-space:pre-wrap}
 .rep .acts{display:flex}
 #bugkind{display:inline-flex;align-self:flex-start}
+.rep .rc{font-size:14px;line-height:1.5;padding:2px 0 2px 10px;border-left:1px solid var(--rule);overflow-wrap:anywhere}
+.rep .rcf{display:flex;gap:6px}
+.rep .rcf input{flex:1;min-width:0;height:34px;border:1px solid var(--rule);padding:4px 10px;font:inherit;font-size:14px}

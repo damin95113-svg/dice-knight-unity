@@ -656,7 +656,7 @@ function renderLog() {
   resolveNames(L.map(l => l.by));
 }
 function renderChat() {
-  $('#chatl').innerHTML = chats.length ? [...chats].reverse().map(c => `<div class="msg ${c.by === myId ? 'me' : ''}"><div class="h"><b>${esc(nm(c.by))}</b> · ${esc(hm(c.at))}</div>${c.k ? `<span class="k" data-go="${esc(c.k)}">${esc(label(c.k))} = ${esc(show(c.v))}</span>` : ''}${c.p ? `<button type="button" class="k" data-openprop="${esc(c.p)}">수정안: ${esc(sets.find(x => x.id === c.p)?.name || '지워짐')}</button>` : ''}${esc(c.t)}</div>`).join('') : '<p class="empty">아직 대화가 없어요. 칸을 누르고 아래 띠의 "말하기"로 그 값을 붙여 의견을 남길 수 있어요.</p>';
+  $('#chatl').innerHTML = chats.length ? [...chats].reverse().map(c => `<div class="msg ${c.by === myId ? 'me' : ''}"><div class="h"><b>${esc(nm(c.by))}</b> · ${esc(hm(c.at))}</div>${c.k ? `<span class="k" data-go="${esc(c.k)}">${esc(label(c.k))} = ${esc(show(c.v))}</span>` : ''}${c.r ? `<button type="button" class="k" data-tab="bug">버그·요청 덧글</button>` : ''}${c.p ? `<button type="button" class="k" data-openprop="${esc(c.p)}">수정안: ${esc(sets.find(x => x.id === c.p)?.name || '지워짐')}</button>` : ''}${esc(c.t)}</div>`).join('') : '<p class="empty">아직 대화가 없어요. 칸을 누르고 아래 띠의 "말하기"로 그 값을 붙여 의견을 남길 수 있어요.</p>';
   resolveNames(chats.map(c => c.by));
   const el = $('#tab-chat'); el.scrollTop = el.scrollHeight;
 }
@@ -677,9 +677,11 @@ function renderBugs() {
     ${r.k ? `<span class="k" data-go="${esc(r.k)}">${esc(label(r.k))} = ${esc(show(r.v))}</span>` : ''}
     <div class="t">빌드 ${esc(r.build || '?')} · ${esc(stHuman(r.st))}</div>
     ${r.reply ? `<div class="rr"><b>Claude</b> <span class="t">${esc(ago(r.replyAt || r.at))}</span><div>${esc(r.reply)}</div></div>` : (r.status || 'new') === 'new' ? '<div class="t wait">Claude가 다음 확인 때 읽어요 (매시간)</div>' : ''}
+    ${chats.filter(c => c.r === r.id).reverse().map(c => `<div class="rc"><b>${esc(nm(c.by))}</b> <span class="t">${esc(ago(c.at))}</span> ${esc(c.t)}</div>`).join('')}
+    <form class="rcf" data-r="${esc(r.id)}"><input type="text" maxlength="500" placeholder="덧붙이기 (어느 화면인지, 다시 해 보니 어떤지…)" autocomplete="off"><button type="submit" class="sm">남기기</button></form>
     ${r.by === myId ? `<div class="acts"><span class="grow"></span><button type="button" class="sm" data-bugdel="${esc(r.id)}">${r.reply ? '지우기' : '취소'}</button></div>` : ''}
   </div>`).join('') : '<p class="empty">아직 글이 없어요.</p>';
-  resolveNames(reports.map(r => r.by));
+  resolveNames([...reports.map(r => r.by), ...chats.filter(c => c.r).map(c => c.by)]);
 }
 function badgeBug() { const n = reports.filter(r => r.reply && r.by === myId && (r.replyAt || 0) > (+localStorage.dkBugSeen || 0)).length; $('#nbug').textContent = tab === 'bug' ? '' : (n || ''); if (tab === 'bug') localStorage.dkBugSeen = Date.now(); }
 function goTo(k) {
@@ -729,7 +731,7 @@ async function connect() {
     const old = new Set(chats.map(c => c.id)); chats = s.docs.map(d => ({ id: d.id, ...d.data() }));
     if (first) { first = false; lastChatSeen = chats[0]?.at || 0; }
     else for (const c of chats) if (!old.has(c.id) && c.by !== myId && tab !== 'chat') toast(`${nm(c.by)}: ${c.t}`, false, ['대화 열기', () => setTab('chat')]);
-    if (tab === 'chat') renderChat(); else if (tab === 'changed') renderChanged(); badgeChat();
+    if (tab === 'chat') renderChat(); else if (tab === 'changed') renderChanged(); else if (tab === 'bug') renderBugs(); badgeChat();
   }, () => {});
   let firstR = true;
   db.collection('reports').orderBy('at', 'desc').limit(100).onSnapshot(s => {
@@ -864,6 +866,10 @@ document.addEventListener('click', e => {
   if (t.dataset.bf) { bugFil = t.dataset.bf; renderBugs(); return; }
   if (t.id === 'bugk') { bugKey = null; t.hidden = true; return; }
   if (t.dataset.bugdel) { const r = reports.find(x => x.id === t.dataset.bugdel); if (!r || !db) return; if (!t.dataset.sure) { t.dataset.sure = '1'; t.textContent = '정말?'; return; } db.doc('reports/' + r.id).delete().catch(er => toast('못 지움: ' + (er?.message || er), true)); }
+});
+document.addEventListener('submit', async e => {
+  const f = e.target; if (!f.matches?.('form.rcf')) return; e.preventDefault(); const inp = f.querySelector('input'), t = inp.value.trim(); if (!t || !db) return;
+  inp.value = ''; try { await db.collection('chat').add({ t, r: f.dataset.r, by: myId, at: Date.now() }); } catch (er) { inp.value = t; toast('못 남김: ' + (er?.message || er), true); }
 });
 $('#bugf').addEventListener('submit', async e => {
   e.preventDefault(); const t = $('#bugt').value.trim(); if (!t) { toast('내용을 써 주세요', true); return; }
