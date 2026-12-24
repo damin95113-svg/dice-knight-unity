@@ -242,7 +242,7 @@ function renderFloor() {
       ${fbox(pre + 'cols', 'int', STF.cols[0])}${fbox(pre + 'rows', 'int', STF.rows[0])}${fbox(pre + 'wide', 'int', STF.wide[0], num('wide') ? '' : '지금: 모든 열')}
       <div class="fb wide2" data-row="${esc(pre + 'boss')}"><div class="ft">${esc(STF.boss[0])}</div><div class="fc ctl">${boss ? thumb('mon.' + boss, 32, 'ti') : ''}${ctl(pre + 'boss', 'mob')}</div><p class="fh">${esc(STF.boss[2])}</p></div></div>
     <h4 class="mt">나오는 몹 · 몹 풀 ${n}장 <small>장수가 많을수록 자주 뽑혀요. 실제 체력·공격은 이 층 기준${EFF ? '' : ' (이 빌드는 실제 수치 표가 없어요)'}</small></h4>
-    <div class="ftab"><table class="fmob"><thead><tr><th>몹</th><th>장수</th><th>뽑힐 확률</th><th>등장 비용</th><th>이 층 체력</th><th>이 층 공격</th><th>체력 (1막 기준)</th><th>공격 (1막 기준)</th><th>몇 턴마다</th><th>이 층에서</th></tr></thead><tbody>${rows || '<tr><td colspan="10" class="empty">몹 풀이 비었어요</td></tr>'}</tbody></table></div>
+    <div class="ftab"><table class="fmob"><thead><tr><th>몹</th><th>장수</th><th>뽑힐 확률</th><th>등장 비용</th><th>체력<small>이 층 실제</small></th><th>공격<small>이 층 실제</small></th><th>체력<small>1막 기준</small></th><th>공격<small>1막 기준</small></th><th>몇 턴마다</th><th>이 층에서</th></tr></thead><tbody>${rows || '<tr><td colspan="10" class="empty">몹 풀이 비었어요</td></tr>'}</tbody></table></div>
     <div class="add"><select data-addpool aria-label="몹 풀에 몹 넣기"><option value="">+ 이 층 몹 풀에 몹 넣기</option>${MON().filter(m => !m.boss).map(m => `<option value="${esc(m.id)}">${esc(m.name)}</option>`).join('')}</select></div>
     <h4 class="mt">${a + 1}막 전체 배수 <small>이 값은 ${a + 1}막 모든 층에 같이 들어가요</small></h4>
     <div class="fgrid">${actCell('ActHpX', a, '몹 체력 배수')}${actCell('BossHpX', a, '보스 체력 배수')}${actCell('ActAtkX', a, '몹 공격 배수')}${actCell('AtkFixMul', a, '고정 공격 배수')}${actCell('ActArmor', a, '최소 방어도')}${actCell('EveryCut', a, '공격 주기 단축')}${actCell('QueueTick', a, '증원 간격 단축')}</div>`;
@@ -309,7 +309,7 @@ const PLS = { colMax: v => '열당 ' + v, boardMax: v => '판 위 ' + v, group: 
 function placeView() {
   const ids = [...new Set([...Object.keys(B.place.rules), ...[...ov.keys(), ...mine.keys(), ...extra].filter(k => k.startsWith('place.')).map(k => k.split('.')[1])])];
   return `<p class="note">몹이 어느 열·줄에 설지. 빈 칸 = 제한 없음. 묶음 이름이 같은 몹은 판 위 최대를 함께 센다.</p>
-    <div class="ph"><span></span><span>열당</span><span>판 위</span><span>3막+ 판 위</span><span>묶음</span><span>3막+ 묶음</span><span>선호 열</span><span>줄 제한</span></div>`
+    <div class="ph"><span>열당</span><span>판 위</span><span>3막+<br>판 위</span><span>묶음</span><span>3막+<br>묶음</span><span>선호 열</span><span>줄 제한</span></div>`
     + ids.map(id => {
       const pre = 'place.' + id + '.', n = chgCount(pre);
       return `<div class="prow card ${n ? 'hot' : ''}" data-card="${esc(pre)}"><div class="pr">${thumb('mon.' + id, 40)}<b>${esc(mname(id))}</b>
@@ -735,7 +735,7 @@ $('#chatf').addEventListener('submit', async e => {
   try { await db.collection('chat').add(doc); } catch (er) { $('#chatt').value = t; toast('보내지 못함: ' + (er?.message || er), true); }
 });
 $('#q').addEventListener('input', () => renderList());
-$('#sandbox').addEventListener('change', e => { document.body.classList.toggle('sb', e.target.checked); room?.presence({ sb: e.target.checked }).catch(() => {}); toast(e.target.checked ? '나만 시험: 지금부터 바꾸는 값은 내 게임에만. "바뀐 값"에서 공유로 올릴 수 있어요.' : '공유 모드: 바꾸는 값이 모두에게 바로 들어가요.'); });
+$('#sandbox').addEventListener('change', e => { document.body.classList.toggle('sb', e.target.checked); room?.presence({ sb: e.target.checked }).catch(() => {}); toast(e.target.checked ? '나만 시험: 지금부터 바꾸는 값은 내 게임에만. "수정사항"에서 공유로 올릴 수 있어요.' : '공유 모드: 바꾸는 값이 모두에게 바로 들어가요.'); });
 $('#build').addEventListener('change', e => { location.hash = 'b-' + e.target.value; location.reload(); });
 setInterval(() => { renderInsp(); }, 60000);
 
