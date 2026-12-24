@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>Dice Knight 밸런스 랩</title>
+<meta name="claude:search" content="Balance lab for the Dice Knight dice roguelite: play the Unity web build on the left and change monster, floor, character, curve, placement and shop numbers on the right while playing. Changes are shared live with everyone who has the page open, with a change history, chat and who is online. Like a live game tuning dashboard or spreadsheet beside the game.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="lab.css">
+</head>
+<body>
+<header id="top">
+  <h1>밸런스 랩</h1>
+  <label class="sel">빌드 <select id="build"></select></label>
+  <div id="people" aria-label="지금 접속한 사람"></div>
+  <span id="conn" class="pill">연결 중</span>
+</header>
+<main id="main">
+  <section id="stage">
+    <div id="box">
+      <canvas id="unity-canvas" width="1280" height="720" tabindex="-1"></canvas>
+      <div id="loading"><div id="bar"><div id="fill"></div></div><div id="msg">게임 불러오는 중</div></div>
+    </div>
+    <div id="gamefoot">
+      <span id="stamp">빌드 정보</span>
+      <span id="gstate"></span>
+      <button id="fs" type="button">전체 화면</button>
+    </div>
+    <p id="hint">몬스터·층 값은 <b>다음에 나오는 몹, 다음 층</b>부터 들어갑니다. 바로 보려면 게임에서 <b>F5</b> 방 클리어 · <b>O</b> 층 스킵 · <b>Y</b> 다음 막.</p>
+  </section>
+  <aside id="panel">
+    <nav id="tabs" role="tablist">
+      <button data-tab="edit" class="on">값 고치기</button>
+      <button data-tab="changed">바뀐 값 <span id="nchg">0</span></button>
+      <button data-tab="log">기록</button>
+      <button data-tab="chat">대화 <span id="nchat"></span></button>
+    </nav>
+    <div id="tab-edit" class="tab">
+      <div id="toolbar">
+        <input id="q" type="search" placeholder="찾기: 오크, 체력, 3층, 예산, 룬…" autocomplete="off">
+        <label class="sw" title="켜면 내 게임에서만 먼저 시험하고, 나중에 공유로 올린다"><input type="checkbox" id="sandbox"> 나만 시험</label>
+      </div>
+      <div id="cats"></div>
+      <div id="list"></div>
+    </div>
+    <div id="tab-changed" class="tab" hidden>
+      <div class="acts">
+        <button id="copyjson" type="button">변경값 JSON 복사</button>
+        <button id="toclaude" type="button" hidden>Claude에게 반영 요청</button>
+        <button id="resetall" type="button" class="warn">모두 기본값으로</button>
+      </div>
+      <p class="note">게임 표(balance.json)에 넣을 때: 복사한 JSON을 파일로 저장해 <code>python tools/bal.py lab 파일.json</code>, 또는 Claude에게 "밸런스 랩 값 반영해"라고 하면 됩니다.</p>
+      <div id="mine"></div>
+      <div id="chg"></div>
+    </div>
+    <div id="tab-log" class="tab" hidden><div id="logl"></div></div>
+    <div id="tab-chat" class="tab" hidden>
+      <div id="chatl"></div>
+      <form id="chatf">
+        <div id="chatk" hidden></div>
+        <input id="chatt" type="text" placeholder="메시지 (값 옆 '말하기'로 그 값을 붙여 보낼 수 있어요)" autocomplete="off" maxlength="500">
+        <button type="submit">보내기</button>
+      </form>
+    </div>
+  </aside>
+</main>
+<div id="toast" role="status" aria-live="polite"></div>
+<script src="lab.js"></script>
+</body>
+</html>

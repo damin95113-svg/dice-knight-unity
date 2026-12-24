@@ -15,6 +15,7 @@
   python tools/bal.py validate                 표 검사만
   python tools/bal.py gen [--check]            Balance.g.cs 다시 만들기 (--check: 최신인지 확인만)
   python tools/bal.py diff [git-ref]           git 기준(기본 HEAD)과 값 비교
+  python tools/bal.py lab changes.json         밸런스 랩 "변경값 JSON 복사" 한 것을 표에 넣기 (키=게임 LiveApply 와 같음)
 
 ── 몹 배치 규칙 (balance/PLACEMENT.md 에 말 → 명령 예시) ──
   python tools/bal.py where orc                오크가 나오는 층·배치 규칙·끼워 넣기 한눈에
@@ -722,6 +723,40 @@ def migrate(dry=False):
     gen()
     print('옮김: 몬스터 %d, 층 %d, 캐릭터 %d, 상수 %d' % (len(B['mon']), len(B['stages']), len(B['chars']), len(CONSTS)))
 
+# 밸런스 랩 (웹 페이지) 에서 "변경값 JSON 복사" 한 것을 표에 넣는다: {"mon.orc.hp": 40, "stage.3.pool": ["bat","rat"], "place.orc.colMax": null, ...}
+# 값 null = 그 칸을 비운다 (배치 규칙이면 규칙 빼기). 키 모양은 게임의 Rules.LiveApply 와 같다
+def cmd_lab(B, a):
+    if not a: die('lab <변경값.json>')
+    ch = json.load(open(a[0], encoding='utf-8'))
+    if isinstance(ch, dict) and 'changes' in ch: ch = ch['changes']
+    M = {m['id']: m for m in B['mon']}; C = {c['id']: c for c in B['chars']}
+    P = B.setdefault('place', {'rules': {}, 'inject': []})
+    for k, v in ch.items():
+        p = k.split('.')
+        if p[0] in SECTIONS and len(p) == 2 and p[1] in B[p[0]]: tgt, f = B[p[0]], p[1]
+        elif p[0] == 'mon' and len(p) == 3 and p[1] in M and p[2] in MON_FIELDS: tgt, f = M[p[1]], p[2]
+        elif p[0] == 'stage' and len(p) == 3 and p[2] in STAGE_FIELDS: tgt, f = B['stages'][int(p[1]) - 1], p[2]
+        elif p[0] == 'char' and len(p) == 3 and p[1] in C and p[2] in CHAR_FIELDS: tgt, f = C[p[1]], p[2]
+        elif p[0] == 'place' and len(p) == 3 and p[1] in M:
+            r = P['rules'].setdefault(p[1], {})
+            if p[2] == 'clear': P['rules'].pop(p[1], None); print('%s 배치 규칙 모두 뺌' % p[1]); continue
+            if p[2] not in PLACE_FIELDS: die('모르는 배치 규칙: ' + k)
+            tgt, f = r, p[2]
+        elif p[0] == 'inject' and len(p) == 3:
+            tgt = next((x for x in P['inject'] if x['id'] == p[1]), None); f = p[2]
+            if tgt is None: die('끼워 넣기 없음: ' + k)
+        else: die('모르는 키: ' + k)
+        old = tgt.get(f)
+        empty = v is None or v == '' or v is False and p[0] == 'place' or v == 0 and p[0] == 'place' and PLACE_FIELDS[f][0] is int
+        if empty and (p[0] == 'place' or (p[0] in ('mon', 'char') and f not in ('id', 'name', 'hp', 'atk', 'every'))): tgt.pop(f, None)
+        elif p[0] == 'mon' and v is False and f in MON_FIELDS and MON_FIELDS[f] is bool: tgt.pop(f, None)
+        else:
+            if isinstance(old, float) and isinstance(v, int) and not isinstance(v, bool): v = float(v)
+            tgt[f] = v
+        print('%s: %s → %s' % (k, jv(old), jv(tgt.get(f))))
+    for mid in [m for m, r in P['rules'].items() if not r]: P['rules'].pop(mid)
+    commit_edit(B)
+
 def main(a):
     if not a or a[0] in ('-h', '--help', 'help'): print(__doc__); return
     c, a = a[0], a[1:]
@@ -741,6 +776,7 @@ def main(a):
         return commit_edit(B)
     if c == 'stage': cmd_stage(B, a); return commit_edit(B)
     if c == 'where': return cmd_where(B, a)
+    if c == 'lab': return cmd_lab(B, a)
     if c == 'place':
         if cmd_place(B, a): commit_edit(B)
         return
