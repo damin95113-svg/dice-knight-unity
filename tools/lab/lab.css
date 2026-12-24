@@ -464,3 +464,24 @@ table.fmob button.on{background:var(--ink);color:#fff}
 #floor .frs{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0 0;padding:10px 12px;border:2px solid var(--ink);background:#fff}
 #floor .frs b{font-size:14px;margin-right:4px}
 #floor .frs small{flex-basis:100%;font-size:12.5px;color:var(--dim)}
+/* 버그·요청 */
+#bugf{border-bottom:3px solid var(--ink);padding:12px 0 14px;display:flex;flex-direction:column;gap:8px}
+#bugf h3{margin:0}
+#bugt{width:100%;min-height:96px;border:1px solid var(--ink);padding:8px 12px;font:inherit;font-size:15px;resize:vertical;box-sizing:border-box}
+#bugk{font-size:13px;border:1px dashed var(--ink);padding:4px 8px;cursor:pointer}
+#bugf .acts{display:flex;align-items:center;gap:8px}
+#bugf .grow,.rep .grow{flex:1}
+#bugfil{margin:12px 0 8px}
+#bugl{display:flex;flex-direction:column;gap:10px;padding-bottom:16px}
+.rep{border:1px solid var(--ink);padding:10px 12px;display:flex;flex-direction:column;gap:6px}
+.rep.st-fixed{border-color:var(--rule);opacity:.82}
+.rep .rh{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.rep .rs{font:600 12px/1.6 var(--num);border:1px solid var(--ink);padding:0 6px}
+.rep.st-new .rs{background:#fff}.rep.st-fixed .rs{background:var(--ink);color:#fff}
+.rep .rt{font-size:15px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere}
+.rep .k{display:inline-block;align-self:flex-start;font:500 12.5px/1.6 var(--num);border:1px solid var(--ink);padding:0 6px;cursor:pointer}
+.rep .t{font-size:12.5px;color:var(--dim)}
+.rep .wait{font-style:italic}
+.rep .rr{border-left:4px solid var(--ink);padding:6px 10px;background:var(--soft);font-size:14.5px;line-height:1.55;white-space:pre-wrap}
+.rep .acts{display:flex}
+#bugkind{display:inline-flex;align-self:flex-start}

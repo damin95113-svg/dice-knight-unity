@@ -437,7 +437,7 @@ function renderInsp() {
   if (!k || !B) { el.innerHTML = '<span class="dim">칸을 누르면 여기서 기본값, 누가 바꿨는지, 같이 보는 사람을 보여 줘요.</span>'; return; }
   const o = ov.get(k), m = mine.has(k), eyes = peers.filter(p => !p.isMe && p.presence?.k === k).map(p => nm(p.by || p.presence?.u));
   el.innerHTML = `<div class="il"><b>${esc(label(k))}</b>${helpOf(k) ? `<small class="hp">${esc(helpOf(k))}</small>` : ''}<span>지금 <em>${esc(show(eff(k)))}</em> · 기본 ${esc(show(baseOf(k)))}${o ? ` · ${esc(nm(o.by))} ${esc(ago(o.at))}` : ''}${m ? ' · <u>나만 시험 중</u>' : ''}${eyes.length ? ` · ${esc(eyes.join(', '))} 보는 중` : ''}</span></div>
-    <div class="ib">${o || m ? `<button type="button" data-reset="${esc(k)}">기본값으로</button>` : ''}<button type="button" data-talk="${esc(k)}">말하기</button><button type="button" data-look="${esc(k)}">여기 봐</button><button type="button" data-hist="${esc(k)}">기록</button></div>`;
+    <div class="ib">${o || m ? `<button type="button" data-reset="${esc(k)}">기본값으로</button>` : ''}<button type="button" data-talk="${esc(k)}">말하기</button><button type="button" data-bugk="${esc(k)}">버그·요청</button><button type="button" data-look="${esc(k)}">여기 봐</button><button type="button" data-hist="${esc(k)}">기록</button></div>`;
   resolveNames([o?.by].filter(Boolean));
 }
 
@@ -660,9 +660,28 @@ function renderChat() {
   resolveNames(chats.map(c => c.by));
   const el = $('#tab-chat'); el.scrollTop = el.scrollHeight;
 }
-function renderTab() { if (tab === 'changed') renderChanged(); else if (tab === 'log') renderLog(); else if (tab === 'chat') { renderChat(); lastChatSeen = Date.now(); badgeChat(); } }
+function renderTab() { if (tab === 'changed') renderChanged(); else if (tab === 'log') renderLog(); else if (tab === 'chat') { renderChat(); lastChatSeen = Date.now(); badgeChat(); } else if (tab === 'bug') renderBugs(); }
 function badgeChat() { const n = tab === 'chat' ? 0 : chats.filter(c => c.at > lastChatSeen && c.by !== myId).length; $('#nchat').textContent = n || ''; }
-function setTab(t) { tab = t; document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === t)); for (const x of ['edit', 'changed', 'log', 'chat']) $('#tab-' + x).hidden = x !== t; renderTab(); }
+function setTab(t) { tab = t; document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === t)); for (const x of ['edit', 'changed', 'log', 'chat', 'bug']) $('#tab-' + x).hidden = x !== t; renderTab(); }
+// ───────────── 버그·요청 (Claude가 매시간 읽고 답함) ─────────────
+let reports = [], bugKind = 'bug', bugFil = 'all', bugKey = null;
+const RST = { new: '새 글', seen: '확인함', fixed: '고침', hold: '보류' };
+function stHuman(s) { if (!s) return '게임 정보 없음'; if (s === 'hub') return '대기실'; const q = s.split('|'); return q[0] + '층 · ' + (B?.chars.find(c => c.id === q[1])?.name || q[1] || '') + (q[2] ? ' · 체력 ' + q[2] : '') + (q[3] ? ' · ' + q[3] + '턴' : ''); }
+function renderBugs() {
+  $('#bugst').textContent = '붙는 정보: 빌드 ' + (BUILD?.id || '?') + ' · ' + stHuman(myState);
+  $('#bugfil').innerHTML = [['all', '전체'], ...Object.entries(RST)].map(([k, n]) => `<button type="button" data-bf="${k}" class="${bugFil === k ? 'on' : ''}">${n} ${k === 'all' ? reports.length : reports.filter(r => (r.status || 'new') === k).length}</button>`).join('');
+  const L = reports.filter(r => bugFil === 'all' || (r.status || 'new') === bugFil);
+  $('#bugl').innerHTML = L.length ? L.map(r => `<div class="rep st-${esc(r.status || 'new')}">
+    <div class="rh"><span class="badge">${r.kind === 'req' ? '수정 요청' : '버그'}</span><span class="rs">${esc(RST[r.status || 'new'] || r.status)}</span><span class="t">${esc(nm(r.by))} · ${esc(ago(r.at))}</span></div>
+    <div class="rt">${esc(r.t)}</div>
+    ${r.k ? `<span class="k" data-go="${esc(r.k)}">${esc(label(r.k))} = ${esc(show(r.v))}</span>` : ''}
+    <div class="t">빌드 ${esc(r.build || '?')} · ${esc(stHuman(r.st))}</div>
+    ${r.reply ? `<div class="rr"><b>Claude</b> <span class="t">${esc(ago(r.replyAt || r.at))}</span><div>${esc(r.reply)}</div></div>` : (r.status || 'new') === 'new' ? '<div class="t wait">Claude가 다음 확인 때 읽어요 (매시간)</div>' : ''}
+    ${r.by === myId ? `<div class="acts"><span class="grow"></span><button type="button" class="sm" data-bugdel="${esc(r.id)}">${r.reply ? '지우기' : '취소'}</button></div>` : ''}
+  </div>`).join('') : '<p class="empty">아직 글이 없어요.</p>';
+  resolveNames(reports.map(r => r.by));
+}
+function badgeBug() { const n = reports.filter(r => r.reply && r.by === myId && (r.replyAt || 0) > (+localStorage.dkBugSeen || 0)).length; $('#nbug').textContent = tab === 'bug' ? '' : (n || ''); if (tab === 'bug') localStorage.dkBugSeen = Date.now(); }
 function goTo(k) {
   setTab('edit'); const p = k.split('.');
   cat = p[0] === 'mon' ? 'mon' : p[0] === 'stage' ? 'stage' : p[0] === 'char' ? 'char' : p[0] === 'place' || p[0] === 'inject' ? 'place' : Object.keys(CAT_SECS).find(c => CAT_SECS[c].includes(p[0])) || 'misc';
@@ -711,6 +730,12 @@ async function connect() {
     if (first) { first = false; lastChatSeen = chats[0]?.at || 0; }
     else for (const c of chats) if (!old.has(c.id) && c.by !== myId && tab !== 'chat') toast(`${nm(c.by)}: ${c.t}`, false, ['대화 열기', () => setTab('chat')]);
     if (tab === 'chat') renderChat(); else if (tab === 'changed') renderChanged(); badgeChat();
+  }, () => {});
+  let firstR = true;
+  db.collection('reports').orderBy('at', 'desc').limit(100).onSnapshot(s => {
+    const old = new Map(reports.map(r => [r.id, r.reply || ''])); reports = s.docs.map(d => ({ id: d.id, ...d.data() }));
+    if (!firstR) for (const r of reports) if (r.reply && old.has(r.id) && old.get(r.id) !== r.reply && r.by === myId && tab !== 'bug') toast('Claude 답: ' + r.reply.slice(0, 80), false, ['보기', () => setTab('bug')]);
+    firstR = false; if (tab === 'bug') renderBugs(); badgeBug();
   }, () => {});
   db.collection('votes').limit(500).onSnapshot(s => { votes = s.docs.map(d => ({ id: d.id, ...d.data() })); if (tab === 'changed') renderChanged(); }, () => {});
   try {
@@ -773,6 +798,7 @@ document.addEventListener('click', e => {
   if (t.dataset.place) { cat = 'place'; renderCats(); renderList(); return; }
   if (t.dataset.rm !== undefined) { const ch = t.closest('.chips'), k = ch.dataset.k, v = [...(eff(k) || [])]; v.splice(+t.dataset.rm, 1); commit(k, ch.dataset.t === 'mobs0' && !v.length ? null : v); return; }
   if (t.dataset.reset) { const k = t.dataset.reset; if (mine.has(k) && $('#sandbox').checked) { mine.delete(k); afterChange(); } else { mine.delete(k); withShared(() => commit(k, baseOf(k))); } return; }
+  if (t.dataset.bugk) { bugKey = t.dataset.bugk; setTab('bug'); $('#bugk').hidden = false; $('#bugk').textContent = '붙인 값: ' + label(bugKey) + ' = ' + show(eff(bugKey)) + ' (지우려면 여기 누르기)'; $('#bugt').focus(); return; }
   if (t.dataset.talk) { chatKey = t.dataset.talk; setTab('chat'); $('#chatk').hidden = false; $('#chatk').textContent = '붙인 값: ' + label(chatKey) + ' = ' + show(eff(chatKey)) + ' (지우려면 여기 누르기)'; $('#chatt').focus(); return; }
   if (t.dataset.look) { const k = t.dataset.look; if (room) room.emit('look', { k }).then(() => toast('모두에게 "' + label(k) + '" 보라고 알렸어요'), () => toast('알리지 못했어요 (편집 권한 필요)', true)); else toast('접속자 연결이 없어요', true); return; }
   if (t.dataset.hist) { logKey = t.dataset.hist; setTab('log'); return; }
@@ -831,6 +857,21 @@ document.addEventListener('change', e => {
 document.addEventListener('submit', async e => {
   const f = e.target; if (!f.matches?.('form.pcf')) return; e.preventDefault(); const inp = f.querySelector('input'), t = inp.value.trim(); if (!t || !db) return;
   inp.value = ''; try { await db.collection('chat').add({ t, p: f.dataset.p, by: myId, at: Date.now() }); } catch (er) { inp.value = t; toast('못 남김: ' + (er?.message || er), true); }
+});
+document.addEventListener('click', e => {
+  const t = e.target.closest?.('[data-bk],[data-bf],[data-bugdel],#bugk'); if (!t) return;
+  if (t.dataset.bk) { bugKind = t.dataset.bk; document.querySelectorAll('#bugkind button').forEach(b => b.classList.toggle('on', b === t)); return; }
+  if (t.dataset.bf) { bugFil = t.dataset.bf; renderBugs(); return; }
+  if (t.id === 'bugk') { bugKey = null; t.hidden = true; return; }
+  if (t.dataset.bugdel) { const r = reports.find(x => x.id === t.dataset.bugdel); if (!r || !db) return; if (!t.dataset.sure) { t.dataset.sure = '1'; t.textContent = '정말?'; return; } db.doc('reports/' + r.id).delete().catch(er => toast('못 지움: ' + (er?.message || er), true)); }
+});
+$('#bugf').addEventListener('submit', async e => {
+  e.preventDefault(); const t = $('#bugt').value.trim(); if (!t) { toast('내용을 써 주세요', true); return; }
+  if (!db) { toast('공유 연결이 없어 보낼 수 없어요', true); return; }
+  const doc = { kind: bugKind, t, st: myState || '', build: String(BUILD?.id || ''), status: 'new', by: myId, at: Date.now() };
+  if (bugKey) { doc.k = bugKey; doc.v = eff(bugKey); }
+  $('#bugt').value = ''; bugKey = null; $('#bugk').hidden = true;
+  try { await db.collection('reports').add(doc); toast('보냈어요. Claude가 다음 확인 때 읽고 답을 달아요.'); bugFil = 'all'; renderBugs(); } catch (er) { $('#bugt').value = t; toast('보내지 못함: ' + (er?.message || er), true); }
 });
 $('#chatk').addEventListener('click', () => { chatKey = null; $('#chatk').hidden = true; });
 $('#chatf').addEventListener('submit', async e => {

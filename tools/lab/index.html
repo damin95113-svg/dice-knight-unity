@@ -40,6 +40,7 @@
       <button data-tab="changed">수정사항 <span id="nchg">0</span></button>
       <button data-tab="log">기록</button>
       <button data-tab="chat">대화 <span id="nchat"></span></button>
+      <button data-tab="bug">버그·요청 <span id="nbug"></span></button>
     </nav>
     <div id="tab-edit" class="tab">
       <div id="toolbar">
@@ -75,6 +76,18 @@
         <input id="chatt" type="text" placeholder="메시지 (칸을 누르고 아래 띠의 '말하기'로 값을 붙일 수 있어요)" autocomplete="off" maxlength="500">
         <button type="submit">보내기</button>
       </form>
+    </div>
+    <div id="tab-bug" class="tab" hidden>
+      <form id="bugf">
+        <h3>Claude에게 버그·요청 보내기</h3>
+        <p class="note">여기 쓴 글은 Claude가 <b>매시간</b> 읽고 고친 뒤 아래에 답을 달아요. 지금 빌드·층·직업은 자동으로 붙어요.</p>
+        <div class="seg" role="group" id="bugkind"><button type="button" data-bk="bug" class="on">버그</button><button type="button" data-bk="req">수정 요청</button></div>
+        <textarea id="bugt" rows="4" maxlength="2000" placeholder="무슨 일이 있었는지, 어떻게 되길 바라는지 (예: 3층에서 오크가 두 번 공격함 / 일괄 수정에 '나누기'도 있으면 좋겠음)"></textarea>
+        <div id="bugk" hidden></div>
+        <div class="acts"><span id="bugst" class="t"></span><span class="grow"></span><button type="submit" class="pri">보내기</button></div>
+      </form>
+      <div class="seg pfs" role="group" id="bugfil"></div>
+      <div id="bugl"></div>
     </div>
   </aside>
 </main>
