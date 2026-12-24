@@ -1,6 +1,7 @@
 // Dice Knight 밸런스 랩: 왼쪽 게임(Unity 웹빌드), 오른쪽 표 값 편집. 값은 아티팩트 공유 DB(ov/<키>)에 있고 열어 둔 모두의 게임에 바로 들어간다.
 // 키 = balance.json 경로 = 게임 Rules.LiveApply 키 (mon.orc.hp · stage.3.pool · char.knight.hp · curve.ActHpX · place.orc.colMax · inject.dark.floors)
-// DB: ov/<키> {k,v,by,at} · log/<자동> {k,from,to,by,at} · chat/<자동> {t,k,by,at}. 사람 이름은 저장하지 않고 user.profiles 로 그때그때 찾는다.
+// DB: ov/<키> {k,v,by,at} · log/<자동> {k,from,to,by,at} · chat/<자동> {t,k,v,by,at} · sets/<자동> {name,changes,by,at}. 사람 이름은 저장하지 않고 user.profiles 로 그때그때 찾는다.
+// 빌드 폴더: builds/<id>/balance.json (기본값) · effective.json (RulesTest 가 쓰는 balance/effective.tsv 를 tools/lab/eff_json.py 로 바꾼 층별 실제 체력·공격, 없으면 실제 수치 칸을 숨김) · Build/ (게임)
 {
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -21,10 +22,13 @@ const MONF = {
   phase: ['무형 (대기 1일 때만 맞음)', 'bool'], hatch: ['부화 → 몹', 'mob'], portal: ['균열 (증원 두 배 빠름)', 'bool'], twin: ['쌍둥이', 'bool'], plates: ['겹방패 수', 'int'], sunder: ['파갑 (방어 절반까지만)', 'bool'], banner: ['군기 (한 방 피해 상한)', 'bool'], silence: ['침묵 (유물 잠재움)', 'bool'],
   desc: ['설명', 'text'],
 };
-const MON_CORE = ['hp', 'hp1', 'hp2', 'atk', 'atk2', 'every', 'cost', 'armor', 'rune'];
+// 몹 카드 묶음: 늘 보이는 칸
+const MON_GROUPS = [['체력', [['hp', '기본'], ['hp1', '1막 고정'], ['hp2', '2막']]], ['공격', [['atk', '기본'], ['atk2', '2막+ 고정'], ['atkL', '3~5막 보스']]], ['행동', [['every', '주기'], ['cost', '비용']]], ['방어', [['armor', '방어도']]]];
+const MON_CORE = ['hp', 'hp1', 'hp2', 'atk', 'atk2', 'atkL', 'every', 'cost', 'armor', 'rune', 'boss', 'elite', 'name', 'desc'];
 const STF = { cols: ['열 수', 'int'], rows: ['줄 수', 'int'], wide: ['동시에 서는 열 (0 = 전부)', 'int'], budget: ['예산', 'int', '몹 cost 합계만큼 뽑는다'], start: ['처음에 서는 마리', 'int'], every: ['증원 주기 (턴)', 'int'], boss: ['보스·엘리트', 'mob'], pool: ['몹 풀 (같은 몹 여러 장 = 더 자주)', 'mobs'], once: ['한 전투에 한 마리만', 'mobs'] };
 const CHF = { name: ['이름', 'str'], hp: ['체력', 'int'], dice: ['주사위 수', 'int'], rerolls: ['리롤 횟수', 'int'], pair: ['페어 배수', 'num'], triple: ['트리플 배수', 'num'], pierce: ['관통', 'bool'], storm: ['폭풍', 'bool'],
-  skill: ['스킬', 'str'], charges: ['스킬 최대 충전', 'int'], chargeBy: ['충전 방식 (kill / perfect)', 'str'], recoil: ['퍼펙트 아닌 처치 자해', 'bool'], apen: ['방어도 관통', 'int'], rpen: ['룬 관통', 'int'], relic: ['고유 유물', 'str'], cost: ['해금 쇠조각', 'int'], line: ['한 줄 소개', 'str'], desc: ['설명', 'text'] };
+  skill: ['스킬', 'str'], charges: ['스킬 최대 충전', 'int'], chargeBy: ['충전 방식 (처치 / 퍼펙트)', 'cby'], recoil: ['퍼펙트 아닌 처치 자해', 'bool'], apen: ['방어도 관통', 'int'], rpen: ['룬 관통', 'int'], relic: ['고유 유물', 'str'], cost: ['해금 쇠조각', 'int'], line: ['한 줄 소개', 'str'], desc: ['설명', 'text'] };
+const CH_GROUPS = [['기본', [['hp', '체력'], ['dice', '주사위'], ['rerolls', '리롤'], ['cost', '해금 값']]], ['족보', [['pair', '페어 ×'], ['triple', '트리플 ×']]], ['스킬', [['charges', '최대 충전'], ['chargeBy', '충전 방식']]], ['관통', [['apen', '방어도'], ['rpen', '룬']]]];
 const PLF = { colMax: ['한 열에 최대', 'int0'], boardMax: ['판 위 동시 최대 (그룹 합계)', 'int0'], group: ['묶음 이름', 'str'], lane: ['선호 열', 'lane'], alone: ['빈 열에만', 'bool'], noStack: ['같은 종류 뒤에 안 섬', 'bool'], maxRow: ['이 줄보다 뒤에 안 섬 (1 = 맨 앞)', 'int0'], avoid: ['이 몹 있는 열 피함', 'mobs0'], pair: ['둘이 한 쌍', 'bool'], lateMax: ['3막부터 판 위 최대', 'int0', '3막부터 판 위 최대 대신 쓴다'], lateGroup: ['3막부터 같이 세는 묶음', 'str'] };
 const LANES = { '': '아무 데나', edge: '가장자리', center: '가운데', near: '같은 종류 옆', far: '같은 종류와 떨어져' };
 const INJF = { mobs: ['끼울 몹', 'mobs'], acts: ['막 (비우면 전부)', 'iarr'], floors: ['막 안 1~6층별 마리 수', 'arr6'], first: ['증원 줄 몇 번째부터', 'int'], spacing: ['몇 칸 간격', 'int'] };
@@ -42,19 +46,24 @@ const CON = {
   TiltAmp: '던지기 끝 명중 보정', LuckAmp: '행운 1당 보정 배율', LuckMax: '행운 상한', GaugeSec: '게이지 왕복 시간(초)', HitZone: '끝 명중 구간 폭',
   MimicPct: '미믹 확률', BigPct: '큰 상자 확률', MimicDmg: '미믹 피해', MimicScrap: '미믹 쇠조각',
 };
+// 곡선 낱값 묶음 (나머지는 '그 밖')
+const CURVE_GROUPS = [['체력 곡선', ['Act1HpF', 'HpBase', 'HpPerAct', 'HpPerFloor', 'Act3Hp', 'BossHp23']], ['공격 곡선', ['Act1AtkF', 'AtkBase', 'AtkPerAct', 'AtkPerFloor', 'Act3Atk', 'Act3AtkF']], ['2막 곡선 위치', ['Act2Shift', 'Act2Slope']], ['막 이동', ['ActHeal', 'ActHealEmber']]];
+const CURVE_ARR_GROUPS = [['체력 · 막별', ['ActHpX', 'BossHpX', 'ActFlat', 'Act3HpX']], ['공격 · 막별', ['ActAtkX', 'AtkFixAdd', 'AtkFixMul', 'Act3AtkX', 'MinDmgFrac']], ['방어 · 막별', ['ActArmor']], ['행동·증원 · 막별', ['EveryCut', 'QueueTick']], ['최악 턴 테스트용', ['CapDefX']]];
 const SECN = { curve: '막별 곡선', endless: '무한 탑', combo: '콤보 배수', scrap: '쇠조각', forge: '대장간', king: '눈먼 왕', player: '플레이어', shop: '상점', throw: '던지기', chest: '상자' };
 const CATS = [['mon', '몬스터'], ['stage', '층 구성'], ['curve', '막별 곡선'], ['place', '배치 규칙'], ['char', '캐릭터'], ['econ', '경제·상점'], ['misc', '전투·기타']];
 const CAT_SECS = { curve: ['curve'], econ: ['scrap', 'shop', 'forge', 'player', 'chest'], misc: ['combo', 'king', 'throw', 'endless'] };
 const arrLabels = (name, n) => n === 5 ? ['1막', '2막', '3막', '4막', '5막'] : n === 6 ? ['1층', '2층', '3층', '4층', '5층', '6층'] : n === 3 && name === 'RelicPrice' ? ['일반', '희귀', '전설'] : n === 7 ? ['0', '1', '2', '3', '4', '5', '6'].map(x => '눈 ' + x) : [...Array(n)].map((_, i) => String(i + 1));
 
 // ───────────── 상태 ─────────────
-let B = null, BUILD = null, builds = [];
+let B = null, BUILD = null, builds = [], TH = null, EFF = null;
 const ov = new Map();       // 공유 값 (DB)
 const mine = new Map();     // 나만 시험 값 (이 탭, 새로 고치면 사라짐)
 const applied = new Map();  // 게임에 마지막으로 보낸 문자열
 const extra = new Set();    // 몹 카드에 펼쳐 둔 기믹 칸 (mon.id.f)
-let cat = 'mon', db = null, room = null, user = null, myId = null, unity = null, gameReady = false, myState = '', canWrite = true;
-let logs = [], chats = [], peers = [], chatKey = null, lastChatSeen = 0, tab = 'edit';
+const undo = [];            // 내가 바꾼 것 {k, from}
+let cat = 'mon', db = null, room = null, user = null, myId = null, unity = null, gameReady = false, myState = '', canWrite = true, inspK = null;
+let logs = [], chats = [], sets = [], peers = [], chatKey = null, lastChatSeen = 0, tab = 'edit';
+const mf = { kind: 'all', act: 0, sort: 'list' };   // 몬스터 거르기
 const names = new Map();
 
 // ───────────── 키 → 기본값 ─────────────
@@ -71,6 +80,7 @@ function baseOf(k) {
 }
 const shared = k => ov.has(k) ? ov.get(k).v : baseOf(k);
 const eff = k => mine.has(k) ? mine.get(k) : shared(k);
+const changed = k => ov.has(k) || mine.has(k);
 const label = k => {
   const p = k.split('.');
   if (p[0] === 'mon') return mname(p[1]) + ' · ' + (MONF[p[2]]?.[0] || p[2]);
@@ -84,8 +94,6 @@ const show = v => v === null || v === undefined || v === '' ? '없음' : v === t
 const toGame = v => v === null || v === undefined ? '' : v === true ? 'true' : v === false ? 'false' : Array.isArray(v) ? v.join(',') : String(v);
 
 // ───────────── 사람 ─────────────
-const COLORS = ['#e8c26a', '#6cc4ff', '#ff8fb1', '#6fdc8c', '#c9a7ff', '#ffb35c', '#7fe0d8'];
-const colorOf = id => { let h = 0; for (const c of String(id || '?')) h = (h * 31 + c.charCodeAt(0)) | 0; return COLORS[Math.abs(h) % COLORS.length]; };
 const nm = id => id && id === myId ? '나' : (names.get(id) || '팀원');
 async function resolveNames(ids) {
   ids = [...new Set(ids.filter(x => x && !names.has(x)))];
@@ -93,82 +101,185 @@ async function resolveNames(ids) {
   try { const ps = await user.profiles(ids); let any = false; for (const id of ids) { const n = ps?.[id]?.name; if (n) { names.set(id, n); any = true; } } if (any) { renderPeople(); patchRows(); if (tab !== 'edit') renderTab(); } } catch (e) {}
 }
 
-// ───────────── 목록 그리기 ─────────────
+// ───────────── 썸네일 ─────────────
+function thumb(key, size = 64, cls = 'th') {
+  const at = TH?.at?.[key];
+  if (!at) return `<span class="${cls} none" style="width:${size}px;height:${size}px">${esc((key.split('.')[1] || '?').slice(0, 1).toUpperCase())}</span>`;
+  const s = size / TH.cell;
+  return `<span class="${cls}" style="width:${size}px;height:${size}px;background-size:${TH.w * s}px ${TH.h * s}px;background-position:-${at[0] * s}px -${at[1] * s}px" aria-hidden="true"></span>`;
+}
+
+// ───────────── 칸 그리기 ─────────────
+const fid = k => 'f_' + k.replace(/[^\w]/g, '_');
 function ctl(k, t) {
-  const v = eff(k), id = 'f_' + k.replace(/[^\w]/g, '_');
+  const v = eff(k), id = fid(k);
   if (t === 'bool') return `<input type="checkbox" id="${id}" data-k="${esc(k)}" data-t="bool" ${v ? 'checked' : ''} aria-label="${esc(label(k))}">`;
-  if (t === 'mob') return `<select id="${id}" data-k="${esc(k)}" data-t="mob"><option value="">없음</option>${MON().map(m => `<option value="${esc(m.id)}" ${v === m.id ? 'selected' : ''}>${esc(m.name)}</option>`).join('')}</select>`;
-  if (t === 'lane') return `<select id="${id}" data-k="${esc(k)}" data-t="lane">${Object.entries(LANES).map(([a, b]) => `<option value="${a}" ${(v || '') === a ? 'selected' : ''}>${b}</option>`).join('')}</select>`;
-  if (t === 'str') return `<input type="text" class="wide" id="${id}" data-k="${esc(k)}" data-t="str" value="${esc(v ?? '')}">`;
-  if (t === 'text') return '';
-  if (t === 'mobs' || t === 'mobs0' || t === 'iarr' || t === 'arr' || t === 'arr6' || t === 'sarr') return '';
-  return `<input type="text" inputmode="decimal" id="${id}" data-k="${esc(k)}" data-t="${t}" value="${esc(v ?? '')}">`;
+  if (t === 'mob') return `<select id="${id}" data-k="${esc(k)}" data-t="mob" aria-label="${esc(label(k))}"><option value="">없음</option>${MON().map(m => `<option value="${esc(m.id)}" ${v === m.id ? 'selected' : ''}>${esc(m.name)}</option>`).join('')}</select>`;
+  if (t === 'cby') return `<select id="${id}" data-k="${esc(k)}" data-t="lane" aria-label="${esc(label(k))}">${[['kill', '처치'], ['perfect', '퍼펙트']].map(([a, b]) => `<option value="${a}" ${(v || 'kill') === a ? 'selected' : ''}>${b}</option>`).join('')}</select>`;
+  if (t === 'lane') return `<select id="${id}" data-k="${esc(k)}" data-t="lane" aria-label="${esc(label(k))}">${Object.entries(LANES).map(([a, b]) => `<option value="${a}" ${(v || '') === a ? 'selected' : ''}>${b}</option>`).join('')}</select>`;
+  if (t === 'str') return `<input type="text" class="wide" id="${id}" data-k="${esc(k)}" data-t="str" value="${esc(v ?? '')}" aria-label="${esc(label(k))}">`;
+  if (t === 'text' || t === 'mobs' || t === 'mobs0' || t === 'iarr' || t === 'arr' || t === 'arr6' || t === 'sarr') return '';
+  return `<input type="text" inputmode="decimal" id="${id}" data-k="${esc(k)}" data-t="${t}" value="${esc(v ?? '')}" aria-label="${esc(label(k))}">`;
 }
 function wide(k, t, name) {
   const v = eff(k);
   if (t === 'text') return `<textarea data-k="${esc(k)}" data-t="text" aria-label="${esc(label(k))}">${esc(v ?? '')}</textarea>`;
-  if (t === 'mobs' || t === 'mobs0') return `<div class="chips" data-k="${esc(k)}" data-t="${t}">${(v || []).map((x, i) => `<span class="chip">${esc(mname(x))}<button type="button" data-rm="${i}" aria-label="${esc(mname(x))} 빼기">×</button></span>`).join('')}<select data-addmob aria-label="몹 넣기"><option value="">+ 몹 넣기</option>${MON().map(m => `<option value="${esc(m.id)}">${esc(m.name)}</option>`).join('')}</select></div>`;
+  if (t === 'mobs' || t === 'mobs0') return `<div class="chips" data-k="${esc(k)}" data-t="${t}">${(v || []).map((x, i) => `<span class="chip">${thumb('mon.' + x, 24, 'ti')}${esc(mname(x))}<button type="button" data-rm="${i}" aria-label="${esc(mname(x))} 빼기">×</button></span>`).join('')}<select data-addmob aria-label="몹 넣기"><option value="">+ 몹 넣기</option>${MON().map(m => `<option value="${esc(m.id)}">${esc(m.name)}</option>`).join('')}</select></div>`;
   if (t === 'iarr') return `<div class="arr"><label>쉼표로<input type="text" data-k="${esc(k)}" data-t="iarr" value="${esc((v || []).join(','))}"></label></div>`;
   if (t === 'arr' || t === 'arr6' || t === 'sarr') {
     const L = arrLabels(name, (v || []).length);
-    return `<div class="arr" data-k="${esc(k)}" data-t="${t}">${(v || []).map((x, i) => `<label>${esc(L[i])}${t === 'sarr' ? `<select data-i="${i}">${MON().filter(m => m.boss).map(m => `<option value="${esc(m.id)}" ${x === m.id ? 'selected' : ''}>${esc(m.name)}</option>`).join('')}</select>` : `<input type="text" inputmode="decimal" data-i="${i}" value="${esc(x)}">`}</label>`).join('')}</div>`;
+    return `<div class="arr" data-k="${esc(k)}" data-t="${t}">${(v || []).map((x, i) => `<label><span>${esc(L[i])}</span>${t === 'sarr' ? `<select data-i="${i}">${MON().filter(m => m.boss).map(m => `<option value="${esc(m.id)}" ${x === m.id ? 'selected' : ''}>${esc(m.name)}</option>`).join('')}</select>` : `<input type="text" inputmode="decimal" data-i="${i}" value="${esc(x)}">`}</label>`).join('')}</div>`;
   }
   return '';
 }
-function row(k, t, help, name) {
-  return `<div class="row" data-row="${esc(k)}"><div class="lab">${esc(label(k).split(' · ').pop())}${help ? `<small>${esc(help)}</small>` : ''}</div><div class="ctl">${ctl(k, t)}</div>${wide(k, t, name)}<div class="meta"></div></div>`;
+// 긴 한 줄 (찾기 결과, 기믹, 텍스트)
+function row(k, t, help, name, lab) {
+  return `<div class="row" data-row="${esc(k)}"><div class="lab">${esc(lab || label(k).split(' · ').pop())}${help ? `<small>${esc(help)}</small>` : ''}</div><div class="ctl">${ctl(k, t)}</div>${wide(k, t, name)}</div>`;
 }
+// 작은 숫자 칸 (묶음 안)
+function cell(k, t, lab, help) {
+  return `<label class="cell" data-row="${esc(k)}" title="${esc(help || label(k))}"><span class="cl">${esc(lab)}</span><span class="ctl">${ctl(k, t)}</span><i class="was"></i></label>`;
+}
+function tog(k, lab) { return `<label class="tg" data-row="${esc(k)}"><span class="ctl">${ctl(k, 'bool')}</span><span>${esc(lab)}</span></label>`; }
+const grp = (title, inner, cls = '') => `<div class="grp ${cls}"><h5>${esc(title)}</h5><div class="cells">${inner}</div></div>`;
 const constType = (sec, n) => { const v = B[sec][n]; return Array.isArray(v) ? (typeof v[0] === 'string' ? 'sarr' : 'arr') : 'num'; };
-const constRow = (sec, n) => row(sec + '.' + n, constType(sec, n), B.notes?.[n] ? [].concat(B.notes[n]).join(' ') : '', n);
+const noteOf = n => B.notes?.[n] ? [].concat(B.notes[n]).join(' ') : '';
 const chgCount = pre => [...new Set([...ov.keys(), ...mine.keys()])].filter(k => k.startsWith(pre)).length;
 const usedOn = id => B.stages.map((s, i) => s.pool.includes(id) || s.boss === id ? i + 1 : 0).filter(Boolean);
+const actsOf = id => [...new Set(usedOn(id).map(f => Math.floor((f - 1) / 6) + 1))];
+const badge = n => n ? `<span class="badge">${n}</span>` : '';
 
-function monCard(m) {
-  const pre = 'mon.' + m.id + '.', n = chgCount(pre);
-  const fields = Object.keys(MONF).filter(f => f !== 'name' && f !== 'desc' && (MON_CORE.includes(f) || extra.has(pre + f) || (baseOf(pre + f) !== null && baseOf(pre + f) !== false && baseOf(pre + f) !== 0) || ov.has(pre + f) || mine.has(pre + f)));
-  const rest = Object.keys(MONF).filter(f => !fields.includes(f) && f !== 'name' && f !== 'desc');
-  const u = usedOn(m.id);
-  return `<details class="card ${n ? 'hot' : ''}" data-card="${esc(pre)}"><summary><b>${esc(m.name)}</b><span class="id">${esc(m.id)}</span>${n ? `<span class="badge">${n}</span>` : ''}<span class="sum">체력 ${esc(eff(pre + 'hp'))} · 공격 ${esc(eff(pre + 'atk'))} · ${esc(eff(pre + 'every'))}턴${u.length ? ' · ' + u.length + '개 층' : ''}</span></summary><div class="body">
-    ${fields.map(f => row(pre + f, MONF[f][1], MONF[f][2])).join('')}
-    <div class="add"><select data-addf="${esc(pre)}" aria-label="기믹 칸 추가"><option value="">+ 기믹·속성 칸 열기</option>${rest.map(f => `<option value="${f}">${esc(MONF[f][0])}</option>`).join('')}</select></div>
-    ${row(pre + 'desc', 'text')}
-    <p class="note">나오는 층: ${u.length ? u.join(', ') : '없음'}${B.place.rules[m.id] ? ' · 배치 규칙 있음' : ''}</p></div></details>`;
+// ───────────── 막별 실제 수치 (effective.tsv, 바꾼 기본값만큼 비례 추정) ─────────────
+function realRow(m) {
+  if (!EFF?.[m.id]) return '';
+  const pre = 'mon.' + m.id + '.', acts = actsOf(m.id);
+  const rat = f => { const b = baseOf(pre + f), v = eff(pre + f); return b > 0 && v !== b ? v / b : 1; };
+  const curveChg = [...ov.keys(), ...mine.keys()].some(k => k.startsWith('curve.'));
+  const cols = [0, 1, 2, 3, 4].map(a => {
+    const fl = EFF[m.id].filter(r => r.f > a * 6 && r.f <= a * 6 + 6); if (!fl.length) return { h: '', a: '' };
+    const rh = a === 0 && baseOf(pre + 'hp1') > 0 ? rat('hp1') : a >= 1 && baseOf(pre + 'hp2') > 0 ? rat('hp2') : rat('hp');
+    const ra = a >= 2 && baseOf(pre + 'atkL') > 0 && (m.boss || m.elite) ? rat('atkL') : a >= 1 && baseOf(pre + 'atk2') > 0 && !m.boss && !m.elite ? rat('atk2') : rat('atk');
+    const rg = (xs, r) => { const lo = Math.round(Math.min(...xs) * r), hi = Math.round(Math.max(...xs) * r); return lo === hi ? String(lo) : lo + '–' + hi; };
+    return { h: rg(fl.map(r => r.hp), rh), a: rg(fl.map(r => r.atk), ra), est: rh !== 1 || ra !== 1, on: acts.includes(a + 1) };
+  });
+  const td = (c, x) => `<td class="${c.on ? 'on' : ''} ${c.est ? 'est' : ''}">${c.est ? '≈' : ''}${esc(x)}</td>`;
+  return `<table class="real"><thead><tr><th>실제${curveChg ? '<b title="곡선이 바뀌어 이 칸은 예전 곡선 기준">*</b>' : ''}</th>${['1막', '2막', '3막', '4막', '5막'].map((x, a) => `<th class="${cols[a].on ? 'on' : ''}">${x}</th>`).join('')}</tr></thead>
+    <tbody><tr><th>체력</th>${cols.map(c => td(c, c.h)).join('')}</tr><tr><th>공격</th>${cols.map(c => td(c, c.a)).join('')}</tr></tbody></table>`;
 }
-function stageCard(s, i) {
-  const pre = 'stage.' + (i + 1) + '.', n = chgCount(pre), a = Math.floor(i / 6) + 1, b = eff(pre + 'boss');
-  return `<details class="card ${n ? 'hot' : ''}" data-card="${esc(pre)}"><summary><b>${i + 1}층</b><span class="id">${a}막 ${i % 6 + 1}층</span>${n ? `<span class="badge">${n}</span>` : ''}<span class="sum">예산 ${esc(eff(pre + 'budget'))} · ${esc(eff(pre + 'cols'))}×${esc(eff(pre + 'rows'))}${b ? ' · ' + esc(mname(b)) : ''}</span></summary><div class="body">
-    ${Object.entries(STF).map(([f, d]) => row(pre + f, d[1], d[2])).join('')}</div></details>`;
+
+// ───────────── 카테고리별 화면 ─────────────
+const gimsOf = m => { const pre = 'mon.' + m.id + '.'; return Object.keys(MONF).filter(f => !MON_CORE.includes(f) && (extra.has(pre + f) || ((v => v !== null && v !== false && v !== 0 && v !== '')(eff(pre + f))))); };
+function monCard(m) {
+  const pre = 'mon.' + m.id + '.', n = chgCount(pre), g = gimsOf(m), u = usedOn(m.id);
+  const kind = eff(pre + 'boss') ? '보스' : eff(pre + 'elite') ? '엘리트' : '';
+  const rest = Object.keys(MONF).filter(f => !MON_CORE.includes(f) && !g.includes(f));
+  const groups = MON_GROUPS.map(([t, fs]) => grp(t, fs.filter(([f]) => f !== 'atkL' || kind || eff(pre + f) || changed(pre + f)).map(([f, l]) => cell(pre + f, 'int', l, MONF[f][2])).join('') + (t === '방어' ? tog(pre + 'rune', '룬') : ''))).join('');
+  return `<article class="card mc ${n ? 'hot' : ''}" data-card="${esc(pre)}">
+    <header>${thumb('mon.' + m.id)}<div class="nm"><b>${esc(eff(pre + 'name') || m.name)}</b>${kind ? `<span class="tag inv">${kind}</span>` : ''}<small>${esc(m.id)} · ${u.length ? actsOf(m.id).map(a => a + '막').join(' ') + ' · ' + u.length + '개 층' : '층에 안 나옴'}</small>
+      <div class="gl">${g.map(f => `<button type="button" class="tag" data-go="${esc(pre + f)}">${esc(MONF[f][0].split(' (')[0].split(':')[0])}${(v => v === true ? '' : ' ' + show(v))(eff(pre + f))}</button>`).join('')}</div></div>${badge(n)}</header>
+    <div class="grps">${groups}</div>${realRow(m)}
+    <details class="more" data-dk="${esc(pre)}more"><summary>기믹 ${g.length}개 · 설명 · 보스/엘리트</summary><div class="body">
+      <div class="tgs">${tog(pre + 'boss', '보스')}${tog(pre + 'elite', '엘리트')}</div>
+      ${g.map(f => row(pre + f, MONF[f][1], MONF[f][2])).join('')}
+      <div class="add"><select data-addf="${esc(pre)}" aria-label="기믹 칸 추가"><option value="">+ 기믹·속성 더하기</option>${rest.map(f => `<option value="${f}">${esc(MONF[f][0])}</option>`).join('')}</select></div>
+      ${row(pre + 'name', 'str')}${row(pre + 'desc', 'text')}
+      <p class="note">나오는 층: ${u.length ? u.join(', ') : '없음'}${B.place.rules[m.id] ? ' · <button type="button" class="lnk" data-place="' + esc(m.id) + '">배치 규칙 보기</button>' : ''}</p></div></details></article>`;
+}
+function monView() {
+  let list = MON().filter(m => {
+    const pre = 'mon.' + m.id + '.', b = eff(pre + 'boss'), e = eff(pre + 'elite');
+    if (mf.kind === 'norm' && (b || e)) return false; if (mf.kind === 'elite' && !e) return false; if (mf.kind === 'boss' && !b) return false;
+    if (mf.kind === 'chg' && !chgCount(pre)) return false;
+    return !mf.act || actsOf(m.id).includes(mf.act);
+  });
+  const sk = { hp: m => -eff('mon.' + m.id + '.hp'), atk: m => -eff('mon.' + m.id + '.atk'), every: m => eff('mon.' + m.id + '.every'), name: m => eff('mon.' + m.id + '.name') || m.name }[mf.sort];
+  if (sk) list = [...list].sort((a, b) => { const x = sk(a), y = sk(b); return typeof x === 'string' ? x.localeCompare(y, 'ko') : x - y; });
+  const seg = (k, arr) => `<div class="seg" role="group">${arr.map(([v, t]) => `<button type="button" data-mf="${k}:${v}" class="${String(mf[k]) === String(v) ? 'on' : ''}">${t}</button>`).join('')}</div>`;
+  return `<div class="filters">${seg('kind', [['all', '전체'], ['norm', '일반'], ['elite', '엘리트'], ['boss', '보스'], ['chg', '바뀐 것']])}${seg('act', [[0, '모든 막'], [1, '1막'], [2, '2막'], [3, '3막'], [4, '4막'], [5, '5막']])}
+    <label class="sortl">정렬 <select id="msort"><option value="list" ${mf.sort === 'list' ? 'selected' : ''}>표 순서</option><option value="name" ${mf.sort === 'name' ? 'selected' : ''}>이름</option><option value="hp" ${mf.sort === 'hp' ? 'selected' : ''}>체력 높은</option><option value="atk" ${mf.sort === 'atk' ? 'selected' : ''}>공격 높은</option><option value="every" ${mf.sort === 'every' ? 'selected' : ''}>빠른 행동</option></select></label></div>
+    <p class="count">${list.length}마리</p><div class="grid">${list.map(monCard).join('')}</div>`;
+}
+function stageView() {
+  let h = '<p class="note">층마다 예산·시작 마리·증원 주기·판 크기와 몹 풀. 몹 풀 칸을 누르면 펼쳐서 고친다.</p>';
+  for (let a = 0; a < 5; a++) {
+    h += `<section class="act"><h3>${a + 1}막</h3><div class="sh"><span>층</span><span>보스·엘리트</span><span>예산</span><span>시작</span><span>증원</span><span>열</span><span>줄</span><span>동시 열</span></div>`;
+    for (let i = a * 6; i < a * 6 + 6 && i < B.stages.length; i++) {
+      const pre = 'stage.' + (i + 1) + '.', n = chgCount(pre), pool = eff(pre + 'pool') || [];
+      const cnt = {}; for (const x of pool) cnt[x] = (cnt[x] || 0) + 1;
+      h += `<div class="srow card ${n ? 'hot' : ''}" data-card="${esc(pre)}"><div class="sr"><b class="fl">${i + 1}<small>${i % 6 + 1}층</small></b>
+        <span data-row="${esc(pre + 'boss')}" class="cell bs"><span class="ctl">${ctl(pre + 'boss', 'mob')}</span></span>
+        ${['budget', 'start', 'every', 'cols', 'rows', 'wide'].map(f => `<span class="cell" data-row="${esc(pre + f)}" title="${esc(STF[f][0])}"><span class="ctl">${ctl(pre + f, 'int')}</span><i class="was"></i></span>`).join('')}</div>
+        <details class="pool" data-dk="${esc(pre)}pool"><summary><span class="pt">몹 풀 ${pool.length}장</span>${Object.entries(cnt).map(([x, c]) => `<span class="pm" title="${esc(mname(x))}">${thumb('mon.' + x, 28, 'ti')}${c > 1 ? `<i>${c}</i>` : ''}</span>`).join('')}${badge(n)}</summary>
+          <div class="body">${row(pre + 'pool', 'mobs')}${row(pre + 'once', 'mobs')}</div></details></div>`;
+    }
+    h += '</section>';
+  }
+  return h;
 }
 function charCard(c) {
   const pre = 'char.' + c.id + '.', n = chgCount(pre);
-  return `<details class="card ${n ? 'hot' : ''}" data-card="${esc(pre)}"><summary><b>${esc(c.name)}</b><span class="id">${esc(c.id)}</span>${n ? `<span class="badge">${n}</span>` : ''}<span class="sum">체력 ${esc(eff(pre + 'hp'))} · 리롤 ${esc(eff(pre + 'rerolls'))}</span></summary><div class="body">
-    ${Object.entries(CHF).map(([f, d]) => row(pre + f, d[1], d[2])).join('')}</div></details>`;
+  return `<article class="card mc ${n ? 'hot' : ''}" data-card="${esc(pre)}"><header>${thumb('char.' + c.id)}<div class="nm"><b>${esc(eff(pre + 'name') || c.name)}</b><small>${esc(c.id)} · 스킬 ${esc(eff(pre + 'skill') || '없음')}</small></div>${badge(n)}</header>
+    <div class="grps">${CH_GROUPS.map(([t, fs]) => grp(t, fs.map(([f, l]) => cell(pre + f, CHF[f][1], l)).join('') + (t === '관통' ? tog(pre + 'pierce', '관통') + tog(pre + 'storm', '폭풍') + tog(pre + 'recoil', '자해') : ''))).join('')}</div>
+    <details class="more" data-dk="${esc(pre)}more"><summary>이름 · 스킬 · 고유 유물 · 소개</summary><div class="body">${['name', 'skill', 'relic', 'line', 'desc'].map(f => row(pre + f, CHF[f][1])).join('')}</div></details></article>`;
 }
-const PLS = { colMax: v => '열당 ' + v, boardMax: v => '판 위 ' + v, group: v => '묶음 ' + v, lane: v => LANES[v] || v, alone: () => '빈 열만', noStack: () => '안 쌓임', maxRow: v => v + '줄까지', avoid: v => show(v) + ' 피함', pair: () => '한 쌍' };
-const placeSum = pre => Object.keys(PLF).map(f => { const v = eff(pre + f); return v && !(Array.isArray(v) && !v.length) ? PLS[f](v) : ''; }).filter(Boolean).join(' · ');
-function placeCard(id) {
-  const pre = 'place.' + id + '.', n = chgCount(pre);
-  return `<details class="card ${n ? 'hot' : ''}" data-card="${esc(pre)}"><summary><b>${esc(mname(id))}</b><span class="id">${esc(id)}</span>${n ? `<span class="badge">${n}</span>` : ''}<span class="sum">${esc(placeSum(pre) || '규칙 없음')}</span></summary><div class="body">
-    ${Object.entries(PLF).map(([f, d]) => row(pre + f, d[1])).join('')}</div></details>`;
+const PLS = { colMax: v => '열당 ' + v, boardMax: v => '판 위 ' + v, group: v => '묶음 ' + v, lane: v => LANES[v] || v, alone: () => '빈 열만', noStack: () => '안 쌓임', maxRow: v => v + '줄까지', avoid: v => show(v) + ' 피함', pair: () => '한 쌍', lateMax: v => '3막+ 판 위 ' + v, lateGroup: v => '3막+ 묶음 ' + v };
+function placeView() {
+  const ids = [...new Set([...Object.keys(B.place.rules), ...[...ov.keys(), ...mine.keys(), ...extra].filter(k => k.startsWith('place.')).map(k => k.split('.')[1])])];
+  return `<p class="note">몹이 어느 열·줄에 설지. 빈 칸 = 제한 없음. 묶음 이름이 같은 몹은 판 위 최대를 함께 센다.</p>
+    <div class="ph"><span></span><span>열당</span><span>판 위</span><span>3막+ 판 위</span><span>묶음</span><span>3막+ 묶음</span><span>선호 열</span><span>줄 제한</span></div>`
+    + ids.map(id => {
+      const pre = 'place.' + id + '.', n = chgCount(pre);
+      return `<div class="prow card ${n ? 'hot' : ''}" data-card="${esc(pre)}"><div class="pr">${thumb('mon.' + id, 40)}<b>${esc(mname(id))}</b>
+        ${['colMax', 'boardMax', 'lateMax'].map(f => `<span class="cell" data-row="${esc(pre + f)}" title="${esc(PLF[f][0])}"><span class="ctl">${ctl(pre + f, 'int0')}</span><i class="was"></i></span>`).join('')}
+        ${['group', 'lateGroup'].map(f => `<span class="cell s" data-row="${esc(pre + f)}" title="${esc(PLF[f][0])}"><span class="ctl">${ctl(pre + f, 'str')}</span></span>`).join('')}
+        <span class="cell s" data-row="${esc(pre + 'lane')}"><span class="ctl">${ctl(pre + 'lane', 'lane')}</span></span>
+        <span class="cell" data-row="${esc(pre + 'maxRow')}" title="${esc(PLF.maxRow[0])}"><span class="ctl">${ctl(pre + 'maxRow', 'int0')}</span><i class="was"></i></span>${badge(n)}</div>
+        <div class="tgs">${tog(pre + 'alone', '빈 열에만')}${tog(pre + 'noStack', '같은 종류 뒤에 안 섬')}${tog(pre + 'pair', '둘이 한 쌍')}</div>
+        <details class="more" data-dk="${esc(pre)}av"><summary>피하는 몹: ${esc(show(eff(pre + 'avoid')))}</summary><div class="body">${row(pre + 'avoid', 'mobs0')}</div></details></div>`;
+    }).join('')
+    + `<div class="add"><select id="addplace" aria-label="규칙 넣을 몹"><option value="">+ 다른 몹에 배치 규칙 넣기</option>${MON().filter(m => !ids.includes(m.id)).map(m => `<option value="${esc(m.id)}">${esc(m.name)}</option>`).join('')}</select></div>`
+    + `<h3>예산 밖 끼워 넣기</h3><p class="note">층 예산과 따로, 정해 둔 몹을 증원 줄에 끼운다.</p>` + B.place.inject.map(d => `<div class="card"><h4>${esc(d.id)}</h4><div class="body">${Object.entries(INJF).map(([f, x]) => row('inject.' + d.id + '.' + f, x[1])).join('')}</div></div>`).join('');
 }
+// 낱값은 묶음 칸, 배열은 같은 길이끼리 한 표
+function secView(sec) {
+  const keys = Object.keys(B[sec]);
+  const arrs = keys.filter(n => Array.isArray(B[sec][n])), nums = keys.filter(n => !Array.isArray(B[sec][n]));
+  let h = '';
+  const groups = sec === 'curve' ? CURVE_GROUPS.map(([t, ns]) => [t, ns.filter(n => nums.includes(n))]) : [];
+  const left = nums.filter(n => !groups.some(g => g[1].includes(n)));
+  if (left.length) groups.push([sec === 'curve' ? '그 밖' : '값', left]);
+  if (groups.some(g => g[1].length)) h += `<div class="grps wide">${groups.filter(g => g[1].length).map(([t, ns]) => grp(t, ns.map(n => cell(sec + '.' + n, constType(sec, n), CON[n] || n, noteOf(n))).join(''), 'big')).join('')}</div>`;
+  // 배열: 곡선은 체력·공격 등으로 묶고, 묶음 안에서 같은 길이끼리 한 표
+  const ag = sec === 'curve' ? CURVE_ARR_GROUPS.map(([t, ns]) => [t, ns.filter(n => arrs.includes(n))]) : [];
+  const rest = arrs.filter(n => !ag.some(g => g[1].includes(n))); if (rest.length) ag.push([sec === 'curve' ? '그 밖 · 막별' : '', rest]);
+  for (const [title, list] of ag) {
+    if (!list.length) continue;
+    if (title) h += `<h4 class="mt">${esc(title)}</h4>`;
+    const byLen = {}; for (const n of list) (byLen[B[sec][n].length] = byLen[B[sec][n].length] || []).push(n);
+    for (const [len, ns] of Object.entries(byLen)) {
+      const L = arrLabels(ns[0], +len), mixed = ns.some(n => arrLabels(n, +len).join() !== L.join());
+      h += `<table class="mat"><colgroup><col class="c0">${'<col>'.repeat(+len)}</colgroup><thead><tr><th></th>${mixed ? '<th colspan="' + len + '"></th>' : L.map(x => `<th>${esc(x)}</th>`).join('')}</tr></thead>`
+        + ns.map(n => { const k = sec + '.' + n, t = constType(sec, n), v = eff(k) || [];
+          return `<tbody class="mrow" data-row="${esc(k)}"><tr class="arr" data-k="${esc(k)}" data-t="${t}"><th>${esc(CON[n] || n)}${noteOf(n) ? `<small>${esc(noteOf(n))}</small>` : ''}</th>${v.map((x, i) => `<td>${t === 'sarr' ? `<select data-i="${i}" aria-label="${esc(label(k))} ${i + 1}">${MON().filter(m => m.boss).map(m => `<option value="${esc(m.id)}" ${x === m.id ? 'selected' : ''}>${esc(m.name)}</option>`).join('')}</select>` : `<input type="text" inputmode="decimal" data-i="${i}" value="${esc(x)}" aria-label="${esc(label(k))} ${esc(arrLabels(n, v.length)[i])}">`}</td>`).join('')}</tr></tbody>`; }).join('') + '</table>';
+    }
+  }
+  return h;
+}
+
 function renderList() {
   if (!B) return;
   const q = $('#q').value.trim().toLowerCase(); let h = '';
   if (q) {
     const keys = allKeys().filter(([k]) => (label(k) + ' ' + k).toLowerCase().includes(q)).slice(0, 80);
     h = `<h3>찾은 칸 ${keys.length}개</h3>` + (keys.length ? keys.map(([k, t, help, name]) => row(k, t, help, name).replace('<div class="lab">', `<div class="lab"><small>${esc(label(k).split(' · ').slice(0, -1).join(' · '))}</small>`)).join('') : '<p class="empty">없어요. 다른 말로 찾아보세요.</p>');
-  } else if (cat === 'mon') h = MON().map(monCard).join('');
-  else if (cat === 'stage') h = B.stages.map((s, i) => (i % 6 === 0 ? `<h3>${i / 6 + 1}막</h3>` : '') + stageCard(s, i)).join('');
-  else if (cat === 'char') h = B.chars.map(charCard).join('');
-  else if (cat === 'place') {
-    const ids = [...new Set([...Object.keys(B.place.rules), ...[...ov.keys(), ...mine.keys(), ...extra].filter(k => k.startsWith('place.')).map(k => k.split('.')[1])])];
-    h = `<p class="note">몹이 어느 열·줄에 설지 정하는 규칙. 빈 칸 = 제한 없음.</p>` + ids.map(placeCard).join('')
-      + `<div class="add"><select id="addplace" aria-label="규칙 넣을 몹"><option value="">+ 다른 몹에 배치 규칙 넣기</option>${MON().filter(m => !ids.includes(m.id)).map(m => `<option value="${esc(m.id)}">${esc(m.name)}</option>`).join('')}</select></div>`
-      + `<h3>예산 밖 끼워 넣기</h3>` + B.place.inject.map(d => `<div class="card"><div class="body"><p class="note"><b>${esc(d.id)}</b></p>${Object.entries(INJF).map(([f, x]) => row('inject.' + d.id + '.' + f, x[1])).join('')}</div></div>`).join('');
-  } else h = CAT_SECS[cat].map(sec => `<h3>${esc(SECN[sec])}</h3><div class="card"><div class="body">${Object.keys(B[sec]).map(n => constRow(sec, n)).join('')}</div></div>`).join('');
-  const open = [...document.querySelectorAll('#list details[open]')].map(d => d.dataset.card);
+  } else if (cat === 'mon') h = monView();
+  else if (cat === 'stage') h = stageView();
+  else if (cat === 'char') h = `<div class="grid">${B.chars.map(charCard).join('')}</div>`;
+  else if (cat === 'place') h = placeView();
+  else h = CAT_SECS[cat].map(sec => `<h3>${esc(SECN[sec])}</h3>${secView(sec)}`).join('');
+  const open = [...document.querySelectorAll('#list details[open][data-dk]')].map(d => d.dataset.dk);
   $('#list').innerHTML = h;
-  for (const c of open) document.querySelector(`#list details[data-card="${CSS.escape(c)}"]`)?.setAttribute('open', '');
+  for (const c of open) document.querySelector(`#list details[data-dk="${CSS.escape(c)}"]`)?.setAttribute('open', '');
   patchRows();
 }
 function allKeys() {
@@ -177,32 +288,36 @@ function allKeys() {
   B.stages.forEach((s, i) => { for (const [f, d] of Object.entries(STF)) r.push(['stage.' + (i + 1) + '.' + f, d[1], d[2]]); });
   for (const c of B.chars) for (const [f, d] of Object.entries(CHF)) r.push(['char.' + c.id + '.' + f, d[1], d[2]]);
   for (const id of Object.keys(B.place.rules)) for (const [f, d] of Object.entries(PLF)) r.push(['place.' + id + '.' + f, d[1]]);
-  for (const sec of Object.keys(SECN)) for (const n of Object.keys(B[sec] || {})) r.push([sec + '.' + n, constType(sec, n), B.notes?.[n] ? [].concat(B.notes[n]).join(' ') : '', n]);
+  for (const sec of Object.keys(SECN)) for (const n of Object.keys(B[sec] || {})) r.push([sec + '.' + n, constType(sec, n), noteOf(n), n]);
   return r;
 }
-// 값·강조·누가 바꿨나만 제자리에서 고친다 (입력 중인 칸은 건드리지 않음)
+// 값·강조만 제자리에서 고친다 (입력 중인 칸은 건드리지 않음)
 function patchRows() {
   const act = document.activeElement;
   for (const el of document.querySelectorAll('#list [data-row]')) {
     const k = el.dataset.row, v = eff(k), o = ov.get(k), m = mine.has(k);
-    el.classList.toggle('chg', ov.has(k)); el.classList.toggle('mine', m);
+    el.classList.toggle('chg', !!o && !m); el.classList.toggle('mine', m);
+    el.classList.toggle('seen', peers.some(p => !p.isMe && p.presence?.k === k));
     const inp = el.querySelector('.ctl [data-k]');
     if (inp && inp !== act) { if (inp.type === 'checkbox') inp.checked = !!v; else inp.value = v ?? ''; }
     const ta = el.querySelector('textarea[data-k]'); if (ta && ta !== act) ta.value = v ?? '';
     const ar = el.querySelector('.arr[data-k]'); if (ar) ar.querySelectorAll('[data-i]').forEach(x => { if (x !== act) x.value = (v || [])[+x.dataset.i] ?? ''; });
     const ai = el.querySelector('.arr input[data-k]'); if (ai && ai !== act) ai.value = (v || []).join(',');
     const ch = el.querySelector('.chips[data-k]'); if (ch && !ch.contains(act)) { const t = ch.dataset.t; const tmp = document.createElement('div'); tmp.innerHTML = wide(k, t); ch.replaceWith(tmp.firstElementChild); }
-    const eyes = peers.filter(p => !p.isMe && p.presence?.k === k).map(p => nm(p.by || p.presence?.u));
-    const meta = [];
-    if (o || m) meta.push(`<span class="base">기본 ${esc(show(baseOf(k)))}</span>`);
-    if (o) meta.push(`<span>${esc(nm(o.by))} · ${esc(ago(o.at))}${m ? ' · 공유값 ' + esc(show(o.v)) : ''}</span>`);
-    if (m) meta.push(`<span class="eye">나만 시험 중</span>`);
-    if (eyes.length) meta.push(`<span class="eye">${esc(eyes.join(', '))} 보는 중</span>`);
-    if (o || m) meta.push(`<button type="button" class="ibtn" data-reset="${esc(k)}">기본값으로</button>`);
-    meta.push(`<button type="button" class="ibtn x" data-talk="${esc(k)}">말하기</button><button type="button" class="ibtn x" data-look="${esc(k)}">여기 봐</button>`);
-    const me = el.querySelector('.meta'); me.innerHTML = meta.join(''); me.classList.toggle('only', !(o || m || eyes.length));
+    const w = el.querySelector('.was'); if (w) w.textContent = o || m ? show(baseOf(k)) : '';
   }
   const n = new Set([...ov.keys(), ...mine.keys()]).size; $('#nchg').textContent = n || ''; $('#nchg').classList.toggle('z', !n);
+  $('#undo').disabled = !undo.length;
+  renderInsp();
+}
+// 아래 띠: 지금 고르는 칸의 기본값·누가 바꿨나·보는 사람·버튼
+function renderInsp() {
+  const el = $('#insp'), k = inspK;
+  if (!k || !B) { el.innerHTML = '<span class="dim">칸을 누르면 여기서 기본값, 누가 바꿨는지, 같이 보는 사람을 보여 줘요.</span>'; return; }
+  const o = ov.get(k), m = mine.has(k), eyes = peers.filter(p => !p.isMe && p.presence?.k === k).map(p => nm(p.by || p.presence?.u));
+  el.innerHTML = `<div class="il"><b>${esc(label(k))}</b><span>지금 <em>${esc(show(eff(k)))}</em> · 기본 ${esc(show(baseOf(k)))}${o ? ` · ${esc(nm(o.by))} ${esc(ago(o.at))}` : ''}${m ? ' · <u>나만 시험 중</u>' : ''}${eyes.length ? ` · ${esc(eyes.join(', '))} 보는 중` : ''}</span></div>
+    <div class="ib">${o || m ? `<button type="button" data-reset="${esc(k)}">기본값으로</button>` : ''}<button type="button" data-talk="${esc(k)}">말하기</button><button type="button" data-look="${esc(k)}">여기 봐</button><button type="button" data-hist="${esc(k)}">기록</button></div>`;
+  resolveNames([o?.by].filter(Boolean));
 }
 
 // ───────────── 고치기 ─────────────
@@ -219,9 +334,10 @@ function parse(t, raw, k) {
 }
 const chains = new Map();
 const queue = (k, f) => { const p = (chains.get(k) || Promise.resolve()).then(f, f); chains.set(k, p.catch(() => {})); return p; };
-async function commit(k, v) {
+async function commit(k, v, noUndo) {
   const from = eff(k);
   if (same(from, v)) return;
+  if (!noUndo) { undo.push({ k, from }); if (undo.length > 100) undo.shift(); }
   if ($('#sandbox').checked || !db || !canWrite) {
     if (same(v, shared(k))) mine.delete(k); else mine.set(k, v);
     if (!db || !canWrite) toast(db ? '공유 값을 쓸 권한이 없어 내 게임에만 넣었어요' : '공유 저장소에 연결되지 않아 내 게임에만 넣었어요', true);
@@ -236,19 +352,20 @@ async function commit(k, v) {
     db.collection('log').add({ k, from, to: v, by: myId, at: now }).catch(() => {});
   } catch (e) {
     if (prev) ov.set(k, prev); else ov.delete(k);
-    if (e?.code === 'invalid_argument') { canWrite = false; toast('공유 값을 쓸 권한이 없어요. 아티팩트 주인에게 편집 권한을 받아야 해요. 지금은 내 게임에만 넣었어요.', true); mine.set(k, v); }
+    if (e?.code === 'invalid_argument' || e?.code === 'permission_denied') { canWrite = false; toast('공유 값을 쓸 권한이 없어요. 아티팩트 주인에게 편집 권한을 받아야 해요. 지금은 내 게임에만 넣었어요.', true); mine.set(k, v); }
     else if (e?.code === 'quota_exceeded') toast('저장 공간이 다 찼어요: ' + (e.message || ''), true);
     else toast('저장 실패: ' + (e?.message || e), true);
     afterChange();
   }
 }
+function withShared(f) { const sb = $('#sandbox').checked; $('#sandbox').checked = false; try { f(); } finally { $('#sandbox').checked = sb; } }
 function afterChange() { patchRows(); pushToGame(); if (tab === 'changed') renderChanged(); refreshCards(); }
-// 카드 머리(요약·배지)만 다시
+// 카드 머리 배지·강조만 다시
 function refreshCards() {
-  for (const d of document.querySelectorAll('#list details[data-card]')) {
+  for (const d of document.querySelectorAll('#list [data-card]')) {
     const pre = d.dataset.card, n = chgCount(pre); d.classList.toggle('hot', !!n);
-    const s = d.querySelector('summary'); let b = s.querySelector('.badge');
-    if (n && !b) { b = document.createElement('span'); b.className = 'badge'; s.querySelector('.id').after(b); }
+    const host = d.querySelector('header,.pr,.sr ~ details summary') || d; let b = host.querySelector(':scope > .badge');
+    if (n && !b) { b = document.createElement('span'); b.className = 'badge'; host.appendChild(b); }
     if (b) { if (n) b.textContent = n; else b.remove(); }
   }
 }
@@ -271,8 +388,10 @@ window.dkLive = {
     $('#gstate').textContent = s === 'hub' ? '대기실' : `${p[0]}층 · ${ch} · 체력 ${p[2]} · ${p[3]}턴`;
     room?.presence({ st: s }).catch(() => {});
   },
-  result(s) { const [n, bad] = s.split('|'); if (bad) toast('게임이 모르는 키: ' + bad, true); },
+  result(s) { const [n, bad] = s.split('|'); if (bad) toast('게임이 모르는 키: ' + bad, true); else if (+n) flashGame(n); },
 };
+let flashT = 0;
+function flashGame(n) { const e = $('#applied'); e.textContent = '게임에 ' + n + '개 들어감'; e.classList.add('on'); clearTimeout(flashT); flashT = setTimeout(() => e.classList.remove('on'), 1800); }
 function loadScript(src) { return new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => no(new Error(src + ' 못 불러옴')); document.body.appendChild(s); }); }
 async function startGame() {
   const base = 'builds/' + BUILD.id + '/Build/';
@@ -288,7 +407,7 @@ async function startGame() {
     const xo = XMLHttpRequest.prototype.open; XMLHttpRequest.prototype.open = function (m, u, ...r) { return xo.call(this, m, map(u), ...r); };
     const f0 = window.fetch; window.fetch = function (i, n) { return f0.call(this, typeof i === 'string' || i instanceof URL ? map(i) : i, n); };
     await loadScript(base + 'stamp.js');
-    const st = window.DK_STAMP; if (st) $('#stamp').textContent = st.commit + ' · ' + st.built + ' · ' + st.subject;
+    const st = window.DK_STAMP; if (st) { $('#stamp').textContent = st.commit + ' · ' + st.built; $('#stamp').title = st.subject; }
     $('#msg').textContent = '게임 데이터 받는 중 (15MB 정도)';
     await loadScript(base + 'data.js'); await window.DK_DATA_READY;
     await loadScript(base + 'Web.loader.js');
@@ -302,7 +421,7 @@ async function startGame() {
   } catch (e) { $('#msg').textContent = '게임을 열지 못했어요: ' + (e?.message || e); }
 }
 
-// ───────────── 바뀐 값 · 기록 · 대화 ─────────────
+// ───────────── 바뀐 값 · 기록 · 대화 · 묶음 ─────────────
 function itemHTML(k, v, who, at, extraBtn) {
   return `<div class="item"><span class="k" data-go="${esc(k)}">${esc(label(k))}</span><span class="t">${esc(show(baseOf(k)))} →</span><span class="v">${esc(show(v))}</span><span class="grow"></span><span class="t">${esc(who)} · ${esc(ago(at))}</span>${extraBtn}</div>`;
 }
@@ -312,14 +431,20 @@ function renderChanged() {
     + M.map(([k, v]) => itemHTML(k, v, '나', Date.now(), `<button class="sm" type="button" data-pushone="${esc(k)}">올리기</button>`)).join('') : '';
   const L = [...ov.values()].sort((a, b) => b.at - a.at);
   $('#chg').innerHTML = `<h3>공유된 변경 ${L.length}개</h3>` + (L.length ? L.map(o => itemHTML(o.k, o.v, nm(o.by), o.at, `<button class="sm" type="button" data-reset="${esc(o.k)}">되돌리기</button>`)).join('') : '<p class="empty">아직 바뀐 값이 없어요. 기본값 그대로 플레이 중.</p>');
-  resolveNames(L.map(o => o.by));
+  $('#sets').innerHTML = `<h3>값 묶음 (안)</h3><p class="note">지금 공유된 변경을 이름 붙여 저장해 두고, 나중에 통째로 불러와 비교해요. 불러오면 지금 변경은 그 묶음으로 바뀌어요.</p>
+    <form id="setf"><input id="setn" type="text" maxlength="60" placeholder="묶음 이름 (예: 3막 쉽게 A안)" autocomplete="off"><button type="submit">지금 값 저장 (${ov.size}개)</button></form>`
+    + (sets.length ? sets.map(s => `<div class="item"><b>${esc(s.name)}</b><span class="t">${Object.keys(s.changes || {}).length}개 · ${esc(nm(s.by))} · ${esc(ago(s.at))}</span><span class="grow"></span><button class="sm" type="button" data-loadset="${esc(s.id)}">불러오기</button>${s.by === myId ? `<button class="sm" type="button" data-delset="${esc(s.id)}">지우기</button>` : ''}</div>`).join('') : '<p class="empty">저장한 묶음이 없어요.</p>');
+  resolveNames([...L.map(o => o.by), ...sets.map(s => s.by)]);
 }
+let logKey = null;
 function renderLog() {
-  $('#logl').innerHTML = logs.length ? logs.map(l => `<div class="item"><span class="t">${esc(hm(l.at))}</span><b>${esc(nm(l.by))}</b><span class="k" data-go="${esc(l.k)}">${esc(label(l.k))}</span><span class="t">${esc(show(l.from))} →</span><span class="v">${esc(show(l.to))}</span><span class="grow"></span><button class="sm" type="button" data-undo="${esc(l.id)}">이 전으로</button></div>`).join('') : '<p class="empty">기록이 없어요.</p>';
-  resolveNames(logs.map(l => l.by));
+  const L = logKey ? logs.filter(l => l.k === logKey) : logs;
+  $('#logl').innerHTML = (logKey ? `<div class="acts"><span>${esc(label(logKey))} 기록만</span><button class="sm" type="button" id="logall">모두 보기</button></div>` : '')
+    + (L.length ? L.map(l => `<div class="item"><span class="t">${esc(hm(l.at))}</span><b>${esc(nm(l.by))}</b><span class="k" data-go="${esc(l.k)}">${esc(label(l.k))}</span><span class="t">${esc(show(l.from))} →</span><span class="v">${esc(show(l.to))}</span><span class="grow"></span><button class="sm" type="button" data-undo="${esc(l.id)}">이 전으로</button></div>`).join('') : '<p class="empty">기록이 없어요.</p>');
+  resolveNames(L.map(l => l.by));
 }
 function renderChat() {
-  $('#chatl').innerHTML = chats.length ? [...chats].reverse().map(c => `<div class="msg"><div class="h"><b style="color:${colorOf(c.by)}">${esc(nm(c.by))}</b> · ${esc(hm(c.at))}</div>${c.k ? `<span class="k" data-go="${esc(c.k)}">${esc(label(c.k))} = ${esc(show(c.v))}</span>` : ''}${esc(c.t)}</div>`).join('') : '<p class="empty">아직 대화가 없어요. 값 옆 "말하기"로 그 값을 붙여 의견을 남길 수 있어요.</p>';
+  $('#chatl').innerHTML = chats.length ? [...chats].reverse().map(c => `<div class="msg ${c.by === myId ? 'me' : ''}"><div class="h"><b>${esc(nm(c.by))}</b> · ${esc(hm(c.at))}</div>${c.k ? `<span class="k" data-go="${esc(c.k)}">${esc(label(c.k))} = ${esc(show(c.v))}</span>` : ''}${esc(c.t)}</div>`).join('') : '<p class="empty">아직 대화가 없어요. 칸을 누르고 아래 띠의 "말하기"로 그 값을 붙여 의견을 남길 수 있어요.</p>';
   resolveNames(chats.map(c => c.by));
   const el = $('#tab-chat'); el.scrollTop = el.scrollHeight;
 }
@@ -329,22 +454,23 @@ function setTab(t) { tab = t; document.querySelectorAll('#tabs button').forEach(
 function goTo(k) {
   setTab('edit'); const p = k.split('.');
   cat = p[0] === 'mon' ? 'mon' : p[0] === 'stage' ? 'stage' : p[0] === 'char' ? 'char' : p[0] === 'place' || p[0] === 'inject' ? 'place' : Object.keys(CAT_SECS).find(c => CAT_SECS[c].includes(p[0])) || 'misc';
-  $('#q').value = ''; if (p[0] === 'mon' && !MON_CORE.includes(p[2])) extra.add(k); renderCats(); renderList();
-  const r = document.querySelector(`[data-row="${CSS.escape(k)}"]`);
-  if (r) { r.closest('details')?.setAttribute('open', ''); r.scrollIntoView({ block: 'center', behavior: 'smooth' }); r.classList.remove('flash'); void r.offsetWidth; r.classList.add('flash'); }
+  $('#q').value = ''; if (p[0] === 'mon') { mf.kind = 'all'; mf.act = 0; if (!MON_CORE.includes(p[2])) extra.add(k); }
+  renderCats(); renderList();
+  const r = document.querySelector(`#list [data-row="${CSS.escape(k)}"]`);
+  if (r) { r.closest('details')?.setAttribute('open', ''); r.scrollIntoView({ block: 'center', behavior: 'smooth' }); r.classList.remove('flash'); void r.offsetWidth; r.classList.add('flash'); inspK = k; renderInsp(); }
 }
-function renderCats() { $('#cats').innerHTML = CATS.map(([c, n]) => `<button type="button" data-cat="${c}" class="${c === cat ? 'on' : ''}">${n}</button>`).join(''); }
+function renderCats() { $('#cats').innerHTML = CATS.map(([c, n]) => { const pre = c === 'mon' ? 'mon.' : c === 'stage' ? 'stage.' : c === 'char' ? 'char.' : null; const x = pre ? chgCount(pre) : c === 'place' ? chgCount('place.') + chgCount('inject.') : (CAT_SECS[c] || []).reduce((s, sec) => s + chgCount(sec + '.'), 0); return `<button type="button" data-cat="${c}" class="${c === cat ? 'on' : ''}">${n}${x ? `<i>${x}</i>` : ''}</button>`; }).join(''); }
 function renderPeople() {
   const list = peers.filter(p => p.kind === 'viewer');
   $('#people').innerHTML = list.map(p => { const id = p.by || p.presence?.u, s = String(p.presence?.st || ''), q = s.split('|'); const ch = B?.chars.find(c => c.id === q[1])?.name || '';
-    return `<span class="who" title="${esc(p.presence?.k ? label(p.presence.k) + ' 보는 중' : '')}"><i style="background:${colorOf(id)}">${esc((p.isMe ? '나' : nm(id)).slice(0, 1))}</i>${esc(p.isMe ? '나' : nm(id))}<small>${esc(s && s !== 'hub' ? q[0] + '층 ' + ch : s === 'hub' ? '대기실' : '')}${p.presence?.sb ? ' · 시험 중' : ''}</small></span>`; }).join('');
+    const n = p.isMe ? '나' : nm(id);
+    return `<span class="who ${p.isMe ? 'me' : ''}" title="${esc(p.presence?.k ? label(p.presence.k) + ' 보는 중' : '')}"><i>${esc(n.slice(0, 1))}</i>${esc(n)}<small>${esc(s && s !== 'hub' ? q[0] + '층 ' + ch : s === 'hub' ? '대기실' : '')}${p.presence?.sb ? ' · 시험 중' : ''}</small></span>`; }).join('');
   resolveNames(list.map(p => p.by || p.presence?.u));
 }
-let toastN = 0;
 function toast(m, bad, btn) {
   const d = document.createElement('div'); d.textContent = m; if (bad) d.className = 'bad';
   if (btn) { const b = document.createElement('button'); b.textContent = btn[0]; b.addEventListener('click', () => { btn[1](); d.remove(); }); d.appendChild(b); }
-  $('#toast').appendChild(d); const id = ++toastN; setTimeout(() => d.remove(), bad ? 7000 : 4500);
+  $('#toast').appendChild(d); setTimeout(() => d.remove(), bad ? 7000 : 4500);
 }
 
 // ───────────── 연결 (공유 DB · 접속자) ─────────────
@@ -356,15 +482,17 @@ async function connect() {
   if (!db) { clearTimeout(timer); conn.textContent = '혼자 모드 (공유 연결 안 됨)'; conn.className = 'pill bad'; return; }
   try { const w = await user?.can?.('data.write'); if (w === false) { canWrite = false; toast('보기 권한만 있어요. 바꾼 값은 내 게임에만 들어가요.'); } } catch (e) {}
   db.collection('ov').onSnapshot(snap => {
-    clearTimeout(timer); conn.textContent = '함께 고치는 중'; conn.className = 'pill ok';
+    clearTimeout(timer); conn.textContent = canWrite ? '실시간 공유 중' : '보기 전용 (내 게임만)'; conn.className = 'pill ok';
     const seen = new Set(), news = [];
-    for (const d of snap.docs) { const o = d.data(); if (!o || !o.k) continue; seen.add(o.k); const old = ov.get(o.k); if (!old || old.at !== o.at || !same(old.v, o.v)) { if (o.by !== myId && snap.metadata && !snap.metadata.fromCache && old !== undefined) news.push(o); ov.set(o.k, { k: o.k, v: o.v, by: o.by, at: o.at }); } }
+    for (const d of snap.docs) { const o = d.data(); if (!o || !o.k) continue; seen.add(o.k); const old = ov.get(o.k); if (!old || old.at !== o.at || !same(old.v, o.v)) { if (o.by !== myId && !snap.metadata?.fromCache) news.push(o); ov.set(o.k, { k: o.k, v: o.v, by: o.by, at: o.at }); } }
     for (const k of [...ov.keys()]) if (!seen.has(k) && !snap.metadata?.hasPendingWrites) ov.delete(k);
-    for (const o of news.slice(0, 3)) toast(`${nm(o.by)}: ${label(o.k)} → ${show(o.v)}`, false, ['보기', () => goTo(o.k)]);
+    if (!first0) for (const o of news.slice(0, 3)) toast(`${nm(o.by)}: ${label(o.k)} → ${show(o.v)}`, false, ['보기', () => goTo(o.k)]);
+    if (!snap.metadata?.fromCache) first0 = false;
     resolveNames([...ov.values()].map(o => o.by));
-    renderListSoft(); pushToGame(); if (tab === 'changed') renderChanged();
+    renderListSoft(); renderCats(); pushToGame(); if (tab === 'changed') renderChanged();
   }, e => { conn.textContent = '공유 끊김'; conn.className = 'pill bad'; });
-  db.collection('log').orderBy('at', 'desc').limit(150).onSnapshot(s => { logs = s.docs.map(d => ({ id: d.id, ...d.data() })); if (tab === 'log') renderLog(); }, () => {});
+  db.collection('log').orderBy('at', 'desc').limit(200).onSnapshot(s => { logs = s.docs.map(d => ({ id: d.id, ...d.data() })); if (tab === 'log') renderLog(); }, () => {});
+  db.collection('sets').orderBy('at', 'desc').limit(50).onSnapshot(s => { sets = s.docs.map(d => ({ id: d.id, ...d.data() })); if (tab === 'changed') renderChanged(); }, () => {});
   let first = true;
   db.collection('chat').orderBy('at', 'desc').limit(150).onSnapshot(s => {
     const old = new Set(chats.map(c => c.id)); chats = s.docs.map(d => ({ id: d.id, ...d.data() }));
@@ -383,6 +511,7 @@ async function connect() {
     }
   } catch (e) {}
 }
+let first0 = true;
 // 입력 중이면 통째로 다시 그리지 않는다
 function renderListSoft() { if ($('#list').contains(document.activeElement)) { patchRows(); refreshCards(); } else renderList(); }
 
@@ -397,25 +526,45 @@ function readInput(el) {
 }
 $('#list').addEventListener('change', e => {
   const el = e.target;
-  if (el.matches('[data-addf]')) { if (el.value) { extra.add(el.dataset.addf + el.value); renderList(); goTo(el.dataset.addf + el.value); } return; }
-  if (el.id === 'addplace') { if (el.value) { extra.add('place.' + el.value + '.colMax'); const k = 'place.' + el.value + '.colMax'; renderList(); goTo(k); } return; }
+  if (el.matches('[data-addf]')) { if (el.value) { extra.add(el.dataset.addf + el.value); goTo(el.dataset.addf + el.value); } return; }
+  if (el.id === 'addplace') { if (el.value) { const k = 'place.' + el.value + '.colMax'; extra.add(k); goTo(k); } return; }
+  if (el.id === 'msort') { mf.sort = el.value; renderList(); return; }
   if (el.matches('[data-addmob]')) { const ch = el.closest('.chips'), k = ch.dataset.k; if (el.value) commit(k, [...(eff(k) || []), el.value]); return; }
   readInput(el);
 });
-$('#list').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('input[type=text]')) e.target.blur(); if (e.key === 'Escape' && e.target.matches('input')) { patchRows(); e.target.blur(); } });
-$('#list').addEventListener('focusin', e => { const r = e.target.closest('[data-row]'); if (r) room?.presence({ k: r.dataset.row }).catch(() => {}); });
+$('#list').addEventListener('keydown', e => {
+  if (e.key === 'Enter' && e.target.matches('input[type=text]')) e.target.blur();
+  if (e.key === 'Escape' && e.target.matches('input')) { patchRows(); e.target.blur(); }
+  // 숫자 칸에서 ↑↓ = 1씩 (Shift = 10씩)
+  if ((e.key === 'ArrowUp' || e.key === 'ArrowDown') && e.target.matches('input[inputmode=decimal]')) {
+    e.preventDefault(); const n = Number(e.target.value); if (!isFinite(n)) return;
+    const step = (e.shiftKey ? 10 : 1) * (Number.isInteger(n) && !/\./.test(e.target.value) ? 1 : .05);
+    e.target.value = String(+(n + (e.key === 'ArrowUp' ? step : -step)).toFixed(3)); readInput(e.target);
+  }
+});
+$('#list').addEventListener('focusin', e => { const r = e.target.closest('[data-row]'); if (r) { inspK = r.dataset.row; renderInsp(); room?.presence({ k: inspK }).catch(() => {}); } });
+document.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key === 'z' && !e.target.matches('input,textarea,select')) { e.preventDefault(); doUndo(); } });
+function doUndo() { const u = undo.pop(); if (!u) { toast('되돌릴 게 없어요'); return; } commit(u.k, u.from, true); toast('되돌림: ' + label(u.k) + ' → ' + show(u.from)); }
 document.addEventListener('click', e => {
   const t = e.target.closest('button,[data-go]'); if (!t) return;
   if (t.dataset.cat) { cat = t.dataset.cat; $('#q').value = ''; renderCats(); renderList(); return; }
   if (t.dataset.tab) { setTab(t.dataset.tab); return; }
+  if (t.dataset.mf) { const [a, b] = t.dataset.mf.split(':'); mf[a] = a === 'act' ? +b : b; renderList(); return; }
+  if (t.dataset.place) { cat = 'place'; renderCats(); renderList(); return; }
   if (t.dataset.rm !== undefined) { const ch = t.closest('.chips'), k = ch.dataset.k, v = [...(eff(k) || [])]; v.splice(+t.dataset.rm, 1); commit(k, ch.dataset.t === 'mobs0' && !v.length ? null : v); return; }
-  if (t.dataset.reset) { const k = t.dataset.reset; if (mine.has(k) && $('#sandbox').checked) { mine.delete(k); afterChange(); } else { mine.delete(k); const sb = $('#sandbox').checked; $('#sandbox').checked = false; commit(k, baseOf(k)); $('#sandbox').checked = sb; } return; }
+  if (t.dataset.reset) { const k = t.dataset.reset; if (mine.has(k) && $('#sandbox').checked) { mine.delete(k); afterChange(); } else { mine.delete(k); withShared(() => commit(k, baseOf(k))); } return; }
   if (t.dataset.talk) { chatKey = t.dataset.talk; setTab('chat'); $('#chatk').hidden = false; $('#chatk').textContent = '붙인 값: ' + label(chatKey) + ' = ' + show(eff(chatKey)) + ' (지우려면 여기 누르기)'; $('#chatt').focus(); return; }
   if (t.dataset.look) { const k = t.dataset.look; if (room) room.emit('look', { k }).then(() => toast('모두에게 "' + label(k) + '" 보라고 알렸어요'), () => toast('알리지 못했어요 (편집 권한 필요)', true)); else toast('접속자 연결이 없어요', true); return; }
+  if (t.dataset.hist) { logKey = t.dataset.hist; setTab('log'); return; }
+  if (t.id === 'logall') { logKey = null; renderLog(); return; }
   if (t.dataset.go) { goTo(t.dataset.go); return; }
-  if (t.dataset.undo) { const l = logs.find(x => x.id === t.dataset.undo); if (l) { const sb = $('#sandbox').checked; $('#sandbox').checked = false; commit(l.k, l.from); $('#sandbox').checked = sb; } return; }
-  if (t.dataset.pushone) { const k = t.dataset.pushone, v = mine.get(k); mine.delete(k); const sb = $('#sandbox').checked; $('#sandbox').checked = false; commit(k, v); $('#sandbox').checked = sb; return; }
-  if (t.id === 'pushmine') { const sb = $('#sandbox').checked; $('#sandbox').checked = false; for (const [k, v] of [...mine.entries()]) { mine.delete(k); commit(k, v); } $('#sandbox').checked = sb; return; }
+  if (t.dataset.undo) { const l = logs.find(x => x.id === t.dataset.undo); if (l) withShared(() => commit(l.k, l.from)); return; }
+  if (t.dataset.pushone) { const k = t.dataset.pushone, v = mine.get(k); mine.delete(k); withShared(() => commit(k, v, true)); return; }
+  if (t.dataset.loadset) { const s = sets.find(x => x.id === t.dataset.loadset); if (!s) return; const ch = s.changes || {}; withShared(() => { for (const k of new Set([...ov.keys(), ...Object.keys(ch)])) commit(k, k in ch ? ch[k] : baseOf(k)); }); toast('"' + s.name + '" 불러옴'); return; }
+  if (t.dataset.delset) { db?.doc('sets/' + t.dataset.delset).delete().catch(er => toast('지우지 못함: ' + (er?.message || er), true)); return; }
+  if (t.id === 'undo') { doUndo(); return; }
+  if (t.id === 'widen') { document.body.classList.toggle('wide'); t.textContent = document.body.classList.contains('wide') ? '게임 크게' : '표 크게'; return; }
+  if (t.id === 'pushmine') { withShared(() => { for (const [k, v] of [...mine.entries()]) { mine.delete(k); commit(k, v, true); } }); return; }
   if (t.id === 'dropmine') { mine.clear(); afterChange(); return; }
   if (t.id === 'copyjson') { const o = {}; for (const [k, x] of ov) o[k] = x.v; navigator.clipboard.writeText(JSON.stringify({ build: BUILD?.commit, changes: o }, null, 1)).then(() => toast('복사했어요 (' + ov.size + '개)'), () => toast('복사 못 함', true)); return; }
   if (t.id === 'toclaude') {
@@ -425,8 +574,15 @@ document.addEventListener('click', e => {
   }
   if (t.id === 'resetall') {
     if (t.dataset.sure !== '1') { t.dataset.sure = '1'; t.textContent = '정말요? 한 번 더 누르면 모두 기본값'; setTimeout(() => { t.dataset.sure = ''; t.textContent = '모두 기본값으로'; }, 4000); return; }
-    t.dataset.sure = ''; t.textContent = '모두 기본값으로'; const sb = $('#sandbox').checked; $('#sandbox').checked = false; for (const k of [...ov.keys()]) commit(k, baseOf(k)); mine.clear(); $('#sandbox').checked = sb; return;
+    t.dataset.sure = ''; t.textContent = '모두 기본값으로'; withShared(() => { for (const k of [...ov.keys()]) commit(k, baseOf(k)); }); mine.clear(); return;
   }
+});
+document.addEventListener('submit', async e => {
+  if (e.target.id !== 'setf') return; e.preventDefault();
+  const n = $('#setn').value.trim(); if (!n) { toast('묶음 이름을 넣어 주세요', true); return; }
+  if (!db) { toast('공유 연결이 없어 저장할 수 없어요', true); return; }
+  const o = {}; for (const [k, x] of ov) o[k] = x.v;
+  try { await db.collection('sets').add({ name: n, changes: o, by: myId, at: Date.now() }); toast('"' + n + '" 저장 (' + ov.size + '개)'); } catch (er) { toast('저장 못 함: ' + (er?.message || er), true); }
 });
 $('#chatk').addEventListener('click', () => { chatKey = null; $('#chatk').hidden = true; });
 $('#chatf').addEventListener('submit', async e => {
@@ -439,7 +595,7 @@ $('#chatf').addEventListener('submit', async e => {
 $('#q').addEventListener('input', () => renderList());
 $('#sandbox').addEventListener('change', e => { document.body.classList.toggle('sb', e.target.checked); room?.presence({ sb: e.target.checked }).catch(() => {}); toast(e.target.checked ? '나만 시험: 지금부터 바꾸는 값은 내 게임에만. "바뀐 값"에서 공유로 올릴 수 있어요.' : '공유 모드: 바꾸는 값이 모두에게 바로 들어가요.'); });
 $('#build').addEventListener('change', e => { location.hash = 'b-' + e.target.value; location.reload(); });
-setInterval(() => { patchRows(); }, 60000);
+setInterval(() => { renderInsp(); }, 60000);
 
 // ───────────── 시작 ─────────────
 (async () => {
@@ -450,6 +606,11 @@ setInterval(() => { patchRows(); }, 60000);
     $('#build').innerHTML = builds.map(b => `<option value="${esc(b.id)}" ${b === BUILD ? 'selected' : ''}>${esc(b.label || b.id)}</option>`).join('');
     B = await (await fetch('builds/' + BUILD.id + '/balance.json', { cache: 'no-store' })).json();
   } catch (e) { $('#list').innerHTML = '<p class="empty">빌드 목록을 읽지 못했어요.</p>'; return; }
+  try { TH = await (await fetch('thumbs.json')).json(); } catch (e) { TH = null; }
+  try {
+    const r = await fetch('builds/' + BUILD.id + '/effective.json', { cache: 'no-store' });
+    if (r.ok) { EFF = {}; for (const [id, rows] of Object.entries(await r.json())) EFF[id] = rows.map(([f, hp, atk]) => ({ f, hp, atk })); }
+  } catch (e) { EFF = null; }
   renderCats(); renderList(); startGame(); connect();
 })();
 }
