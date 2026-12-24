@@ -28,7 +28,9 @@ namespace DiceKnight
 
     public static partial class Rules
     {
-        public const int DrumMax = 2, TwinRevives = 2;
+        public const int DrumMax = 2, TwinRevives = 2, DrumLate = 1;   // DrumLate: 3막부터 북 한 번에 오르는 공격 (적마다 한 번) (사용자 2026-12-24 최악 피해 상한)
+        public static int DrumTimes(int stage) => Act(stage) >= 2 ? 1 : DrumMax;   // 3막부터 적마다 한 번만
+        public static int DrumAmt(MonDef T, int stage) => Act(stage) >= 2 ? Math.Min(T.drum, DrumLate) : T.drum;
 
         static void GPop(List<Ev> ev, int c, string t, int color = 0) => ev.Add(new Ev { k = "pop", c = c, t = t, b = color });
 
@@ -63,7 +65,7 @@ namespace DiceKnight
             if (T.drum > 0)
             {
                 bool any = false;
-                for (int k = 0; k < S.cols.Count; k++) { var col = S.cols[k]; if (col.Count == 0 || Held(S, k)) continue; var o = col[0]; if (o == m || o.dr >= DrumMax || MON[o.t].boss || o.atk <= 0) continue; o.dr++; o.atk += T.drum; any = true; GPop(ev, k, "공격 +" + T.drum, 1); }
+                for (int k = 0; k < S.cols.Count; k++) { var col = S.cols[k]; if (col.Count == 0 || Held(S, k)) continue; var o = col[0]; if (o == m || o.dr >= DrumTimes(S.stage) || MON[o.t].boss || o.atk <= 0) continue; o.dr++; int dn = DrumAmt(T, S.stage); o.atk += dn; any = true; GPop(ev, k, "공격 +" + dn, 1); }
                 if (any) GPop(ev, c, "둥! 둥!", 0);
             }
         }

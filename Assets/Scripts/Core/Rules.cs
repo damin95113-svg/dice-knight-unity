@@ -416,7 +416,7 @@ namespace DiceKnight
         public static Mon Mk(string t, int s, State S)
         {
             var m = MON[t]; bool b23 = m.boss && Act(s) > 0; double k = !m.boss && !m.elite ? NormHpK(s) : HpK(s) * (b23 ? BossHp23 * BossHpX[Math.Min(Act(s), BossHpX.Length - 1)] / BossHpX[1] : 1); int hp = Act1Hp(m, s) > 0 ? Act1Hp(m, s) : m.jinx != null ? m.hp + 2 * Act(s) : m.hp2 > 0 && Act(s) >= 1 && !m.boss && !m.elite ? JsRound(m.hp2 * k / HpK(6)) : JsRound(m.hp * k);   // 흑마법 계열은 막마다 +2만   // ActHpX·BossHpX: 막별 체력 배율 (3막 이후 재밸런스 2026-12-22, BossHpX[1] = 2막 기준 1)
-            return new Mon { t = t, hp = hp, max = hp, atk = m.jinx != null ? m.atk : m.atk2 > 0 && Act(s) >= 1 && !m.boss && !m.elite ? AtkFix(m.atk2, s) : Math.Max(m.atk >= 1 ? 1 : 0, JsRound(m.atk * (!m.boss && !m.elite ? NormAtkK(s) : AtkK(s) - (m.boss ? (Act3Atk + Act3AtkF * (s % 6)) * (Act(s) / 2) : 0)) * ActAtkX[Math.Min(Act(s), ActAtkX.Length - 1)])), ban = m.ban ? (S != null ? RuneRoll(S) : 3) : 0, every = m.every, cd = m.every, armor = m.gold ? m.armor : Math.Max(m.armor, ActArmor[Math.Min(Act(s), ActArmor.Length - 1)]), heal = m.heal > 0 ? JsRound(m.heal * k) : 0, rune = m.rune ? (S != null ? RuneRoll(S) : 3) : 0, shield = m.divine, sc = m.summonLag > 0 ? m.every + m.summonLag : 0 };
+            return new Mon { t = t, hp = hp, max = hp, atk = m.jinx != null ? m.atk : m.atkL > 0 && (m.boss || m.elite) && Act(s) >= 2 && s < STAGES.Length ? m.atkL : m.atk2 > 0 && Act(s) >= 1 && !m.boss && !m.elite ? AtkFix(m.atk2, s) : Math.Max(m.atk >= 1 ? 1 : 0, JsRound(m.atk * (!m.boss && !m.elite ? NormAtkK(s) : AtkK(s) - (m.boss ? (Act3Atk + Act3AtkF * (s % 6)) * (Act(s) / 2) : 0)) * ActAtkX[Math.Min(Act(s), ActAtkX.Length - 1)])), ban = m.ban ? (S != null ? RuneRoll(S) : 3) : 0, every = LateEvery(m, s), cd = m.every, armor = m.gold ? m.armor : Math.Max(m.armor, ActArmor[Math.Min(Act(s), ActArmor.Length - 1)]), heal = m.heal > 0 ? JsRound(m.heal * k / HealDiv(m, s)) : 0, rune = m.rune ? (S != null ? RuneRoll(S) : 3) : 0, shield = m.divine, sc = m.summonLag > 0 ? m.every + m.summonLag : 0 };
         }
 
         // faces: 주사위별 해금 면 (null = 모두 1~6, 웹판과 같은 수열). 고유 유물은 시작 시 장착
@@ -472,17 +472,17 @@ namespace DiceKnight
         // 층당 흑마법 몹 수: 3층부터 1, 5층부터 2
         public static int DarkCount(int stage) => INJECT.Where(d => d.mobs != null && d.mobs.Any(Dark)).Sum(d => InjectCount(d, stage));   // 표 place.inject (기본: 막마다 3·4층 1마리, 5층 2마리, 보스층 없음)
 
-        public static bool CanPlace(State S, int c, string t, bool init)
+        public static bool CanPlace(State S, int c, string t, bool init, bool late = true)
         {
             var col = S.cols[c]; var d = MON[t];
             if (col.Count >= S.rows || c == S.bossCol) return false;
             if (init && ((d.back && col.Count == 0) || d.reinfOnly)) return false;
-            return PlaceOk(S, c, t);   // 표 규칙 (Core/Placement.cs, balance.json place): 흑마법 홀로·하나만, 오크 열당 1, 폭탄 겹치지 않기 …
+            return PlaceOk(S, c, t, late);   // 표 규칙 (Core/Placement.cs, balance.json place): 흑마법 홀로·하나만, 오크 열당 1, 폭탄 겹치지 않기 …
         }
 
-        public static int SlotFor(State S, string t, bool init)
+        public static int SlotFor(State S, string t, bool init, bool late = true)
         {
-            var ok = Enumerable.Range(0, S.cols.Count).Where(c => CanPlace(S, c, t, init)).ToList();
+            var ok = Enumerable.Range(0, S.cols.Count).Where(c => CanPlace(S, c, t, init, late)).ToList();
             if (ok.Count == 0) return -1;
             var G = Stage(S.stage);
             if (G.wide > 0 && !Place(t).alone)   // 성긴 판: 찬 열 수가 wide에 닿았거나 뒷줄형이면 이미 선 열 안으로
@@ -1162,7 +1162,7 @@ namespace DiceKnight
             {
                 k.grown++;
                 if (k.grown % KingBombEvery == 0) for (int i = 0; i < KingBombs && S.cols.Sum(col => col.Count(m => m.t == "bomb")) < KingBombMax; i++)
-                    { int o2 = SlotFor(S, "bomb", false); if (o2 < 0) break; var bm = Mk("bomb", S.stage, S); bm.noScrap = true; S.cols[o2].Add(bm); ev.Add(new Ev { k = "summon", c = o2, v = src, t = "bomb" }); }
+                    { int o2 = SlotFor(S, "bomb", false, false); if (o2 < 0) break; var bm = Mk("bomb", S.stage, S); bm.noScrap = true; S.cols[o2].Add(bm); ev.Add(new Ev { k = "summon", c = o2, v = src, t = "bomb" }); }
                 if (k.grown % KingRuneEvery == 0 && k.rune == 0) { k.rune = RuneRoll(S); ev.Add(new Ev { k = "kingrune", c = src, v = k.rune }); }
             }
         }

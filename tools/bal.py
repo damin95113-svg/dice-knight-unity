@@ -50,7 +50,7 @@ CONSTS = [
     ('curve', 'AtkFixAdd', 'static readonly int[]'), ('curve', 'Act2Shift', 'static double'), ('curve', 'Act2Slope', 'static double'), ('curve', 'ActArmor', 'static readonly int[]'),
     ('curve', 'Act1AtkF', 'static double'), ('curve', 'HpBase', 'static double'), ('curve', 'HpPerAct', 'static double'), ('curve', 'HpPerFloor', 'static double'),
     ('curve', 'AtkBase', 'static double'), ('curve', 'AtkPerAct', 'static double'), ('curve', 'AtkPerFloor', 'static double'),
-    ('curve', 'ActHpX', 'static readonly double[]'), ('curve', 'BossHpX', 'static readonly double[]'), ('curve', 'MinDmgFrac', 'static readonly double[]'), ('curve', 'QueueTick', 'static readonly int[]'), ('curve', 'AtkFixMul', 'static readonly double[]'), ('curve', 'ActFlat', 'static readonly int[]'),
+    ('curve', 'ActHpX', 'static readonly double[]'), ('curve', 'BossHpX', 'static readonly double[]'), ('curve', 'MinDmgFrac', 'static readonly double[]'), ('curve', 'QueueTick', 'static readonly int[]'), ('curve', 'AtkFixMul', 'static readonly double[]'), ('curve', 'CapDefX', 'static readonly double[]'), ('curve', 'EveryCut', 'static readonly int[]'), ('curve', 'ActFlat', 'static readonly int[]'),
     ('endless', 'EndlessBudget', 'const int'), ('endless', 'EndlessHpX', 'const double'), ('endless', 'EndlessBoss', 'static readonly string[]'),
     ('combo', 'StraightMult', 'static double'), ('combo', 'TwoPairMult', 'const double'), ('combo', 'LongMult', 'const double'),
     ('combo', 'FullMult', 'const double'), ('combo', 'FourMult', 'const double'), ('combo', 'FiveMult', 'const double'),
@@ -70,10 +70,10 @@ KIND = {n: k for _, n, k in CONSTS}
 SECTIONS = []
 for s, _, _ in CONSTS:
     if s not in SECTIONS: SECTIONS.append(s)
-ARRLEN = {'Act3HpX': 6, 'Act3AtkX': 6, 'ActAtkX': 5, 'EndlessBoss': 5, 'FaceCost': 7, 'RelicPrice': 3, 'RunFaces': 3, 'RunFaceCost': 7, 'ActHpX': 5, 'BossHpX': 5, 'MinDmgFrac': 5, 'QueueTick': 5, 'AtkFixMul': 5, 'ActMarkup': 5, 'ActFlat': 5}
+ARRLEN = {'Act3HpX': 6, 'Act3AtkX': 6, 'ActAtkX': 5, 'EndlessBoss': 5, 'FaceCost': 7, 'RelicPrice': 3, 'RunFaces': 3, 'RunFaceCost': 7, 'ActHpX': 5, 'BossHpX': 5, 'MinDmgFrac': 5, 'QueueTick': 5, 'AtkFixMul': 5, 'ActMarkup': 5, 'CapDefX': 5, 'EveryCut': 5, 'ActFlat': 5}
 
 # 필드 목록 (Rules.cs 클래스 정의와 같아야 한다. 새 필드를 코드에 넣으면 여기에도)
-MON_FIELDS = {'id': str, 'name': str, 'desc': str, 'hp': int, 'hp1': int, 'hp2': int, 'atk': int, 'atk2': int, 'every': int, 'cost': int, 'armor': int, 'heal': int,
+MON_FIELDS = {'id': str, 'name': str, 'desc': str, 'hp': int, 'hp1': int, 'atkL': int, 'hp2': int, 'atk': int, 'atk2': int, 'every': int, 'cost': int, 'armor': int, 'heal': int,
               'rune': bool, 'back': bool, 'reinfOnly': bool, 'hex': bool, 'boom': bool, 'boss': bool, 'split': str, 'summon': str, 'jinx': str,
               'ranged': bool, 'lockDef': bool, 'tome': bool, 'ban': bool, 'alt': bool, 'dodge': int, 'guard': int, 'grow': int, 'maxFace': int,
               'summonMax': int, 'summonLag': int, 'taunt': bool, 'divine': bool, 'brittle': bool, 'bind': bool, 'royal': bool, 'kguard': bool, 'gold': bool, 'barb': int, 'elite': bool,
@@ -83,7 +83,7 @@ MON_FIELDS = {'id': str, 'name': str, 'desc': str, 'hp': int, 'hp1': int, 'hp2':
               'plates': int, 'sunder': bool, 'banner': bool, 'silence': bool}
 # 배치 규칙 (Core/Placement.cs PlaceDef). 이름: (타입, 설명)
 PLACE_FIELDS = {'alone': (bool, '빈 열에만 선다'), 'noStack': (bool, '같은 종류 바로 뒤에 서지 않는다'), 'colMax': (int, '한 열에 이 종류 최대 수'),
-                'boardMax': (int, '판 위 동시 최대 수 (group 이 있으면 그룹 합계)'), 'group': (str, 'boardMax 를 함께 세는 묶음 이름'),
+                'boardMax': (int, '판 위 동시 최대 수 (group 이 있으면 그룹 합계)'), 'lateMax': (int, '3막부터 boardMax 대신 쓰는 판 위 최대 수'), 'lateGroup': (str, 'lateMax 를 함께 세는 묶음 (3막부터)'), 'group': (str, 'boardMax 를 함께 세는 묶음 이름'),
                 'lane': (str, '선호 열: any / edge 가장자리 / center 가운데 / near 같은 종류 옆 / far 같은 종류와 떨어져'),
                 'avoid': (list, '이 몹들이 있는 열에는 서지 않는다'), 'maxRow': (int, '이 줄(1=맨 앞)보다 뒤에는 서지 않는다'),
                 'pair': (bool, '둘이 한 쌍으로 선다 (짝은 예산 밖)')}
