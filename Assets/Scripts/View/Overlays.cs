@@ -538,7 +538,7 @@ namespace DiceKnight
             doc.P(ch.desc + "." + (ch.relic == "venom" || S != null && Rules.Has(S, "venom") ? " 독: 주사위로 때린 적은 " + Rules.VenomTurns + "턴 동안 적 턴이 시작할 때마다 " + Rules.VenomDmg + " 피해 (방어도 무시, 다시 맞으면 " + Rules.VenomTurns + "턴으로 갱신, 뒷줄은 체력 1까지). 독으로 딱 맞게 잡아도 퍼펙트." : ""), Ds.T24, Pal.Ink, W, X, Ds.S12);
             doc.P("층과 막", Ds.T36, Pal.Gold, W, X, Ds.S32);
             doc.P("보스를 쓰러뜨리면 그 층은 바로 끝난다(남은 몬스터·증원은 보상 없이 사라진다). 엘리트 층은 몬스터를 모두 치워야 끝난다. 보스·엘리트 층을 깨면 보물상자에서 유물 3개 중 하나를 고른다.", Ds.T24, Pal.Ink, W, X, Ds.S12);
-            doc.P("보통 층을 깨면 쉼터: 주사위를 굴려 1 황금마차(상점) · 2 대장장이(눈 새기기) · 3 보물상자 중 나온 곳에 들른다. 보스·엘리트 층 뒤에는 쉼터가 없다.", Ds.T24, Pal.Ink, W, X, Ds.S12);
+            doc.P("보통 층을 깨면 쉼터: 주사위를 굴려 1 황금마차(상점) · 2 대장장이(새기기 또는 인첸트, 하나만) · 3 보물상자 중 나온 곳에 들른다. 보스·엘리트 층 뒤에는 쉼터가 없다.", Ds.T24, Pal.Ink, W, X, Ds.S12);
             doc.P("한 막은 6층. 막이 바뀌면 체력을 모두 회복하고(불씨 4단계부터는 절반), 1→2막·2→3막 때는 뼈 주사위로 매 턴 주사위 +1. 몬스터 체력·공격은 한 막 안에서는 같고 막이 오를 때 세진다.", Ds.T24, Pal.Ink, W, X, Ds.S12);
             doc.P("유물은 개수 제한 없이 모인다. 캐릭터 고유 유물은 버릴 수 없다.", Ds.T24, Pal.Ink, W, X, Ds.S12);
             doc.P(Rules.STAGES.Length / 6 + "막 " + Rules.STAGES.Length + "층 보스(" + Rules.MON[Rules.STAGES[Rules.STAGES.Length - 1].boss].name + ")를 쓰러뜨리면 승리. 그 뒤에는 끝없는 탑으로 계속 오를 수 있다.", Ds.T24, Pal.Ink, W, X, Ds.S12);

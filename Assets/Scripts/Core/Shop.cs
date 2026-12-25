@@ -1,6 +1,6 @@
 // 층 사이 쉼터 (사용자 2026-12-21): 매 층을 깨면 황금마차(상점) · 대장장이 · 보물상자 중 하나 (12-23부터 주사위로, Core/Break.cs).
 // 황금마차: 상점 주인이 판다. 1 회복 물약 · 2 네잎클로버(행운 +1) · 3·4·5 유물(일반 20부터, 막마다 +ActMarkup). 리롤 10. 눈 새기기는 없다.
-// 대장장이: 눈 새기기만 (이번 런 주사위에 4→5→6, 런이 끝나면 1·2·3으로). 휴식: 체력 RestAmt 회복.
+// 대장장이: 한 번 들를 때 둘 중 하나만 (사용자 2026-12-26) — 주사위 하나 눈 새기기 (SmithCarveCost 15, 이번 런 주사위에 4→5→6, 런이 끝나면 1·2·3으로) 또는 주사위 하나 인첸트 (Core/Enchant.cs, 30). 휴식: 체력 RestAmt 회복.
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -96,7 +96,7 @@ namespace DiceKnight
 
         // 쓰지 않고 떠나면 확인창 (사용자 2026-12-22). 살 것·새길 것이 하나도 없으면 묻지 않는다. 리롤만 한 것은 안 산 것
         public static bool ShopUnused(State S) { if (S.shop == null || S.shopBought) return false; for (int i = 0; i < S.shop.Count; i++) if (CanBuy(S, i)) return true; return false; }
-        public static bool ForgeUnused(State S, bool carved) { if (carved) return false; for (int i = 0, n = OwnedDice(S); i < n; i++) if (CanCarveRun(S, i)) return true; return CanEnchantAny(S); }   // 인첸트도 대장장이 일 (Core/Enchant.cs)
+        public static bool ForgeUnused(State S, bool carved) { if (carved || SmithUsed(S)) return false; for (int i = 0, n = OwnedDice(S); i < n; i++) if (CanCarveRun(S, i)) return true; return CanEnchantAny(S); }   // 인첸트도 대장장이 일 (Core/Enchant.cs)
 
         // ── 층 사이 쉼터: 셋 중 하나 (사용자 2026-12-21) ──
         // 휴식 = Rules.Rest (최대 체력 40%, 불씨 6단계 25%). 영수증은 쉼터에 들어설 때 한 번 (View가 PayFloor → Receipt → MarkReceipt)
@@ -104,13 +104,17 @@ namespace DiceKnight
 
         // ── 런 한정 눈 강화: 영구 주사위마다 따로 (OwnedDice). 새로 얻은 주사위도 3부터 (사용자 2026-12-20) ──
         public static int NextRunFace(State S, int i) { SyncFaces(S); return i >= 0 && i < OwnedDice(S) ? S.faces[i] + 1 : 99; }
-        public static int CarveRunCost(State S, int i) { int f = NextRunFace(S, i); return f <= FaceCap(S) ? RunFaceCost[f] : -1; }
+        // 대장장이는 한 번 들를 때 한 가지 일만 한다 (사용자 2026-12-26 "선택지는 두개: 주사위 하나 새기기 (15원) or 인챈트하기"): 새기기든 인첸트든 하나를 하면 그 쉼터에서는 끝.
+        // 쉼터는 층마다 한 번이라 "쓴 층"으로 적는다 (State.smithStage == S.stage 면 이번 방문에 이미 썼다). 층이 바뀌면 저절로 풀려서 봇·테스트가 따로 여닫지 않아도 된다
+        public const int SmithCarveCost = 15;   // 새기기 값: 눈과 상관없이 15 (전에는 눈마다 RunFaceCost 8/14/20). 나중에 balance/balance.json shop으로 옮길 값
+        public static bool SmithUsed(State S) => S.smithStage == S.stage;
+        public static int CarveRunCost(State S, int i) { int f = NextRunFace(S, i); return f <= FaceCap(S) ? SmithCarveCost : -1; }   // -1 = 더 못 새긴다 (다 새겼거나 1막의 눈 6)
         public static int FaceCap(State S) => Act(S.paidStage == S.stage ? S.stage + 1 : S.stage) == 0 ? 5 : 6;   // 눈 6은 2막부터 (사용자 2026-12-19: 빌드가 1막에서 끝나지 않게). 1막 보스를 깬 뒤 쉼터(층 쇠조각 지급됨)부터는 새길 수 있다
-        public static bool CanCarveRun(State S, int i) { int c = CarveRunCost(S, i); return c >= 0 && S.scrap >= c; }
+        public static bool CanCarveRun(State S, int i) { int c = CarveRunCost(S, i); return !SmithUsed(S) && c >= 0 && S.scrap >= c; }
         public static bool CarveRun(State S, int i)
         {
             if (!CanCarveRun(S, i)) return false; int c = CarveRunCost(S, i);
-            S.faces[i]++; S.scrap -= c; S.scrapSpent += c; S.carved++; if (S.shop != null) S.shopBought = true; return true;   // 강화도 산 것 (휴식과 둘 중 하나)
+            S.faces[i]++; S.scrap -= c; S.scrapSpent += c; S.carved++; S.smithStage = S.stage; if (S.shop != null) S.shopBought = true; return true;   // 강화도 산 것 (휴식과 둘 중 하나)
         }
     }
 }

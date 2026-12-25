@@ -119,7 +119,8 @@ public static partial class RulesTest
             var S = R.NewGame(3); S.scrap = 29; A(!R.CanEnchant(S, 0, "fire"), "need 30 scrap");
             S.scrap = 60; A(R.Enchant(S, 1, "fire") && S.scrap == 30 && R.EnchOf(S, 1) == "fire", "enchant die 2 fire");
             A(!R.CanEnchant(S, 1, "fire") && !R.CanEnchant(S, 1, "bolt") && !R.Enchant(S, 1, "bolt") && S.scrap == 30 && R.EnchOf(S, 1) == "fire", "enchanted die is fixed: no second enchant, no swap");
-            A(R.CanEnchant(S, 0, "bolt"), "another die can still be enchanted");
+            A(R.SmithUsed(S) && !R.CanEnchant(S, 0, "bolt") && !R.CanCarveRun(S, 0) && !R.ForgeUnused(S, false), "one smith job per visit: no second enchant, no carve after an enchant");
+            S.stage++; A(!R.SmithUsed(S) && R.CanEnchant(S, 0, "bolt") && !R.CanEnchant(S, 1, "bolt"), "next visit: another die can be enchanted, the fixed one still cannot");
             A(!R.CanEnchant(S, R.OwnedDice(S), "fire"), "only owned dice");
             R.StartStage(S); A(S.dice[1].ench == "fire" && S.dice[0].ench == null, "rolled die 2 carries fire");
             var T = R.Clone(S); A(T.ench[1] == "fire" && T.dice[1].ench == "fire" && !ReferenceEquals(T.ench, S.ench), "clone copies enchant");

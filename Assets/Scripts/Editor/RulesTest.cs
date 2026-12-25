@@ -75,14 +75,18 @@ public static partial class RulesTest
         R.NextStage(S); A(S.scrapFloor == f0 + fp && S.stage == 1, "next stage does not pay twice");
         var T = R.NewGame(8, R.RunLoadout("knight")); R.OpenShop(T); T.hp = 1; A(!R.LeaveShop(T) && T.hp == 1, "leave never rests");
         T.scrap = 0; R.OpenShop(T); A(!R.CanRerollShop(T) && !R.RerollShop(T) && Enumerable.Range(0, T.shop.Count).All(i => !R.CanBuy(T, i) || T.shop[i].price == 0), "broke");
-        R.LeaveShop(T); T.scrap = 42; A(R.CarveRunCost(T, 0) == 8 && R.CarveRun(T, 0) && R.CarveRun(T, 0) && R.CarveRunCost(T, 0) == -1 && (T.stage = 6) == 6 && R.CarveRun(T, 0) && T.faces[0] == 6 && T.scrap == 0 && R.CarveRunCost(T, 0) == -1 && !R.CarveRun(T, 0), "carve 4-5 in act 1, 6 from act 2 = 8+14+20");
-        A(T.scrapSpent >= 42 && R.ScrapSettle(T) == Math.Max(R.ScrapMin, R.JsRound((T.scrap + T.scrapSpent) * R.SettleRate)), "settle counts spent");
-        var U = R.NewGame(9, R.RunLoadout("knight")); U.scrap = 8; R.OpenShop(U); U.hp = 1; R.CarveRun(U, 1); A(U.faces[1] == 4 && !R.LeaveShop(U) && U.hp == 1, "carving forfeits rest");
+        // 대장장이 (사용자 2026-12-26): 새기기는 눈과 상관없이 15, 한 번 들를 때(층마다) 하나만
+        R.LeaveShop(T); T.scrap = 45; A(R.SmithCarveCost == 15 && R.CarveRunCost(T, 0) == 15 && !R.SmithUsed(T) && R.CarveRun(T, 0) && T.faces[0] == 4 && T.scrap == 30 && R.SmithUsed(T), "carve costs a flat 15");
+        A(R.CarveRunCost(T, 0) == 15 && !R.CanCarveRun(T, 0) && !R.CanCarveRun(T, 1) && !R.CarveRun(T, 0) && !R.CarveRun(T, 1) && T.scrap == 30 && T.faces[0] == 4 && !R.CanEnchant(T, 1, "fire") && !R.CanEnchantAny(T) && !R.ForgeUnused(T, false), "one smith job per visit: no second carve, no enchant after a carve");
+        { var TC = R.Clone(T); A(R.SmithUsed(TC) && !R.CanCarveRun(TC, 1), "clone keeps the smith-used mark"); }
+        T.stage = 1; A(!R.SmithUsed(T) && R.CanEnchant(T, 1, "fire") && R.CarveRun(T, 0) && T.faces[0] == 5 && R.CarveRunCost(T, 0) == -1 && (T.stage = 6) == 6 && R.CarveRunCost(T, 0) == 15 && R.CarveRun(T, 0) && T.faces[0] == 6 && T.scrap == 0 && R.CarveRunCost(T, 0) == -1 && !R.CarveRun(T, 0), "next floor's smith works again: carve 4-5 in act 1, 6 from act 2 = 15 each");
+        A(T.scrapSpent >= 45 && R.ScrapSettle(T) == Math.Max(R.ScrapMin, R.JsRound((T.scrap + T.scrapSpent) * R.SettleRate)), "settle counts spent");
+        var U = R.NewGame(9, R.RunLoadout("knight")); U.scrap = 15; R.OpenShop(U); U.hp = 1; R.CarveRun(U, 1); A(U.faces[1] == 4 && !R.LeaveShop(U) && U.hp == 1, "carving forfeits rest");
         // 주사위별 눈 새기기 (사용자 2026-12-20): 새로 얻은 주사위는 1~3, 한 주사위를 새겨도 다른 주사위는 그대로, 런마다 초기화
         { var P = R.NewGame(12, R.RunLoadout("knight")); P.scrap = 999; P.faces[0] = 5; R.PickRelic(P, "fourth"); P.boons.Add("boon_die"); R.StartTurn(P);
           A(R.OwnedDice(P) == 5 && P.faces.Length == 5 && P.faces[3] == 3 && P.faces[4] == 3 && R.FacesOf(P, 3) == 3 && P.dice.Count == 5, "new dice start at 3 " + string.Join(",", P.faces));
-          int s0 = P.scrap; A(R.CarveRunCost(P, 4) == 8 && R.CarveRun(P, 4) && R.CarveRunCost(P, 4) == 14 && R.CarveRun(P, 4) && P.faces[4] == 5 && P.faces[3] == 3 && P.faces[0] == 5 && P.faces[1] == 3 && s0 - P.scrap == 22, "carve one die only");
-          P.stage = 6; A(R.CarveRunCost(P, 4) == 20 && R.CarveRun(P, 4) && P.faces[4] == 6 && R.CarveRunCost(P, 4) == -1 && R.CarveRunCost(P, 5) == -1 && !R.CarveRun(P, 5), "die 6 costs 20, no die past owned");
+          int s0 = P.scrap; A(R.CarveRunCost(P, 4) == 15 && R.CarveRun(P, 4) && (P.stage = 1) == 1 && R.CarveRunCost(P, 4) == 15 && R.CarveRun(P, 4) && P.faces[4] == 5 && P.faces[3] == 3 && P.faces[0] == 5 && P.faces[1] == 3 && s0 - P.scrap == 30, "carve one die only");   // 층을 넘겨야 다시 새긴다
+          P.stage = 6; A(R.CarveRunCost(P, 4) == 15 && R.CarveRun(P, 4) && P.faces[4] == 6 && R.CarveRunCost(P, 4) == -1 && R.CarveRunCost(P, 5) == -1 && !R.CarveRun(P, 5), "die 6 costs 15 too, no die past owned");
           var Q = R.NewGame(13, R.RunLoadout("knight")); A(Q.faces.Length == 3 && Q.faces.All(x => x == 3), "carving resets each run");
           var W6 = R.NewGame(14); R.PickRelic(W6, "oath"); R.StartTurn(W6); A(W6.faces.Length == 5 && W6.faces[4] == 6, "parity loadout keeps 6-face new dice"); }
         var F = R.NewGame(10, R.RunLoadout("knight")); F.scrap = 999; while (F.relics.Count < 6) R.PickRelic(F, R.Offer(F)[0].id); R.OpenShop(F);
@@ -425,7 +429,7 @@ public static partial class RulesTest
         Array.Clear(TurnSum, 0, TurnSum.Length); Array.Clear(TurnCnt, 0, TurnCnt.Length); NoBuild = false; BotShop = false; BotFaces = null; StartRelic = null;
     }
 
-    // 쉼터 봇 (Core/Shop.cs): 체력 50% 미만이면 휴식. 눈이 5 미만인 주사위가 있고 새길 돈이 있으면 대장장이(낮은 눈부터 새길 수 있는 만큼).
+    // 쉼터 봇 (Core/Shop.cs): 체력 50% 미만이면 휴식. 눈이 5 미만인 주사위가 있고 새길 돈이 있으면 대장장이(가장 낮은 눈 하나: 한 번 들를 때 하나만이라 반복문은 한 번 돌고 끝난다).
     // 아니면 상점: 살 수 있는 유물 → 이번 방문에 유물을 하나도 못 샀으면 임시 주사위. 아무것도 못 샀고 쇠조각 30 이상이면 한 번 리롤해 다시 본다. 교체는 안 한다.
     static bool BotShop; public static int ShopSpent, ShopRuns;
     static void ShopPolicy(State S)
