@@ -257,10 +257,11 @@ namespace DiceKnight
 
         // ───────────────────────── 눈 강화 (이번 런 한정) ─────────────────────────
         public IEnumerator QaForge(State S) => Forge(S);   // QA 캡처용
+        public static bool QaEnchMode; public static int QaEnchPick = -1;   // QA: 인첸트 탭으로 열기 / 20프레임 뒤 그 주사위 고르기 창
         public IEnumerator QaConfirm() { Hud.AutoClick = -1; return ConfirmLeave("그냥 떠날까요?", "아직 쇠조각이 남았다. 이대로 떠나면 다음 상점까지 쓸 수 없다.", "떠나기", "더 둘러보기", _ => { }); }
         IEnumerator Forge(State S)
         {
-            active++; var root = NewRoot("forge"); const int B = 160; bool shut = false, carved = false; int carve = -1; var btns = new List<Btn>();
+            active++; var root = NewRoot("forge"); const int B = 160; bool shut = false, carved = false, enchMode = false; int carve = -1, enchRow = -1, qaE = 0, qaPick = QaEnchPick; var btns = new List<Btn>(); if (QaEnchMode) enchMode = true; QaEnchMode = false; QaEnchPick = -1;   /* QA 플래그는 열 때 한 번만 읽는다 (먼저 열린 창이 가져가지 않게) */   // enchMode: 인첸트 탭 (사용자 2026-12-25, Core/Enchant.cs)
             // 주사위마다 한 줄 (사용자 2026-12-20). 4개부터 두 단, 줄이 많으면 줄을 줄인다. Btn 판정이 panel 좌표라 부모를 늘이지 않고 크기를 직접 곱한다
             Rules.SyncFaces(S); int N = Rules.OwnedDice(S), cols = N > 3 ? 2 : 1, rows = (N + cols - 1) / cols;
             // 통짜 판 그림 하나 (shop_forge_panel 18.8 x 7.58, 중심 y .01). 안쪽 면 좌우 -8.90 ~ 8.92, 위 2.94 ~ 아래 가운데 장식 -2.84
@@ -271,12 +272,14 @@ namespace DiceKnight
             Ui.Rect(root, new Vector2(20, 12), A(Layout.Dim, .6f), B);
             var panel = Gfx.Go("panel", root).transform;
             Ui.ArtBox(Ui.MakeBox(panel, new Vector2(18.8f, 7.58f), Pal.Panel, Pal.Ember, B + 1), "shop_forge_panel", new Vector2(0, .01f));
-            Gfx.TextS(panel, "대장장이 · 눈 새기기", Ds.T24, Pal.Pip, B + 5, new Vector3(0, .01f, 0) + Ds.At(Ds.ForgeTitle, Ds.T24));   // 판 그림 왼쪽 위 크림 판 가운데
+            var titleT = Gfx.TextS(panel, "대장장이 · 눈 새기기", Ds.T24, Pal.Pip, B + 5, new Vector3(0, .01f, 0) + Ds.At(Ds.ForgeTitle, Ds.T24));   // 판 그림 왼쪽 위 크림 판 가운데
             Ui.Diamond(panel, .22f, Pal.Ember, B + 5, new Vector3(-.26f, ScrapY, 0));   // 가진 쇠조각: 판 가운데 위
             var sc = Gfx.TextS(panel, S.scrap.ToString(), Ds.T36, Pal.Ember, B + 5, new Vector3(-.02f, ScrapY, 0), TextAnchor.MiddleLeft);
-            var close = new Btn(panel, new Vector2(7.58f, TitleY), Ds.BtnClose, Pal.Btn, Pal.Line, B + 5, "close"); Ui.ArtBox(close.box, "shop_close_btn"); close.Label("닫기 [Esc]", Ds.T24, Pal.Ink, Ds.At(Ds.CloseLabel, Ds.T24)); close.click = () => shut = true; btns.Add(close);   // 위 틀 위, 제목과 같은 높이 (오른쪽 모서리 장식 왼쪽 20)
-            Gfx.Text(panel, "주사위마다 따로 · 새 주사위는 1~3부터 · 이번 런 한정 · 1~" + Mathf.Min(N, 9) + " 키", Ds.T24, Pal.Mute, B + 5, new Vector3(0, HintY, 0));
-            var fv = new FaceV[N]; var rb = new Btn[N]; var lab = new TextMesh[N]; var cnt = new TextMesh[N]; var costT = new TextMesh[N]; var cdia = new SpriteRenderer[N];
+            var close = new Btn(panel, new Vector2(7.58f, TitleY), Ds.BtnClose, Pal.Btn, Pal.Line, B + 5, "close"); Ui.ArtBox(close.box, "shop_close_btn"); close.Label("닫기 [Esc]", Ds.T24, Pal.Ink, Ds.At(Ds.CloseLabel, Ds.T24)); close.click = () => shut = true; btns.Add(close);
+            var modeB = new Btn(panel, new Vector2(7.58f - Ds.BtnClose.x - .2f, TitleY), Ds.BtnClose, Pal.Btn, Pal.Line, B + 5, "mode"); Ui.ArtBox(modeB.box, "shop_close_btn"); var modeT = modeB.Label("인첸트 [E]", Ds.T24, Pal.Ink, Ds.At(Ds.CloseLabel, Ds.T24)); modeB.click = () => enchMode = !enchMode; btns.Add(modeB);   // 눈 새기기 ↔ 인첸트 (닫기 왼쪽)   // 위 틀 위, 제목과 같은 높이 (오른쪽 모서리 장식 왼쪽 20)
+            string carveHint = "주사위마다 따로 · 새 주사위는 1~3부터 · 이번 런 한정 · 1~" + Mathf.Min(N, 9) + " 키", enchHint = "족보를 이룬 주사위에 같은 인첸트가 모이면 발동 · " + Rules.EnchCost + " 쇠조각 · 이번 런 한정";
+            var hintT = Gfx.Text(panel, carveHint, Ds.T24, Pal.Mute, B + 5, new Vector3(0, HintY, 0)); bool shownMode = false;
+            var fv = new FaceV[N]; var rb = new Btn[N]; var lab = new TextMesh[N]; var cnt = new TextMesh[N]; var costT = new TextMesh[N]; var encT = new TextMesh[N]; var cdia = new SpriteRenderer[N];
             var rowsT = Gfx.Go("rows", panel).transform;   // 줄 묶음 (판 원점 그대로: Btn 판정 좌표 같음). 새기기 연출 동안 어둡게
             for (int r = 0; r < N; r++)
             {
@@ -284,18 +287,19 @@ namespace DiceKnight
                 Gfx.TextS(rowsT, "주사위 " + (r + 1), Ds.T24, Pal.Ink, B + 5, new Vector3(L, y + .14f, 0), TextAnchor.MiddleLeft);   // 이름 24 · 4 · 눈 범위 24
                 cnt[r] = Gfx.Text(rowsT, "", Ds.T24, Pal.Mute, B + 5, new Vector3(L, y - .14f, 0), TextAnchor.MiddleLeft);
                 fv[r] = new FaceV(rowsT, s, B + 5, new Vector3(L + lw + s / 2, y, 0));
+                encT[r] = cols == 1 ? Gfx.TextS(rowsT, "", Ds.T24, Pal.Ivory, B + 5, new Vector3(L + colW + .3f, y, 0), TextAnchor.MiddleLeft) : Gfx.TextS(rowsT, "", Ds.T24, Pal.Ivory, B + 6, new Vector3(L + lw + s / 2, y + s / 2 + .16f, 0));   // 인첸트 이름: 한 단이면 버튼 오른쪽, 두 단이면 눈 위
                 var b = rb[r] = new Btn(rowsT, new Vector2(L + colW - bw / 2, y), cols == 1 ? Ds.BtnWood : Ds.BtnWoodS * (s / .8f), Pal.Btn, Pal.Ember, B + 5, "carve"); if (s >= .78f) Ui.ArtBox(b.box, cols == 1 ? "shop_carve_btn" : "shop_carve_btn_s");   // 2단(.8배)은 작은 그림, 더 작으면 기존 상자
                 lab[r] = b.Label("", Ds.T24, Pal.Ink, default, cols == 1 ? TextAnchor.MiddleCenter : TextAnchor.MiddleLeft);
                 cdia[r] = Ui.Diamond(b.root, .14f, Pal.Ember, B + 8); costT[r] = b.Label("", Ds.T24, Pal.Ember, default, TextAnchor.MiddleLeft);
-                b.enabled = () => Rules.CarveRunCost(S, rr) >= 0; b.click = () => carve = rr; btns.Add(b);
+                b.enabled = () => enchMode || Rules.CarveRunCost(S, rr) >= 0; b.click = () => { if (enchMode) enchRow = rr; else carve = rr; }; btns.Add(b);
             }
             void Row(int r)
             {
-                int f = S.faces[r], c = Rules.CarveRunCost(S, r); bool can = Rules.CanCarveRun(S, r); Color cc = can ? Pal.Ember : Pal.Red;
-                fv[r].Set(f, false, null, 0); fv[r].Heat(Pal.Gold, f >= 6 ? .35f : 0);   // 다 새긴 주사위는 금빛
-                Ui.Set(cnt[r], "눈 1~" + f);
+                int f = S.faces[r], c = enchMode ? Rules.EnchCost : Rules.CarveRunCost(S, r); bool can = enchMode ? S.scrap >= Rules.EnchCost : Rules.CanCarveRun(S, r); Color cc = can ? Pal.Ember : Pal.Red; string en = Rules.EnchOf(S, r);
+                fv[r].Set(f, false, null, 0); if (en != null) fv[r].Heat(Gfx.Hex(Rules.EnchColor(en)), .5f); else fv[r].Heat(Pal.Gold, f >= 6 ? .35f : 0);   // 다 새긴 주사위는 금빛, 인첸트는 그 색
+                Ui.Set(cnt[r], "눈 1~" + f); Ui.Set(encT[r], en != null ? Rules.EnchName(en) + (cols == 1 ? " 인첸트" : "") : ""); if (en != null) encT[r].color = Gfx.Hex(Rules.EnchColor(en));
                 // 큰 버튼(한 단): 이름 24 · 4 · 값 24 두 줄. 작은 버튼(두 단): 이름 · 12 · 마름모 · 값 한 줄 (면 높이 44px). 글자 자리 = 버튼 면 가운데
-                string lt = c < 0 ? (f < 6 ? "눈 6은 2막부터" : "완성") : "눈 " + (f + 1) + " 새기기" + (cols == 1 && r < 9 ? " [" + (r + 1) + "]" : ""), ct = c < 0 ? "" : c.ToString();
+                string lt = enchMode ? (en != null ? "바꾸기" : "인첸트") + (cols == 1 && r < 9 ? " [" + (r + 1) + "]" : "") : c < 0 ? (f < 6 ? "눈 6은 2막부터" : "완성") : "눈 " + (f + 1) + " 새기기" + (cols == 1 && r < 9 ? " [" + (r + 1) + "]" : ""), ct = c < 0 ? "" : c.ToString();
                 Ui.Set(lab[r], lt); Ui.Set(costT[r], ct); costT[r].color = cdia[r].color = cc; cdia[r].enabled = c >= 0;
                 float lwid = Ui.TextW(lt, Ds.T24), cw = Ui.TextW(ct, Ds.T24), fy = cols == 1 ? .03f : .02f;
                 if (cols == 1) { lab[r].transform.localPosition = new Vector3(0, fy + (c < 0 ? 0 : .14f), 0); cdia[r].transform.localPosition = new Vector3(-cw / 2 - .04f, fy - .14f, 0); costT[r].transform.localPosition = new Vector3(-cw / 2 + .08f, fy - .14f, 0); }
@@ -317,7 +321,29 @@ namespace DiceKnight
                     bool go = false; yield return ConfirmLeave("눈을 새기지 않고 떠날까?", "이번 쉼터에서는 대장장이만 들를 수 있다. 떠나면 다음 층으로 올라간다.", "떠난다", "더 둘러본다", r => go = r);
                     if (go) break; yield return null; continue;   // 같은 프레임의 Esc로 다시 열리지 않게
                 }
-                for (int r = 0; r < N && r < 9; r++) if (Input.GetKeyDown(KeyCode.Alpha1 + r) || Input.GetKeyDown(KeyCode.Keypad1 + r)) carve = r;
+                if (Input.GetKeyDown(KeyCode.E)) enchMode = !enchMode;
+                if (qaPick >= 0 && ++qaE == 20) { enchRow = Mathf.Min(qaPick, N - 1); qaPick = -1; }
+                if (shownMode != enchMode) { shownMode = enchMode; Ui.Set(modeT, enchMode ? "새기기 [E]" : "인첸트 [E]"); Ui.Set(titleT, enchMode ? "대장장이 · 인첸트" : "대장장이 · 눈 새기기"); Ui.Set(hintT, enchMode ? enchHint : carveHint); for (int q = 0; q < N; q++) Row(q); Ui.Snd("ui_click"); }
+                for (int r = 0; r < N && r < 9; r++) if (Input.GetKeyDown(KeyCode.Alpha1 + r) || Input.GetKeyDown(KeyCode.Keypad1 + r)) { if (enchMode) enchRow = r; else carve = r; }
+                if (enchRow >= 0)
+                {
+                    int r = enchRow; enchRow = -1; string pick = null; var fd = new Fader(rowsT); fd.Set(.25f);
+                    yield return EnchPick(S, panel, B + 30, r, e => pick = e);
+                    fd.Set(1);
+                    if (pick != null)
+                    {
+                        if (!Rules.CanEnchant(S, r, pick)) { rb[r].Deny(); Ui.Snd("ui_deny"); }
+                        else
+                        {
+                            int before = S.scrap; Rules.Enchant(S, r, pick); carved = true; for (int q = 0; q < N; q++) Row(q);
+                            var ft = fv[r].t; Ui.Snd("anvil_strike"); Ui.Snd("forge_whoosh", 1.2f, .6f); ScrapCount(sc, before, S.scrap);
+                            StartCoroutine(Tw.Run(.25f, Ease.OutBack, k => { if (ft) ft.localScale = Vector3.one * Mathf.LerpUnclamped(1.35f, 1, k); }, ft));
+                            Gfx.Burst(new Vector3(ft.position.x, ft.position.y, Layout.ZOverlay), Gfx.Hex(Rules.EnchColor(pick)), 18, 4, .14f, .5f, .6f, B + 20);
+                            if (Game.I != null && Game.I.dice != null) Game.I.dice.Sync(S); hud.Sync(S);
+                        }
+                    }
+                    yield return null; continue;   // 고르기 창의 Esc로 대장간이 닫히지 않게
+                }
                 if (Hud.AutoClick >= 0 && QaCarveRow < 0 && carve < 0 && Time.unscaledTime - fT >= Hud.AutoClick) break;
                 if (carve >= 0)
                 {
@@ -338,6 +364,35 @@ namespace DiceKnight
                 yield return null;
             }
             Ui.Snd("ui_click"); Destroy(root.gameObject); active--;
+        }
+
+        // 인첸트 고르기: 다섯 줄 (이름 · 효과). 1~5 키 또는 클릭, Esc = 취소 (Core/Enchant.cs)
+        IEnumerator EnchPick(State S, Transform parent, int B, int die, System.Action<string> done)
+        {
+            var root = Gfx.Go("enchpick", parent).transform; var es = Rules.ENCH; int n = es.Length; const float W = 12.4f, RowH = .74f, Pitch = .84f;
+            float H = .9f + n * Pitch + .2f, top = H / 2;
+            Ui.MakeBox(root, new Vector2(W, H), Pal.Panel, Pal.Ember, B);
+            string cur = Rules.EnchOf(S, die);
+            Gfx.TextS(root, "주사위 " + (die + 1) + " 인첸트" + (cur != null ? " (지금 " + Rules.EnchName(cur) + ")" : "") + " · " + Rules.EnchCost + " 쇠조각 · Esc 취소", Ds.T24, Pal.Ivory, B + 3, new Vector3(0, top - .45f, 0));
+            var bs = new List<Btn>(); string pick = null; bool cancel = false;
+            for (int i = 0; i < n; i++)
+            {
+                string e = es[i]; float y = top - .9f - Pitch / 2 - i * Pitch; bool ok = Rules.CanEnchant(S, die, e);
+                var b = new Btn(root, new Vector2(0, y), new Vector2(W - .5f, RowH), Pal.Btn, Gfx.Hex(Rules.EnchColor(e)), B + 2, "ench_" + e);
+                b.Label("[" + (i + 1) + "] " + Rules.EnchName(e), Ds.T24, Gfx.Hex(Rules.EnchColor(e)), new Vector3(-(W - .5f) / 2 + .3f, 0, 0), TextAnchor.MiddleLeft);
+                b.Label(e == cur ? "지금 걸린 인첸트" : Rules.EnchDesc(e), Ds.T24, ok ? Pal.Ink : Pal.Mute, new Vector3(-(W - .5f) / 2 + 2.3f, 0, 0), TextAnchor.MiddleLeft);
+                b.enabled = () => Rules.CanEnchant(S, die, e); b.click = () => pick = e; bs.Add(b);
+            }
+            root.localScale = Vector3.one * .92f; StartCoroutine(Tw.Run(.15f, Ease.OutBack, k => { if (root) root.localScale = Vector3.one * Mathf.LerpUnclamped(.92f, 1, k); }, root));
+            yield return null;
+            while (pick == null && !cancel)
+            {
+                float dt = Time.unscaledDeltaTime; var m = Ui.Mouse(); foreach (var b in bs) b.Tick(m, true, dt);
+                for (int i = 0; i < n; i++) if (Input.GetKeyDown(KeyCode.Alpha1 + i) || Input.GetKeyDown(KeyCode.Keypad1 + i)) { if (Rules.CanEnchant(S, die, es[i])) pick = es[i]; else { bs[i].Deny(); Ui.Snd("ui_deny"); } }
+                if (Input.GetKeyDown(KeyCode.Escape) || Input.GetMouseButtonDown(1)) cancel = true;
+                yield return null;
+            }
+            Destroy(root.gameObject); done(pick);
         }
 
         // ───────────────────────── 황금마차 영수증 (사용자 2026-12-18) ─────────────────────────
