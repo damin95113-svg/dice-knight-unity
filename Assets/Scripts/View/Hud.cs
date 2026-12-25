@@ -131,7 +131,7 @@ namespace DiceKnight
             scrapTxt = Chip(rTop, Layout.ScrapChip, Layout.ScrapChipSize, "0", Ds.T24, Pal.Ember, out scrapBox); Ui.ArtBox(scrapBox, "chip_s2");
             scrapTxt.transform.localPosition = new Vector3(Layout.ScrapChip.x + .18f, Layout.ScrapChip.y, 0) + Ds.At(Ds.ChipS2Face, Ds.T24);
             scrapIcon = Ui.Diamond(rTop, .18f, Pal.Ember, O + 3, new Vector3(Layout.ScrapChip.x - .34f, Layout.ScrapChip.y, 0)).transform;
-            AddHot(Layout.ScrapChip, Layout.ScrapChipSize, "쇠조각", "이번 런 보유량", "퍼펙트 처치로만 모은다 (몹마다 3~10). 쉼터의 황금마차에서 물건을 사고, 대장장이에게 이번 런 주사위의 눈을 새기는 데 쓴다.", false);
+            AddHot(Layout.ScrapChip, Layout.ScrapChipSize, "쇠조각", "이번 런 보유량", "처치·퍼펙트·층 돌파로 모은다. 쉼터의 황금마차에서 물건을 사고, 대장장이에게 이번 런 주사위의 눈을 새기는 데 쓴다.", false);
 
             // 스테이지 이름 (예전 증원 대기열 자리, 사용자 2026-12-20: 증원 정보는 뺀다)
             Ui.AtlasSpr(rBattle, "title_plate", O, new Vector3(-.01f, 4.99f, 0), "titlePlate");   // 크림 제목판: 글자는 어두운 잉크
@@ -188,7 +188,7 @@ namespace DiceKnight
             pfNum = Gfx.Text(pfNumT, "", Ds.D96, Pal.Gold, O + 6);
             pfX = Gfx.TextS(pfNumT, "×", Ds.D48, Pal.Gold, O + 6, new Vector3(-.4f, -.18f, 0), TextAnchor.MiddleRight);
             pfLbl = Gfx.Display(Gfx.TextS(pfG, "퍼펙트 콤보", Ds.T24, Pal.Ivory, O + 6, new Vector3(0, -.55f, 0)));
-            pfHot = AddHot(c, PfSize, "퍼펙트 콤보", "이어진 퍼펙트 수", "남은 체력과 똑같은 피해로, 또는 주사위 눈의 순수 합이 남은 체력과 같게 처치하면 퍼펙트(눈 합이 맞으면 넘쳐도 된다). 쓰러진 적 체력의 절반이 양옆 적에게 튀고, 이어질수록 콤보가 오른다. 주사위로 넘치게 잡으면 끊기고, 층마다 0부터. 퍼펙트마다 그 몹의 쇠조각(3~10) — 쇠조각은 퍼펙트로만 얻는다.");
+            pfHot = AddHot(c, PfSize, "퍼펙트 콤보", "이어진 퍼펙트 수", "남은 체력과 똑같은 피해로, 또는 주사위 눈의 순수 합이 남은 체력과 같게 처치하면 퍼펙트(눈 합이 맞으면 넘쳐도 된다). 쓰러진 적 체력의 절반이 양옆 적에게 튀고, 이어질수록 콤보가 오른다. 주사위로 넘치게 잡으면 끊기고, 층마다 0부터. 퍼펙트마다 쇠조각 = 콤보(최대 " + Rules.PerfectCap + ").");
             pfHot.on = false; pfG.gameObject.SetActive(false);
         }
         // 콤보 단계 색: 금 → 불씨 → 붉은 불꽃 → 무지개

@@ -24,7 +24,7 @@ public static partial class RulesTest
             int k0 = S.kills, sk = S.scrapKill;
             S.dice = new List<Die> { new Die { v = 3, at = bc } }; R.ResolvePlayer(S);
             A(R.Cleared(S) && S.cols.All(c => c.Count == 0) && S.reinf.Count == 0, "boss kill clears floor with mobs + reinf left");
-            A(S.kills == k0 + 1 && S.scrapKill == sk && S.scrapBoss == 0, "leftover mobs give no kills/scrap (scrap only from perfects) " + (S.kills - k0) + " " + (S.scrapKill - sk));
+            A(S.kills == k0 + 1 && S.scrapKill == sk && S.scrapBoss == R.ScrapBoss, "leftover mobs give no kills/scrap " + (S.kills - k0) + " " + (S.scrapKill - sk));
         }
         // 적 턴 처치 (가시 갑옷 반격): 보스가 공격하다 쓰러져도 층 끝
         {

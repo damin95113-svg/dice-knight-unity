@@ -56,8 +56,8 @@ public static partial class RulesTest
         // 칸 순서 (사용자 2026-12-22): 1 물약 · 2 네잎클로버 · 3·4·5 유물(일반 20부터), 임시 주사위 없음
         A(sh.Count == 5 && sh[0].kind == "potion" && sh[1].kind == "clover" && sh[2].kind == "relic" && sh[3].kind == "relic" && sh[4].kind == "relic" && !sh.Any(x => x.kind == "die"), "shop 5 goods in order, no temp die");
         A(R.RelicPrice[0] == 20 && sh[2].price == 20 && sh[3].price == 20 && sh[4].price == 20, "first shop common relic 20");
-        A(S.scrapFloor == f0 && S.scrap == 300, "no floor scrap at shop (perfect only, 2026-12-25)");
-        A(R.OpenShop(S) == sh && S.scrapFloor == f0, "open shop idempotent");
+        A(S.scrapFloor == f0 + fp && S.scrap == 300 + fp, "floor scrap paid at shop");
+        A(R.OpenShop(S) == sh && S.scrapFloor == f0 + fp, "open shop idempotent");
         A(sh.Where(x => x.kind == "relic").All(x => x.price == R.RelicPrice[R.Rarity(x.id)]), "no gift: first shop relics full price");
         { int s0 = S.scrap; S.scrap = 0; A(!R.ShopUnused(S), "no warn when nothing affordable"); S.scrap = s0; A(R.ShopUnused(S), "warn when leaving with buyable goods"); }
         int sc = S.scrap, nr = S.relics.Count, p0 = sh[3].price; A(R.Buy(S, 3) && S.relics.Count == nr + 1 && S.scrap == sc - p0 && sh[3].sold && S.shopBought, "relic buy pays price");
@@ -72,7 +72,7 @@ public static partial class RulesTest
         S.luck = R.LuckMax; A(!R.CanBuy(S, 1), "clover refused at max luck"); S.luck = 0; int ch0 = S.charge;
         A(sh[1].price == R.CloverPrice && R.Buy(S, 1) && S.luck == 1 && S.charge == ch0 && S.scrap == sv - R.CloverPrice && sh[1].sold && !R.Buy(S, 1) && S.luck == 1, "clover buy luck +1 once per shop");
         int hp = S.hp; A(!R.LeaveShop(S) && S.hp == hp && S.shop == null, "leaving shop does not rest");
-        R.NextStage(S); A(S.scrapFloor == f0 && S.stage == 1, "next stage pays no floor scrap");
+        R.NextStage(S); A(S.scrapFloor == f0 + fp && S.stage == 1, "next stage does not pay twice");
         var T = R.NewGame(8, R.RunLoadout("knight")); R.OpenShop(T); T.hp = 1; A(!R.LeaveShop(T) && T.hp == 1, "leave never rests");
         T.scrap = 0; R.OpenShop(T); A(!R.CanRerollShop(T) && !R.RerollShop(T) && Enumerable.Range(0, T.shop.Count).All(i => !R.CanBuy(T, i) || T.shop[i].price == 0), "broke");
         R.LeaveShop(T); T.scrap = 42; A(R.CarveRunCost(T, 0) == 8 && R.CarveRun(T, 0) && R.CarveRun(T, 0) && R.CarveRunCost(T, 0) == -1 && (T.stage = 6) == 6 && R.CarveRun(T, 0) && T.faces[0] == 6 && T.scrap == 0 && R.CarveRunCost(T, 0) == -1 && !R.CarveRun(T, 0), "carve 4-5 in act 1, 6 from act 2 = 8+14+20");
@@ -104,9 +104,9 @@ public static partial class RulesTest
         A(R.SpecialNext(R.Mk("priest", 0, null)) == 2 && R.SpecialNext(R.Mk("hexer", 0, null)) == 3 && R.SpecialNext(R.Mk("orc", 0, null)) == 0 && R.SpecialNext(R.Mk("archmage", 11, null)) == 1, "special next kinds");
         // 황금 고블린 (사용자 2026-12-19): 맞을 때마다 2, 처치 보너스, 한 번 행동하면 훔쳐 달아남, 2막부터 4%
         { var G = One(C(L("goldgob"), L())); G.stage = 6; G.scrap = 20; A(R.SpecialNext(G.cols[0][0]) == 4, "gold special color");
-          G.dice = D((3, 0)); R.ResolvePlayer(G); A(G.scrap == 20 && G.cols[0].Count == 1, "gold hit drops nothing (2026-12-25) " + G.scrap);
-          var gev = R.ResolveEnemies(G); A(G.cols[0].Count == 0 && gev.Any(e => e.k == "steal" && e.v == R.GoldSteal(6)) && gev.Any(e => e.k == "flee") && G.scrap == 20 - R.GoldSteal(6) && G.scrapGold == -R.GoldSteal(6), "gold steals and flees " + G.scrap);
-          var G2 = One(C(L("goldgob"))); G2.stage = 6; G2.cols[0][0].hp = 1; G2.dice = D((1, 0)); R.ResolvePlayer(G2); A(G2.cols[0].Count == 0 && G2.scrap == R.PerfectScrap("goldgob") && R.PerfectScrap("goldgob") == 10, "gold perfect kill = 10 " + G2.scrap);
+          G.dice = D((3, 0)); R.ResolvePlayer(G); A(G.scrap == 20 + R.GoldHit && G.cols[0].Count == 1, "gold hit drops " + G.scrap);
+          var gev = R.ResolveEnemies(G); A(G.cols[0].Count == 0 && gev.Any(e => e.k == "steal" && e.v == R.GoldSteal(6)) && gev.Any(e => e.k == "flee") && G.scrap == 20 + R.GoldHit - R.GoldSteal(6) && G.scrapGold == R.GoldHit - R.GoldSteal(6), "gold steals and flees " + G.scrap);
+          var G2 = One(C(L("goldgob"))); G2.stage = 6; G2.cols[0][0].hp = 1; G2.dice = D((3, 0)); R.ResolvePlayer(G2); A(G2.cols[0].Count == 0 && G2.scrap == R.GoldHit + R.ScrapKill + R.GoldBonus(6), "gold kill bonus " + G2.scrap);
           var G3 = One(C(L("goldgob"))); G3.stage = 12; G3.scrap = 2; R.ResolveEnemies(G3); A(G3.scrap == 0 && R.GoldSteal(12) == 9, "gold steal capped by wallet");
           var Sp = One(C(L("slime"), L())); Sp.goldTurn = 1; Sp.turn = 1; R.ResolveEnemies(Sp); A(Sp.cols[1].Count == 1 && Sp.cols[1][0].t == "goldgob" && Sp.goldTurn == 0, "gold spawns in empty front tile");
           int a1 = 0, a2 = 0; for (int sd = 0; sd < 3000; sd++) { var Q = R.NewGame(sd); if (Q.goldTurn > 0) a1++; Q.stage = 7; R.StartStage(Q); if (Q.goldTurn > 0) a2++; }
@@ -121,10 +121,10 @@ public static partial class RulesTest
           A(Enumerable.Range(12, 5).All(i => R.STAGES[i].pool.Contains("rat") && R.STAGES[i].pool.Contains("imp")) && Enumerable.Range(14, 3).All(i => R.STAGES[i].pool.Contains("bat")) && Enumerable.Range(13, 4).All(i => R.STAGES[i].pool.Contains("briar")) && !R.STAGES[12].pool.Contains("briar"), "act3 pools: fast trash on 13-17 (bat from 15), briar from 14"); }
         // 황금마차 영수증: 줄 합 = 지난 방문 뒤 번 쇠조각, 상점을 열면 0부터, 산 것은 번 것이 아니다
         { var Rc = R.NewGame(11, R.RunLoadout("knight")); Rc.stage = 2; Rc.scrapKill += 7; Rc.scrap += 7; Rc.scrapBoss += R.ScrapBoss; Rc.scrap += R.ScrapBoss; Rc.perfects += 2; Rc.scrapPerfect += 3; Rc.scrap += 3; R.PayFloor(Rc);
-          var rl = R.Receipt(Rc); A(rl.Count == 2 && rl.Sum(x => x.v) == R.Gained(Rc) && R.Gained(Rc) == 7 + R.ScrapBoss + 3 && R.ReceiptFloors(Rc) == "1~3층", "receipt sums (perfect + 기타) " + string.Join(",", rl.Select(x => x.name + x.v)));
+          var rl = R.Receipt(Rc); A(rl.Count == 4 && rl.Sum(x => x.v) == R.Gained(Rc) && R.Gained(Rc) == 7 + R.ScrapBoss + 3 + R.ScrapFloor(2) && R.ReceiptFloors(Rc) == "1~3층", "receipt sums " + string.Join(",", rl.Select(x => x.name + x.v)));
           R.OpenShop(Rc); A(R.Gained(Rc) == 0 && R.Receipt(Rc).Count == 0, "receipt resets at shop");
           Rc.hp = 1; R.Buy(Rc, 0); A(R.Gained(Rc) == 0, "buying is not earning"); R.LeaveShop(Rc);
-          Rc.stage = 5; R.PayFloor(Rc); rl = R.Receipt(Rc); A(rl.Count == 0 && R.ReceiptFloors(Rc) == "4~6층", "receipt next visit empty " + R.ReceiptFloors(Rc)); }
+          Rc.stage = 5; R.PayFloor(Rc); rl = R.Receipt(Rc); A(rl.Count == 1 && rl[0].v == R.ScrapFloor(5) && R.ReceiptFloors(Rc) == "4~6층", "receipt next visit " + R.ReceiptFloors(Rc)); }
         Debug.Log("shop done, fails=" + fails);
     }
 
@@ -277,8 +277,8 @@ public static partial class RulesTest
         S.dice = D((4, 0), (5, 1), (5, 1)); A(R.PowerAt(S, 0).val == 7 && R.PowerAt(S, 1).val == 15, "hunter mark");
         A(R.NewGame(3, new Loadout { ch = "gambler" }).dice.Count == 4 && R.NewGame(3, new Loadout { ch = "mystic" }).dice.Count == 3, "gambler 4 dice, rogue 3 (2026-12-25)");
         // 쇠조각: 처치 1, 조각·소환 0, 층 돌파 5×층, 정산 최소 15
-        S = One(C(L("split"))); S.dice = D((6, 0), (6, 0), (6, 0)); R.ResolvePlayer(S); A(S.scrap == 0, "scrap split pierce " + S.scrap); // 넘친 처치는 쇠조각 없음 (퍼펙트로만, 2026-12-25)
-        S = One(C(L("orc"))); A(R.ScrapSettle(S) == 15, "scrap min"); S.stage = 0; S.scrap = 0; S.rows = 3; R.NextStage(S); A(S.scrap == 0, "no floor scrap");
+        S = One(C(L("split"))); S.dice = D((6, 0), (6, 0), (6, 0)); R.ResolvePlayer(S); A(S.scrap == 1, "scrap split pierce " + S.scrap); // 분열 슬라임 1 + 관통으로 잡은 조각 2마리는 0
+        S = One(C(L("orc"))); A(R.ScrapSettle(S) == 15, "scrap min"); S.stage = 0; S.scrap = 0; S.rows = 3; R.NextStage(S); A(S.scrap == 4, "floor scrap 4");
         A(Enumerable.Range(0, 6).Select(R.ScrapFloor).SequenceEqual(new[] { 4, 7, 11, 14, 18, 21 }) && R.ScrapBoss == 28 && R.ScrapKill == 1 && R.PerfectCap == 2, "scrap ~70% integers");
         A(Enumerable.Range(0, 30).All(i => R.ShopFloor(i) == !(R.ActEnd(i) || R.EliteFloor(i))) && R.ShopFloor(0) && !R.ShopFloor(2) && !R.ShopFloor(5) && !R.ShopFloor(17) && R.ShopFloor(R.STAGES.Length), "rest stop after every floor but boss/elite");   // 사용자 2026-12-22
         A(R.ActDieBoon(5) && R.ActDieBoon(11) && !R.ActDieBoon(17) && !R.ActDieBoon(23) && !R.ActDieBoon(4), "act die boon only at act 1-2 ends");
@@ -720,7 +720,7 @@ public static partial class RulesTest
         var r = MetaRules.Migrate(null); MetaRules.CommitRun(r, 6, false, 40); MetaRules.CommitRun(r, 3, true, 15);
         A(r.scrap == 55 && r.best == 6 && r.runs == 2 && r.wins == 1 && r.lastResult == 2, "commit run");
         // 런 중 쇠조각 출처별 집계 = 합계
-        var S = R.NewGame(5); S.stage = 0; R.StartStage(S); R.NextStage(S); A(S.scrapFloor == 0 && S.scrap == S.scrapPerfect, "scrap sources: perfect only");
+        var S = R.NewGame(5); S.stage = 0; R.StartStage(S); R.NextStage(S); A(S.scrapFloor == 4 && S.scrap == S.scrapFloor + S.scrapKill + S.scrapBoss, "scrap sources");
         // 마이그레이션: v1 저장(tips, 이상한 값) → v2
         var v1 = new MetaData { ver = 0, scrap = -5, faces = new[] { 9, 1 }, tips = new List<string> { "hubSeen" }, chars = new List<string> { "ghost" }, selectedChar = "ghost", best = 99 };
         v1.marks = MetaData.NewMarks(); v1.marks[0] = new MarkSave { type = "forge", lv = 7 }; v1.marks[1] = new MarkSave { type = "bogus", lv = 1 }; v1.marks[2] = new MarkSave { type = "key", lv = 1 }; v1.marks[3] = new MarkSave { type = "key", lv = 1 };
@@ -1193,7 +1193,7 @@ public static partial class RulesTest
         int f0 = fails; State S; List<Ev> ev;
         // 퍼펙트: 슬라임 9 = 6+3 (족보 없음) → 처치 1 + 퍼펙트 콤보 1
         S = One(C(L("slime"))); S.dice = D((6, 0), (3, 0)); ev = R.ResolvePlayer(S);
-        A(S.perfects == 1 && S.pchain == 1 && S.scrap == R.PerfectScrap("slime") && S.scrapPerfect == R.PerfectScrap("slime") && R.PerfectScrap("slime") == 4 && ev.Any(e => e.k == "kill" && e.b == 1 && e.v == 0), "perfect kill +1 " + S.scrap);
+        A(S.perfects == 1 && S.pchain == 1 && S.scrap == 2 && S.scrapPerfect == 1 && ev.Any(e => e.k == "kill" && e.b == 1 && e.v == 0), "perfect kill +1 " + S.scrap);
         A(S.pfloor == 1, "pfloor counts"); S.stage = 0; R.StartStage(S); A(S.pfloor == 0 && S.pchain == 0 && S.pbest == 1, "combo stack resets per floor");
         // 퍼펙트 파편: 처치 피해 절반이 양옆 앞 적에게 (사용자 2026-12-17)
         S = One(C(L("bat"), L("slime"), L("bat"))); S.dice = D((6, 1), (3, 1)); ev = R.ResolvePlayer(S);
@@ -1205,12 +1205,12 @@ public static partial class RulesTest
         S = One(C(L("bat"), L("slime"), L("bat"))); S.dice = D((6, 1), (4, 1)); R.ResolvePlayer(S); A(S.cols[0][0].hp == S.cols[0][0].max && S.splashQ == null, "no splash on overkill");
         // 두 열 모두 퍼펙트 → 콤보 2, 쇠조각 1+2
         S = One(C(L("slime"), L("slime"))); S.dice = D((6, 0), (3, 0), (5, 1), (4, 1)); ev = R.ResolvePlayer(S);
-        A(S.perfects == 2 && S.pchain == 2 && S.pbest == 2 && S.scrapPerfect == 2 * R.PerfectScrap("slime") && S.scrap == S.scrapPerfect && ev.Count(e => e.k == "kill" && e.b > 0) == 2, "perfect chain 2 " + S.scrap);
+        A(S.perfects == 2 && S.pchain == 2 && S.pbest == 2 && S.scrapPerfect == 3 && S.scrap == 5 && ev.Count(e => e.k == "kill" && e.b > 0) == 2, "perfect chain 2 " + S.scrap);
         // 넘치게 잡으면 콤보가 끊긴다 (v = 넘친 피해)
         S.cols = new List<List<Mon>> { new List<Mon> { R.Mk("bat", 0, null) } }; S.dice = D((6, 0), (4, 0)); ev = R.ResolvePlayer(S);
         A(S.pchain == 0 && S.pbest == 2 && S.perfects == 2 && ev.Any(e => e.k == "kill" && e.b == 0 && e.v == 4), "overkill breaks chain");
         // 콤보 상한 3
-        S = One(C(L("bat"), L("bat"), L("bat"), L("bat"))); S.pchain = 5; S.dice = D((6, 0)); R.ResolvePlayer(S); A(S.scrapPerfect == R.PerfectScrap("bat") && S.pchain == 6, "perfect scrap = mob value, not combo " + S.scrapPerfect);
+        S = One(C(L("bat"), L("bat"), L("bat"), L("bat"))); S.pchain = 5; S.dice = D((6, 0)); R.ResolvePlayer(S); A(S.scrapPerfect == R.PerfectCap && S.pchain == 6, "perfect bonus capped " + S.scrapPerfect);
         // 방어도 뒤의 피해로 판정: 해골 14, 방어도 3 → 17이면 퍼펙트
         S = One(C(L("skel"))); S.cols[0][0].hp = 2; S.dice = D((5, 0)); R.ResolvePlayer(S); A(S.perfects == 1, "perfect after armor (5-3=2)");
         // 눈 합 퍼펙트 (사용자 2026-12-20): 눈의 순수 합 == 남은 체력이면 배수로 넘쳐도 퍼펙트, 파편은 체력 기준
@@ -1242,7 +1242,7 @@ public static partial class RulesTest
             S = P(0); ev = R.ResolveEnemies(S); A(!ev.Any(e => e.k == "pparry"), "parry: no block -> none");
             // 반사로 딱 맞게 쓰러뜨리면 퍼펙트 (콤보 +1·쇠조각, 사용자 2026-12-22), 넘치게 쓰러뜨리면 보통 처치 (콤보는 안 끊김)
             S = P(7); S.cols[0][0].hp = 4; S.pchain = 1; int k0 = S.kills, sc0 = S.scrap; ev = R.ResolveEnemies(S);
-            A(S.cols[0].Count == 0 && S.kills == k0 + 1 && S.perfects == 1 && S.pchain == 2 && ev.Any(e => e.k == "kill" && e.b == 2) && S.scrapPerfect > 0 && S.scrap > sc0, "parry: exact reflect kill = perfect " + S.perfects + "/" + S.pchain);
+            A(S.cols[0].Count == 0 && S.kills == k0 + 1 && S.perfects == 1 && S.pchain == 2 && ev.Any(e => e.k == "kill" && e.b == 2) && S.scrapPerfect == 2 && S.scrap > sc0, "parry: exact reflect kill = perfect " + S.perfects + "/" + S.pchain);
             S = P(7); S.cols[0][0].hp = 3; S.pchain = 1; k0 = S.kills; ev = R.ResolveEnemies(S);
             A(S.cols[0].Count == 0 && S.kills == k0 + 1 && S.perfects == 0 && S.pchain == 1 && ev.Any(e => e.k == "kill" && e.b == 0), "parry: overkill reflect = normal kill, chain kept " + S.perfects + "/" + S.pchain);
             R.PerfectParry = false;

@@ -49,6 +49,9 @@ namespace DiceKnight
         {
             var L = new List<RcLine>();
             void Add(string n, string d, int v) { if (v > 0) L.Add(new RcLine { name = n, detail = d, v = v }); }
+            Add("층 돌파", ReceiptFloors(S), S.scrapFloor - S.rcFloor);
+            int k = S.scrapKill - S.rcKill; Add("처치", k + "마리 × " + ScrapKill, k);
+            int bs = S.scrapBoss - S.rcBoss; Add("보스", bs / ScrapBoss + "마리 × " + ScrapBoss, bs);
             Add("퍼펙트", (S.perfects - S.rcPerfects) + "번", S.scrapPerfect - S.rcPerfect);
             int gg = S.scrapGold - S.rcGold; if (gg != 0) L.Add(new RcLine { name = "황금 고블린", detail = gg > 0 ? "떨군 것" : "도둑맞음", v = gg });   // 음수일 수 있다
             Add("기타", "", Gained(S) - L.Sum(x => x.v));   // 디버그 F6 등
