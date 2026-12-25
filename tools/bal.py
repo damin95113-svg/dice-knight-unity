@@ -50,7 +50,7 @@ CONSTS = [
     ('curve', 'AtkFixAdd', 'static readonly int[]'), ('curve', 'Act2Shift', 'static double'), ('curve', 'Act2Slope', 'static double'), ('curve', 'ActArmor', 'static readonly int[]'),
     ('curve', 'Act1AtkF', 'static double'), ('curve', 'HpBase', 'static double'), ('curve', 'HpPerAct', 'static double'), ('curve', 'HpPerFloor', 'static double'),
     ('curve', 'AtkBase', 'static double'), ('curve', 'AtkPerAct', 'static double'), ('curve', 'AtkPerFloor', 'static double'),
-    ('curve', 'ActHpX', 'static readonly double[]'), ('curve', 'BossHpX', 'static readonly double[]'), ('curve', 'MinDmgFrac', 'static readonly double[]'), ('curve', 'QueueTick', 'static readonly int[]'), ('curve', 'AtkFixMul', 'static readonly double[]'), ('curve', 'CapDefX', 'static readonly double[]'), ('curve', 'EveryCut', 'static readonly int[]'), ('curve', 'ActFlat', 'static readonly int[]'), ('curve', 'NormHpX', 'static readonly double[]'), ('curve', 'NormAtkX', 'static readonly double[]'),
+    ('curve', 'ActHpX', 'static readonly double[]'), ('curve', 'BossHpX', 'static readonly double[]'), ('curve', 'MinDmgFrac', 'static readonly double[]'), ('curve', 'QueueTick', 'static readonly int[]'), ('curve', 'AtkFixMul', 'static readonly double[]'), ('curve', 'CapDefX', 'static readonly double[]'), ('curve', 'EveryCut', 'static readonly int[]'), ('curve', 'ActFlat', 'static readonly int[]'), ('curve', 'NormHpX', 'static readonly double[]'), ('curve', 'NormAtkX', 'static readonly double[]'), ('curve', 'EliteHp', 'static readonly double[]'), ('curve', 'EliteAtk', 'static readonly double[]'), ('curve', 'BossHp', 'static readonly double[]'), ('curve', 'BossAtk', 'static readonly double[]'),
     ('endless', 'EndlessBudget', 'const int'), ('endless', 'EndlessHpX', 'const double'), ('endless', 'EndlessBoss', 'static readonly string[]'),
     ('combo', 'StraightMult', 'static double'), ('combo', 'TwoPairMult', 'const double'), ('combo', 'LongMult', 'const double'),
     ('combo', 'FullMult', 'const double'), ('combo', 'FourMult', 'const double'), ('combo', 'FiveMult', 'const double'),
@@ -70,7 +70,7 @@ KIND = {n: k for _, n, k in CONSTS}
 SECTIONS = []
 for s, _, _ in CONSTS:
     if s not in SECTIONS: SECTIONS.append(s)
-ARRLEN = {'Act3HpX': 6, 'Act3AtkX': 6, 'ActAtkX': 5, 'EndlessBoss': 5, 'FaceCost': 7, 'RelicPrice': 3, 'RunFaces': 3, 'RunFaceCost': 7, 'ActHpX': 5, 'BossHpX': 5, 'MinDmgFrac': 5, 'QueueTick': 5, 'AtkFixMul': 5, 'ActMarkup': 5, 'CapDefX': 5, 'EveryCut': 5, 'ActFlat': 5, 'NormHpX': 5, 'NormAtkX': 5}
+ARRLEN = {'Act3HpX': 6, 'Act3AtkX': 6, 'ActAtkX': 5, 'EndlessBoss': 5, 'FaceCost': 7, 'RelicPrice': 3, 'RunFaces': 3, 'RunFaceCost': 7, 'ActHpX': 5, 'BossHpX': 5, 'MinDmgFrac': 5, 'QueueTick': 5, 'AtkFixMul': 5, 'ActMarkup': 5, 'CapDefX': 5, 'EveryCut': 5, 'ActFlat': 5, 'NormHpX': 5, 'NormAtkX': 5, 'EliteHp': 5, 'EliteAtk': 5, 'BossHp': 5, 'BossAtk': 5}
 
 # 필드 목록 (Rules.cs 클래스 정의와 같아야 한다. 새 필드를 코드에 넣으면 여기에도)
 MON_FIELDS = {'id': str, 'name': str, 'desc': str, 'hp': int, 'hp1': int, 'atkL': int, 'hp2': int, 'atk': int, 'atk2': int, 'every': int, 'cost': int, 'armor': int, 'heal': int,

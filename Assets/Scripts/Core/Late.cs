@@ -37,6 +37,9 @@ namespace DiceKnight
         // 막별 고정 배수 (사용자 2026-12-25 "막별곡선 사라지게해. 막별로 전부 고정이고 막이 오를때마다 상승후 고정"): 일반 몹 체력·공격 = 기본값 × NormHpX/NormAtkX[막] 하나.
         // 공격 배수에는 막별 공격 배수(ActAtkX)까지 들어 있다. 처음 값은 그때 실제 값과 같게 옛 곡선 평균에서 옮겨 왔다. ActFlat 0(테스트용)·무한 탑은 옛 층별 곡선
         public static double NormHpK(int s) => Flat(s) ? NormHpX[Math.Min(Act(s), NormHpX.Length - 1)] : NormHpRaw(s);
+        // 보스·엘리트: 막마다 숫자 하나 (EliteHp/EliteAtk/BossHp/BossAtk, 공격엔 막별 공격 배수까지 들어 있음). 처음 값은 옛 곡선의 그 막 엘리트·보스 층 값. ActFlat 0·무한 탑은 옛 곡선
+        public static double BigHpK(MonDef m, int s) { int a = Act(s); if (Flat(s)) return (m.boss ? BossHp : EliteHp)[Math.Min(a, BossHp.Length - 1)]; return HpK(s) * (m.boss && a > 0 ? BossHp23 * BossHpX[Math.Min(a, BossHpX.Length - 1)] / BossHpX[1] : 1); }
+        public static double BigAtkK(MonDef m, int s) { int a = Act(s); if (Flat(s)) return (m.boss ? BossAtk : EliteAtk)[Math.Min(a, BossAtk.Length - 1)]; return (AtkK(s) - (m.boss ? (Act3Atk + Act3AtkF * (s % 6)) * (a / 2) : 0)) * ActAtkX[Math.Min(a, ActAtkX.Length - 1)]; }
         public static double NormAtkK(int s) => Flat(s) ? NormAtkX[Math.Min(Act(s), NormAtkX.Length - 1)] : NormAtkRaw(s) * ActAtkX[Math.Min(Act(s), ActAtkX.Length - 1)];
 
         public static int Plates(Mon m) { if (m.pl < 0) m.pl = MON[m.t].plates; return m.pl; }

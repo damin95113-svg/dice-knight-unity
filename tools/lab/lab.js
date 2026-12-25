@@ -40,9 +40,9 @@ const PLF = { colMax: ['한 열에 최대', 'int0'], boardMax: ['판 위 동시 
 const LANES = { '': '아무 데나', edge: '가장자리', center: '가운데', near: '같은 종류 옆', far: '같은 종류와 떨어져' };
 const INJF = { mobs: ['끼울 몹', 'mobs'], acts: ['막 (비우면 전부)', 'iarr'], floors: ['막 안 1~6층별 마리 수', 'arr6'], first: ['증원 줄 몇 번째부터', 'int'], spacing: ['몇 칸 간격', 'int'] };
 const CON = {
-  Act1HpF: '1막 층당 체력 +', Act1AtkF: '1막 층당 공격 +', ActHeal: '막 이동 회복 (최대 체력 비율)', ActHealEmber: '불씨 4단계+ 막 이동 회복', Act3Hp: '3막+ 체력 추가 (2막마다)', Act3Atk: '3막+ 공격 추가', Act3AtkF: '3막+ 층당 공격 추가', BossHp23: '2막+ 보스 체력 배수',
-  NormHpX: '막별 일반 몹 체력 배수', NormAtkX: '막별 일반 몹 공격 배수', Act3HpX: '(안 씀) 옛 3막 층별 체력 배수', Act3AtkX: '(안 씀) 옛 3막 층별 공격 배수', ActAtkX: '막별 보스·엘리트 공격 배수', AtkFixAdd: '막별 고정 공격 +', Act2Shift: '2막 곡선 시작 위치', Act2Slope: '2막 층당 곡선 기울기', HpBase: '2막+ 체력 곡선 기본', HpPerAct: '체력 곡선: 막당 +', HpPerFloor: '체력 곡선: 층 위치당 +',
-  AtkBase: '2막+ 공격 곡선 기본', AtkPerAct: '공격 곡선: 막당 +', AtkPerFloor: '공격 곡선: 층 위치당 +', ActArmor: '막별 최소 방어도', ActHpX: '(안 씀) 옛 막별 체력 배수', BossHpX: '막별 보스 체력 배수', MinDmgFrac: '막별 최소 피해 비율', QueueTick: '막별 증원 줄 단축', AtkFixMul: '막별 고정 공격 배수', ActFlat: '막별 체력 고정 (1 켜기 / 0 층별)', EveryCut: '막별 공격 주기 단축 (3턴 이상 몹)', CapDefX: '막별 최대 방어 가정 배수 (최악 턴 테스트용)',
+  Act1HpF: '(안 씀) 옛 1막 층당 체력 +', Act1AtkF: '(안 씀) 옛 1막 층당 공격 +', ActHeal: '막 이동 회복 (최대 체력 비율)', ActHealEmber: '불씨 4단계+ 막 이동 회복', Act3Hp: '3막+ 체력 추가 (2막마다)', Act3Atk: '3막+ 공격 추가', Act3AtkF: '3막+ 층당 공격 추가', BossHp23: '2막+ 보스 체력 배수',
+  NormHpX: '막별 일반 몹 체력 배수', NormAtkX: '막별 일반 몹 공격 배수', Act3HpX: '(안 씀) 옛 3막 층별 체력 배수', Act3AtkX: '(안 씀) 옛 3막 층별 공격 배수', ActAtkX: '(무한 탑만) 옛 보스·엘리트 공격 배수', EliteHp: '막별 엘리트 체력 배수', EliteAtk: '막별 엘리트 공격 배수', BossHp: '막별 보스 체력 배수', BossAtk: '막별 보스 공격 배수', AtkFixAdd: '막별 고정 공격 +', Act2Shift: '2막 곡선 시작 위치', Act2Slope: '2막 층당 곡선 기울기', HpBase: '2막+ 체력 곡선 기본', HpPerAct: '체력 곡선: 막당 +', HpPerFloor: '체력 곡선: 층 위치당 +',
+  AtkBase: '2막+ 공격 곡선 기본', AtkPerAct: '공격 곡선: 막당 +', AtkPerFloor: '공격 곡선: 층 위치당 +', ActArmor: '막별 최소 방어도', ActHpX: '(안 씀) 옛 막별 체력 배수', BossHpX: '(무한 탑만) 옛 보스 체력 배수', MinDmgFrac: '막별 최소 피해 비율', QueueTick: '막별 증원 줄 단축', AtkFixMul: '막별 고정 공격 배수', ActFlat: '막별 고정 (1 = 고정 / 0 = 옛 층별 곡선, 테스트용)', EveryCut: '막별 공격 주기 단축 (3턴 이상 몹)', CapDefX: '막별 최대 방어 가정 배수 (최악 턴 테스트용)',
   EndlessBudget: '무한 탑 예산', EndlessHpX: '무한 탑 웨이브마다 체력 ×', EndlessBoss: '무한 탑 보스 순서',
   StraightMult: '스트레이트 배수', TwoPairMult: '투페어 배수', LongMult: '롱 스트레이트 배수', FullMult: '풀하우스 배수', FourMult: '포카드 배수', FiveMult: '파이브카드 배수',
   ScrapKill: '처치 쇠조각', ScrapBoss: '보스 쇠조각', ScrapMin: '정산 최소', PerfectCap: '퍼펙트 쇠조각 최대', SettleRate: '런 → 대장간 환산율', GoldChance: '황금 고블린 확률', GoldHit: '황금 고블린 맞을 때 쇠조각', FloorScrap: '층 돌파 쇠조각 (× 막 안 층 번호)', GoldBase: '황금 고블린 보너스 기본', GoldPerAct: '황금 고블린 보너스 막당 +',
@@ -54,10 +54,10 @@ const CON = {
   MimicPct: '미믹 확률', BigPct: '큰 상자 확률', MimicDmg: '미믹 피해', MimicScrap: '미믹 쇠조각',
 };
 // 곡선 낱값 묶음 (나머지는 '그 밖')
-const CURVE_GROUPS = [['보스·엘리트 체력 곡선', ['Act1HpF', 'HpBase', 'HpPerAct', 'HpPerFloor', 'Act3Hp', 'BossHp23']], ['보스·엘리트 공격 곡선', ['Act1AtkF', 'AtkBase', 'AtkPerAct', 'AtkPerFloor', 'Act3Atk', 'Act3AtkF']], ['2막 곡선 위치', ['Act2Shift', 'Act2Slope']], ['막 이동', ['ActHeal', 'ActHealEmber']]];
-const CURVE_ARR_GROUPS = [['체력 · 막별', ['NormHpX', 'BossHpX']], ['공격 · 막별', ['NormAtkX', 'ActAtkX', 'AtkFixAdd', 'AtkFixMul', 'MinDmgFrac']], ['방어 · 막별', ['ActArmor']], ['행동·증원 · 막별', ['EveryCut', 'QueueTick']], ['최악 턴 테스트용', ['CapDefX']]];
-const SECN = { curve: '막별 곡선', endless: '무한 탑', combo: '콤보 배수', scrap: '쇠조각', forge: '대장간', king: '눈먼 왕', player: '플레이어', shop: '상점', throw: '던지기', chest: '상자' };
-const CATS = [['mon', '몬스터'], ['stage', '층 구성'], ['curve', '막별 곡선'], ['place', '배치 규칙'], ['char', '캐릭터'], ['econ', '경제·상점'], ['misc', '전투·기타']];
+const CURVE_GROUPS = [['(무한 탑만) 옛 체력 곡선', ['Act1HpF', 'HpBase', 'HpPerAct', 'HpPerFloor', 'Act3Hp', 'BossHp23']], ['(무한 탑만) 옛 공격 곡선', ['Act1AtkF', 'AtkBase', 'AtkPerAct', 'AtkPerFloor', 'Act3Atk', 'Act3AtkF']], ['(안 씀) 옛 2막 곡선', ['Act2Shift', 'Act2Slope']], ['막 이동', ['ActHeal', 'ActHealEmber']]];
+const CURVE_ARR_GROUPS = [['체력 · 막별', ['NormHpX', 'EliteHp', 'BossHp']], ['공격 · 막별', ['NormAtkX', 'EliteAtk', 'BossAtk', 'AtkFixAdd', 'AtkFixMul', 'MinDmgFrac']], ['방어 · 막별', ['ActArmor']], ['행동·증원 · 막별', ['EveryCut', 'QueueTick']], ['최악 턴 테스트용', ['CapDefX']]];
+const SECN = { curve: '막별 배수', endless: '무한 탑', combo: '콤보 배수', scrap: '쇠조각', forge: '대장간', king: '눈먼 왕', player: '플레이어', shop: '상점', throw: '던지기', chest: '상자' };
+const CATS = [['mon', '몬스터'], ['stage', '층 구성'], ['curve', '막별 배수'], ['place', '배치 규칙'], ['char', '캐릭터'], ['econ', '경제·상점'], ['misc', '전투·기타']];
 const CAT_SECS = { curve: ['curve'], econ: ['scrap', 'shop', 'forge', 'player', 'chest'], misc: ['combo', 'king', 'throw', 'endless'] };
 const arrLabels = (name, n) => n === 5 ? ['1막', '2막', '3막', '4막', '5막'] : n === 6 ? ['1층', '2층', '3층', '4층', '5층', '6층'] : n === 3 && name === 'RelicPrice' ? ['일반', '희귀', '전설'] : n === 7 ? ['0', '1', '2', '3', '4', '5', '6'].map(x => '눈 ' + x) : [...Array(n)].map((_, i) => String(i + 1));
 
@@ -92,7 +92,7 @@ function helpOf(k) {
   if (p[0] === 'place') return PLF[p[2]]?.[2] || ''; if (p[0] === 'inject') return '';
   return CURVE_HELP[p[1]] || noteOf(p[1]);
 }
-const CURVE_HELP = { NormHpX: '일반 몹 체력에 그 막 내내 곱하는 값 하나. 막 안에서는 층이 올라도 그대로', NormAtkX: '일반 몹 공격에 그 막 내내 곱하는 값 하나 ("2막부터 고정 공격"이 있는 몹은 그 값을 씀)', ActHpX: '일반 몹 체력에 막마다 곱하는 값. 1.5 = 그 막 몹 체력 1.5배', BossHpX: '보스 체력에 막마다 곱하는 값', ActAtkX: '보스·엘리트 공격력에 막마다 곱하는 값', AtkFixMul: '"2막부터 고정 공격"이 있는 몹에 막마다 곱하는 값', AtkFixAdd: '"2막부터 고정 공격"에 막마다 더하는 값', ActArmor: '그 막 몹의 최소 방어도 (몹 방어도가 이보다 낮으면 이 값)', EveryCut: '3턴 이상 주기 몹의 공격 주기를 이만큼 줄여요 (최소 2턴)', QueueTick: '증원 간격을 이만큼 줄여요', MinDmgFrac: '방어해도 최소로 들어오는 피해 비율', ActFlat: '1 = 그 막 일반 몹은 층마다 같은 배수 (막 평균), 0 = 층마다 커짐' };
+const CURVE_HELP = { EliteHp: '엘리트 체력에 그 막 내내 곱하는 값 하나', EliteAtk: '엘리트 공격에 그 막 내내 곱하는 값 하나', BossHp: '보스 체력에 그 막 내내 곱하는 값 하나', BossAtk: '보스 공격에 그 막 내내 곱하는 값 하나 (3막부터 "고정 공격"이 있는 보스는 그 값을 씀)', NormHpX: '일반 몹 체력에 그 막 내내 곱하는 값 하나. 막 안에서는 층이 올라도 그대로', NormAtkX: '일반 몹 공격에 그 막 내내 곱하는 값 하나 ("2막부터 고정 공격"이 있는 몹은 그 값을 씀)', ActHpX: '일반 몹 체력에 막마다 곱하는 값. 1.5 = 그 막 몹 체력 1.5배', BossHpX: '보스 체력에 막마다 곱하는 값', ActAtkX: '보스·엘리트 공격력에 막마다 곱하는 값', AtkFixMul: '"2막부터 고정 공격"이 있는 몹에 막마다 곱하는 값', AtkFixAdd: '"2막부터 고정 공격"에 막마다 더하는 값', ActArmor: '그 막 몹의 최소 방어도 (몹 방어도가 이보다 낮으면 이 값)', EveryCut: '3턴 이상 주기 몹의 공격 주기를 이만큼 줄여요 (최소 2턴)', QueueTick: '증원 간격을 이만큼 줄여요', MinDmgFrac: '방어해도 최소로 들어오는 피해 비율', ActFlat: '1 = 그 막 일반 몹은 층마다 같은 배수 (막 평균), 0 = 층마다 커짐' };
 const shared = k => ov.has(k) ? ov.get(k).v : baseOf(k);
 const eff = k => mine.has(k) ? mine.get(k) : shared(k);
 const changed = k => ov.has(k) || mine.has(k);
@@ -283,7 +283,7 @@ function renderFloor() {
     <div class="ftab"><table class="fmob"><thead><tr><th>몹</th><th>장수</th><th>뽑힐 확률</th><th>등장 비용</th><th>체력<small>이 층 실제</small></th><th>공격<small>이 층 실제</small></th><th>체력<small>기본값</small></th><th>공격<small>기본값</small></th><th>몇 턴마다</th><th>이 층에서</th></tr></thead><tbody>${rows || '<tr><td colspan="10" class="empty">몹 풀이 비었어요</td></tr>'}</tbody></table></div>
     <div class="add"><select data-addpool aria-label="몹 풀에 몹 넣기"><option value="">+ 이 층 몹 풀에 몹 넣기</option>${MON().filter(m => !m.boss).map(m => `<option value="${esc(m.id)}">${esc(m.name)}</option>`).join('')}</select></div>
     <h4 class="mt">${a + 1}막 전체 배수 <small>이 값은 ${a + 1}막 모든 층에 같이 들어가요</small></h4>
-    <div class="fgrid">${actCell('NormHpX', a, '일반 몹 체력 배수')}${actCell('BossHpX', a, '보스 체력 배수')}${actCell('NormAtkX', a, '일반 몹 공격 배수')}${actCell('ActAtkX', a, '보스·엘리트 공격 배수')}${actCell('AtkFixMul', a, '고정 공격 배수')}${actCell('ActArmor', a, '최소 방어도')}${actCell('EveryCut', a, '공격 주기 단축')}${actCell('QueueTick', a, '증원 간격 단축')}</div>`;
+    <div class="fgrid">${actCell('NormHpX', a, '일반 몹 체력 배수')}${actCell('EliteHp', a, '엘리트 체력 배수')}${actCell('BossHp', a, '보스 체력 배수')}${actCell('NormAtkX', a, '일반 몹 공격 배수')}${actCell('EliteAtk', a, '엘리트 공격 배수')}${actCell('BossAtk', a, '보스 공격 배수')}${actCell('AtkFixMul', a, '고정 공격 배수')}${actCell('ActArmor', a, '최소 방어도')}${actCell('EveryCut', a, '공격 주기 단축')}${actCell('QueueTick', a, '증원 간격 단축')}</div>`;
   el.innerHTML = html; renderFloorHead(); patchRows();
 }
 function renderFloorSoft() { if ($('#floor').contains(document.activeElement)) patchRows(); else renderFloor(); }
@@ -594,7 +594,7 @@ function exHTML(k, v, tail) {
 function curChanges() { const o = {}; for (const [k, x] of ov) o[k] = x.v; for (const [k, v] of mine) o[k] = v; return o; }
 function autoNote(ch) {
   const ks = Object.keys(ch); if (!ks.length) return '';
-  const g = {}; for (const k of ks) { const p = k.split('.'); const t = p[0] === 'mon' ? '몬스터' : p[0] === 'stage' ? '층 구성' : p[0] === 'char' ? '캐릭터' : p[0] === 'place' || p[0] === 'inject' ? '배치 규칙' : p[0] === 'curve' ? '막별 곡선' : '기타'; (g[t] = g[t] || []).push(k); }
+  const g = {}; for (const k of ks) { const p = k.split('.'); const t = p[0] === 'mon' ? '몬스터' : p[0] === 'stage' ? '층 구성' : p[0] === 'char' ? '캐릭터' : p[0] === 'place' || p[0] === 'inject' ? '배치 규칙' : p[0] === 'curve' ? '막별 배수' : '기타'; (g[t] = g[t] || []).push(k); }
   return Object.entries(g).map(([t, a]) => `${t} ${a.length}개`).join(', ');
 }
 let subOpen = false;

@@ -140,8 +140,10 @@ public static partial class RulesTest
             var (t, st) = probe[i]; int now = R.Mk(t, st, null).atk; line.Add($"{t}@{st + 1}층 {before[i]}→{now}");
             if (R.MON[t].atk2 > 0 && R.Act(st) >= 1) A(now == before[i] && now == R.AtkFix(R.MON[t].atk2, st), "fixed atk " + t + "@" + st + " " + now);   // 2막부터 고정 공격 (사용자 2026-12-22): 배수와 무관
             else if (R.MON[t].atkL > 0 && R.Act(st) >= 2) A(now == R.MON[t].atkL, "late fixed boss atk " + t + "@" + st + " " + now);   // 3~5막 보스 고정 공격 (2026-12-24 최악 피해 상한)
+            else if (R.MON[t].boss || R.MON[t].elite) A(now == before[i] && now == Math.Max(1, R.JsRound(R.MON[t].atk * (R.MON[t].boss ? R.BossAtk : R.EliteAtk)[R.Act(st)])), "boss/elite atk = act number " + t + "@" + st + " " + before[i] + "->" + now);   // 보스·엘리트는 막별 숫자 하나 (사용자 2026-12-26 "막별로 전부 고정")
             else if (R.MON[t].jinx == null) A(now == Math.Max(before[i] >= 1 ? 1 : 0, R.JsRound(before[i] * ax[R.Act(st)])) || Math.Abs(now - before[i] * ax[R.Act(st)]) <= 1, "act atk x " + t + "@" + st + " " + before[i] + "->" + now);
         }
+        { var bh = (double[])R.EliteHp.Clone(); R.EliteHp[1] *= 2; int h2 = R.Mk("iron_captain", 8, null).hp, h3 = R.Mk("iron_captain", 11, null).hp; R.EliteHp[1] = bh[1]; A(h2 == h3 && h2 > R.Mk("iron_captain", 11, null).hp, "elite hp fixed within act + EliteHp key " + h2 + "/" + h3); }
         A(R.Mk("orc", 0, null).atk <= R.JsRound(R.MON["orc"].atk * R.NormAtkK(0)) && R.Mk("orc", 6, null).atk < R.JsRound(R.MON["orc"].atk * R.AtkK(6)) && R.Mk("orc", 12, null).atk >= 1, "act atk lowers each act");
         Debug.Log("ACT ATK " + string.Join(" · ", line));
     }
