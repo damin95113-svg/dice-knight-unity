@@ -15,7 +15,7 @@ public static partial class RulesTest
         {
             A(R.MON[id].elite && !R.MON[id].boss && R.MON[id].cost == 0, "elite def " + id);
             A(R.Stage(st).pool.All(t => !R.MON[t].elite), "elite not in pool " + st);
-            var m = R.Mk(id, st, null); A(m.hp == R.JsRound(R.MON[id].hp * R.BigHpK(R.MON[id], st)), "elite hp = base × act number " + id + " " + m.hp);
+            var m = R.Mk(id, st, null); A(m.hp == R.JsRound(R.MON[id].hp * R.HpK(st)), "elite hp no act3 x " + id + " " + m.hp);
             for (int seed = 1; seed <= 40; seed++)
             {
                 var S = R.NewGame(seed); S.stage = st; R.StartStage(S); int bc = S.bossCol;

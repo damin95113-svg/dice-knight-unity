@@ -62,8 +62,7 @@ const CURVE_ARR_GROUPS = [['체력 · 막별', ['NormHpX', 'EliteHp', 'BossHp']]
 const SECN = { curve: '막별 배수', endless: '무한 탑', combo: '콤보 배수', scrap: '쇠조각', forge: '대장간', king: '눈먼 왕', player: '플레이어', shop: '상점', throw: '던지기', chest: '상자' };
 const CATS = [['mon', '몬스터'], ['stage', '층 구성'], ['curve', '막별 배수'], ['place', '배치 규칙'], ['char', '캐릭터'], ['econ', '경제·상점'], ['misc', '전투·기타']];
 const CAT_SECS = { curve: ['curve'], econ: ['scrap', 'shop', 'forge', 'player', 'chest'], misc: ['combo', 'king', 'throw', 'endless'] };
-const ACT2 = new Set(['NormHpX', 'NormAtkX', 'EliteHp', 'EliteAtk', 'BossHp', 'BossAtk']);   // 1막 = 기본값 그대로, 배수는 2막부터 (사용자 2026-12-26)
-const arrLabels = (name, n) => n === 4 && ACT2.has(name) ? ['2막', '3막', '4막', '5막'] : n === 5 ? ['1막', '2막', '3막', '4막', '5막'] : n === 6 ? ['1층', '2층', '3층', '4층', '5층', '6층'] : n === 3 && name === 'RelicPrice' ? ['일반', '희귀', '전설'] : n === 7 ? ['0', '1', '2', '3', '4', '5', '6'].map(x => '눈 ' + x) : [...Array(n)].map((_, i) => String(i + 1));
+const arrLabels = (name, n) => n === 5 ? ['1막', '2막', '3막', '4막', '5막'] : n === 6 ? ['1층', '2층', '3층', '4층', '5층', '6층'] : n === 3 && name === 'RelicPrice' ? ['일반', '희귀', '전설'] : n === 7 ? ['0', '1', '2', '3', '4', '5', '6'].map(x => '눈 ' + x) : [...Array(n)].map((_, i) => String(i + 1));
 
 // ───────────── 상태 ─────────────
 let B = null, BUILD = null, builds = [], TH = null, EFF = null;
@@ -96,7 +95,7 @@ function helpOf(k) {
   if (p[0] === 'place') return PLF[p[2]]?.[2] || ''; if (p[0] === 'inject') return '';
   return CURVE_HELP[p[1]] || noteOf(p[1]);
 }
-const CURVE_HELP = { _act1: '', EliteHp: '엘리트 체력에 그 막 내내 곱하는 값 하나', EliteAtk: '엘리트 공격에 그 막 내내 곱하는 값 하나', BossHp: '보스 체력에 그 막 내내 곱하는 값 하나', BossAtk: '보스 공격에 그 막 내내 곱하는 값 하나 (3막부터 "고정 공격"이 있는 보스는 그 값을 씀)', NormHpX: '1막은 기본값 그대로. 2막부터 일반 몹 체력 = 기본값 × 이 값 (막 안에서는 그대로)', NormAtkX: '1막은 기본값 그대로. 2막부터 일반 몹 공격 = 기본값 × 이 값 ("2막부터 고정 공격"이 있는 몹은 그 값을 씀)', ActHpX: '일반 몹 체력에 막마다 곱하는 값. 1.5 = 그 막 몹 체력 1.5배', BossHpX: '보스 체력에 막마다 곱하는 값', ActAtkX: '보스·엘리트 공격력에 막마다 곱하는 값', AtkFixMul: '"2막부터 고정 공격"이 있는 몹에 막마다 곱하는 값', AtkFixAdd: '"2막부터 고정 공격"에 막마다 더하는 값', ActArmor: '그 막 몹의 최소 방어도 (몹 방어도가 이보다 낮으면 이 값)', EveryCut: '3턴 이상 주기 몹의 공격 주기를 이만큼 줄여요 (최소 2턴)', QueueTick: '증원 간격을 이만큼 줄여요', MinDmgFrac: '방어해도 최소로 들어오는 피해 비율', ActFlat: '1 = 그 막 일반 몹은 층마다 같은 배수 (막 평균), 0 = 층마다 커짐' };
+const CURVE_HELP = { EliteHp: '엘리트 체력에 그 막 내내 곱하는 값 하나', EliteAtk: '엘리트 공격에 그 막 내내 곱하는 값 하나', BossHp: '보스 체력에 그 막 내내 곱하는 값 하나', BossAtk: '보스 공격에 그 막 내내 곱하는 값 하나 (3막부터 "고정 공격"이 있는 보스는 그 값을 씀)', NormHpX: '일반 몹 체력에 그 막 내내 곱하는 값 하나. 막 안에서는 층이 올라도 그대로', NormAtkX: '일반 몹 공격에 그 막 내내 곱하는 값 하나 ("2막부터 고정 공격"이 있는 몹은 그 값을 씀)', ActHpX: '일반 몹 체력에 막마다 곱하는 값. 1.5 = 그 막 몹 체력 1.5배', BossHpX: '보스 체력에 막마다 곱하는 값', ActAtkX: '보스·엘리트 공격력에 막마다 곱하는 값', AtkFixMul: '"2막부터 고정 공격"이 있는 몹에 막마다 곱하는 값', AtkFixAdd: '"2막부터 고정 공격"에 막마다 더하는 값', ActArmor: '그 막 몹의 최소 방어도 (몹 방어도가 이보다 낮으면 이 값)', EveryCut: '3턴 이상 주기 몹의 공격 주기를 이만큼 줄여요 (최소 2턴)', QueueTick: '증원 간격을 이만큼 줄여요', MinDmgFrac: '방어해도 최소로 들어오는 피해 비율', ActFlat: '1 = 그 막 일반 몹은 층마다 같은 배수 (막 평균), 0 = 층마다 커짐' };
 const shared = k => ov.has(k) ? ov.get(k).v : baseOf(k);
 const eff = k => mine.has(k) ? mine.get(k) : shared(k);
 const changed = k => ov.has(k) || mine.has(k);
@@ -202,7 +201,7 @@ function fbox(k, t, lab, extra, wideCtl) {
   return `<div class="fb" data-row="${esc(k)}"><div class="ft">${esc(lab)}</div><div class="fc ctl">${ctl(k, t)}</div><i class="was"></i><p class="fh">${esc(helpOf(k))}</p>${extra ? `<p class="fx">${extra}</p>` : ''}</div>`;
 }
 function actCell(name, a, lab) {
-  const k = 'curve.' + name, v = eff(k); if (ACT2.has(name)) { if (a === 0) return ''; a -= 1; } if (!Array.isArray(v) || v.length <= a) return '';
+  const k = 'curve.' + name, v = eff(k); if (!Array.isArray(v) || v.length <= a) return '';
   return `<div class="fb sm" data-row="${esc(k)}"><div class="ft">${esc(lab)}</div><div class="fc arr one" data-k="${esc(k)}" data-t="arr"><input type="text" inputmode="decimal" data-i="${a}" value="${esc(v[a])}" aria-label="${esc(lab)}"></div><p class="fh">${esc(CURVE_HELP[name] || '')}</p></div>`;
 }
 // ───────────── 일괄 수정 ─────────────

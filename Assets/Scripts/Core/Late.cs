@@ -34,15 +34,13 @@ namespace DiceKnight
         static bool Flat(int s) => s < STAGES.Length && ActFlat[Math.Min(Act(s), ActFlat.Length - 1)] > 0;
         static double ActMean(Func<int, double> f, int s) { int a0 = Act(s) * 6; double t = 0; for (int i = 0; i < 6; i++) t += f(a0 + i); return t / 6; }
         public static int Act1Hp(MonDef m, int s) => m.hp1 > 0 && Act(s) == 0 && Flat(s) && !m.boss && !m.elite ? m.hp1 : 0;
-        // 막별 고정 배수 (사용자 2026-12-25 "막별곡선 사라지게해. 막별로 전부 고정이고 막이 오를때마다 상승후 고정", 2026-12-26 "1막에 가중치가 들어갈 이유가 없잖아"):
-        // 몹 기본값(balance.json mon hp/atk) = 1막 실제 값. 2~5막은 기본값 × 그 막 숫자 하나 (NormHpX/NormAtkX/EliteHp/EliteAtk/BossHp/BossAtk, 배열 칸 0 = 2막).
-        // ActFlat 0(테스트용)·무한 탑은 옛 층별 곡선 ÷ 옛 1막 배수(Legacy1, 기본값이 1막 값으로 바뀌기 전 기준)
-        public static readonly double[] Legacy1 = { 1.25, 1.3063, 1.2, 1.235, 1.5, 1.6625 };   // 일반 체력·공격, 엘리트 체력·공격, 보스 체력·공격
-        static double ActX(double[] x, int a) => a <= 0 ? 1 : x[Math.Min(a - 1, x.Length - 1)];
-        public static double NormHpK(int s) => Flat(s) ? ActX(NormHpX, Act(s)) : NormHpRaw(s) / Legacy1[0];
-        public static double BigHpK(MonDef m, int s) { int a = Act(s); if (Flat(s)) return ActX(m.boss ? BossHp : EliteHp, a); return HpK(s) * (m.boss && a > 0 ? BossHp23 * BossHpX[Math.Min(a, BossHpX.Length - 1)] / BossHpX[1] : 1) / Legacy1[m.boss ? 4 : 2]; }
-        public static double BigAtkK(MonDef m, int s) { int a = Act(s); if (Flat(s)) return ActX(m.boss ? BossAtk : EliteAtk, a); return (AtkK(s) - (m.boss ? (Act3Atk + Act3AtkF * (s % 6)) * (a / 2) : 0)) * ActAtkX[Math.Min(a, ActAtkX.Length - 1)] / Legacy1[m.boss ? 5 : 3]; }
-        public static double NormAtkK(int s) => Flat(s) ? ActX(NormAtkX, Act(s)) : NormAtkRaw(s) * ActAtkX[Math.Min(Act(s), ActAtkX.Length - 1)] / Legacy1[1];
+        // 막별 고정 배수 (사용자 2026-12-25 "막별곡선 사라지게해. 막별로 전부 고정이고 막이 오를때마다 상승후 고정"): 일반 몹 체력·공격 = 기본값 × NormHpX/NormAtkX[막] 하나.
+        // 공격 배수에는 막별 공격 배수(ActAtkX)까지 들어 있다. 처음 값은 그때 실제 값과 같게 옛 곡선 평균에서 옮겨 왔다. ActFlat 0(테스트용)·무한 탑은 옛 층별 곡선
+        public static double NormHpK(int s) => Flat(s) ? NormHpX[Math.Min(Act(s), NormHpX.Length - 1)] : NormHpRaw(s);
+        // 보스·엘리트: 막마다 숫자 하나 (EliteHp/EliteAtk/BossHp/BossAtk, 공격엔 막별 공격 배수까지 들어 있음). 처음 값은 옛 곡선의 그 막 엘리트·보스 층 값. ActFlat 0·무한 탑은 옛 곡선
+        public static double BigHpK(MonDef m, int s) { int a = Act(s); if (Flat(s)) return (m.boss ? BossHp : EliteHp)[Math.Min(a, BossHp.Length - 1)]; return HpK(s) * (m.boss && a > 0 ? BossHp23 * BossHpX[Math.Min(a, BossHpX.Length - 1)] / BossHpX[1] : 1); }
+        public static double BigAtkK(MonDef m, int s) { int a = Act(s); if (Flat(s)) return (m.boss ? BossAtk : EliteAtk)[Math.Min(a, BossAtk.Length - 1)]; return (AtkK(s) - (m.boss ? (Act3Atk + Act3AtkF * (s % 6)) * (a / 2) : 0)) * ActAtkX[Math.Min(a, ActAtkX.Length - 1)]; }
+        public static double NormAtkK(int s) => Flat(s) ? NormAtkX[Math.Min(Act(s), NormAtkX.Length - 1)] : NormAtkRaw(s) * ActAtkX[Math.Min(Act(s), ActAtkX.Length - 1)];
 
         public static int Plates(Mon m) { if (m.pl < 0) m.pl = MON[m.t].plates; return m.pl; }
         public static bool BannerOn(State S) => S.cols.Any(col => col.Any(x => MON[x.t].banner));
