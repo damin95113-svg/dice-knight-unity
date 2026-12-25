@@ -38,7 +38,7 @@ public static partial class RulesTest
         S = Play1(Fat(C(L("orc")), "quadwall"), (2, 0), (2, 0), (2, 0), (2, 0)); A(S.block == 8, "quadwall sum " + S.block);
         S = Play1(Fat(C(L("orc"), L("orc"), L("orc")), "longjump"), (1, 1), (2, 1), (3, 1), (4, 1)); A(Lost(S, 1) == 40 && Lost(S, 0) == 40 && Lost(S, 2) == 40, "longjump sides " + Lost(S, 0));
         S = Play1(Fat(C(L("orc"), L("orc")), "fivebell"), (2, 1), (2, 1), (2, 1), (2, 1)); A(Lost(S, 1) == 48 + 24 && Lost(S, 0) == 24, "fivebell four of a kind half to all " + Lost(S, 0));
-        S = One(C(L("orc")), "fhheal"); S.hp = 30; Play1(S, (3, 0), (3, 0), (3, 0), (5, 0), (5, 0)); A(S.hp == 34, "fhheal +4 " + S.hp);
+        S = One(C(L("orc")), "fhheal"); S.hp = 30; Play1(S, (3, 0), (3, 0), (3, 0), (5, 0), (5, 0)); A(S.hp == 32, "fhheal +2 " + S.hp);
         S = One(C(L("orc")), "tripleroll"); Play1(S, (3, 0), (3, 0), (3, 0)); R.StartTurn(S); A(S.rerolls == R.MaxRerolls(S) + 1, "tripleroll +1"); R.StartTurn(S); A(S.rerolls == R.MaxRerolls(S), "tripleroll once");
 
         // 흩기
@@ -55,7 +55,7 @@ public static partial class RulesTest
         S = Play1(Fat(C(L("orc"), L("orc")), "twinshot"), (3, 0), (4, 0), (6, 1), (1, 1)); A(Lost(S, 0) == 14 && Lost(S, 1) == 14, "twinshot equal sums x2");
         S = Fat(C(L("orc"), L("orc")), "pickoff", "giantslayer"); S.cols[1][0].hp = 500; Play1(S, (4, 1), (4, 0)); A(Hp(S, 1) == 494 && Lost(S, 0) == 6, "pickoff/giantslayer " + Hp(S, 1));
         S = Fat(C(L("orc")), "pickoff", "giantslayer"); Play1(S, (4, 0)); A(Lost(S) == 4, "pickoff needs 2 fronts");
-        S = One(C(L("bat"), L("orc")), "soloheal"); S.hp = 40; Play1(S, (6, 0)); A(S.hp == 42, "soloheal " + S.hp);
+        S = One(C(L("bat"), L("orc")), "soloheal"); S.hp = 40; Play1(S, (6, 0)); A(S.hp == 41, "soloheal " + S.hp);
         S = Play1(Fat(C(L("orc"), L("orc")), "spreadguard"), (1, 0), (1, 1)); A(S.block == 4, "spreadguard " + S.block);
 
         // 방어
@@ -69,13 +69,13 @@ public static partial class RulesTest
         S = One(C(L("goblin")), "tempered"); S.cols[0][0].cd = 1; S.dice = D((1, T0)); R.ResolvePlayer(S); R.ResolveEnemies(S); R.StartTurn(S); A(S.block == 1, "tempered +1 " + S.block);
         S = One(C(L("goblin")), "stance"); S.dice = D((1, DF), (1, DF)); R.ResolvePlayer(S); R.ResolveEnemies(S); R.StartTurn(S); S.dice = D((4, 0)); A(R.PowerAt(S, 0).val == 8, "stance +4 " + R.PowerAt(S, 0).val);
         S = One(C(L("goblin"), L("orc")), "bastion"); S.cols[0][0].cd = 1; S.dice = D((5, DF)); R.ResolvePlayer(S); R.ResolveEnemies(S); R.StartTurn(S); S.dice = D((4, 1)); A(R.PowerAt(S, 1).val == 6, "bastion x1.5 after clean");
-        S = One(C(L("goblin")), "overflowheal", "fang"); S.cols[0][0].hp = 1; Play1(S, (2, 0)); A(S.block == 2, "overflowheal fang 2 -> block " + S.block);
+        S = One(C(L("goblin")), "overflowheal", "fang"); S.cols[0][0].hp = 1; Play1(S, (2, 0)); A(S.block == 1, "overflowheal fang 1 -> block " + S.block);
         S = One(C(L("orc")), "secondwind"); S.hp = 15; S.cols[0][0].cd = 1; S.dice = D((1, T0)); R.ResolvePlayer(S); R.ResolveEnemies(S); A(S.hp == 12, "secondwind 15-11+8 " + S.hp);
         S = One(C(L("goblin")), "pilgrim"); S.hp = 40; Play1(S, (2, DF), (2, DF)); A(S.hp == 42, "pilgrim");
 
         // 처치
         S = One(C(L("goblin")), "finisher"); Play1(S, (5, 0), (4, 0)); A(S.cols[0].Count == 0 && S.perfects == 0, "finisher kills <=4 not perfect");
-        S = One(C(L("bat")), "exact"); S.hp = 40; Play1(S, (6, 0)); A(S.hp == 42 && S.perfects == 1, "exact perfect heal " + S.hp);
+        S = One(C(L("bat")), "exact"); S.hp = 40; Play1(S, (6, 0)); A(S.hp == 41 && S.perfects == 1, "exact perfect heal " + S.hp);
         S = One(C(L("bat")), "vampstaff"); S.hp = 40; Play1(S, (6, 0), (6, 0)); A(S.hp == 43, "vampstaff cap 3 " + S.hp);
         S = One(C(L("bat"), L("orc")), "bloodrage"); Play1(S, (6, 0), (6, 0), (4, 1)); A(Hp(S, 1) == 24 - 7, "bloodrage +3 right " + Hp(S, 1));
         S = One(C(L("bat"), L("bat"), L("bat"), L("orc")), "rerollbank"); Play1(S, (6, 0), (6, 1), (6, 2)); R.StartTurn(S); A(S.rerolls == R.MaxRerolls(S) + 1, "rerollbank 3 kills +1");
@@ -116,7 +116,7 @@ public static partial class RulesTest
         S = Fat(C(L("orc")), "overcharge"); S.charge = 1; S.dice = D((5, 0)); A(R.PowerAt(S, 0).val == 7, "overcharge x1.3"); R.ToggleFreeze(S); A(R.PowerAt(S, 0).val == 5, "overcharge off when spending");
         S = Fat(C(L("orc")), "spellecho"); Arm(S); S.dice = D((4, 0)); A(R.PowerAt(S, 0).val == 6, "spellecho preview"); R.ResolvePlayer(S); A(Lost(S) == 6, "spellecho x1.5");
         S = One(C(L("orc")), "spellward"); Arm(S); S.dice = D((1, T0)); A(R.BlockPreview(S) == 8, "spellward preview"); R.ResolvePlayer(S); A(S.block == 8, "spellward block");
-        S = One(C(L("orc")), "meditate"); S.hp = 40; Arm(S); Play1(S, (1, T0)); A(S.hp == 44, "meditate");
+        S = One(C(L("orc")), "meditate"); S.hp = 40; Arm(S); Play1(S, (1, T0)); A(S.hp == 42, "meditate");
         S = One(C(L("bat"), L("bat")), "refund"); Arm(S); Play1(S, (6, 0), (6, 1)); A(S.charge == 1, "refund charge back " + S.charge);
         S = R.NewGame(3); S.relics.Add("quickcharge"); S.charge = 0; R.StartStage(S); A(S.charge == 1, "quickcharge");
 

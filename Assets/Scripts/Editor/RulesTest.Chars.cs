@@ -12,7 +12,7 @@ public static partial class RulesTest
         State S; List<Ev> ev;
         // 체력: 기사·수도사 20, 나머지 15. 리롤 모두 2
         A(R.CharOrder.All(id => R.CHARS[id].hp == 50 && R.CHARS[id].rerolls == 2), "hp 50 (2026-12-25), rerolls 2");
-        A(R.CHARS["mystic"].name == "도적" && R.CHARS["mystic"].dice == 2 && R.CHARS["mystic"].relic == "venom", "rogue replaces mystic");
+        A(R.CHARS["mystic"].name == "도적" && R.CHARS["mystic"].dice == 3 && R.CHARS["mystic"].relic == "venom", "rogue replaces mystic");
 
         // 도적: 퍼펙트마다 충전 (최대 2), 처치로는 안 찬다, 급소 = 이번 턴 공격 ×2
         S = One(C(L("bat"))); S.ch = "mystic"; S.cols[0][0].hp = 5; S.dice = D((5, 0)); ev = R.ResolvePlayer(S); A(S.charge == 1 && S.ck == 0 && ev.Any(e => e.k == "charge"), "rogue perfect -> charge " + S.charge);
@@ -31,7 +31,7 @@ public static partial class RulesTest
         S.cols[0][0].psn = 1; S.cols[0][0].hp = 2; int pf = S.perfects; R.ResolveEnemies(S); A(S.cols[0].Count == 0 && S.perfects == pf + 1 && S.charge == 1, "venom exact kill = perfect -> rogue charge");
 
         // 도박사: 주사위 4개, 퍼펙트가 아닌 처치는 넘친 피해만큼 자해, 퍼펙트로 충전 → 한 번 더 = 바로 리롤 +1
-        S = One(C(L("bat"))); S.ch = "gambler"; S.cols[0][0].hp = 3; S.dice = D((5, 0)); R.ResolvePlayer(S); A(S.hp == 48 && S.charge == 0, "gambler overkill 2 -> self 2 " + S.hp);
+        S = One(C(L("bat"))); S.ch = "gambler"; S.cols[0][0].hp = 3; S.dice = D((5, 0)); R.ResolvePlayer(S); A(S.hp == 49 && S.charge == 0, "gambler overkill 2 -> self 1 (half, 2026-12-25) " + S.hp);
         S = One(C(L("bat"))); S.ch = "gambler"; S.cols[0][0].hp = 5; S.dice = D((5, 0)); R.ResolvePlayer(S); A(S.hp == 50 && S.charge == 1, "gambler perfect: no recoil, charge");
         S.rerolls = 0; A(!R.ToggleFreeze(S) && R.UseJoker(S) && S.rerolls == 1 && S.charge == 0, "gambler skill reroll +1 now"); A(!R.UseJoker(S), "reroll skill needs charge");
         S = One(C(L("bat"))); S.ch = "knight"; S.cols[0][0].hp = 3; S.dice = D((5, 0)); R.ResolvePlayer(S); A(S.hp == 50, "no recoil for others");
@@ -43,7 +43,7 @@ public static partial class RulesTest
         S = Fat(C(L("orc"))); S.ch = "hunter"; S.cols[0][0].rune = 6; S.dice = D((6, 0)); R.ResolvePlayer(S); A(S.cols[0][0].rune == 0 && Lost(S) == System.Math.Max(0, 6 - ar), "hunter matching rune still breaks it");
 
         // 수도사: 회복 10 고정
-        S = One(C(L("slime"))); S.ch = "monk"; S.hp = 30; A(R.HealAmt(S) == 10, "monk heal 10");
+        S = One(C(L("slime"))); S.ch = "monk"; S.hp = 30; A(R.HealAmt(S) == 7, "monk heal 7 (2026-12-25)");
         Debug.Log("chars v5 done, fails=" + fails);
     }
 }

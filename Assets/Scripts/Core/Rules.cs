@@ -110,7 +110,7 @@ namespace DiceKnight
         public const bool PerfectPipSum = true;   // 눈 합 퍼펙트: 주사위 눈의 순수 합 == 남은 체력이어도 퍼펙트 (사용자 2026-12-20)
         public static bool PerfectSplash = true;   // 퍼펙트 파편 on/off (옛 유물 테스트는 끄고 측정)
         public static bool UniqueOn = true;   // 측정·옛 테스트용: false면 사냥꾼의 표식 말고는 고유 유물 없이 시작 (웹판 패리티)
-        public static int HealAmt(State S) => Ch(S).id == "monk" ? MonkHeal : JsRound(S.max * HealPct);   // 수도사 회복 10 고정 (사용자 2026-12-24)
+        public static int HealAmt(State S) => Ch(S).id == "monk" ? MonkHeal : JsRound(S.max * HealPct);   // 수도사 회복 고정 MonkHeal (7, 2026-12-25)
         public static CharDef Ch(State S) => CHARS[S.ch];
         // 쇠조각 (§2)
         // ScrapKill, ScrapBoss, ScrapMin → balance/balance.json
@@ -832,7 +832,7 @@ namespace DiceKnight
                 if (GimUndying(S, c, m, d, ex0 && !fin, ev)) return 0;   // 불사: 처음 쓰러질 때 일어선다 (퍼펙트면 못 일어선다)
                 int hp0 = m.hp; bool pip = PerfectPipSum && dice && first && vals.Sum() == hp0;   // 눈 합 퍼펙트: 배수·유물·방어 전 눈 합 == 남은 체력이면 넘쳐도 퍼펙트
                 dmg = d - m.hp; m.hp = 0; col.RemoveAt(0); bool exact = (dmg == 0 || pip) && !fin; S.chargeEv = false; Perfect(S, exact, dice, !m.noScrap || MON[m.t].boss, c, hp0); if (S.chargeEv) ev.Add(new Ev { k = "charge" });
-                if (dice && !exact && Ch(S).recoil && dmg > 0 && first) { int rc = (dmg + 1) / 2; S.hp -= rc; ev.Add(new Ev { k = "barb", c = c, v = rc, b = 0 }); }   // 후보안: 넘친 피해의 절반(올림)   // 도박사: 퍼펙트가 아닌 처치는 넘친 피해만큼 자기가 맞는다 (방어 무시, 가시 연출)   // 파편은 남은 체력 기준 (넘친 배수로 커지지 않게)
+                if (dice && !exact && Ch(S).recoil && dmg > 0 && first) { int rc = (dmg + 1) / 2; S.hp -= rc; ev.Add(new Ev { k = "barb", c = c, v = rc, b = 0 }); }   // 도박사: 퍼펙트가 아닌 처치는 넘친 피해의 절반(올림)만큼 자기가 맞는다 (2026-12-25) (방어 무시, 가시 연출)   // 파편은 남은 체력 기준 (넘친 배수로 커지지 않게)
                 ev.Add(new Ev { k = "kill", c = c, t = m.t, v = dmg, b = exact ? S.pchain : 0 });   // v = 넘친 피해, b = 퍼펙트 콤보 (0 = 퍼펙트 아님)
                 if (MON[m.t].boss) { S.scrap += ScrapBoss; S.scrapBoss += ScrapBoss; } else if (!m.noScrap) { S.scrap += ScrapKill; S.scrapKill += ScrapKill; }
                 if (MON[m.t].gold) { int gb = GoldBonus(S.stage); S.scrap += gb; S.scrapGold += gb; ev.Add(new Ev { k = "coin", c = c, v = gb, b = 1 }); }   // 처치 보너스 (b = 1)

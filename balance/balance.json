@@ -103,11 +103,11 @@
   ],
   "chars": [
     {"id": "knight", "name": "견습 기사", "line": "한 줄을 꿰뚫는 창.", "hp": 50, "rerolls": 2, "pair": 1.5, "triple": 3, "pierce": true, "relic": "kshield", "cost": 0, "color": "0xe8c26a", "desc": "관통: 트리플 공격의 남는 피해가 뒤의 적에게 이어진다"},
-    {"id": "gambler", "name": "도박사", "line": "한 번만 더. 딱 한 번만.", "hp": 50, "rerolls": 2, "pair": 1.5, "triple": 4, "skill": "reroll", "relic": "stash", "cost": 80, "color": "0xffc94a", "desc": "주사위 4개, 트리플 ×4. 퍼펙트가 아닌 처치는 넘친 피해만큼 자기가 맞는다. 스킬 한 번 더(퍼펙트마다 충전, 최대 2): 바로 리롤 +1", "dice": 4, "chargeBy": "perfect", "charges": 2, "recoil": true},
+    {"id": "gambler", "name": "도박사", "line": "한 번만 더. 딱 한 번만.", "hp": 50, "rerolls": 2, "pair": 1.5, "triple": 4, "skill": "reroll", "relic": "stash", "cost": 80, "color": "0xffc94a", "desc": "주사위 4개, 트리플 ×4. 퍼펙트가 아닌 처치는 넘친 피해의 절반만큼 자기가 맞는다. 스킬 한 번 더(퍼펙트마다 충전, 최대 2): 바로 리롤 +1", "dice": 4, "chargeBy": "perfect", "charges": 2, "recoil": true},
     {"id": "hunter", "name": "사냥꾼", "line": "한 놈에 한 발.", "hp": 50, "rerolls": 2, "pair": 1.5, "triple": 3, "skill": "focus", "relic": "hmark", "cost": 80, "color": "0x6fdc8c", "desc": "관통: 방어도 2·룬 2를 뚫는다. 룬 눈을 못 맞춰도 (룬 숫자 − 2)만 깎이고 나머지는 들어간다. 스킬 집중: 이번 턴 공격 ×2", "apen": 2, "rpen": 2},
     {"id": "storm", "name": "폭풍술사", "line": "셋이 모이면 하늘이 연다.", "hp": 50, "rerolls": 2, "pair": 1.5, "triple": 2, "storm": true, "skill": "bolt", "relic": "stormrod", "cost": 120, "color": "0x6cc4ff", "desc": "폭풍: 어느 칸이든 트리플이면 턴당 1회, 모든 앞줄에 전체 주사위 합의 절반. 스킬 폭풍(최대 2): 공격칸 피해 총합의 1/3이 공격하지 않은 열의 앞 적에게", "charges": 2},
-    {"id": "mystic", "name": "도적", "line": "급소는 하나면 된다.", "hp": 50, "rerolls": 2, "pair": 1.5, "triple": 3, "skill": "vital", "relic": "venom", "cost": 0, "color": "0xc9a7ff", "desc": "주사위 2개. 스킬 급소(퍼펙트마다 충전, 최대 2): 이번 턴 공격 ×2", "note": "기본 캐릭터 (처음부터 보유). 옛 환술사 자리 (id는 저장 호환으로 mystic 유지, 사용자 2026-12-24)", "dice": 3, "chargeBy": "perfect", "charges": 2},
-    {"id": "monk", "name": "수도사", "line": "숨을 고르면 상처도 닫힌다.", "hp": 50, "rerolls": 2, "pair": 1.5, "triple": 3, "skill": "heal", "relic": "beads", "cost": 0, "color": "0xff8fb1", "desc": "스킬 회복: 적 턴이 오기 전 체력 10 회복"}
+    {"id": "mystic", "name": "도적", "line": "급소는 하나면 된다.", "hp": 50, "rerolls": 2, "pair": 1.5, "triple": 3, "skill": "vital", "relic": "venom", "cost": 0, "color": "0xc9a7ff", "desc": "주사위 3개. 스킬 급소(퍼펙트마다 충전, 최대 2): 이번 턴 공격 ×2", "note": "기본 캐릭터 (처음부터 보유). 옛 환술사 자리 (id는 저장 호환으로 mystic 유지, 사용자 2026-12-24)", "dice": 3, "chargeBy": "perfect", "charges": 2},
+    {"id": "monk", "name": "수도사", "line": "숨을 고르면 상처도 닫힌다.", "hp": 50, "rerolls": 2, "pair": 1.5, "triple": 3, "skill": "heal", "relic": "beads", "cost": 0, "color": "0xff8fb1", "desc": "스킬 회복: 적 턴이 오기 전 체력 7 회복"}
   ],
   "curve": {
     "Act1HpF": 0.1,

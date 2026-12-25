@@ -241,7 +241,7 @@ public static partial class RulesTest
         S = One(C(L("bat"), L("bat"), L("bat"))); S.dice = D((6, 0), (6, 1), (6, 2)); R.ResolvePlayer(S); A(S.kills == 3 && S.charge == 1, "3 kills -> 1 charge " + S.charge); S = One(C(L("bat"))); S.charge = 1; S.ck = 2; S.dice = D((6, 0)); R.ResolvePlayer(S); A(S.charge == 1, "charge never above 1 " + S.charge);
         // 회복: 최대 체력 30%, 적 턴은 평소대로
         S = One(C(L("slime"))); S.ch = "monk"; S.max = 50; S.hp = 20; S.charge = 1; S.cols[0][0].cd = 1; R.ToggleFreeze(S); A(R.Threat(S) == 3, "heal threat");
-        R.ResolveEnemies(S); A(S.hp == 27, "heal 10 then slime 3 " + S.hp);   // 수도사 회복 10 고정 (사용자 2026-12-24)
+        R.ResolveEnemies(S); A(S.hp == 24, "heal 7 then slime 3 " + S.hp);   // 수도사 회복 고정 MonkHeal (7, 2026-12-25)
         // 증강 (2026-12-16)
         S = One(C(L("orc")), "shadow"); R.StartTurn(S); A(S.dice.Count == 4 && S.dice[3].shadow && S.dice[3].bonus && S.dice[3].v == S.dice.Take(3).Min(d => d.v), "shadow");
         S.dice[0].at = 0; R.Reroll(S); A(S.dice[3].v == S.dice.Take(3).Min(d => d.v), "shadow reroll");
@@ -273,7 +273,7 @@ public static partial class RulesTest
         S = R.NewGame(3, new Loadout { ch = "hunter" }); A(S.relics.Contains("hmark") && S.hp == R.CHARS["hunter"].hp, "hunter start");
         S.cols = new List<List<Mon>> { new List<Mon> { R.Mk("orc", 0, null) }, new List<Mon> { R.Mk("orc", 0, null) } };
         S.dice = D((4, 0), (5, 1), (5, 1)); A(R.PowerAt(S, 0).val == 7 && R.PowerAt(S, 1).val == 15, "hunter mark");
-        A(R.NewGame(3, new Loadout { ch = "gambler" }).dice.Count == 4 && R.NewGame(3, new Loadout { ch = "mystic" }).dice.Count == 2, "gambler 4 dice, rogue 2");
+        A(R.NewGame(3, new Loadout { ch = "gambler" }).dice.Count == 4 && R.NewGame(3, new Loadout { ch = "mystic" }).dice.Count == 3, "gambler 4 dice, rogue 3 (2026-12-25)");
         // 쇠조각: 처치 1, 조각·소환 0, 층 돌파 5×층, 정산 최소 15
         S = One(C(L("split"))); S.dice = D((6, 0), (6, 0), (6, 0)); R.ResolvePlayer(S); A(S.scrap == 1, "scrap split pierce " + S.scrap); // 분열 슬라임 1 + 관통으로 잡은 조각 2마리는 0
         S = One(C(L("orc"))); A(R.ScrapSettle(S) == 15, "scrap min"); S.stage = 0; S.scrap = 0; S.rows = 3; R.NextStage(S); A(S.scrap == 4, "floor scrap 4");
