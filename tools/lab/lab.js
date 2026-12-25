@@ -11,8 +11,8 @@ const hm = t => new Date(t).toLocaleTimeString('ko-KR', { hour: '2-digit', minut
 
 // ───────────── 필드 이름 (한글) ─────────────
 const MONF = {
-  name: ['이름', 'str'], hp: ['체력 (1막 기준)', 'int', '1막에서의 체력. 2막부터는 막별 배수가 곱해져 커져요 (아래 실제 표)'], hp1: ['1막 체력 고정값', 'int', '0이 아니면 1막에서는 계산 없이 이 체력. 0 = 위 1막 기준값 사용'], hp2: ['2막 시작 체력', 'int', '0이 아니면 2막 첫 층(7층) 체력을 이 값으로 잡고, 그 뒤는 같은 비율로 커져요'],
-  atk: ['공격력 (1막 기준)', 'int', '1막에서의 한 번 공격 피해. 2막부터는 막별 배수가 곱해져요'], atk2: ['2막부터 고정 공격', 'int', '0이 아니면 2막부터 배수 계산 대신 이 값 × 막별 고정 공격 배수'], atkL: ['3~5막 보스 공격 고정', 'int', '보스·엘리트만: 3~5막에서 계산 없이 이 공격력. 0 = 계산값'], every: ['공격 주기 (턴)', 'int', '이 턴 수마다 한 번 공격(행동)해요. 1 = 매 턴, 3 = 세 턴에 한 번'], cost: ['등장 비용', 'int', '층의 "몹 총량"에서 이 몹 한 마리가 차지하는 값. 클수록 같은 총량에서 덜 나와요'],
+  name: ['이름', 'str'], hp: ['기본 체력', 'int', '실제 체력 = 기본값 × 그 막의 일반 몹 체력 배수. 한 막 안에서는 층이 올라도 같고, 막이 오를 때만 커져요 (아래 실제 표)'], hp1: ['1막 체력 고정값', 'int', '0이 아니면 1막에서는 계산 없이 이 체력. 0 = 기본값 × 1막 배수'], hp2: ['2막 시작 체력', 'int', '0이 아니면 2막 첫 층(7층) 체력을 이 값으로 잡고, 그 뒤는 같은 비율로 커져요'],
+  atk: ['기본 공격력', 'int', '실제 공격 = 기본값 × 그 막의 일반 몹 공격 배수 (보스·엘리트는 보스·엘리트 공격 배수). 한 막 안에서는 같아요'], atk2: ['2막부터 고정 공격', 'int', '0이 아니면 2막부터 배수 계산 대신 이 값 × 막별 고정 공격 배수'], atkL: ['3~5막 보스 공격 고정', 'int', '보스·엘리트만: 3~5막에서 계산 없이 이 공격력. 0 = 계산값'], every: ['공격 주기 (턴)', 'int', '이 턴 수마다 한 번 공격(행동)해요. 1 = 매 턴, 3 = 세 턴에 한 번'], cost: ['등장 비용', 'int', '층의 "몹 총량"에서 이 몹 한 마리가 차지하는 값. 클수록 같은 총량에서 덜 나와요'],
   armor: ['방어도', 'int', '맞을 때마다 피해를 이만큼 줄여요'], rune: ['룬 보호막', 'bool', '표시된 눈이 그 열에 있어야 피해'], heal: ['회복량', 'int', '행동할 때 다른 몹 체력을 이만큼 채워요'], back: ['뒷줄에서 시작', 'bool'], reinfOnly: ['증원으로만 나옴', 'bool'],
   hex: ['저주 (주사위 1로)', 'bool'], boom: ['자폭', 'bool'], boss: ['보스', 'bool'], elite: ['엘리트', 'bool'], split: ['쓰러지면 분열 → 몹', 'mob'], summon: ['소환하는 몹', 'mob'], summonMax: ['소환 최대 수', 'int'], summonLag: ['소환 지연 (턴)', 'int'],
   jinx: ['흑마법 (seal 리롤 봉인 / pair 페어 약화)', 'str'], ranged: ['뒷줄에서도 공격', 'bool'], lockDef: ['방어칸 잠금', 'bool'], tome: ['책장 (대마법사)', 'bool'], ban: ['금지된 눈', 'bool'], alt: ['공격·소환 번갈아', 'bool'],
@@ -23,7 +23,7 @@ const MONF = {
   desc: ['설명', 'text'],
 };
 // 몹 카드 묶음: 늘 보이는 칸
-const MON_GROUPS = [['체력', [['hp', '1막 기준'], ['hp1', '1막 고정값'], ['hp2', '2막 시작']]], ['공격', [['atk', '1막 기준'], ['atk2', '2막부터 고정'], ['atkL', '3~5막 보스']]], ['행동', [['every', '몇 턴마다'], ['cost', '등장 비용']]], ['방어', [['armor', '방어도']]]];
+const MON_GROUPS = [['체력', [['hp', '기본값'], ['hp1', '1막 고정값'], ['hp2', '2막 시작']]], ['공격', [['atk', '기본값'], ['atk2', '2막부터 고정'], ['atkL', '3~5막 보스']]], ['행동', [['every', '몇 턴마다'], ['cost', '등장 비용']]], ['방어', [['armor', '방어도']]]];
 const MON_CORE = ['hp', 'hp1', 'hp2', 'atk', 'atk2', 'atkL', 'every', 'cost', 'armor', 'rune', 'boss', 'elite', 'name', 'desc'];
 const STF = {
   budget: ['몹 총량', 'int', '이 층에서 뽑는 몹들의 "등장 비용" 합계. 몹마다 등장 비용(보통 1~6)이 있어서, 합이 이 값에 닿을 때까지 몹 풀에서 뽑아요. 클수록 몹이 많아요'],
@@ -41,8 +41,8 @@ const LANES = { '': '아무 데나', edge: '가장자리', center: '가운데', 
 const INJF = { mobs: ['끼울 몹', 'mobs'], acts: ['막 (비우면 전부)', 'iarr'], floors: ['막 안 1~6층별 마리 수', 'arr6'], first: ['증원 줄 몇 번째부터', 'int'], spacing: ['몇 칸 간격', 'int'] };
 const CON = {
   Act1HpF: '1막 층당 체력 +', Act1AtkF: '1막 층당 공격 +', ActHeal: '막 이동 회복 (최대 체력 비율)', ActHealEmber: '불씨 4단계+ 막 이동 회복', Act3Hp: '3막+ 체력 추가 (2막마다)', Act3Atk: '3막+ 공격 추가', Act3AtkF: '3막+ 층당 공격 추가', BossHp23: '2막+ 보스 체력 배수',
-  Act3HpX: '3막 층별 체력 배수', Act3AtkX: '3막 층별 공격 배수', ActAtkX: '막별 공격 배수', AtkFixAdd: '막별 고정 공격 +', Act2Shift: '2막 곡선 시작 위치', Act2Slope: '2막 층당 곡선 기울기', HpBase: '2막+ 체력 곡선 기본', HpPerAct: '체력 곡선: 막당 +', HpPerFloor: '체력 곡선: 층 위치당 +',
-  AtkBase: '2막+ 공격 곡선 기본', AtkPerAct: '공격 곡선: 막당 +', AtkPerFloor: '공격 곡선: 층 위치당 +', ActArmor: '막별 최소 방어도', ActHpX: '막별 일반 몹 체력 배수', BossHpX: '막별 보스 체력 배수', MinDmgFrac: '막별 최소 피해 비율', QueueTick: '막별 증원 줄 단축', AtkFixMul: '막별 고정 공격 배수', ActFlat: '막별 체력 고정 (1 켜기 / 0 층별)', EveryCut: '막별 공격 주기 단축 (3턴 이상 몹)', CapDefX: '막별 최대 방어 가정 배수 (최악 턴 테스트용)',
+  NormHpX: '막별 일반 몹 체력 배수', NormAtkX: '막별 일반 몹 공격 배수', Act3HpX: '(안 씀) 옛 3막 층별 체력 배수', Act3AtkX: '(안 씀) 옛 3막 층별 공격 배수', ActAtkX: '막별 보스·엘리트 공격 배수', AtkFixAdd: '막별 고정 공격 +', Act2Shift: '2막 곡선 시작 위치', Act2Slope: '2막 층당 곡선 기울기', HpBase: '2막+ 체력 곡선 기본', HpPerAct: '체력 곡선: 막당 +', HpPerFloor: '체력 곡선: 층 위치당 +',
+  AtkBase: '2막+ 공격 곡선 기본', AtkPerAct: '공격 곡선: 막당 +', AtkPerFloor: '공격 곡선: 층 위치당 +', ActArmor: '막별 최소 방어도', ActHpX: '(안 씀) 옛 막별 체력 배수', BossHpX: '막별 보스 체력 배수', MinDmgFrac: '막별 최소 피해 비율', QueueTick: '막별 증원 줄 단축', AtkFixMul: '막별 고정 공격 배수', ActFlat: '막별 체력 고정 (1 켜기 / 0 층별)', EveryCut: '막별 공격 주기 단축 (3턴 이상 몹)', CapDefX: '막별 최대 방어 가정 배수 (최악 턴 테스트용)',
   EndlessBudget: '무한 탑 예산', EndlessHpX: '무한 탑 웨이브마다 체력 ×', EndlessBoss: '무한 탑 보스 순서',
   StraightMult: '스트레이트 배수', TwoPairMult: '투페어 배수', LongMult: '롱 스트레이트 배수', FullMult: '풀하우스 배수', FourMult: '포카드 배수', FiveMult: '파이브카드 배수',
   ScrapKill: '처치 쇠조각', ScrapBoss: '보스 쇠조각', ScrapMin: '정산 최소', PerfectCap: '퍼펙트 쇠조각 최대', SettleRate: '런 → 대장간 환산율', GoldChance: '황금 고블린 확률', GoldHit: '황금 고블린 맞을 때 쇠조각', FloorScrap: '층 돌파 쇠조각 (× 막 안 층 번호)', GoldBase: '황금 고블린 보너스 기본', GoldPerAct: '황금 고블린 보너스 막당 +',
@@ -54,8 +54,8 @@ const CON = {
   MimicPct: '미믹 확률', BigPct: '큰 상자 확률', MimicDmg: '미믹 피해', MimicScrap: '미믹 쇠조각',
 };
 // 곡선 낱값 묶음 (나머지는 '그 밖')
-const CURVE_GROUPS = [['체력 곡선', ['Act1HpF', 'HpBase', 'HpPerAct', 'HpPerFloor', 'Act3Hp', 'BossHp23']], ['공격 곡선', ['Act1AtkF', 'AtkBase', 'AtkPerAct', 'AtkPerFloor', 'Act3Atk', 'Act3AtkF']], ['2막 곡선 위치', ['Act2Shift', 'Act2Slope']], ['막 이동', ['ActHeal', 'ActHealEmber']]];
-const CURVE_ARR_GROUPS = [['체력 · 막별', ['ActHpX', 'BossHpX', 'ActFlat', 'Act3HpX']], ['공격 · 막별', ['ActAtkX', 'AtkFixAdd', 'AtkFixMul', 'Act3AtkX', 'MinDmgFrac']], ['방어 · 막별', ['ActArmor']], ['행동·증원 · 막별', ['EveryCut', 'QueueTick']], ['최악 턴 테스트용', ['CapDefX']]];
+const CURVE_GROUPS = [['보스·엘리트 체력 곡선', ['Act1HpF', 'HpBase', 'HpPerAct', 'HpPerFloor', 'Act3Hp', 'BossHp23']], ['보스·엘리트 공격 곡선', ['Act1AtkF', 'AtkBase', 'AtkPerAct', 'AtkPerFloor', 'Act3Atk', 'Act3AtkF']], ['2막 곡선 위치', ['Act2Shift', 'Act2Slope']], ['막 이동', ['ActHeal', 'ActHealEmber']]];
+const CURVE_ARR_GROUPS = [['체력 · 막별', ['NormHpX', 'BossHpX']], ['공격 · 막별', ['NormAtkX', 'ActAtkX', 'AtkFixAdd', 'AtkFixMul', 'MinDmgFrac']], ['방어 · 막별', ['ActArmor']], ['행동·증원 · 막별', ['EveryCut', 'QueueTick']], ['최악 턴 테스트용', ['CapDefX']]];
 const SECN = { curve: '막별 곡선', endless: '무한 탑', combo: '콤보 배수', scrap: '쇠조각', forge: '대장간', king: '눈먼 왕', player: '플레이어', shop: '상점', throw: '던지기', chest: '상자' };
 const CATS = [['mon', '몬스터'], ['stage', '층 구성'], ['curve', '막별 곡선'], ['place', '배치 규칙'], ['char', '캐릭터'], ['econ', '경제·상점'], ['misc', '전투·기타']];
 const CAT_SECS = { curve: ['curve'], econ: ['scrap', 'shop', 'forge', 'player', 'chest'], misc: ['combo', 'king', 'throw', 'endless'] };
@@ -92,7 +92,7 @@ function helpOf(k) {
   if (p[0] === 'place') return PLF[p[2]]?.[2] || ''; if (p[0] === 'inject') return '';
   return CURVE_HELP[p[1]] || noteOf(p[1]);
 }
-const CURVE_HELP = { ActHpX: '일반 몹 체력에 막마다 곱하는 값. 1.5 = 그 막 몹 체력 1.5배', BossHpX: '보스 체력에 막마다 곱하는 값', ActAtkX: '몹 공격력에 막마다 곱하는 값', AtkFixMul: '"2막부터 고정 공격"이 있는 몹에 막마다 곱하는 값', AtkFixAdd: '"2막부터 고정 공격"에 막마다 더하는 값', ActArmor: '그 막 몹의 최소 방어도 (몹 방어도가 이보다 낮으면 이 값)', EveryCut: '3턴 이상 주기 몹의 공격 주기를 이만큼 줄여요 (최소 2턴)', QueueTick: '증원 간격을 이만큼 줄여요', MinDmgFrac: '방어해도 최소로 들어오는 피해 비율', ActFlat: '1 = 그 막 일반 몹은 층마다 같은 배수 (막 평균), 0 = 층마다 커짐' };
+const CURVE_HELP = { NormHpX: '일반 몹 체력에 그 막 내내 곱하는 값 하나. 막 안에서는 층이 올라도 그대로', NormAtkX: '일반 몹 공격에 그 막 내내 곱하는 값 하나 ("2막부터 고정 공격"이 있는 몹은 그 값을 씀)', ActHpX: '일반 몹 체력에 막마다 곱하는 값. 1.5 = 그 막 몹 체력 1.5배', BossHpX: '보스 체력에 막마다 곱하는 값', ActAtkX: '보스·엘리트 공격력에 막마다 곱하는 값', AtkFixMul: '"2막부터 고정 공격"이 있는 몹에 막마다 곱하는 값', AtkFixAdd: '"2막부터 고정 공격"에 막마다 더하는 값', ActArmor: '그 막 몹의 최소 방어도 (몹 방어도가 이보다 낮으면 이 값)', EveryCut: '3턴 이상 주기 몹의 공격 주기를 이만큼 줄여요 (최소 2턴)', QueueTick: '증원 간격을 이만큼 줄여요', MinDmgFrac: '방어해도 최소로 들어오는 피해 비율', ActFlat: '1 = 그 막 일반 몹은 층마다 같은 배수 (막 평균), 0 = 층마다 커짐' };
 const shared = k => ov.has(k) ? ov.get(k).v : baseOf(k);
 const eff = k => mine.has(k) ? mine.get(k) : shared(k);
 const changed = k => ov.has(k) || mine.has(k);
@@ -202,7 +202,7 @@ function actCell(name, a, lab) {
   return `<div class="fb sm" data-row="${esc(k)}"><div class="ft">${esc(lab)}</div><div class="fc arr one" data-k="${esc(k)}" data-t="arr"><input type="text" inputmode="decimal" data-i="${a}" value="${esc(v[a])}" aria-label="${esc(lab)}"></div><p class="fh">${esc(CURVE_HELP[name] || '')}</p></div>`;
 }
 // ───────────── 일괄 수정 ─────────────
-const BULK_MF = [['hp', '체력 (1막 기준)'], ['atk', '공격력 (1막 기준)'], ['every', '공격 주기'], ['cost', '등장 비용'], ['armor', '방어도'], ['hp2', '2막 시작 체력'], ['atk2', '2막부터 고정 공격']];
+const BULK_MF = [['hp', '기본 체력'], ['atk', '기본 공격력'], ['every', '공격 주기'], ['cost', '등장 비용'], ['armor', '방어도'], ['hp2', '2막 시작 체력'], ['atk2', '2막부터 고정 공격']];
 const BULK_SF = [['budget', '몹 총량'], ['start', '처음 서 있는 몹'], ['every', '증원 간격'], ['wide', '몹이 서는 열 수'], ['cols', '판 열 수'], ['rows', '판 줄 수']];
 function bulkTargets() {
   if (bulk.kind === 'mon') return MON().filter(m => { const pre = 'mon.' + m.id + '.', b = eff(pre + 'boss'), e = eff(pre + 'elite');
@@ -280,10 +280,10 @@ function renderFloor() {
       ${fbox(pre + 'cols', 'int', STF.cols[0])}${fbox(pre + 'rows', 'int', STF.rows[0])}${fbox(pre + 'wide', 'int', STF.wide[0], num('wide') ? '' : '지금: 모든 열')}
       <div class="fb wide2" data-row="${esc(pre + 'boss')}"><div class="ft">${esc(STF.boss[0])}</div><div class="fc ctl">${boss ? thumb('mon.' + boss, 32, 'ti') : ''}${ctl(pre + 'boss', 'mob')}</div><p class="fh">${esc(STF.boss[2])}</p></div></div>
     <h4 class="mt">나오는 몹 · 몹 풀 ${n}장 <small>장수가 많을수록 자주 뽑혀요. 실제 체력·공격은 이 층 기준${EFF ? '' : ' (이 빌드는 실제 수치 표가 없어요)'}</small></h4>
-    <div class="ftab"><table class="fmob"><thead><tr><th>몹</th><th>장수</th><th>뽑힐 확률</th><th>등장 비용</th><th>체력<small>이 층 실제</small></th><th>공격<small>이 층 실제</small></th><th>체력<small>1막 기준</small></th><th>공격<small>1막 기준</small></th><th>몇 턴마다</th><th>이 층에서</th></tr></thead><tbody>${rows || '<tr><td colspan="10" class="empty">몹 풀이 비었어요</td></tr>'}</tbody></table></div>
+    <div class="ftab"><table class="fmob"><thead><tr><th>몹</th><th>장수</th><th>뽑힐 확률</th><th>등장 비용</th><th>체력<small>이 층 실제</small></th><th>공격<small>이 층 실제</small></th><th>체력<small>기본값</small></th><th>공격<small>기본값</small></th><th>몇 턴마다</th><th>이 층에서</th></tr></thead><tbody>${rows || '<tr><td colspan="10" class="empty">몹 풀이 비었어요</td></tr>'}</tbody></table></div>
     <div class="add"><select data-addpool aria-label="몹 풀에 몹 넣기"><option value="">+ 이 층 몹 풀에 몹 넣기</option>${MON().filter(m => !m.boss).map(m => `<option value="${esc(m.id)}">${esc(m.name)}</option>`).join('')}</select></div>
     <h4 class="mt">${a + 1}막 전체 배수 <small>이 값은 ${a + 1}막 모든 층에 같이 들어가요</small></h4>
-    <div class="fgrid">${actCell('ActHpX', a, '몹 체력 배수')}${actCell('BossHpX', a, '보스 체력 배수')}${actCell('ActAtkX', a, '몹 공격 배수')}${actCell('AtkFixMul', a, '고정 공격 배수')}${actCell('ActArmor', a, '최소 방어도')}${actCell('EveryCut', a, '공격 주기 단축')}${actCell('QueueTick', a, '증원 간격 단축')}</div>`;
+    <div class="fgrid">${actCell('NormHpX', a, '일반 몹 체력 배수')}${actCell('BossHpX', a, '보스 체력 배수')}${actCell('NormAtkX', a, '일반 몹 공격 배수')}${actCell('ActAtkX', a, '보스·엘리트 공격 배수')}${actCell('AtkFixMul', a, '고정 공격 배수')}${actCell('ActArmor', a, '최소 방어도')}${actCell('EveryCut', a, '공격 주기 단축')}${actCell('QueueTick', a, '증원 간격 단축')}</div>`;
   el.innerHTML = html; renderFloorHead(); patchRows();
 }
 function renderFloorSoft() { if ($('#floor').contains(document.activeElement)) patchRows(); else renderFloor(); }

@@ -34,8 +34,10 @@ namespace DiceKnight
         static bool Flat(int s) => s < STAGES.Length && ActFlat[Math.Min(Act(s), ActFlat.Length - 1)] > 0;
         static double ActMean(Func<int, double> f, int s) { int a0 = Act(s) * 6; double t = 0; for (int i = 0; i < 6; i++) t += f(a0 + i); return t / 6; }
         public static int Act1Hp(MonDef m, int s) => m.hp1 > 0 && Act(s) == 0 && Flat(s) && !m.boss && !m.elite ? m.hp1 : 0;
-        public static double NormHpK(int s) => Flat(s) ? ActMean(NormHpRaw, s) : NormHpRaw(s);
-        public static double NormAtkK(int s) => Flat(s) ? ActMean(NormAtkRaw, s) : NormAtkRaw(s);
+        // 막별 고정 배수 (사용자 2026-12-25 "막별곡선 사라지게해. 막별로 전부 고정이고 막이 오를때마다 상승후 고정"): 일반 몹 체력·공격 = 기본값 × NormHpX/NormAtkX[막] 하나.
+        // 공격 배수에는 막별 공격 배수(ActAtkX)까지 들어 있다. 처음 값은 그때 실제 값과 같게 옛 곡선 평균에서 옮겨 왔다. ActFlat 0(테스트용)·무한 탑은 옛 층별 곡선
+        public static double NormHpK(int s) => Flat(s) ? NormHpX[Math.Min(Act(s), NormHpX.Length - 1)] : NormHpRaw(s);
+        public static double NormAtkK(int s) => Flat(s) ? NormAtkX[Math.Min(Act(s), NormAtkX.Length - 1)] : NormAtkRaw(s) * ActAtkX[Math.Min(Act(s), ActAtkX.Length - 1)];
 
         public static int Plates(Mon m) { if (m.pl < 0) m.pl = MON[m.t].plates; return m.pl; }
         public static bool BannerOn(State S) => S.cols.Any(col => col.Any(x => MON[x.t].banner));
