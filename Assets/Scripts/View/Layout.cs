@@ -36,7 +36,7 @@ namespace DiceKnight
         // 호버 카드(왼쪽, 호버 중에만) · 유물 아이콘 줄(오른쪽 세로 6칸). 보드 영역 중심(0,.95) 11.4 x 7.1. design/ui-declutter-1217.md §1
         public static readonly Vector2 InfoCard = new Vector2(-7.65f, 1.9f), InfoCardSize = new Vector2(3.7f, 4.6f);
         public static readonly Vector2 RelicPlate = new Vector2(8.95f, 2.37f), RelicPlateSize = new Vector2(1.1f, 4.26f);
-        public const float RelicRowH = .568f, RelicRow0Y = 4.06f, RelicIconX = 8.95f;   // 유물 판 그림의 6칸 중심
+        public const float RelicRowH = .574f, RelicRow0Y = 3.81f, RelicIconX = 8.95f;   // 유물 판 그림(relic_plate.png 55x213)의 6칸 홈 중심 (홈 y 25-43, 56-70, 83-101, 113-128, 140-157, 168-187 px). 예전 4.06/.568은 칸 사이 테두리 위였음
 
         // §2.5 플레이어 패널(좌하) + 방어칸
         public static readonly Vector2 PlayerPanel = new Vector2(-6.55f, -3.96f), PlayerPanelSize = new Vector2(5.86f, 2.88f);
