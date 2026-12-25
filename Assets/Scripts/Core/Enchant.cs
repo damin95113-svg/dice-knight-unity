@@ -15,7 +15,7 @@ using System.Linq;
 
 namespace DiceKnight
 {
-    public partial class State { public string[] ench; public string[] enchOffer; public int enchOfferStage = -1, smithStage = -1; }   // ench: 영구 주사위별 인첸트 (null = 없음, 인덱스 = faces와 같은 주사위 번호) / enchOffer: 이번 쉼터 대장장이가 내놓은 셋 (enchOfferStage 층에서 뽑음) / smithStage: 대장장이 일(새기기·인첸트)을 한 층 (그 층 쉼터에서는 더 못 한다, Rules.SmithUsed)
+    public partial class State { public string[] ench; public string[] enchOffer; public int enchOfferStage = -1, smithStage = -1; public string smithKind; public bool smithDone; }   // ench: 영구 주사위별 인첸트 (null = 없음, 인덱스 = faces와 같은 주사위 번호) / enchOffer: 이번 쉼터 대장장이가 내놓은 셋 (enchOfferStage 층에서 뽑음) / smithStage: 대장장이 일(새기기·인첸트)을 한 층 (그 층 쉼터에서는 더 못 한다, Rules.SmithUsed) / smithKind · smithDone: 그 층에서 값을 낸 일 (Rules.SmithCarve · SmithEnch)과 그 일을 마쳤는지 (Core/Shop.cs SmithPay)
     public partial class Mon { public int burn; public bool stun, dark; }   // 화상 남은 턴 / 다음 적 턴 행동 없음 / 다음 적 턴 피해 −30%
 
     public static partial class Rules
@@ -77,7 +77,7 @@ namespace DiceKnight
 
         public static string EnchOf(State S, int i) => S.ench != null && i >= 0 && i < S.ench.Length ? S.ench[i] : null;
         // 한 번 건 인첸트는 바꿀 수 없다 (사용자 2026-12-25 "인첸트는 수정불가"): 인첸트가 없는 주사위에만
-        public static bool CanEnchant(State S, int i, string e) => !SmithUsed(S) && i >= 0 && i < OwnedDice(S) && Array.IndexOf(ENCH, e) >= 0 && EnchOf(S, i) == null && S.scrap >= EnchCost;
+        public static bool CanEnchant(State S, int i, string e) => i >= 0 && i < OwnedDice(S) && Array.IndexOf(ENCH, e) >= 0 && EnchOf(S, i) == null && (SmithPaid(S, SmithEnch) || !SmithUsed(S) && S.scrap >= EnchCost);   // 값은 대장장이에서 인첸트를 고를 때 낸다 (SmithPay). 안 냈으면 여기서 낸다
         public static bool CanEnchantAny(State S) { for (int i = 0, n = OwnedDice(S); i < n; i++) foreach (var e in ENCH) if (CanEnchant(S, i, e)) return true; return false; }
         // 대장장이가 이번 쉼터에 내놓는 인첸트 셋 (사용자 2026-12-25 "세개씩 랜덤으로"). 런 시드(oseed)와 층으로 정하고 S.seed·S.oseed는 흘리지 않는다.
         // 한 번 뽑으면 State에 적어 둬서 같은 쉼터를 다시 열어도 같은 셋 (층이 바뀌면 다시 뽑는다)
@@ -100,7 +100,8 @@ namespace DiceKnight
         {
             if (!CanEnchant(S, i, e)) return false;
             int n = OwnedDice(S); if (S.ench == null) S.ench = new string[n]; else if (S.ench.Length < n) Array.Resize(ref S.ench, n);
-            S.ench[i] = e; S.scrap -= EnchCost; S.scrapSpent += EnchCost; S.smithStage = S.stage; if (S.shop != null) S.shopBought = true; return true;
+            if (!SmithPaid(S, SmithEnch)) { S.scrap -= EnchCost; S.scrapSpent += EnchCost; S.smithStage = S.stage; S.smithKind = SmithEnch; if (S.shop != null) S.shopBought = true; }
+            S.ench[i] = e; S.smithDone = true; return true;
         }
         // StartTurn: 영구 주사위 번호대로 굴린 주사위에 인첸트를 붙인다 (저주 주사위는 없음)
         static void EnchDice(State S) { int n = Math.Min(S.dice.Count, OwnedDice(S)); for (int i = 0; i < n; i++) S.dice[i].ench = S.dice[i].curse ? null : EnchOf(S, i); }
