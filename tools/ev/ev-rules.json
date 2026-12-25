@@ -10,7 +10,7 @@
 
   "samples": { "floors": 40, "sensitivity": 16, "synergy": 16, "placement": 16, "suggest": 16, "validate": 20, "fastScale": 0.4 },
 
-  "targets": { "measure": "net", "stat": "mean", "normal": 10, "elite": 14, "boss": 18, "tolerance": 1.5 },
+  "targets": { "measure": "net", "stat": "mean", "normal": 6, "elite": 10, "boss": 14, "tolerance": 1.5 },
 
   "policy": {
     "K": 6, "keepCands": 6, "rollBudget": 20, "exhaustive": 200, "allKeeps": false, "margin": 0.3,
