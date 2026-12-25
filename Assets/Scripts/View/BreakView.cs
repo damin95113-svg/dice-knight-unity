@@ -196,7 +196,7 @@ namespace DiceKnight
                     var sh = (SpriteRenderer[])shades.Clone();
                     StartCoroutine(Tw.Run(.2f, Ease.OutCubic, k => { for (int i = 0; i < 3; i++) { cards[i].offPos = Vector3.Lerp(cards[i].offPos, Vector3.zero, k); pop[i] = Mathf.Lerp(pop[i], 1, k); if (sh[i]) sh[i].color = A(Layout.Dim, .65f * (1 - k)); } }, dim));
                     foreach (var s in sh) if (s) Destroy(s.gameObject, .25f);
-                    int r2 = Rules.BreakReroll(S, ref left); roll = QaBreakReroll >= 1 && QaBreakReroll <= 3 ? QaBreakReroll : r2;
+                    int r2 = Rules.BreakReroll(S, ref left, roll); roll = QaBreakReroll >= 1 && QaBreakReroll <= 3 ? QaBreakReroll : r2;
                     QaBreakLit = false; yield return Land();
                 }
             }
