@@ -663,13 +663,36 @@ function renderChat() {
   resolveNames(chats.map(c => c.by));
   const el = $('#tab-chat'); el.scrollTop = el.scrollHeight;
 }
-function renderTab() { if (tab === 'changed') renderChanged(); else if (tab === 'log') renderLog(); else if (tab === 'chat') { renderChat(); lastChatSeen = Date.now(); badgeChat(); } else if (tab === 'bug') renderBugs(); }
+function renderTab() { if (tab === 'changed') renderChanged(); else if (tab === 'log') renderLog(); else if (tab === 'chat') { renderChat(); lastChatSeen = Date.now(); badgeChat(); } else if (tab === 'bug') renderBugs(); else if (tab === 'notes') renderNotes(); }
 function badgeChat() { const n = tab === 'chat' ? 0 : chats.filter(c => c.at > lastChatSeen && c.by !== myId).length; $('#nchat').textContent = n || ''; }
-function setTab(t) { tab = t; document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === t)); for (const x of ['edit', 'changed', 'log', 'chat', 'bug']) $('#tab-' + x).hidden = x !== t; renderTab(); }
+function setTab(t) { tab = t; document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === t)); for (const x of ['edit', 'changed', 'log', 'chat', 'bug', 'notes']) $('#tab-' + x).hidden = x !== t; renderTab(); }
 // ───────────── 버그·요청 (Claude가 매시간 읽고 답함) ─────────────
 let reports = [], bugKind = 'bug', bugFil = 'all', bugKey = null;
 const RST = { new: '새 글', seen: '확인함', fixed: '고침', hold: '보류' };
 function stHuman(s) { if (!s) return '게임 정보 없음'; if (s === 'hub') return '대기실'; const q = s.split('|'); return q[0] + '층 · ' + (B?.chars.find(c => c.id === q[1])?.name || q[1] || '') + (q[2] ? ' · 체력 ' + q[2] : '') + (q[3] ? ' · ' + q[3] + '턴' : ''); }
+// 패치노트 탭 (notes.js의 window.PATCH): 날짜별 묶음 · 제목 · 한 줄 요약 · 세부 내용. 분류 거르기와 날짜 바로 가기.
+let pnFil = 'all';
+const PN_W = { '공개판': '공개 웹판에서 해 볼 수 있음', '랩': '이 랩의 게임 빌드에 들어 있음', '빌드 전': '코드만 있고 아직 빌드 전', '도구': '개발 도구 (게임 밖)' };
+const pnDate = d => { const [y, m, dd] = d.split('-').map(Number); return `${m}월 ${dd}일 (${'일월화수목금토'[new Date(y, m - 1, dd).getDay()]})`; };
+function renderNotes() {
+  const P = window.PATCH || [];
+  const cats = [...new Set(P.flatMap(g => g.items.map(i => i.c)))];
+  const n = c => P.reduce((a, g) => a + g.items.filter(i => c === 'all' || i.c === c).length, 0);
+  $('#pnfil').innerHTML = [['all', '전체'], ...cats.map(c => [c, c])].map(([k, nmx]) => `<button type="button" data-pn="${esc(k)}" class="${pnFil === k ? 'on' : ''}">${esc(nmx)} ${n(k)}</button>`).join('');
+  const G = P.map(g => ({ d: g.d, items: g.items.filter(i => pnFil === 'all' || i.c === pnFil) })).filter(g => g.items.length);
+  $('#pndates').innerHTML = G.map(g => `<button type="button" class="lnk" data-pnd="${esc(g.d)}">${esc(g.d.slice(5).replace('-', '.'))}</button>`).join('');
+  $('#pnl').innerHTML = G.map(g => `<section class="pnday" id="pn-${esc(g.d)}">
+    <h3><span class="pd">${esc(g.d)}</span><span class="pw">${esc(pnDate(g.d))}</span><span class="pc">${g.items.length}건</span></h3>
+    ${g.items.map(i => `<details class="pni" open><summary><span class="pt">${esc(i.t)}</span><span class="pg">${esc(i.c)}</span><span class="pg w" title="${esc(PN_W[i.w] || '')}">${esc(i.w)}</span></summary>
+      <p class="ps">${esc(i.s)}</p><ul>${i.b.map(x => `<li>${esc(x)}</li>`).join('')}</ul></details>`).join('')}
+  </section>`).join('') || '<p class="note">이 분류에는 아직 없어요.</p>';
+}
+document.addEventListener('click', e => {
+  const t = e.target.closest?.('[data-pn],[data-pnd]'); if (!t) return;
+  if (t.dataset.pn) { pnFil = t.dataset.pn; renderNotes(); return; }
+  document.getElementById('pn-' + t.dataset.pnd)?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+});
+
 function renderBugs() {
   $('#bugst').textContent = '붙는 정보: 빌드 ' + (BUILD?.id || '?') + ' · ' + stHuman(myState);
   $('#bugfil').innerHTML = [['all', '전체'], ...Object.entries(RST)].map(([k, n]) => `<button type="button" data-bf="${k}" class="${bugFil === k ? 'on' : ''}">${n} ${k === 'all' ? reports.length : reports.filter(r => (r.status || 'new') === k).length}</button>`).join('');

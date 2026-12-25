@@ -1,14 +1,14 @@
 /* 밸런스 랩: 흰 바탕 · 검은 글씨 · 검은 선 (인쇄한 표 / 룰북).
    바뀐 값 = 검은 칸에 흰 숫자, 나만 시험 = 점선, 추정 = 기울임.
-   글자: 제목 Gothic A1 900 · 본문 IBM Plex Sans KR · 숫자 IBM Plex Mono (고정폭) */
+   글자: 개발 도구 느낌의 고정폭 하나 (영문·숫자 JetBrains Mono, 한글 나눔고딕코딩) */
 :root{color-scheme:light;
   --bg:#fff;--ink:#0a0a0a;--dim:#555;--faint:#9b9b9b;--line:#d6d6d3;--rule:#9b9b9b;--soft:#f4f4f1;--soft2:#e8e8e4;
-  --sans:"IBM Plex Sans KR","Noto Sans KR",system-ui,sans-serif;
-  --disp:"Gothic A1","IBM Plex Sans KR",system-ui,sans-serif;
-  --num:"IBM Plex Mono",ui-monospace,monospace;
+  --sans:"JetBrains Mono","Nanum Gothic Coding",ui-monospace,"SF Mono",Menlo,Consolas,"D2Coding",monospace;
+  --disp:var(--sans);
+  --num:var(--sans);
   --pad:16px;--tbh:60px;--cath:38px}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 var(--sans);font-variant-numeric:tabular-nums;overflow-x:clip;height:100vh;display:flex;flex-direction:column;-webkit-font-smoothing:antialiased}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.55 var(--sans);font-variant-numeric:tabular-nums;overflow-x:clip;height:100vh;display:flex;flex-direction:column;-webkit-font-smoothing:antialiased}
 button,input,select,textarea{font:inherit;color:inherit}
 button{background:#fff;border:1px solid var(--ink);border-radius:0;padding:5px 12px;cursor:pointer;min-height:34px;font-size:14px;font-weight:500;line-height:1.2}
 button:hover:not(:disabled){background:var(--ink);color:#fff}
@@ -31,7 +31,7 @@ code{background:var(--soft);padding:1px 5px;font-size:13px;overflow-wrap:anywher
 
 /* ───── 머리띠 ───── */
 #top{display:flex;align-items:center;gap:10px 14px;padding:9px var(--pad);border-bottom:3px solid var(--ink);flex-wrap:wrap;background:#fff}
-#top h1{font:900 26px/1 var(--disp);margin:0;letter-spacing:-.02em;display:flex;align-items:baseline;gap:10px}
+#top h1{font:800 22px/1 var(--disp);margin:0;letter-spacing:-.01em;display:flex;align-items:baseline;gap:10px}
 #top h1 small{font:500 11px/1 var(--num);letter-spacing:.14em;color:var(--dim);text-transform:uppercase}
 .sel{display:flex;gap:8px;align-items:center;color:var(--dim);font-size:13px;font-weight:500;border-left:1px solid var(--ink);padding-left:14px}
 .sel select{font-size:14px;color:var(--ink);min-height:34px;max-width:300px}
@@ -488,3 +488,26 @@ table.fmob button.on{background:var(--ink);color:#fff}
 .rep .rc{font-size:14px;line-height:1.5;padding:2px 0 2px 10px;border-left:1px solid var(--rule);overflow-wrap:anywhere}
 .rep .rcf{display:flex;gap:6px}
 .rep .rcf input{flex:1;min-width:0;height:34px;border:1px solid var(--rule);padding:4px 10px;font:inherit;font-size:14px}
+
+/* 패치노트 탭 */
+#pnhead{position:sticky;top:0;z-index:2;background:#fff;padding:12px 0 8px;border-bottom:1px solid var(--ink);margin-bottom:4px}
+#pnhead .pfs{margin:0 0 8px}
+#pndates{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12.5px;color:var(--dim)}
+#pndates .lnk{color:var(--dim)}#pndates .lnk:hover{color:var(--ink)}
+.pnday{padding:14px 0 6px;scroll-margin-top:96px}
+.pnday h3{display:flex;align-items:baseline;gap:10px;margin:0 0 10px;padding-bottom:6px;border-bottom:2px solid var(--ink);font-size:15px}
+.pnday .pd{font-weight:800;font-size:18px;letter-spacing:-.01em}
+.pnday .pw{color:var(--dim);font-weight:400;font-size:13px}
+.pnday .pc{margin-left:auto;color:var(--faint);font-weight:400;font-size:12px}
+.pni{border-left:3px solid var(--ink);padding:2px 0 2px 12px;margin:0 0 14px}
+.pni summary{display:flex;align-items:center;gap:6px;flex-wrap:wrap;cursor:pointer;list-style:none}
+.pni summary::-webkit-details-marker{display:none}
+.pni summary::before{content:"−";font-size:13px;color:var(--dim);width:12px}
+.pni:not([open]) summary::before{content:"+"}
+.pni .pt{font-weight:700;font-size:15px;margin-right:4px}
+.pni .pg{font-size:11.5px;border:1px solid var(--ink);padding:0 6px;line-height:1.6}
+.pni .pg.w{border-color:var(--rule);color:var(--dim)}
+.pni .ps{margin:4px 0 4px 18px;color:var(--ink);font-size:13.5px}
+.pni ul{margin:0 0 0 18px;padding:0 0 0 16px;color:#333;font-size:13px;line-height:1.65}
+.pni li{margin:1px 0}
+.pni li::marker{color:var(--faint)}
