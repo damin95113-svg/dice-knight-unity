@@ -3,6 +3,8 @@
 #   bash tools/qa/qa.sh --seeds 1-40 --ch knight --trace       # 런 40개 → tools/qa/out/
 #   bash tools/qa/qa.sh --seeds 1-8 --audit 0.1                # 효율 감사(오라클 대비 %) 포함, 느림
 #   bash tools/qa/qa.sh --fast --seeds 1-100 --ch all          # 빠른 설정
+#   bash tools/qa/qa.sh --seeds 7 --one                        # 한 런 최대한 빨리 (2턴 앞보기 + 프로세스 4개로 한 런)
+#   bash tools/qa/qa.sh --seeds 1-8 --depth 1                  # 예전 한 턴 앞보기 (비교용)
 #   python tools/qa/review.py tools/qa/out                     # 리뷰 리포트 (out/report.md)
 # PC에 .NET SDK가 없으면 Unity에 든 dotnet + Roslyn(csc)으로 직접 컴파일한다 (compile-check.sh와 같은 방식).
 set -eu
