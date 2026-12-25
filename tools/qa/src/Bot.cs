@@ -22,6 +22,15 @@ namespace DkQa
         public int AuditK = 48;
         public bool AllKeeps = true;   // 굴릴 주사위 6개 이하면 보관 조합 전수
         public bool Smart = true;      // false = 옛 RulesTest 수준의 단순 정책 (비교용)
+        // ── 2턴 앞보기 (--depth 2, 기본) ──
+        public int Depth = 2;          // 1 = 예전 한 턴 평가 그대로, 2 = 내 턴 + 적 턴 + 다음 내 턴(표본) + 그 적 턴
+        public int Beam = 6;           // 둘째 수를 펼칠 첫 수 후보 수 (스킬 켬/끔 각각)
+        public int S2 = 4;             // 다음 턴 주사위 표본 수 (봇 난수, 후보끼리 같은 표본 공유)
+        public int B2 = 40;            // 다음 턴 배치 탐색 예산 (평가 횟수)
+        public double Gap = 25;        // 한 턴 점수가 1등보다 이만큼 낮은 후보는 펼치지 않는다 (체력 단위)
+        public double Margin2 = .3;    // 스킬을 켠 수가 끈 수보다 이만큼 나아야 쓴다 (충전 가치는 끝 상태 평가에 이미 들어 있다)
+        public bool Halve = true;      // 표본 절반 뒤 하위 절반 후보를 버린다
+        public bool GSkill = true;     // 도박사 '한 번 더'(리롤 +1)를 리롤이 떨어졌을 때 쓴다 (false = 예전처럼 안 씀)
     }
 
     public class TurnLog
@@ -29,12 +38,12 @@ namespace DkQa
         public int floor, turn, hp0, hp1, max, block, threat, dealt, kills, perfects, rerolls, rerollsLeft, evals, charge0, charge1;
         public bool perfAvail, perfTaken, parryAvail, parry, skill, skillAvail, cleared;
         public string dice0, dice1, place, skillName; public List<string> keeps = new List<string>(); public List<string> hits = new List<string>();
-        public double gainReroll, auditReroll = -1, auditPlace = -1, ms;
+        public double gainReroll, auditReroll = -1, auditPlace = -1, ms, msReroll; public int expanded;
     }
 
     public partial class Bot
     {
-        public readonly BotCfg C; readonly Random rng; public long Evals;
+        public readonly BotCfg C; readonly Random rng; public long Evals; public static bool Prof = Environment.GetEnvironmentVariable("DKQA_PROF") == "1"; public static long PClone, PVal, PSim, PBest, NBest;
         public Bot(int seed, BotCfg cfg) { rng = new Random(seed ^ 0x5eed); C = cfg; }
         int NewSeed() => rng.Next(int.MinValue, int.MaxValue);
 
@@ -86,11 +95,11 @@ namespace DkQa
         }
 
         // 한 배치를 실제로 해결한 결과 (복제본, 봇 난수로 시드 교체)
-        public class Res { public double v; public int dealt, kills, perfects, hpLoss, threat, block; public bool parry, cleared; public State T; public List<Ev> pev, eev; }
+        public class Res { public double v, bonus; public int dealt, kills, perfects, hpLoss, threat, block; public bool parry, cleared; public State T; public List<Ev> pev, eev; }
         public Res Sim(State S, int[] at, bool skill, int seed, bool keep = false)
         {
-            Evals++;
-            var T = R.Clone(S); T.seed = seed; for (int i = 0; i < at.Length; i++) T.dice[i].at = at[i];
+            Evals++; long t0 = Prof ? System.Diagnostics.Stopwatch.GetTimestamp() : 0;
+            var T = R.Clone(S); T.seed = seed; if (Prof) PClone += System.Diagnostics.Stopwatch.GetTimestamp() - t0; for (int i = 0; i < at.Length; i++) T.dice[i].at = at[i];
             if (skill && !T.freeze) R.ToggleFreeze(T);
             if (!skill) T.freeze = false;
             int h0 = 0; foreach (var col in T.cols) foreach (var m in col) h0 += m.hp;
@@ -99,7 +108,9 @@ namespace DkQa
             List<Ev> eev = null;
             if (!R.Cleared(T)) { int hp = T.hp; r.block = T.block; eev = R.ResolveEnemies(T); foreach (var e in eev) { if (e.k == "hit") r.threat += e.v + e.b; else if (e.k == "pparry") r.parry = true; } r.hpLoss = Math.Max(0, hp - T.hp); }
             else r.cleared = true;
-            r.v = Value(T) + (Idle > 2 ? (Idle - 2) * (.5 * r.dealt + 6 * r.kills) : 0); if (keep) { r.T = T; r.pev = pev; r.eev = eev; }
+            long t1 = Prof ? System.Diagnostics.Stopwatch.GetTimestamp() : 0;
+            r.bonus = Idle > 2 ? (Idle - 2) * (.5 * r.dealt + 6 * r.kills) : 0; r.v = Value(T) + r.bonus; if (keep) { r.T = T; r.pev = pev; r.eev = eev; }
+            if (Prof) { long t2 = System.Diagnostics.Stopwatch.GetTimestamp(); PVal += t2 - t1; PSim += t2 - t0; }
             return r;
         }
 
@@ -141,23 +152,41 @@ namespace DkQa
         static long Binom(int n, int k) { long r = 1; for (int i = 1; i <= k; i++) r = r * (n - k + i) / i; return r; }
 
         // 배치 하나 고르기. budget: 평가 상한 (0 = 기본). fast = 표본 평가용
-        public Plan BestPlacement(State S, bool skill, int seed, int budget, bool forceExhaustive = false)
+        public Plan BestPlacement(State S, bool skill, int seed, int budget, bool forceExhaustive = false, List<Plan> top = null, int topN = 0)
         {
             var tg = Targets(S);
             var use = Enumerable.Range(0, S.dice.Count).Where(i => R.CanUse(S.dice[i]) && !(S.dice[i].rusty)).OrderBy(i => DieKey(S.dice[i])).ToList();
             var baseA = new int[S.dice.Count]; for (int i = 0; i < baseA.Length; i++) baseA[i] = R.Tray;
             var best = new Plan { at = baseA, skill = skill, worst = double.MaxValue }; double bv = double.MinValue;
             int evals = 0;
-            void Try(int[] a)
+            void Try(int[] a, Res pre = null)
             {
-                evals++; var r = Sim(S, a, skill, seed);
+                evals++; var r = pre ?? Sim(S, a, skill, seed);
                 if (r.perfects > 0) best.perfAvail = true; if (r.parry) best.parryAvail = true;
                 if (r.v < best.worst) best.worst = r.v;
                 if (r.v > bv) { bv = r.v; best.at = (int[])a.Clone(); best.r = r; }
+                if (top != null && (top.Count < topN || r.v > top[top.Count - 1].r.v))
+                {
+                    bool dup = false; foreach (var q in top) if (q.r.v == r.v && q.at.SequenceEqual(a)) { dup = true; break; }
+                    if (!dup) { int ix = top.FindIndex(q => q.r.v < r.v); var np = new Plan { at = (int[])a.Clone(), skill = skill, r = r }; if (ix < 0) top.Add(np); else top.Insert(ix, np); if (top.Count > topN) top.RemoveAt(top.Count - 1); }
+                }
             }
             long total = CountCanon(use.Select(i => DieKey(S.dice[i])).ToList(), tg.Count);
             int lim = budget > 0 ? budget : C.Exhaustive;
-            if (forceExhaustive ? total <= 200000 : total <= lim) { foreach (var a in Canonical(S, tg, use)) Try(a); return Fin(); }
+            if (forceExhaustive ? total <= 200000 : total <= lim)
+            {
+                if (Lockstep.W > 1 && !Lockstep.Busy && total >= 24 && !forceExhaustive)
+                {
+                    // --par: 전수 배치를 프로세스끼리 나눠 잰다 (값·퍼펙트·패링만 받고, 뽑힌 수는 다시 돌려 온전한 결과를 얻는다)
+                    var list = Canonical(S, tg, use).ToList();
+                    var got = Lockstep.GatherK(list.Count, i => { var r = Sim(S, list[i], skill, seed); return new[] { r.v, r.perfects, r.parry ? 1 : 0 }; });
+                    for (int i = 0; i < list.Count; i++) Try(list[i], new Res { v = got[i][0], perfects = (int)got[i][1], parry = got[i][2] > 0 });
+                    best.r = Sim(S, best.at, skill, seed);
+                    if (top != null) foreach (var q in top) q.r = Sim(S, q.at, skill, seed);
+                    return Fin();
+                }
+                foreach (var a in Canonical(S, tg, use)) Try(a); return Fin();
+            }
 
             // 시드: 전부 방어 / 열마다 몰빵 / 열마다 퍼펙트 부분집합 / 큰 눈 공격·작은 눈 방어
             var seeds = new List<int[]>();
@@ -270,7 +299,9 @@ namespace DkQa
             double stopAvg = 0; foreach (int sd in seeds) stopAvg += Sim(S, cur.at, skill, sd).v; stopAvg /= seeds.Length;
             bool blood = S.rerolls < 1; double cost = blood ? 3 * (1 + (1 - S.hp / (double)S.max)) : 0;
             bool[] bk = null; double bg = C.Margin + cost;
-            foreach (var cand in KeepCands(S, cur)) { double ev = RollEV(S, cand, seeds, skill, out _) - stopAvg; if (ev > bg) { bg = ev; bk = cand; } }
+            var kc = KeepCands(S, cur);
+            var evs = Lockstep.Gather(kc.Count, i => RollEV(S, kc[i], seeds, skill, out _));   // --par: 후보를 프로세스끼리 나눠 잰다
+            for (int i = 0; i < kc.Count; i++) { double ev = evs[i] - stopAvg; if (ev > bg) { bg = ev; bk = kc[i]; } }
             return (bk, bk == null ? 0 : bg - cost, stopAvg);
         }
     }

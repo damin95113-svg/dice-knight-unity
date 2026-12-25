@@ -1,4 +1,4 @@
-// 사용: dotnet DkQa.dll [--seeds 1-100] [--ch knight|all] [--jobs 8] [--out qa_out] [--k 6] [--audit 0.1] [--naive] [--trace]
+// 사용: dotnet DkQa.dll [--depth 1|2] [--one] [--par 4] [--seeds 1-100] [--ch knight|all] [--jobs 8] [--out qa_out] [--k 6] [--audit 0.1] [--naive] [--trace]
 // 결과 (기본 tools/qa/out): <out>/runs.jsonl (런마다 한 줄), --trace면 <out>/turns.jsonl (턴마다 한 줄). 요약은 표준 출력. 리뷰: python tools/qa/review.py tools/qa/out
 using System;
 using System.Collections.Generic;
@@ -22,9 +22,37 @@ namespace DkQa
             string outDir = Arg("--out", "tools/qa/out"); Directory.CreateDirectory(outDir);
             var cfg = new BotCfg { K = int.Parse(Arg("--k", "12")), Audit = double.Parse(Arg("--audit", "0"), System.Globalization.CultureInfo.InvariantCulture), Smart = !Flag("--naive") };
             cfg.KeepCands = int.Parse(Arg("--cands", "10")); cfg.RollBudget = int.Parse(Arg("--budget", "30")); cfg.Exhaustive = int.Parse(Arg("--exh", "400")); cfg.Margin = double.Parse(Arg("--margin", ".3"), System.Globalization.CultureInfo.InvariantCulture);
-            if (Flag("--fast")) { cfg.K = 6; cfg.KeepCands = 6; cfg.RollBudget = 20; cfg.Exhaustive = 200; cfg.AllKeeps = false; }
+            bool one = Flag("--one");   // 한 런 최대한 빨리: --fast 리롤 + 가벼운 2턴 앞보기 + --par (CPU 수, 4까지)
+            if (one) { cfg.Beam = 4; cfg.B2 = 24; }
+            if (Flag("--fast") || one) { cfg.K = 6; cfg.KeepCands = 6; cfg.RollBudget = 20; cfg.Exhaustive = 200; cfg.AllKeeps = false; }
+            var inv = System.Globalization.CultureInfo.InvariantCulture;
+            cfg.Depth = int.Parse(Arg("--depth", "2")); cfg.Beam = int.Parse(Arg("--beam", cfg.Beam.ToString())); cfg.S2 = int.Parse(Arg("--s2", cfg.S2.ToString()));
+            cfg.B2 = int.Parse(Arg("--b2", cfg.B2.ToString())); cfg.Gap = double.Parse(Arg("--gap", cfg.Gap.ToString(inv)), inv); cfg.Margin2 = double.Parse(Arg("--margin2", cfg.Margin2.ToString(inv)), inv);
+            if (Flag("--no-gskill")) cfg.GSkill = false; if (Flag("--no-halve")) cfg.Halve = false;
             bool trace = Flag("--trace");
             LoadWeights(Arg("--weights", Path.Combine(AppContext.BaseDirectory, "relic_weights.json")));
+
+            // --par N: 한 런을 N개 프로세스가 같이 돌린다 (Lockstep.cs). 런은 차례로. --jobs는 무시
+            int par = int.Parse(Arg("--par", one ? FreeCores().ToString() : "1"));
+            if (par > 1 && !Flag("--lockstep"))
+            {
+                var sw = Stopwatch.StartNew(); var psis = new List<ProcessStartInfo>(); var parts = new List<string>();
+                var drop = new[] { "--out", "--jobs" };
+                var rest = a.Where((x, i) => !drop.Contains(x) && !(i > 0 && drop.Contains(a[i - 1]))).ToList();
+                for (int j = 0; j < par; j++)
+                {
+                    string pd = j == 0 ? outDir : Path.Combine(outDir, "lockstep" + j); if (j > 0) parts.Add(pd);
+                    var psi = new ProcessStartInfo(Environment.ProcessPath, $"\"{typeof(Program).Assembly.Location}\" --worker --lockstep {j} --out \"{pd}\" --jobs 1 " + string.Join(" ", rest.Select(x => "\"" + x + "\"")));
+                    if (Path.GetFileNameWithoutExtension(Environment.ProcessPath).Equals("DkQa", StringComparison.OrdinalIgnoreCase)) psi.Arguments = psi.Arguments.Substring(psi.Arguments.IndexOf("--worker"));
+                    psis.Add(psi);
+                }
+                Lockstep.Hub(psis);
+                foreach (var pd in parts) if (Directory.Exists(pd)) Directory.Delete(pd, true);
+                foreach (var l in File.ReadAllLines(Path.Combine(outDir, "runs.jsonl"))) Console.WriteLine(Regex.Replace(l, "^.*?\"ch\":\"(\\w+)\",\"result\":\"(\\w+)\".*?\"floor\":(\\d+),\"hp\":(-?\\d+),\"max\":(\\d+),\"turns\":(\\d+).*\"ms\":([\\d.]+).*$", m => $"{m.Groups[1]} {m.Groups[2]} floor {m.Groups[3]} hp {m.Groups[4]}/{m.Groups[5]} turns {m.Groups[6]} {double.Parse(m.Groups[7].Value, inv) / 1000:0.0}s"));
+                Summary(outDir, sw.Elapsed.TotalSeconds);
+                return 0;
+            }
+            if (Flag("--lockstep")) { Lockstep.InitWorker(int.Parse(Arg("--lockstep", "0")), par); }
 
             // 여러 프로세스로 나눠 돌린다 (Rules에 스레드 안전하지 않은 정적 상태가 있어 스레드 대신 프로세스)
             if (jobs > 1 && !Flag("--worker") && seeds.Count * chars.Count > 1)
@@ -55,7 +83,9 @@ namespace DkQa
                     var L = Runner.Play(s, c, cfg, turns); runs.WriteLine(Json.RunLine(L)); runs.Flush();
                     if (!Flag("--worker")) Console.WriteLine($"{c} seed {s}: {L.result} floor {L.floor} hp {L.hp}/{L.max} turns {L.turns} {L.ms / 1000:0.0}s");
                 }
+            Lockstep.Done();
             if (!Flag("--worker")) Summary(outDir, sw1.Elapsed.TotalSeconds);
+            if (Bot.Prof && Lockstep.Id == 0) { double f = 1000.0 / Stopwatch.Frequency; Console.Error.WriteLine($"prof: ply2 cands {Bot.Ply2Cands} hits {Bot.Ply2Hits} leaves {Bot.Ply2Leaves} | sim {Bot.PSim * f:0}ms (clone {Bot.PClone * f:0}, value {Bot.PVal * f:0}) total {sw1.Elapsed.TotalMilliseconds:0}ms"); }
             return 0;
         }
 
@@ -73,6 +103,13 @@ namespace DkQa
             Console.WriteLine($"QA {n} runs in {sec:0.0}s ({(n == 0 ? 0 : sec / n):0.00}s/run wall) | win {win * 100.0 / Math.Max(1, n):0}% | avg floor {avgFloor:0.0} | errors {err} | stalls {stall} -> {Path.Combine(outDir, "runs.jsonl")}");
         }
 
+        // --one 기본 --par: 비어 있는 코어 수 (리눅스는 /proc/loadavg로 다른 작업을 뺀다), 1~4
+        static int FreeCores()
+        {
+            int n = Environment.ProcessorCount; double load = 0;
+            try { if (File.Exists("/proc/loadavg")) load = double.Parse(File.ReadAllText("/proc/loadavg").Split(' ')[0], System.Globalization.CultureInfo.InvariantCulture); } catch { }
+            return Math.Max(1, Math.Min(4, (int)Math.Round(n - load)));
+        }
         static List<int> ParseSeeds(string s)
         {
             var o = new List<int>();

@@ -15,7 +15,7 @@ namespace DkQa
     {
         public int seed, floor, turns, hp, max, scrapEarned, perfects, parries, chargesGot, chargesUsed, chargesWasted, perfAvail, perfTaken, parryAvail, rerollsUsed, rerollsHad;
         public bool win, stall; public string ch, error, killer, result;
-        public double ms, auditRerollSum, auditPlaceSum; public int auditN, auditPN;
+        public double ms, cpu, auditRerollSum, auditPlaceSum; public int auditN, auditPN;
         public List<string> relics = new List<string>(); public int[] faces;
         public List<string> picks = new List<string>(); public List<string> breaks = new List<string>();
         public List<int> hpByFloor = new List<int>(), turnsByFloor = new List<int>(), lossByFloor = new List<int>();
@@ -77,7 +77,7 @@ namespace DkQa
 
         public static RunLog Play(int seed, string ch, BotCfg cfg, TextWriter turns)
         {
-            var sw = Stopwatch.StartNew(); var bot = new Bot(seed, cfg);
+            var sw = Stopwatch.StartNew(); var cpu0 = Process.GetCurrentProcess().TotalProcessorTime; var bot = new Bot(seed, cfg);
             var L = new RunLog { seed = seed, ch = ch };
             State S = null; int floorTurns = 0, floorHp0 = 0;
             try
@@ -113,7 +113,7 @@ namespace DkQa
             }
             catch (Exception e) { L.result = "error"; L.error = e.GetType().Name + ": " + e.Message + " @ " + (e.StackTrace ?? "").Split('\n').FirstOrDefault(l => l.Contains("Rules") || l.Contains("Bot"))?.Trim(); }
             if (S != null) { L.floor = S.stage + 1; L.hp = S.hp; L.max = S.max; L.relics = S.relics.ToList(); L.faces = S.faces.ToArray(); L.scrapEarned = S.scrap + S.scrapSpent; L.perfects = S.perfects; }
-            L.ms = sw.Elapsed.TotalMilliseconds; L.evals = bot.Evals; return L;
+            L.ms = sw.Elapsed.TotalMilliseconds; L.cpu = (Process.GetCurrentProcess().TotalProcessorTime - cpu0).TotalMilliseconds; L.evals = bot.Evals; return L;
         }
 
         static TurnLog Turn(State S, Bot bot, RunLog L, TextWriter tw)
@@ -129,6 +129,15 @@ namespace DkQa
             double firstStop = double.NaN;
             for (int g = 0; g < 8 && C.Smart; g++)
             {
+                if (S.rerolls < 1 && !R.BloodNext(S) && C.GSkill && R.Ch(S).skill == "reroll" && S.charge > 0 && !S.seal && S.dice.Any(R.CanReroll))
+                {
+                    // 도박사 '한 번 더': 리롤 +1을 받았다고 치고 굴릴 가치가 충전 가치보다 크면 쓴다
+                    var Q = R.Clone(S); Q.rerolls = 1; Q.charge--;
+                    var (qk, qg, _) = bot.DecideReroll(Q, false, C.K);
+                    double hold = Math.Max(2, Math.Min(12, ThreatNow(S))) * (S.charge >= R.ChargeCap(S) ? .5 : 1);
+                    if (qk == null || qg < hold || !R.UseJoker(S)) break;
+                    T.skill = true; T.skillName = "reroll"; L.chargesUsed++;
+                }
                 if (!R.RerollReady(S)) break;
                 if (S.rerolls < 1 && !R.BloodNext(S)) break;
                 var (keep, gain, stop) = bot.DecideReroll(S, false, C.K);
@@ -143,11 +152,16 @@ namespace DkQa
             L.rerollsHad += T.rerolls; T.rerollsLeft = S.rerolls; T.dice1 = Dice(S);
 
             // 배치 + 스킬
+            T.msReroll = sw.Elapsed.TotalMilliseconds;
             int sd = new Random(S.seed * 7 + S.turn).Next();
-            var off = bot.BestPlacement(S, false, sd, 0);
-            var plan = off;
             bool canSkill = S.charge > 0 && R.Ch(S).skill != "joker";
             T.skillAvail = canSkill;
+            Bot.Plan off, plan;
+            if (C.Depth >= 2) { plan = bot.Plan2(S, sd, canSkill, out off, out T.expanded); }
+            else
+            {
+            off = bot.BestPlacement(S, false, sd, 0);
+            plan = off;
             if (canSkill)
             {
                 var on = bot.BestPlacement(S, true, sd, 0);
@@ -155,11 +169,12 @@ namespace DkQa
                 double hold = Math.Max(2, Math.Min(12, ThreatNow(S))) * (S.charge >= R.ChargeCap(S) && off.r.kills > 0 ? .3 : 1);
                 if (on.r.v - off.r.v > hold) plan = on;
             }
+            }
             T.perfAvail = off.perfAvail || plan.perfAvail; T.parryAvail = off.parryAvail || plan.parryAvail;
             if (audit) T.auditPlace = AuditPlace(S, bot, plan, sd);
             for (int i = 0; i < plan.at.Length; i++) S.dice[i].at = plan.at[i];
             T.place = string.Join("", plan.at.Select(At));
-            if (plan.skill) { R.ToggleFreeze(S); T.skill = true; T.skillName = R.Ch(S).skill; L.chargesUsed++; }
+            if (plan.skill && R.ToggleFreeze(S)) { T.skill = true; T.skillName = R.Ch(S).skill; L.chargesUsed++; }
 
             // 해결 (실제 상태, 실제 난수)
             int ch0 = S.charge; var pev = R.ResolvePlayer(S);
@@ -228,8 +243,8 @@ namespace DkQa
         static string B(bool b) => b ? "true" : "false";
         static string D(double d) => d.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture);
         public static string TurnLine(int seed, string ch, TurnLog t) =>
-            $"{{\"seed\":{seed},\"ch\":{Esc(ch)},\"floor\":{t.floor},\"turn\":{t.turn},\"hp0\":{t.hp0},\"hp1\":{t.hp1},\"max\":{t.max},\"dice0\":{Esc(t.dice0)},\"dice1\":{Esc(t.dice1)},\"keeps\":{Arr(t.keeps)},\"rerolls\":{t.rerolls},\"left\":{t.rerollsLeft},\"place\":{Esc(t.place)},\"skill\":{Esc(t.skill ? t.skillName : null)},\"skillAvail\":{B(t.skillAvail)},\"dealt\":{t.dealt},\"kills\":{t.kills},\"perf\":{t.perfects},\"perfAvail\":{B(t.perfAvail)},\"parry\":{B(t.parry)},\"parryAvail\":{B(t.parryAvail)},\"block\":{t.block},\"threat\":{t.threat},\"hits\":{Arr(t.hits)},\"cleared\":{B(t.cleared)},\"aR\":{D(t.auditReroll)},\"aP\":{D(t.auditPlace)},\"evals\":{t.evals},\"ms\":{D(t.ms)}}}";
+            $"{{\"seed\":{seed},\"ch\":{Esc(ch)},\"floor\":{t.floor},\"turn\":{t.turn},\"hp0\":{t.hp0},\"hp1\":{t.hp1},\"max\":{t.max},\"dice0\":{Esc(t.dice0)},\"dice1\":{Esc(t.dice1)},\"keeps\":{Arr(t.keeps)},\"rerolls\":{t.rerolls},\"left\":{t.rerollsLeft},\"place\":{Esc(t.place)},\"skill\":{Esc(t.skill ? t.skillName : null)},\"skillAvail\":{B(t.skillAvail)},\"dealt\":{t.dealt},\"kills\":{t.kills},\"perf\":{t.perfects},\"perfAvail\":{B(t.perfAvail)},\"parry\":{B(t.parry)},\"parryAvail\":{B(t.parryAvail)},\"block\":{t.block},\"threat\":{t.threat},\"hits\":{Arr(t.hits)},\"cleared\":{B(t.cleared)},\"aR\":{D(t.auditReroll)},\"aP\":{D(t.auditPlace)},\"evals\":{t.evals},\"ms\":{D(t.ms)},\"msR\":{D(t.msReroll)},\"x2\":{t.expanded}}}";
         public static string RunLine(RunLog r) =>
-            $"{{\"seed\":{r.seed},\"ch\":{Esc(r.ch)},\"result\":{Esc(r.result)},\"win\":{B(r.win)},\"floor\":{r.floor},\"hp\":{r.hp},\"max\":{r.max},\"turns\":{r.turns},\"killer\":{Esc(r.killer)},\"error\":{Esc(r.error)},\"relics\":{Arr(r.relics)},\"faces\":{IArr(r.faces ?? new int[0])},\"picks\":{Arr(r.picks)},\"breaks\":{Arr(r.breaks)},\"hpByFloor\":{IArr(r.hpByFloor)},\"turnsByFloor\":{IArr(r.turnsByFloor)},\"lossByFloor\":{IArr(r.lossByFloor)},\"scrap\":{r.scrapEarned},\"perfects\":{r.perfects},\"perfAvail\":{r.perfAvail},\"perfTaken\":{r.perfTaken},\"parryAvail\":{r.parryAvail},\"parries\":{r.parries},\"chargesGot\":{r.chargesGot},\"chargesUsed\":{r.chargesUsed},\"rerollsUsed\":{r.rerollsUsed},\"rerollsHad\":{r.rerollsHad},\"auditR\":{D(r.auditN == 0 ? -1 : r.auditRerollSum / r.auditN)},\"auditP\":{D(r.auditPN == 0 ? -1 : r.auditPlaceSum / r.auditPN)},\"evals\":{r.evals},\"ms\":{D(r.ms)}}}";
+            $"{{\"seed\":{r.seed},\"ch\":{Esc(r.ch)},\"result\":{Esc(r.result)},\"win\":{B(r.win)},\"floor\":{r.floor},\"hp\":{r.hp},\"max\":{r.max},\"turns\":{r.turns},\"killer\":{Esc(r.killer)},\"error\":{Esc(r.error)},\"relics\":{Arr(r.relics)},\"faces\":{IArr(r.faces ?? new int[0])},\"picks\":{Arr(r.picks)},\"breaks\":{Arr(r.breaks)},\"hpByFloor\":{IArr(r.hpByFloor)},\"turnsByFloor\":{IArr(r.turnsByFloor)},\"lossByFloor\":{IArr(r.lossByFloor)},\"scrap\":{r.scrapEarned},\"perfects\":{r.perfects},\"perfAvail\":{r.perfAvail},\"perfTaken\":{r.perfTaken},\"parryAvail\":{r.parryAvail},\"parries\":{r.parries},\"chargesGot\":{r.chargesGot},\"chargesUsed\":{r.chargesUsed},\"rerollsUsed\":{r.rerollsUsed},\"rerollsHad\":{r.rerollsHad},\"auditR\":{D(r.auditN == 0 ? -1 : r.auditRerollSum / r.auditN)},\"auditP\":{D(r.auditPN == 0 ? -1 : r.auditPlaceSum / r.auditPN)},\"evals\":{r.evals},\"cpu\":{D(r.cpu)},\"ms\":{D(r.ms)}}}";
     }
 }
