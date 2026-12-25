@@ -90,7 +90,7 @@ namespace DkEv
                     if (useHp) { if (a < 2) continue; key = $"curve.ActHpX[{a}]"; x0 = R.ActHpX[a]; d = cfg.dHp; }
                     else { key = a == 0 ? "curve.ActAtkX[0]" : $"curve.AtkFixMul[{a}]"; x0 = a == 0 ? R.ActAtkX[0] : R.AtkFixMul[a]; d = cfg.dAtk; }
                     string k = key;
-                    s1.Add(new Search { name = "act" + a, key = key, bal = key, note = $"{a + 1}막 일반 몹 {(useHp ? "체력" : "공격")} 배수", stages = stages, target = cfg.tNormal, x0 = x0, lo = x0 * d.min, hi = x0 * d.max, step = d.step, tol = cfg.tol, maxEvals = cfg.maxEvals, lines = x => new[] { k + "=" + F(x) } });
+                    s1.Add(new Search { name = "act" + a, key = key, bal = key, note = $"{a + 1}막 일반 몹 {(useHp ? "체력" : "공격")} 배수", stages = stages, target = cfg.Target(stages[0]), x0 = x0, lo = x0 * d.min, hi = x0 * d.max, step = d.step, tol = cfg.tol, maxEvals = cfg.maxEvals, lines = x => new[] { k + "=" + F(x) } });
                 }
             RunAll(cfg, ch, s1, new string[0], n, "막 배수 탐색");
             var floorBase = new Dictionary<int, double>(); var floorSe = new Dictionary<int, double>();   // ① 뒤 층별 값과 표준오차 (같은 시드)
@@ -99,14 +99,14 @@ namespace DkEv
                 var b = s.Best; if (Math.Abs(b.x - s.x0) > 1e-9) { edits.Add((s.key, s.x0, b.x, s.bal, s.note + $" (일반층 평균 {s.pts[0].y:0.0} → {b.y:0.0}, 목표 {s.target:0.#}){s.Edge}")); fixedLines.Add(s.key + "=" + F(b.x)); }
                 foreach (var kv in s.per[b.x]) floorBase[kv.Key] = kv.Value; foreach (var kv in s.perSe[b.x]) floorSe[kv.Key] = kv.Value;
             }
-            // ② 층별 예산 (막 배수로 못 맞춘 일반층) + ③ 엘리트·보스 공격력
+            // ② 층별 예산 (막 배수로 못 맞춘 일반층, budgetAll이면 엘리트·보스층의 같이 나오는 몹 총량도) + ③ 엘리트·보스 공격력
             var s2 = new List<Search>();
             if (cfg.perFloor && cfg.dBudget.use)
                 for (int st = 0; st < 30; st++)
                 {
-                    if (!Analysis.Normal(st)) continue; if (floorBase.TryGetValue(st, out double y0) && Math.Abs(y0 - cfg.tNormal) <= Math.Max(cfg.tol, 1.5 * floorSe[st])) continue;   // 표본 오차 안이면 건드리지 않는다 (잡음을 쫓지 않게)
+                    if (!Analysis.Normal(st) && !cfg.budgetAll) continue; if (floorBase.TryGetValue(st, out double y0) && Math.Abs(y0 - cfg.Target(st)) <= Math.Max(cfg.tol, 1.5 * floorSe[st])) continue;   // 표본 오차 안이면 건드리지 않는다 (잡음을 쫓지 않게)
                     int b0 = R.STAGES[st].budget, fl = st + 1; if (b0 <= 0) continue;
-                    var s = new Search { name = "bud" + st, key = $"stage.{fl}.budget", bal = $"stage.{fl}.budget", note = $"{fl}층 몹 예산", stages = new List<int> { st }, target = cfg.tNormal, x0 = b0, lo = Math.Ceiling(b0 * cfg.dBudget.min), hi = Math.Floor(b0 * cfg.dBudget.max), step = 1, tol = cfg.tol, maxEvals = cfg.maxEvals, integer = true, lines = x => new[] { $"stage.{fl}.budget=" + F(x) } };
+                    var s = new Search { name = "bud" + st, key = $"stage.{fl}.budget", bal = $"stage.{fl}.budget", note = $"{fl}층 몹 예산", stages = new List<int> { st }, target = cfg.Target(st), x0 = b0, lo = Math.Ceiling(b0 * cfg.dBudget.min), hi = Math.Floor(b0 * cfg.dBudget.max), step = 1, tol = cfg.tol, maxEvals = cfg.maxEvals, integer = true, lines = x => new[] { $"stage.{fl}.budget=" + F(x) } };
                     if (floorBase.ContainsKey(st)) { s.pts.Add((b0, y0)); s.per[b0] = new Dictionary<int, double> { [st] = y0 }; }
                     s2.Add(s);
                 }

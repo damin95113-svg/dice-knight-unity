@@ -51,7 +51,7 @@ namespace DkEv
             if (mode != "report") root["meta"] = new JsonObject
             {
                 ["tool"] = "tools/ev", ["sig"] = sig, ["commit"] = commit, ["date"] = DateTime.Now.ToString("yyyy-MM-dd HH:mm"), ["seed"] = cfg.seed, ["hp"] = cfg.hp,
-                ["overlay"] = new JsonArray(Summ(cfg).Select(x => (JsonNode)x).ToArray()), ["stat"] = cfg.stat, ["measure"] = cfg.measure, ["hpWeight"] = cfg.hpWeight, ["tNormal"] = cfg.tNormal, ["tElite"] = cfg.tElite, ["tBoss"] = cfg.tBoss,
+                ["overlay"] = new JsonArray(Summ(cfg).Select(x => (JsonNode)x).ToArray()), ["stat"] = cfg.stat, ["measure"] = cfg.measure, ["hpWeight"] = cfg.hpWeight, ["tNormal"] = cfg.tNormal, ["tElite"] = cfg.tElite, ["tBoss"] = cfg.tBoss, ["byAct"] = cfg.tByAct == null ? null : new JsonArray(cfg.tByAct.Select(t => (JsonNode)new JsonArray(t.Select(v => (JsonNode)v).ToArray())).ToArray()),
                 ["policy"] = $"QA 봇 정책(후보 배치마다 실제 규칙으로 한 턴을 돌려 보고 고른다, 리롤 표본 K={cfg.K}) · 체력 값 배수 hpWeight={cfg.hpWeight:0.##} · 턴 비용 {cfg.turnCost:0.##} · 층 시작 스킬 충전 확률 {cfg.startCharge:0.##} · 유물은 게임 제안 규칙으로 뽑아 {(cfg.relicPick == "random" ? "무작위로" : "가중치가 가장 높은 것을")} 고름"
             };
             var sw = Stopwatch.StartNew();

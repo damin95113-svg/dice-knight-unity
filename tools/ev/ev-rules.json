@@ -10,7 +10,8 @@
 
   "samples": { "floors": 40, "sensitivity": 16, "synergy": 16, "placement": 16, "suggest": 16, "validate": 20, "fastScale": 0.4 },
 
-  "targets": { "measure": "net", "stat": "mean", "normal": 6, "elite": 10, "boss": 14, "tolerance": 1.5 },
+  "targets": { "measure": "net", "stat": "mean", "normal": 6, "elite": 10, "boss": 14, "tolerance": 1.5,
+    "byAct": [ {"normal": 3, "elite": 5, "boss": 8}, {"normal": 3, "elite": 5, "boss": 8}, {"normal": 3, "elite": 5, "boss": 8}, {"normal": 3, "elite": 5, "boss": 8}, {"normal": 5, "elite": 8, "boss": 12} ] },
 
   "policy": {
     "K": 6, "keepCands": 6, "rollBudget": 20, "exhaustive": 200, "allKeeps": false, "margin": 0.3,
@@ -54,12 +55,13 @@
 
   "suggest": {
     "perFloor": true,
+    "budgetAll": false,
     "maxEvals": 3,
     "dials": {
       "atk":     { "use": true,  "min": 0.4, "max": 3.0, "step": 0.05 },
       "hp":      { "use": false, "min": 0.6, "max": 1.6, "step": 0.05 },
-      "budget":  { "use": true,  "min": 0.6, "max": 1.8 },
-      "bossAtk": { "use": true,  "min": 0.3, "max": 2.5 }
+      "budget":  { "use": false,  "min": 0.6, "max": 1.8 },
+      "bossAtk": { "use": true,  "min": 0.7, "max": 1.6 }
     }
   }
 }

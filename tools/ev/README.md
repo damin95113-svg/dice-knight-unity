@@ -162,6 +162,8 @@ bash tools/ev/ev.sh report              # ev.json 으로 report.md 만 다시 �
 | `targets.stat` | `mean` 평균(기본) / `p50` 중앙 / `p90` 상위 10% |
 | `targets.normal` · `elite` · `boss` | 층 종류별 목표 (엘리트 = 막의 3층, 보스 = 6층) |
 | `targets.tolerance` | 이 안이면 맞은 것으로 본다 |
+| `targets.byAct` | 막별 목표 `[{normal, elite, boss}, …]` 5개. 있으면 위 normal/elite/boss 대신 쓴다 |
+| `suggest.budgetAll` | true면 엘리트·보스층도 몹 총량(같이 나오는 몹) 다이얼로 맞춘다 |
 | `policy.hpWeight` | 체력 값 배수 (위 "플레이어 모델") |
 | `policy.turnCost` | 한 턴 더 걸릴 때의 비용 (체력 단위). 결과에 거의 영향 없다 (0.3~0.8 같음) |
 | `policy.sensitivity` | 민감도 절: 어느 층에서 어떤 `hpWeights` 를 같이 재나 |

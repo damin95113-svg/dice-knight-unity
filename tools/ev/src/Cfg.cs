@@ -33,7 +33,7 @@ namespace DkEv
         // 표본
         public int nFloors = 40, nSynergy = 16, nPlacement = 16, nSuggest = 16, nValidate = 20, nSens = 16; public double fastScale = .4; public bool fast;
         // 목표
-        public string stat = "mean", measure = "net"; public double tNormal = 10, tElite = 14, tBoss = 18, tol = 1.5;
+        public string stat = "mean", measure = "net"; public double tNormal = 10, tElite = 14, tBoss = 18, tol = 1.5; public double[][] tByAct; public bool budgetAll;   // 막별 목표 [막][일반, 엘리트, 보스] (없으면 위 셋)
         // 정책
         public int K = 6, keepCands = 6, rollBudget = 20, exhaustive = 200, maxTurns = 150; public bool allKeeps = false; public double margin = .3, startCharge = .5, turnCost = .8, hpWeight = 2; public List<int> sensFloors = new List<int> { 5, 10, 16, 22, 28 }; public List<double> sensW = new List<double> { 1, 3 }; public string relicPick = "best";
         public Dictionary<string, List<ProfileRow>> profiles = new Dictionary<string, List<ProfileRow>>();
@@ -48,7 +48,7 @@ namespace DkEv
         public Dial dAtk = new Dial { use = true, min = .4, max = 3, step = .05 }, dBoss = new Dial { use = true, min = .3, max = 2.5, step = 1 }, dBudget = new Dial { use = true, min = .6, max = 1.8, step = 1 }, dHp = new Dial { use = false, min = .6, max = 1.6, step = .05 };
 
         public int N(int n) => fast ? Math.Max(8, (int)Math.Round(n * fastScale)) : n;
-        public double Target(int stage) => R.ActEnd(stage) ? tBoss : R.EliteFloor(stage) ? tElite : tNormal;
+        public double Target(int stage) { int a = Math.Min(R.Act(stage), 4); var t = tByAct != null && a < tByAct.Length ? tByAct[a] : new[] { tNormal, tElite, tBoss }; return R.ActEnd(stage) ? t[2] : R.EliteFloor(stage) ? t[1] : t[0]; }
         public static string Kind(int stage) => R.ActEnd(stage) ? "boss" : R.EliteFloor(stage) ? "elite" : "normal";
         public static string KindKo(int stage) => R.ActEnd(stage) ? "보스" : R.EliteFloor(stage) ? "엘리트" : "일반";
 
@@ -98,7 +98,7 @@ namespace DkEv
             c.hp = I(root, "hp", c.hp); c.seed = I(root, "seed", c.seed);
             if (Has(root, "overlay", out var ov) && ov.ValueKind == JsonValueKind.Object) foreach (var p in ov.EnumerateObject()) if (!p.Name.StartsWith("_")) c.userOverlay.AddRange(Expand(p.Name, V(p.Value)));
             if (Has(root, "samples", out var sm)) { c.nFloors = I(sm, "floors", c.nFloors); c.nSynergy = I(sm, "synergy", c.nSynergy); c.nPlacement = I(sm, "placement", c.nPlacement); c.nSuggest = I(sm, "suggest", c.nSuggest); c.nValidate = I(sm, "validate", c.nValidate); c.nSens = I(sm, "sensitivity", c.nSens); c.fastScale = D(sm, "fastScale", c.fastScale); }
-            if (Has(root, "targets", out var tg)) { c.stat = S(tg, "stat", c.stat); c.measure = S(tg, "measure", c.measure); c.tNormal = D(tg, "normal", c.tNormal); c.tElite = D(tg, "elite", c.tElite); c.tBoss = D(tg, "boss", c.tBoss); c.tol = D(tg, "tolerance", c.tol); }
+            if (Has(root, "targets", out var tg)) { c.stat = S(tg, "stat", c.stat); c.measure = S(tg, "measure", c.measure); c.tNormal = D(tg, "normal", c.tNormal); c.tElite = D(tg, "elite", c.tElite); c.tBoss = D(tg, "boss", c.tBoss); c.tol = D(tg, "tolerance", c.tol); if (tg.TryGetProperty("byAct", out var ba) && ba.ValueKind == JsonValueKind.Array) c.tByAct = ba.EnumerateArray().Select(r => new[] { r.GetProperty("normal").GetDouble(), r.GetProperty("elite").GetDouble(), r.GetProperty("boss").GetDouble() }).ToArray(); }
             if (Has(root, "policy", out var po))
             {
                 c.K = I(po, "K", c.K); c.keepCands = I(po, "keepCands", c.keepCands); c.rollBudget = I(po, "rollBudget", c.rollBudget); c.exhaustive = I(po, "exhaustive", c.exhaustive); c.allKeeps = B(po, "allKeeps", c.allKeeps);
@@ -127,7 +127,7 @@ namespace DkEv
             if (Has(root, "placement", out var pl)) { var a = SL(pl, "arms"); if (a.Count > 0) c.arms = a; c.passiveBoards = I(pl, "passiveBoards", c.passiveBoards); c.passiveTurns = I(pl, "passiveTurns", c.passiveTurns); }
             if (Has(root, "suggest", out var sg))
             {
-                c.perFloor = B(sg, "perFloor", c.perFloor); c.maxEvals = I(sg, "maxEvals", c.maxEvals);
+                c.perFloor = B(sg, "perFloor", c.perFloor); c.budgetAll = B(sg, "budgetAll", c.budgetAll); c.maxEvals = I(sg, "maxEvals", c.maxEvals);
                 if (Has(sg, "dials", out var dl))
                 {
                     void Rd(string k, Dial d) { if (!Has(dl, k, out var e)) return; d.use = B(e, "use", d.use); d.min = D(e, "min", d.min); d.max = D(e, "max", d.max); d.step = D(e, "step", d.step); }

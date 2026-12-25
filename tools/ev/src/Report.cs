@@ -28,7 +28,7 @@ namespace DkEv
             sb.AppendLine($"- 만든 때: {meta["date"]} · 규칙 코드 커밋: `{meta["commit"]}` · 표본 시드 {meta["seed"]}");
             sb.AppendLine($"- 가정(what-if, 게임 표에는 적용 안 됨): {(meta["overlay"].AsArray().Count == 0 ? "없음" : string.Join(" · ", meta["overlay"].AsArray().Select(x => "`" + x + "`")))}");
             sb.AppendLine($"- 플레이어 모델: {meta["policy"]}");
-            sb.AppendLine($"- 목표({MeasKo(meta)} {StatKo((string)meta["stat"])}): 일반층 ≤ {meta["tNormal"]} · 엘리트층 ≤ {meta["tElite"]} · 보스층 ≤ {meta["tBoss"]}");
+            sb.AppendLine($"- 목표({MeasKo(meta)} {StatKo((string)meta["stat"])}): 일반층 ≤ {meta["tNormal"]} · 엘리트층 ≤ {meta["tElite"]} · 보스층 ≤ {meta["tBoss"]}" + (meta["byAct"] is JsonNode bA ? " · 막별: " + bA.ToJsonString() : ""));
             sb.AppendLine("- 모든 층은 **체력이 가득 찬 채로** 들어간다고 보고 잰다. `맞은 피해` = 그 층에서 방어를 뚫고 들어온 양, `순손실` = 층 안 회복(유물·스킬)을 뺀 체력 감소 = 다음 층에 들고 가는 손해. 죽은 판의 순손실은 최대 체력.");
             sb.AppendLine();
             foreach (var kv in root["classes"].AsObject()) Class(sb, kv.Key, kv.Value.AsObject(), meta);
