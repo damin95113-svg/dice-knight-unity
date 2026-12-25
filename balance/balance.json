@@ -185,7 +185,7 @@
     "KillsPerCharge": 3,
     "MaxCharge": 1,
     "HealPct": 0.3,
-    "MonkHeal": 10
+    "MonkHeal": 7
   },
   "shop": {
     "ShopReroll": 10,
