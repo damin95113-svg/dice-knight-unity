@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- 기댓값 밸런스 도구: 게임 규칙(Assets/Scripts/Core)을 Unity 없이 그대로 컴파일한다. 빌드·실행: bash tools/ev/ev.sh -->
+  <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net8.0</TargetFramework><Nullable>disable</Nullable><LangVersion>latest</LangVersion><Optimize>true</Optimize><NoWarn>CS0414;CS0169;CS0649;CS0219;CS0162;CS8632</NoWarn><InvariantGlobalization>true</InvariantGlobalization><EnableDefaultCompileItems>false</EnableDefaultCompileItems><AssemblyName>DkEv</AssemblyName><ServerGarbageCollection>false</ServerGarbageCollection></PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../Assets/Scripts/Core/*.cs" />
+    <Compile Include="src/*.cs" />
+  </ItemGroup>
+</Project>

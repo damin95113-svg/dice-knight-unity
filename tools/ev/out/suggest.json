@@ -1,0 +1,36 @@
+{
+  "changes": {
+    "curve.ActAtkX": [
+      1.55,
+      0.65,
+      0.7,
+      0.85,
+      1
+    ],
+    "curve.AtkFixMul": [
+      1,
+      1.75,
+      1.65,
+      1.25,
+      1.2
+    ],
+    "stage.1.budget": 22,
+    "stage.2.budget": 30,
+    "stage.4.budget": 43,
+    "stage.5.budget": 24,
+    "stage.7.budget": 19,
+    "stage.10.budget": 64,
+    "stage.11.budget": 61,
+    "stage.13.budget": 31,
+    "stage.22.budget": 63,
+    "stage.29.budget": 44,
+    "mon.orc_chief.atk": 3,
+    "mon.lich.atk": 5,
+    "mon.iron_captain.atk": 4,
+    "mon.archmage.atk": 16,
+    "mon.rune_lord.atkL": 3,
+    "mon.blindking.atkL": 30,
+    "mon.winder.atkL": 10,
+    "mon.mirrorlord.atkL": 7
+  }
+}

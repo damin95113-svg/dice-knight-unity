@@ -1,0 +1,65 @@
+{
+  "_doc": "기댓값 밸런스 도구의 모든 가정. 키 설명은 tools/ev/README.md. 이 파일을 고쳐도 게임 표(balance/balance.json)는 바뀌지 않는다.",
+
+  "classes": ["knight"],
+  "hp": 50,
+  "seed": 1,
+  "overlay": {
+    "_doc": "가정(what-if): balance.json 경로와 같은 키 (밸런스 랩 LiveApply 형식). 예: \"curve.ActHeal\": 0, \"curve.AtkFixMul[2]\": 1.3, \"mon.orc.atk2\": 10, \"stage.7.budget\": 36, \"char.*.rerolls\": 3"
+  },
+
+  "samples": { "floors": 40, "sensitivity": 16, "synergy": 16, "placement": 16, "suggest": 16, "validate": 20, "fastScale": 0.4 },
+
+  "targets": { "measure": "net", "stat": "mean", "normal": 10, "elite": 14, "boss": 18, "tolerance": 1.5 },
+
+  "policy": {
+    "K": 6, "keepCands": 6, "rollBudget": 20, "exhaustive": 200, "allKeeps": false, "margin": 0.3,
+    "hpWeight": 2, "turnCost": 0.8,
+    "sensitivity": { "floors": [5, 10, 16, 22, 28], "hpWeights": [1, 3] },
+    "startCharge": 0.5,
+    "relicPick": "best",
+    "maxTurns": 150
+  },
+
+  "profiles": {
+    "_doc": "층 범위마다 그 층에 들어설 때의 빌드. bonusDice = 뼈 주사위(막 이동 보상), faces = 주사위별 새긴 눈, relics = 고유 유물 말고 가진 유물 수, dmgX = 유물 화력 배수(몹 체력 ÷ dmgX), blockAdd = 매 턴 덤 방어. 기본값은 QA 봇 런(기사, 2026-12-25)의 층별 진행을 따랐다.",
+    "default": [
+      { "floors": "1",     "bonusDice": 0, "faces": [3, 3, 3],       "relics": 0 },
+      { "floors": "2",     "bonusDice": 0, "faces": [4, 4, 3],       "relics": 0 },
+      { "floors": "3",     "bonusDice": 0, "faces": [4, 4, 4],       "relics": 0 },
+      { "floors": "4",     "bonusDice": 0, "faces": [5, 4, 4],       "relics": 1 },
+      { "floors": "5",     "bonusDice": 0, "faces": [5, 5, 4],       "relics": 1 },
+      { "floors": "6",     "bonusDice": 0, "faces": [5, 5, 5],       "relics": 2 },
+      { "floors": "7",     "bonusDice": 1, "faces": [5, 5, 5, 3],    "relics": 3 },
+      { "floors": "8",     "bonusDice": 1, "faces": [6, 6, 6, 5],    "relics": 3 },
+      { "floors": "9",     "bonusDice": 1, "faces": [6, 6, 6, 6],    "relics": 4 },
+      { "floors": "10",    "bonusDice": 1, "faces": [6, 6, 6, 6],    "relics": 5 },
+      { "floors": "11-12", "bonusDice": 1, "faces": [6, 6, 6, 6],    "relics": 6 },
+      { "floors": "13",    "bonusDice": 2, "faces": [6, 6, 6, 6, 3], "relics": 7 },
+      { "floors": "14",    "bonusDice": 2, "faces": [6, 6, 6, 6, 6], "relics": 8 },
+      { "floors": "15-16", "bonusDice": 2, "faces": [6, 6, 6, 6, 6], "relics": 9 },
+      { "floors": "17-18", "bonusDice": 2, "faces": [6, 6, 6, 6, 6], "relics": 10 },
+      { "floors": "19-21", "bonusDice": 2, "faces": [6, 6, 6, 6, 6], "relics": 11 },
+      { "floors": "22-24", "bonusDice": 2, "faces": [6, 6, 6, 6, 6], "relics": 12 },
+      { "floors": "25-27", "bonusDice": 2, "faces": [6, 6, 6, 6, 6], "relics": 13 },
+      { "floors": "28-30", "bonusDice": 2, "faces": [6, 6, 6, 6, 6], "relics": 14 }
+    ]
+  },
+
+  "budget": { "healPct": 0.4, "healWaste": 0.75, "surviveTarget": 0.9, "actHeal": "table", "runs": 20000, "maxHeals": 4 },
+
+  "synergy": { "attackersPerSupport": 3, "maxPairsPerAct": 14, "countA": 0, "countB": 1, "supports": [], "pairs": [] },
+
+  "placement": { "arms": ["noRules", "noInject"], "passiveBoards": 400, "passiveTurns": 8 },
+
+  "suggest": {
+    "perFloor": true,
+    "maxEvals": 3,
+    "dials": {
+      "atk":     { "use": true,  "min": 0.4, "max": 3.0, "step": 0.05 },
+      "hp":      { "use": false, "min": 0.6, "max": 1.6, "step": 0.05 },
+      "budget":  { "use": true,  "min": 0.6, "max": 1.8 },
+      "bossAtk": { "use": true,  "min": 0.3, "max": 2.5 }
+    }
+  }
+}
