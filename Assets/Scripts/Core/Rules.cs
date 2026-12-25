@@ -415,7 +415,7 @@ namespace DiceKnight
         // ActAtkX → balance/balance.json
         public static Mon Mk(string t, int s, State S)
         {
-            var m = MON[t]; double k = !m.boss && !m.elite ? NormHpK(s) : BigHpK(m, s); int hp = Act1Hp(m, s) > 0 ? Act1Hp(m, s) : m.jinx != null ? m.hp + 2 * Act(s) : m.hp2 > 0 && Act(s) >= 1 && !m.boss && !m.elite ? JsRound(m.hp2 * k / HpK(6)) : JsRound(m.hp * k);   // 흑마법 계열은 막마다 +2만   // ActHpX·BossHpX: 막별 체력 배율 (3막 이후 재밸런스 2026-12-22, BossHpX[1] = 2막 기준 1)
+            var m = MON[t]; double k = !m.boss && !m.elite ? NormHpK(s) : BigHpK(m, s); int hp = Act1Hp(m, s) > 0 ? Act1Hp(m, s) : m.jinx != null ? m.hp + 2 * Act(s) : m.hp2 > 0 && Act(s) >= 1 && !m.boss && !m.elite ? JsRound(m.hp2 * k / NormHpK(6)) : JsRound(m.hp * k);   // 흑마법 계열은 막마다 +2만   // ActHpX·BossHpX: 막별 체력 배율 (3막 이후 재밸런스 2026-12-22, BossHpX[1] = 2막 기준 1)
             return new Mon { t = t, hp = hp, max = hp, atk = m.jinx != null ? m.atk : m.atkL > 0 && (m.boss || m.elite) && Act(s) >= 2 && s < STAGES.Length ? m.atkL : m.atk2 > 0 && Act(s) >= 1 && !m.boss && !m.elite ? AtkFix(m.atk2, s) : Math.Max(m.atk >= 1 ? 1 : 0, JsRound(m.atk * (!m.boss && !m.elite ? NormAtkK(s) : BigAtkK(m, s)))), ban = m.ban ? (S != null ? RuneRoll(S) : 3) : 0, every = LateEvery(m, s), cd = m.every, armor = m.gold ? m.armor : Math.Max(m.armor, ActArmor[Math.Min(Act(s), ActArmor.Length - 1)]), heal = m.heal > 0 ? JsRound(m.heal * k / HealDiv(m, s)) : 0, rune = m.rune ? (S != null ? RuneRoll(S) : 3) : 0, shield = m.divine, sc = m.summonLag > 0 ? m.every + m.summonLag : 0 };
         }
 

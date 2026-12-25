@@ -18,8 +18,8 @@ public static partial class RulesTest
     static void ActFlatTests()
     {
         A(Enumerable.Range(0, 5).All(a => Enumerable.Range(0, 6).All(f => R.Mk("slime", a * 6 + f, null).hp == R.Mk("slime", a * 6, null).hp && R.Mk("slime", a * 6 + f, null).atk == R.Mk("slime", a * 6, null).atk)) && R.Mk("slime", 6, null).hp > R.Mk("slime", 0, null).hp && R.Mk("slime", 12, null).hp > R.Mk("slime", 11, null).hp, "act flat: same hp/atk on every floor of an act, rises between acts");
-        A(R.Mk("rat", 12, null).hp == R.JsRound(5 * R.NormHpK(12)) && R.Mk("blindking", 17, null).hp == R.JsRound(125 * (R.HpK(17) * (R.BossHp23 * R.BossHpX[2] / R.BossHpX[1]))), "act flat: normal mob = NormHpK, boss keeps floor curve");
-        A(Enumerable.Range(0, 6).All(f => R.Mk("goblin", f, null).hp == 12) && R.Mk("goblin", 6, null).hp == R.JsRound(13 * R.NormHpK(6)), "goblin act1 hp1 12, act2+ unchanged");
+        A(R.Mk("rat", 12, null).hp == R.JsRound(R.MON["rat"].hp * R.NormHpX[1]) && R.Mk("blindking", 17, null).hp == R.JsRound(R.MON["blindking"].hp * R.BossHp[1]) && R.Mk("slime", 0, null).hp == R.MON["slime"].hp && R.Mk("lich", 5, null).hp == R.MON["lich"].hp, "act flat: act 1 = base, act 2+ = base × act number (2막 = 칸 0)");
+        A(Enumerable.Range(0, 6).All(f => R.Mk("goblin", f, null).hp == 12) && R.Mk("goblin", 6, null).hp == R.MON["goblin"].hp2, "goblin act1 12, act2 = hp2");
     }
 
     [MenuItem("DiceKnight/Rules test")]
@@ -31,7 +31,7 @@ public static partial class RulesTest
         try
         {
             BalanceTable();   // 밸런스 표 ↔ Balance.g.cs (RulesTest.Balance.cs), 값을 바꾸는 테스트보다 먼저
-            if (Environment.GetEnvironmentVariable("DK_NOTEST") != "1") { int orcHp = R.MON["orc"].hp; A(orcHp == 36, "orc hp 36 " + orcHp); R.MON["orc"].hp = 24; var atkX = (double[])R.ActAtkX.Clone(); for (int i = 0; i < 3; i++) R.ActAtkX[i] = 1; var flat = (int[])R.ActFlat.Clone(); for (int i = 0; i < flat.Length; i++) R.ActFlat[i] = 0; try { Parity(); Asserts(); TutorialReplay(); RuneWithinFaces(); DarkMages(); Acts(); Acts45Tests(); GimTests(); LateTests(); NewRelics(); Relics50(); Rarity(); Batch1217b(); MetaTests(); EmberTests(); CharUniques(); AchTests(); Relics180(); ShopTests(); EndlessTests(); AscendTests(); KShieldTargetTests(); LuckTests(); } finally { R.MON["orc"].hp = orcHp; for (int i = 0; i < 3; i++) R.ActAtkX[i] = atkX[i]; for (int i = 0; i < flat.Length; i++) R.ActFlat[i] = flat[i]; } ActAtk(); EliteTests(); BreakTests(); ActFlatTests(); BossClearTests(); LiveTests(); EnchantTests(); }   // 오크 = 옛 체력 24 허수아비, 막별 공격 배수 1·막별 체력 고정(ActFlat) 끔으로 단위 검사 (웹판 대조가 층 곡선 전제) (실제 게임: 오크 36, ActAtkX). ActAtk가 실제 배수를 잰다. DK_NOTEST=1: 봇 측정만
+            if (Environment.GetEnvironmentVariable("DK_NOTEST") != "1") { var undoBase = UseLegacyBase(); int orcHp = R.MON["orc"].hp; A(orcHp == 36, "orc hp 36 " + orcHp); R.MON["orc"].hp = 24; var atkX = (double[])R.ActAtkX.Clone(); for (int i = 0; i < 3; i++) R.ActAtkX[i] = 1; var flat = (int[])R.ActFlat.Clone(); for (int i = 0; i < flat.Length; i++) R.ActFlat[i] = 0; try { Parity(); Asserts(); TutorialReplay(); RuneWithinFaces(); DarkMages(); Acts(); Acts45Tests(); GimTests(); LateTests(); NewRelics(); Relics50(); Rarity(); Batch1217b(); MetaTests(); EmberTests(); CharUniques(); AchTests(); Relics180(); ShopTests(); EndlessTests(); AscendTests(); KShieldTargetTests(); LuckTests(); } finally { R.MON["orc"].hp = orcHp; for (int i = 0; i < 3; i++) R.ActAtkX[i] = atkX[i]; for (int i = 0; i < flat.Length; i++) R.ActFlat[i] = flat[i]; undoBase(); } ActAtk(); EliteTests(); BreakTests(); ActFlatTests(); BossClearTests(); LiveTests(); EnchantTests(); }   // 오크 = 옛 체력 24 허수아비, 막별 공격 배수 1·막별 체력 고정(ActFlat) 끔으로 단위 검사 (웹판 대조가 층 곡선 전제) (실제 게임: 오크 36, ActAtkX). ActAtk가 실제 배수를 잰다. DK_NOTEST=1: 봇 측정만
             R.UniqueOn = Environment.GetEnvironmentVariable("DK_NOUNIQUE") != "1";   // 고유 유물 없이 측정 (옛 시작 유물 제안)
             var sw = Environment.GetEnvironmentVariable("DK_SWEEP");
             var rl = Environment.GetEnvironmentVariable("DK_RELICS");   // 예: DK_RELICS="none,allin,ricochet" — 시작 유물을 고정해 하나씩 잰다
@@ -140,10 +140,10 @@ public static partial class RulesTest
             var (t, st) = probe[i]; int now = R.Mk(t, st, null).atk; line.Add($"{t}@{st + 1}층 {before[i]}→{now}");
             if (R.MON[t].atk2 > 0 && R.Act(st) >= 1) A(now == before[i] && now == R.AtkFix(R.MON[t].atk2, st), "fixed atk " + t + "@" + st + " " + now);   // 2막부터 고정 공격 (사용자 2026-12-22): 배수와 무관
             else if (R.MON[t].atkL > 0 && R.Act(st) >= 2) A(now == R.MON[t].atkL, "late fixed boss atk " + t + "@" + st + " " + now);   // 3~5막 보스 고정 공격 (2026-12-24 최악 피해 상한)
-            else if (R.MON[t].boss || R.MON[t].elite) A(now == before[i] && now == Math.Max(1, R.JsRound(R.MON[t].atk * (R.MON[t].boss ? R.BossAtk : R.EliteAtk)[R.Act(st)])), "boss/elite atk = act number " + t + "@" + st + " " + before[i] + "->" + now);   // 보스·엘리트는 막별 숫자 하나 (사용자 2026-12-26 "막별로 전부 고정")
+            else if (R.MON[t].boss || R.MON[t].elite) A(now == before[i] && now == Math.Max(1, R.JsRound(R.MON[t].atk * (R.Act(st) == 0 ? 1 : (R.MON[t].boss ? R.BossAtk : R.EliteAtk)[R.Act(st) - 1]))), "boss/elite atk = act number " + t + "@" + st + " " + before[i] + "->" + now);   // 보스·엘리트는 막별 숫자 하나 (사용자 2026-12-26 "막별로 전부 고정")
             else if (R.MON[t].jinx == null) A(now == Math.Max(before[i] >= 1 ? 1 : 0, R.JsRound(before[i] * ax[R.Act(st)])) || Math.Abs(now - before[i] * ax[R.Act(st)]) <= 1, "act atk x " + t + "@" + st + " " + before[i] + "->" + now);
         }
-        { var bh = (double[])R.EliteHp.Clone(); R.EliteHp[1] *= 2; int h2 = R.Mk("iron_captain", 8, null).hp, h3 = R.Mk("iron_captain", 11, null).hp; R.EliteHp[1] = bh[1]; A(h2 == h3 && h2 > R.Mk("iron_captain", 11, null).hp, "elite hp fixed within act + EliteHp key " + h2 + "/" + h3); }
+        { var bh = (double[])R.EliteHp.Clone(); R.EliteHp[0] *= 2; int h2 = R.Mk("iron_captain", 8, null).hp, h3 = R.Mk("iron_captain", 11, null).hp; R.EliteHp[0] = bh[0]; A(h2 == h3 && h2 > R.Mk("iron_captain", 11, null).hp, "elite hp fixed within act + EliteHp key " + h2 + "/" + h3); }
         A(R.Mk("orc", 0, null).atk <= R.JsRound(R.MON["orc"].atk * R.NormAtkK(0)) && R.Mk("orc", 6, null).atk < R.JsRound(R.MON["orc"].atk * R.AtkK(6)) && R.Mk("orc", 12, null).atk >= 1, "act atk lowers each act");
         Debug.Log("ACT ATK " + string.Join(" · ", line));
     }
