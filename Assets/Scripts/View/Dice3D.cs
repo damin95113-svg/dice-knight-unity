@@ -253,7 +253,7 @@ namespace DiceKnight
             public SpriteRenderer shadow, ringG, ringV, outline, relicRing; public GameObject lockGo; public SpriteRenderer[] lockParts;
             public Vector3 pos; public float size = DIE, h, jump, arc, spin, spinZ, punch = 1, hoverK, glow, shadowK = 1, lift;
             public Quaternion rot = Quaternion.identity, tilt = Quaternion.identity, wobQ = Quaternion.identity;
-            public bool rolled, gone, busy, dragging, visible, dirty, stateInit, lockedShown, curseShown, hint, hovered, bonus, appliedBonus, tinted, spotSet, bound, rusty, appliedRusty; public string kind, appliedKind; public TextMesh turnsT;
+            public bool rolled, gone, busy, dragging, visible, dirty, stateInit, lockedShown, curseShown, hint, hovered, bonus, appliedBonus, tinted, spotSet, bound, rusty, appliedRusty; public string kind, appliedKind, ench, appliedEnch; public TextMesh turnsT;
             public int homeAt = Rules.Tray, cell = -1, spot; public Vector2 jit; public float roll;
             public Vector3 tgt; public float tgtSize = DIE; public Coroutine co;
             public float hintA, ringGA, ringGS = 1, ringVA, ringFlash = 1; public float appliedGlow = -1; public Color glowCol = Pal.Gold; public int faces = 6; public bool appliedCurse;
@@ -360,7 +360,7 @@ namespace DiceKnight
         // 잠금·저주 표시 (B05). 처음 보이는 때는 애니메이션 없이 바로.
         void UpdateState(D d, Die sd)
         {
-            bool lk = sd.locked && !sd.curse || sd.bound, cs = sd.curse; d.bonus = sd.bonus; d.kind = sd.kind; d.bound = sd.bound; d.rusty = sd.rusty;
+            bool lk = sd.locked && !sd.curse || sd.bound, cs = sd.curse; d.bonus = sd.bonus; d.kind = sd.kind; d.ench = sd.ench; d.bound = sd.bound; d.rusty = sd.rusty;
             d.relicRing.enabled = sd.bonus && !sd.kept && !sd.curse;   // 유물·보상으로 얻은 추가 주사위
             if (!d.stateInit)
             {
@@ -870,10 +870,10 @@ namespace DiceKnight
                 // 링
                 d.ringG.enabled = d.ringGA > .01f; if (d.ringG.enabled) { var c = Pal.Gold; c.a = d.ringGA * d.ringFlash; d.ringG.color = c; d.ringG.transform.localScale = Vector3.one * d.ringGS; }
                 d.ringV.enabled = d.ringVA > .01f; if (d.ringV.enabled) { var c = Pal.Violet; c.a = d.ringVA * d.ringFlash; d.ringV.color = c; }
-                if (!d.tinted || d.appliedKind != d.kind || d.appliedGlow != d.glow || d.appliedCurse != d.curseShown || d.appliedBonus != d.bonus || d.appliedRusty != d.rusty)
+                if (!d.tinted || d.appliedKind != d.kind || d.appliedGlow != d.glow || d.appliedCurse != d.curseShown || d.appliedBonus != d.bonus || d.appliedRusty != d.rusty || d.appliedEnch != d.ench)
                 {
-                    d.tinted = true; d.appliedKind = d.kind; d.appliedGlow = d.glow; d.appliedCurse = d.curseShown; d.appliedBonus = d.bonus; d.appliedRusty = d.rusty; d.mr.GetPropertyBlock(mpb);
-                    mpb.SetColor("_Color", d.rusty ? RustTint : d.curseShown ? CurseTint : d.kind != null ? Color.Lerp(Color.white, KindCol(d.kind), .8f) : DieTint(d.i)); mpb.SetColor("_EmissionColor", d.glowCol * (d.glow * .55f)); d.mr.SetPropertyBlock(mpb);
+                    d.tinted = true; d.appliedKind = d.kind; d.appliedGlow = d.glow; d.appliedCurse = d.curseShown; d.appliedBonus = d.bonus; d.appliedRusty = d.rusty; d.appliedEnch = d.ench; d.mr.GetPropertyBlock(mpb);
+                    mpb.SetColor("_Color", d.rusty ? RustTint : d.curseShown ? CurseTint : d.kind != null ? Color.Lerp(Color.white, KindCol(d.kind), .8f) : d.ench != null ? Color.Lerp(Color.white, Gfx.Hex(Rules.EnchColor(d.ench)), .55f) : DieTint(d.i));   // 인첸트 주사위는 그 색 (Core/Enchant.cs) mpb.SetColor("_EmissionColor", d.glowCol * (d.glow * .55f)); d.mr.SetPropertyBlock(mpb);
                 }
             }
         }

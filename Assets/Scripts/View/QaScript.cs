@@ -58,6 +58,8 @@ namespace DiceKnight
                 ("UI_forge", UiShot("UI_forge", new[] { 4, 4, 3 }, ov => ov.QaForge(S))),
                 ("FORGE_fx", UiShot("FORGE_fx_end", new[] { 4, 4, 3 }, ov => { S.scrap = 40; Overlays.QaCarveRow = 2; Overlays.QaFxShot = "FORGE_fx"; return ov.QaForge(S); })),   // 새기기 연출 연속 66장 (2프레임 간격)
                 ("FORGE_fx2", UiShot("FORGE_fx2_end", new[] { 4, 4, 3 }, ov => { foreach (var id in new[] { "oath", "fourth" }) if (!S.relics.Contains(id)) S.relics.Add(id); S.scrap = 40; Overlays.QaCarveRow = 0; Overlays.QaFxShot = "FORGE_fx2"; return ov.QaForge(S); })),   // 두 단
+                ("UI_enchant", UiShot("UI_enchant", new[] { 4, 4, 3 }, ov => { S.scrap = 80; S.ench = new[] { "poison", null, "fire" }; Overlays.QaEnchMode = true; return ov.QaForge(S); })),   // 대장장이 인첸트 탭 (Core/Enchant.cs)
+                ("UI_enchpick", UiShot("UI_enchpick", new[] { 4, 4, 3 }, ov => { S.scrap = 80; Overlays.QaEnchMode = true; Overlays.QaEnchPick = 1; return ov.QaForge(S); })),   // 인첸트 고르기 창
                 ("UI_forge2", UiShot("UI_forge2", new[] { 4, 4, 3 }, ov => { S.relics.Add("oath"); S.relics.Add("fourth"); return ov.QaForge(S); })),   // 주사위 6개 → 2단
                 ("UI_break", BreakShot()),
                 ("UI_break_reroll", BreakRerollShot()),   // 쉼터 다시 굴리기: 고를 차례(1 → 들어가기/다시 굴리기) → 다시 굴려 3, 버튼 잠김
