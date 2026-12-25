@@ -20,6 +20,7 @@ namespace DiceKnight
         public bool royal, kguard;   // 눈먼 왕(근위대 보스) / 왕의 근위대 (사용자 2026-12-20)
         public bool gold;   // 황금 고블린: 맞을 때마다 쇠조각을 떨구고, 한 번 행동하면 쇠조각을 훔쳐 달아난다 (사용자 2026-12-19)
         public bool elite;   // 엘리트: 각 막 3층 가운데 열에 홀로 선다 (보스처럼 자리 잡지만 막 보스는 아님). 쓰러뜨린 뒤 보상 3택 1 (사용자 2026-12-21)
+        public int pscrap;   // 퍼펙트 처치 쇠조각 (3~10, 사용자 2026-12-25: 쇠조각은 퍼펙트로만)
         public int barb;   // 가시: 주사위 공격에 맞을 때마다 플레이어에게 이만큼 되찌른다, 방어로 먼저 막힌다 (사용자 2026-12-20)
     }
 
@@ -825,7 +826,7 @@ namespace DiceKnight
                 d = Gate(S, c, m, d, ev); d = Cap45(S, c, m, d, dice, ev); if (d <= 0) return 0;   // 4·5막 한 턴 피해 상한 (방벽 석상·거울 군주·종지기)
                 bool first = !carry;   // 눈 합 퍼펙트는 이 공격이 처음 맞힌 적만
                 ev.Add(new Ev { k = "dmg", c = c, v = d, b = carry ? 1 : 0 }); m.hurt = true; carry = true; if (dice && Has(S, "venom")) m.psn = VenomTurns;   // 독 바른 단검
-                if (MON[m.t].gold) { S.scrap += GoldHit; S.scrapGold += GoldHit; ev.Add(new Ev { k = "coin", c = c, v = GoldHit }); }   // 황금 고블린: 맞을 때마다 떨군다   // b = 1: 관통·여력으로 넘어간 피해 (같은 공격을 두 번 세지 않게)
+                // b = 1: 관통·여력으로 넘어간 피해 (같은 공격을 두 번 세지 않게)
                 if (dice && MON[m.t].barb > 0) { int bb = Math.Min(S.block, MON[m.t].barb); S.block -= bb; S.hp -= MON[m.t].barb - bb; ev.Add(new Ev { k = "barb", c = c, v = MON[m.t].barb - bb, b = bb }); }   // 가시 기사: 주사위 공격에 맞을 때마다 되찌른다 (방어 먼저)
                 if (dice && !m.met && Has(S, "firstcontact")) { m.met = true; if (!MON[m.t].boss && d < m.hp) { m.cd++; ev.Add(new Ev { k = "delay", c = c, t = "firstcontact" }); } }   // 초면에 실례
                 if (MON[m.t].brittle && m.armor > 0) { m.armor = 0; ev.Add(new Ev { k = "crack", c = c }); }
@@ -833,11 +834,10 @@ namespace DiceKnight
                 if (d < m.hp) { if (!(dice && Has(S, "finisher") && !MON[m.t].boss && m.hp - d <= 4)) { m.hp -= d; Kindle(S, m); GimHurt(S, c, m, ev); return 0; } fin = true; d = m.hp; Flash(ev, "finisher"); }   // 마무리 일격 (퍼펙트 아님)
                 if (GimUndying(S, c, m, d, ex0 && !fin, ev)) return 0;   // 불사: 처음 쓰러질 때 일어선다 (퍼펙트면 못 일어선다)
                 int hp0 = m.hp; bool pip = PerfectPipSum && dice && first && vals.Sum() == hp0;   // 눈 합 퍼펙트: 배수·유물·방어 전 눈 합 == 남은 체력이면 넘쳐도 퍼펙트
-                dmg = d - m.hp; m.hp = 0; col.RemoveAt(0); bool exact = (dmg == 0 || pip) && !fin; S.chargeEv = false; Perfect(S, exact, dice, !m.noScrap || MON[m.t].boss, c, hp0); if (S.chargeEv) ev.Add(new Ev { k = "charge" });
+                dmg = d - m.hp; m.hp = 0; col.RemoveAt(0); bool exact = (dmg == 0 || pip) && !fin; S.chargeEv = false; Perfect(S, exact, dice, !m.noScrap || MON[m.t].boss, c, hp0, m.t); if (S.chargeEv) ev.Add(new Ev { k = "charge" });
                 if (dice && !exact && Ch(S).recoil && dmg > 0 && first) { int rc = (dmg + 1) / 2; S.hp -= rc; ev.Add(new Ev { k = "barb", c = c, v = rc, b = 0 }); }   // 도박사: 퍼펙트가 아닌 처치는 넘친 피해의 절반(올림)만큼 자기가 맞는다 (2026-12-25) (방어 무시, 가시 연출)   // 파편은 남은 체력 기준 (넘친 배수로 커지지 않게)
                 ev.Add(new Ev { k = "kill", c = c, t = m.t, v = dmg, b = exact ? S.pchain : 0 });   // v = 넘친 피해, b = 퍼펙트 콤보 (0 = 퍼펙트 아님)
-                if (MON[m.t].boss) { S.scrap += ScrapBoss; S.scrapBoss += ScrapBoss; } else if (!m.noScrap) { S.scrap += ScrapKill; S.scrapKill += ScrapKill; }
-                if (MON[m.t].gold) { int gb = GoldBonus(S.stage); S.scrap += gb; S.scrapGold += gb; ev.Add(new Ev { k = "coin", c = c, v = gb, b = 1 }); }   // 처치 보너스 (b = 1)
+                // 처치·보스·황금 고블린 쇠조각 없음: 쇠조각은 퍼펙트로만 (사용자 2026-12-25)
                 var sp = MON[m.t].split; if (sp == null && col.Count > 0) SetHold(S, c); else if (col.Count == 0 && Held(S, c)) S.hold[c] = false;
                 if (sp != null) { for (int k = 0; k < 2 && col.Count < S.rows; k++) { var piece = Mk(sp, S.stage, S); piece.noScrap = true; col.Insert(0, piece); } ev.Add(new Ev { k = "split", c = c }); }
                 OnKill(S, c, ev); LateMuteCheck(S); FxKill(S, c, m, dmg, exact, dice, vals.Count == 1, ev); Death45(S, c, m, dmg, exact, dice, ev); GimKill(S, c, m, ev);
@@ -851,13 +851,14 @@ namespace DiceKnight
         }
         // 퍼펙트 콤보: 남은 체력과 정확히 같은 피해(또는 주사위 눈의 합)로 처치하면 콤보 +1, 쇠조각 = min(콤보, PerfectCap). 주사위 공격으로 넘치게 잡으면 콤보가 끊긴다 (유물 피해는 끊지 않는다)
         // 퍼펙트를 기록하는 유일한 곳: 콤보·쇠조각·파편 큐
-        static void Perfect(State S, bool exact, bool dice, bool pays, int c, int d)   // pays: 쇠조각 없는 적(분열 조각)은 콤보만
+        public static int PerfectScrap(string t) => t != null && MON.TryGetValue(t, out var md) && md.pscrap > 0 ? md.pscrap : 3;
+        static void Perfect(State S, bool exact, bool dice, bool pays, int c, int d, string t)   // pays: 쇠조각 없는 적(분열 조각)은 콤보만
         {
             if (!exact) { if (dice) S.pchain = 0; return; }
             S.perfects++; S.pfloor++; S.pchain++; S.pbest = Math.Max(S.pbest, S.pchain);
             if (Ch(S).chargeBy == "perfect" && S.charge < ChargeCap(S)) { S.charge++; S.chargeEv = true; }   // 도적·도박사: 퍼펙트 한 번에 충전 1 (Ev는 Hit이 붙인다)
             if (PerfectSplash && S.splashQ != null && d / 2 > 0) S.splashQ.Add((c, d / 2));   // 퍼펙트 파편: 처치 피해의 절반이 양옆 열 앞 적에게 (내 턴에만, 적 턴엔 큐가 null)
-            if (!pays) return; int b = Math.Min(S.pchain, PerfectCap); S.scrap += b; S.scrapPerfect += b;
+            if (!pays) return; int b = PerfectScrap(t); S.scrap += b; S.scrapPerfect += b;   // 쇠조각은 퍼펙트로만, 몹마다 3~10 (사용자 2026-12-25)
         }
         // 처치 공통: 스킬 충전(사냥 나팔은 층마다 첫 충전 2킬), 흡혈, 연쇄 번개 큐
         // 다음 충전까지 필요한 처치 수 (사냥 나팔: 층마다 첫 충전은 2)
@@ -1294,7 +1295,7 @@ namespace DiceKnight
             if (id == "elite_charge" && ChargeCap(S) < ChargeMax) S.chargeUp++;
         }
         // 층 돌파 쇠조각: 상점 전에 먼저 준다 (같은 층에 두 번 주지 않는다)
-        public static void PayFloor(State S) { if (S.paidStage == S.stage) return; S.paidStage = S.stage; int f = ScrapFloor(S.stage); S.scrap += f; S.scrapFloor += f; }
+        public static void PayFloor(State S) { if (S.paidStage == S.stage) return; S.paidStage = S.stage; }   // 층 돌파 쇠조각 없음 (사용자 2026-12-25: 쇠조각은 퍼펙트로만). paidStage는 막 경계 판정(FaceCap 등)에 그대로 쓴다
         public static void NextStage(State S) { FxClear(S); PayFloor(S); S.shop = null; S.stage++; StartStage(S); }
     }
 }
