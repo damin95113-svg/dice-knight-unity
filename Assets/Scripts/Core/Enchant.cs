@@ -24,7 +24,7 @@ namespace DiceKnight
         public const double FireMult = .5, DarkCut = .3, BoltSide = .2, BoltAll = .3;
 
         public static string EnchName(string e) => e == "poison" ? "독" : e == "confuse" ? "혼란" : e == "fire" ? "화염" : e == "dark" ? "어둠" : e == "bolt" ? "번개" : "";
-        public static uint EnchColor(string e) => e == "poison" ? 0x8fd16au : e == "confuse" ? 0xc58cf0u : e == "fire" ? 0xff7a3au : e == "dark" ? 0x5b4a8au : e == "bolt" ? 0x7fd8ffu : 0xffffffu;
+        public static uint EnchColor(string e) => e == "poison" ? 0x8fd16au : e == "confuse" ? 0xc58cf0u : e == "fire" ? 0xff7a3au : e == "dark" ? 0x9a86d6u : e == "bolt" ? 0x7fd8ffu : 0xffffffu;
         public static string EnchDesc(string e) =>
             e == "poison" ? "족보에 독 2개↑: 맞은 적 독 (" + VenomTurns + "턴 동안 " + VenomDmg + ")" :
             e == "confuse" ? "족보에 혼란 2개↑: 맞은 적 한 턴 기절" :

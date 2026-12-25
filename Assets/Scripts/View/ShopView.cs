@@ -279,7 +279,7 @@ namespace DiceKnight
             var modeB = new Btn(panel, new Vector2(7.58f - Ds.BtnClose.x - .2f, TitleY), Ds.BtnClose, Pal.Btn, Pal.Line, B + 5, "mode"); Ui.ArtBox(modeB.box, "shop_close_btn"); var modeT = modeB.Label("인첸트 [E]", Ds.T24, Pal.Ink, Ds.At(Ds.CloseLabel, Ds.T24)); modeB.click = () => enchMode = !enchMode; btns.Add(modeB);   // 눈 새기기 ↔ 인첸트 (닫기 왼쪽)   // 위 틀 위, 제목과 같은 높이 (오른쪽 모서리 장식 왼쪽 20)
             string carveHint = "주사위마다 따로 · 새 주사위는 1~3부터 · 이번 런 한정 · 1~" + Mathf.Min(N, 9) + " 키", enchHint = "족보를 이룬 주사위에 같은 인첸트가 모이면 발동 · " + Rules.EnchCost + " 쇠조각 · 이번 런 한정";
             var hintT = Gfx.Text(panel, carveHint, Ds.T24, Pal.Mute, B + 5, new Vector3(0, HintY, 0)); bool shownMode = false;
-            var fv = new FaceV[N]; var rb = new Btn[N]; var lab = new TextMesh[N]; var cnt = new TextMesh[N]; var costT = new TextMesh[N]; var cdia = new SpriteRenderer[N];
+            var fv = new FaceV[N]; var rb = new Btn[N]; var lab = new TextMesh[N]; var cnt = new TextMesh[N]; var costT = new TextMesh[N]; var encT = new TextMesh[N]; var cdia = new SpriteRenderer[N];
             var rowsT = Gfx.Go("rows", panel).transform;   // 줄 묶음 (판 원점 그대로: Btn 판정 좌표 같음). 새기기 연출 동안 어둡게
             for (int r = 0; r < N; r++)
             {
@@ -287,6 +287,7 @@ namespace DiceKnight
                 Gfx.TextS(rowsT, "주사위 " + (r + 1), Ds.T24, Pal.Ink, B + 5, new Vector3(L, y + .14f, 0), TextAnchor.MiddleLeft);   // 이름 24 · 4 · 눈 범위 24
                 cnt[r] = Gfx.Text(rowsT, "", Ds.T24, Pal.Mute, B + 5, new Vector3(L, y - .14f, 0), TextAnchor.MiddleLeft);
                 fv[r] = new FaceV(rowsT, s, B + 5, new Vector3(L + lw + s / 2, y, 0));
+                encT[r] = cols == 1 ? Gfx.TextS(rowsT, "", Ds.T24, Pal.Ivory, B + 5, new Vector3(L + colW + .3f, y, 0), TextAnchor.MiddleLeft) : Gfx.TextS(rowsT, "", Ds.T24, Pal.Ivory, B + 6, new Vector3(L + lw + s / 2, y + s / 2 + .16f, 0));   // 인첸트 이름: 한 단이면 버튼 오른쪽, 두 단이면 눈 위
                 var b = rb[r] = new Btn(rowsT, new Vector2(L + colW - bw / 2, y), cols == 1 ? Ds.BtnWood : Ds.BtnWoodS * (s / .8f), Pal.Btn, Pal.Ember, B + 5, "carve"); if (s >= .78f) Ui.ArtBox(b.box, cols == 1 ? "shop_carve_btn" : "shop_carve_btn_s");   // 2단(.8배)은 작은 그림, 더 작으면 기존 상자
                 lab[r] = b.Label("", Ds.T24, Pal.Ink, default, cols == 1 ? TextAnchor.MiddleCenter : TextAnchor.MiddleLeft);
                 cdia[r] = Ui.Diamond(b.root, .14f, Pal.Ember, B + 8); costT[r] = b.Label("", Ds.T24, Pal.Ember, default, TextAnchor.MiddleLeft);
@@ -296,7 +297,7 @@ namespace DiceKnight
             {
                 int f = S.faces[r], c = enchMode ? Rules.EnchCost : Rules.CarveRunCost(S, r); bool can = enchMode ? S.scrap >= Rules.EnchCost : Rules.CanCarveRun(S, r); Color cc = can ? Pal.Ember : Pal.Red; string en = Rules.EnchOf(S, r);
                 fv[r].Set(f, false, null, 0); if (en != null) fv[r].Heat(Gfx.Hex(Rules.EnchColor(en)), .5f); else fv[r].Heat(Pal.Gold, f >= 6 ? .35f : 0);   // 다 새긴 주사위는 금빛, 인첸트는 그 색
-                Ui.Set(cnt[r], "눈 1~" + f + (en != null ? " · " + Rules.EnchName(en) : ""));
+                Ui.Set(cnt[r], "눈 1~" + f); Ui.Set(encT[r], en != null ? Rules.EnchName(en) + (cols == 1 ? " 인첸트" : "") : ""); if (en != null) encT[r].color = Gfx.Hex(Rules.EnchColor(en));
                 // 큰 버튼(한 단): 이름 24 · 4 · 값 24 두 줄. 작은 버튼(두 단): 이름 · 12 · 마름모 · 값 한 줄 (면 높이 44px). 글자 자리 = 버튼 면 가운데
                 string lt = enchMode ? (en != null ? "바꾸기" : "인첸트") + (cols == 1 && r < 9 ? " [" + (r + 1) + "]" : "") : c < 0 ? (f < 6 ? "눈 6은 2막부터" : "완성") : "눈 " + (f + 1) + " 새기기" + (cols == 1 && r < 9 ? " [" + (r + 1) + "]" : ""), ct = c < 0 ? "" : c.ToString();
                 Ui.Set(lab[r], lt); Ui.Set(costT[r], ct); costT[r].color = cdia[r].color = cc; cdia[r].enabled = c >= 0;
@@ -373,7 +374,7 @@ namespace DiceKnight
             float H = .9f + n * Pitch + .2f, top = H / 2;
             Ui.MakeBox(root, new Vector2(W, H), Pal.Panel, Pal.Ember, B);
             string cur = Rules.EnchOf(S, die);
-            Gfx.TextS(root, "주사위 " + (die + 1) + " 인첸트" + (cur != null ? " (지금 " + Rules.EnchName(cur) + ")" : "") + " · " + Rules.EnchCost + " 쇠조각 · Esc 취소", Ds.T24, Pal.Pip, B + 3, new Vector3(0, top - .45f, 0));
+            Gfx.TextS(root, "주사위 " + (die + 1) + " 인첸트" + (cur != null ? " (지금 " + Rules.EnchName(cur) + ")" : "") + " · " + Rules.EnchCost + " 쇠조각 · Esc 취소", Ds.T24, Pal.Ivory, B + 3, new Vector3(0, top - .45f, 0));
             var bs = new List<Btn>(); string pick = null; bool cancel = false;
             for (int i = 0; i < n; i++)
             {
