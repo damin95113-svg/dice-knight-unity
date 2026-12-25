@@ -7,7 +7,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Gothic+A1:wght@900&family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700;800&family=Nanum+Gothic+Coding:wght@400;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="lab.css">
 </head>
 <body>
@@ -41,6 +41,7 @@
       <button data-tab="log">기록</button>
       <button data-tab="chat">대화 <span id="nchat"></span></button>
       <button data-tab="bug">버그·요청 <span id="nbug"></span></button>
+      <button data-tab="notes">패치노트</button>
     </nav>
     <div id="tab-edit" class="tab">
       <div id="toolbar">
@@ -89,9 +90,17 @@
       <div class="seg pfs" role="group" id="bugfil"></div>
       <div id="bugl"></div>
     </div>
+    <div id="tab-notes" class="tab" hidden>
+      <div id="pnhead">
+        <div class="seg pfs" role="group" id="pnfil"></div>
+        <div id="pndates"></div>
+      </div>
+      <div id="pnl"></div>
+    </div>
   </aside>
 </main>
 <div id="toast" role="status" aria-live="polite"></div>
+<script src="notes.js"></script>
 <script src="lab.js"></script>
 </body>
 </html>
