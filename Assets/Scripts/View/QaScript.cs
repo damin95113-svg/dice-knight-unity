@@ -58,9 +58,10 @@ namespace DiceKnight
                 ("UI_forge", UiShot("UI_forge", new[] { 4, 4, 3 }, ov => ov.QaForge(S))),
                 ("FORGE_fx", UiShot("FORGE_fx_end", new[] { 4, 4, 3 }, ov => { S.scrap = 40; Overlays.QaCarveRow = 2; Overlays.QaFxShot = "FORGE_fx"; return ov.QaForge(S); })),   // 새기기 연출 연속 66장 (2프레임 간격)
                 ("FORGE_fx2", UiShot("FORGE_fx2_end", new[] { 4, 4, 3 }, ov => { foreach (var id in new[] { "oath", "fourth" }) if (!S.relics.Contains(id)) S.relics.Add(id); S.scrap = 40; Overlays.QaCarveRow = 0; Overlays.QaFxShot = "FORGE_fx2"; return ov.QaForge(S); })),   // 두 단
-                ("UI_enchant", UiShot("UI_enchant", new[] { 4, 4, 3 }, ov => { S.scrap = 80; S.ench = new[] { "poison", null, "fire" }; Overlays.QaEnchMode = true; return ov.QaForge(S); })),   // 대장장이 인첸트 탭 (Core/Enchant.cs)
-                ("UI_enchpick", UiShot("UI_enchpick", new[] { 4, 4, 3 }, ov => { S.scrap = 80; Overlays.QaEnchMode = true; Overlays.QaEnchPick = 1; return ov.QaForge(S); })),   // 인첸트 고르기 창
+                ("UI_enchant", UiShot("UI_enchant", new[] { 4, 4, 3 }, ov => { S.scrap = 80; S.ench = new[] { "poison", null, null }; S.enchOffer = new[] { "poison", "confuse", "dark" }; S.enchOfferStage = S.stage; Overlays.QaEnchMode = true; return ov.QaForge(S); })),   // 대장장이 인첸트 화면: 카드 셋 · 탭 2 (기본) · 주사위 1은 이미 걸림 (Core/Enchant.cs)
+                ("UI_enchtier", UiShot("UI_enchtier", new[] { 4, 4, 3 }, ov => { S.scrap = 20; S.enchOffer = new[] { "bolt", "fire", "steel" }; S.enchOfferStage = S.stage; Overlays.QaEnchMode = true; Overlays.QaEnchSel = "fire"; Overlays.QaEnchTier = 3; return ov.QaForge(S); })),   // 화염 카드 · 탭 3 고른 모습, 쇠조각이 모자라 값이 붉다
                 ("UI_forge2", UiShot("UI_forge2", new[] { 4, 4, 3 }, ov => { S.relics.Add("oath"); S.relics.Add("fourth"); return ov.QaForge(S); })),   // 주사위 6개 → 2단
+                ("UI_enchant6", UiShot("UI_enchant6", new[] { 4, 4, 3 }, ov => { S.scrap = 80; S.enchOffer = new[] { "pierce", "steel", "bolt" }; S.enchOfferStage = S.stage; Overlays.QaEnchMode = true; Overlays.QaEnchSel = "steel"; Overlays.QaEnchTier = 1; return ov.QaForge(S); })),   // 주사위 6개 (UI_forge2 가 유물을 더한 뒤): 작은 버튼 한 줄, 강철 카드 · 탭 1 (효과 없음)
                 ("UI_break", BreakShot()),
                 ("UI_break_reroll", BreakRerollShot()),   // 쉼터 다시 굴리기: 고를 차례(1 → 들어가기/다시 굴리기) → 다시 굴려 3, 버튼 잠김
                 ("BREAK_flow", BreakFlow()),   // 쉼터 굴림 → 보물상자 화면 넘어가는 사이 (전투판 네모 비침 수정 확인)

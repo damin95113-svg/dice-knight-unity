@@ -405,7 +405,7 @@ namespace DiceKnight
         {
             var t = (State)s.GetType().GetMethod("MemberwiseClone", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).Invoke(s, null);
             t.faces = (int[])s.faces.Clone(); t.relics = new List<string>(s.relics); t.boons = new List<string>(s.boons); t.reinf = new List<string>(s.reinf); t.tossed = new List<string>(s.tossed);
-            t.dice = s.dice.Select(d => new Die { u = d.u, v = d.v, at = d.at, locked = d.locked, curse = d.curse, mark = d.mark, bonus = d.bonus, shadow = d.shadow, kind = d.kind, bound = d.bound, perm = d.perm, kept = d.kept, rusty = d.rusty, ench = d.ench }).ToList(); t.ench = s.ench?.ToArray();
+            t.dice = s.dice.Select(d => new Die { u = d.u, v = d.v, at = d.at, locked = d.locked, curse = d.curse, mark = d.mark, bonus = d.bonus, shadow = d.shadow, kind = d.kind, bound = d.bound, perm = d.perm, kept = d.kept, rusty = d.rusty, ench = d.ench }).ToList(); t.ench = s.ench?.ToArray(); t.enchOffer = s.enchOffer?.ToArray();
             t.hold = s.hold?.ToArray(); t.taunt = s.taunt?.ToArray(); t.chase = s.chase?.ToArray(); t.chaseNow = s.chaseNow?.ToArray(); t.hydraQ = null; t.splashQ = null; t.fxQ = null; t.rv = new Dictionary<string, int>(s.rv ?? new Dictionary<string, int>()); t.stash = s.stash?.ToList();
             t.cols = s.cols.Select(c => c.Select(m => new Mon { t = m.t, hp = m.hp, max = m.max, atk = m.atk, every = m.every, cd = m.cd, armor = m.armor, heal = m.heal, rune = m.rune, ban = m.ban, sc = m.sc, mode = m.mode, grown = m.grown, hurt = m.hurt, rage = m.rage, kindled = m.kindled, met = m.met, psn = m.psn, burn = m.burn, stun = m.stun, dark = m.dark, noScrap = m.noScrap, shield = m.shield, gated = m.gated, g1 = m.g1, g2 = m.g2, dr = m.dr, gx = m.gx, pl = m.pl }).ToList()).ToList();
             return t;
@@ -690,7 +690,7 @@ namespace DiceKnight
                 if (S.chaseNow != null && at < S.chaseNow.Length && S.chaseNow[at]) flat += 4;                               // 끈질긴 추격
             }
             FxPower(S, at, atk, S.dice.Where(d => d.at == at && !d.rusty).ToList(), c, atk ? AtkCols(S) : AtkCols(S), ref bse, ref cm, ref flat);
-            if (!atk) { c.hand = c.mult = c.cm = 1; c.bse = bse; c.flat = flat; c.val = bse + flat; return c; }   // 방어 = 눈의 합 (족보·배수 없음, 사용자 2026-12-20). 족보 이름은 염주·순례자 조건용으로 남긴다
+            if (!atk) { double sm = SteelMultAt(S); c.hand = 1; c.mult = c.cm = sm; c.bse = bse; c.flat = flat; c.val = JsRound(bse * sm) + flat; return c; }   // 방어 = 눈의 합 (족보·배수 없음, 사용자 2026-12-20). 족보 이름은 염주·순례자 조건용으로 남긴다. 강철 인첸트 족보만 ×1.5 / ×2 (Core/Enchant.cs)
             c.hand = c.mult; c.bse = bse; c.cm = cm; c.flat = flat; c.mult += cm - 1;
             if (SkillLive(S, "focus") || SkillLive(S, "vital")) { c.mult *= 2; c.flat = flat *= 2; }   // 집중(사냥꾼)·급소(도적): 이번 턴 공격 ×2 (칸에 보이는 최종 배수도 ×2)
             c.val = JsRound(bse * c.mult) + flat; return c;   // mult = 칸에 보이는 최종 배수
@@ -727,7 +727,7 @@ namespace DiceKnight
             r.lines.Add(string.Join("+", vals) + " = " + sum);
             r.lines.AddRange(pipL); if (p.bse - sum - bseR != 0) r.lines.Add($"+ 각인·보너스 {p.bse - sum - bseR}");
             if (p.bse != sum) r.lines.Add("= " + p.bse);
-            if (at == Def) return r;   // 방어는 배수 없이 눈의 합
+            if (at == Def) { if (Math.Abs(p.mult - 1) > 1e-9) r.lines.Add($"{p.bse} × {N(p.mult)} (강철 인첸트) = {JsRound(p.bse * p.mult)}"); return r; }   // 방어는 배수 없이 눈의 합 (강철 인첸트 족보만 배수)
             r.lines.Add("배수 " + (p.tag != "" ? p.tag + " " : "기본 ") + N(p.hand - handR));
             r.lines.AddRange(multL); double other = p.cm - 1 - cmR; if (Math.Abs(other) > 1e-6) r.lines.Add($"+ 그 밖 {N(other)}");
             int v = JsRound(p.bse * mult);
@@ -942,13 +942,15 @@ namespace DiceKnight
                 var p = powers[c]; if (Big(p.tag)) tripled = true; var vals = ValsAt(S, c); bool solo = vals.Count == 1;
                 if (vals.Count > 0 && Big(p.tag)) bigCols++;
                 bool relicPierce = Has(S, "ladder") && p.tag.EndsWith("스트레이트") || allin && p.val > 0;
-                bool pierce = relicPierce || Ch(S).pierce && Big(p.tag) || S.guardNow && Hand(p.tag);   // 기사의 방패: 족보 칸 관통
+                var en = vals.Count >= 2 ? EnchCounts(S, c) : null; var etg = S.cols[c].Count > 0 ? S.cols[c][0] : null;   // 인첸트: 때리기 전 앞 적
+                bool pierce = relicPierce || Ch(S).pierce && Big(p.tag) || S.guardNow && Hand(p.tag) || EnchPierces(en);   // 기사의 방패: 족보 칸 관통 · 관통 인첸트 2개 족보
                 int depth = relicPierce ? 99 : 1;   // 기사 관통은 바로 뒤 한 칸까지 (사용자 2026-12-17)
                 int kb = S.kills, val = domino ? PlusMult(p, .5) : p.val; if (domino && p.val > 0) ev.Add(new Ev { k = "relic", t = "domino" }); domino = false;   // 도미노는 바로 다음 열만
                 if (val > 0 && RV(S, "rage#") > 0) val += RV(S, "rage#");   // 피의 분노
                 bool key = S.dice.Any(d => d.at == c && !d.rusty && d.mark != null && d.mark.type == "key") || solo && Has(S, "lonekey");   // 외톨이 열쇠
-                var en = vals.Count >= 2 ? EnchCounts(S, c) : null; var etg = S.cols[c].Count > 0 ? S.cols[c][0] : null;   // 인첸트: 때리기 전 앞 적
+                bool pure0 = S.pure; if (EnchArmorless(en)) S.pure = true;   // 관통 인첸트 3개 족보: 이 공격은 방어도 무시 (룬은 그대로)
                 int left = val > 0 ? Hit(S, c, DiceDmg(S, c, val), pierce, ev, vals, key, depth) : 0;
+                S.pure = pure0;
                 if (en != null) EnchHit(S, c, en, etg, val, ev, bolts);
                 bool killed = S.kills > kb;
                 if (val > 0 && Has(S, "domino") && killed) domino = true;                                            // 도미노: 바로 오른쪽 열 ×1.5
