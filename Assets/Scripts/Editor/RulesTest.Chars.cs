@@ -11,7 +11,7 @@ public static partial class RulesTest
     {
         State S; List<Ev> ev;
         // 체력: 기사·수도사 20, 나머지 15. 리롤 모두 2
-        A(R.CharOrder.All(id => R.CHARS[id].hp == (id == "knight" || id == "monk" ? 20 : 15) && R.CHARS[id].rerolls == 2), "v5 hp 20/15, rerolls 2");
+        A(R.CharOrder.All(id => R.CHARS[id].hp == 50 && R.CHARS[id].rerolls == 2), "hp 50 (2026-12-25), rerolls 2");
         A(R.CHARS["mystic"].name == "도적" && R.CHARS["mystic"].dice == 2 && R.CHARS["mystic"].relic == "venom", "rogue replaces mystic");
 
         // 도적: 퍼펙트마다 충전 (최대 2), 처치로는 안 찬다, 급소 = 이번 턴 공격 ×2

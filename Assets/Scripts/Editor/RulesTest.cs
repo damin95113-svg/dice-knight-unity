@@ -142,7 +142,7 @@ public static partial class RulesTest
             else if (R.MON[t].atkL > 0 && R.Act(st) >= 2) A(now == R.MON[t].atkL, "late fixed boss atk " + t + "@" + st + " " + now);   // 3~5막 보스 고정 공격 (2026-12-24 최악 피해 상한)
             else if (R.MON[t].jinx == null) A(now == Math.Max(before[i] >= 1 ? 1 : 0, R.JsRound(before[i] * ax[R.Act(st)])) || Math.Abs(now - before[i] * ax[R.Act(st)]) <= 1, "act atk x " + t + "@" + st + " " + before[i] + "->" + now);
         }
-        A(R.Mk("orc", 0, null).atk < R.MON["orc"].atk && R.Mk("orc", 6, null).atk < R.JsRound(R.MON["orc"].atk * R.AtkK(6)) && R.Mk("orc", 12, null).atk >= 1, "act atk lowers each act");
+        A(R.Mk("orc", 0, null).atk <= R.JsRound(R.MON["orc"].atk * R.NormAtkK(0)) && R.Mk("orc", 6, null).atk < R.JsRound(R.MON["orc"].atk * R.AtkK(6)) && R.Mk("orc", 12, null).atk >= 1, "act atk lowers each act");
         Debug.Log("ACT ATK " + string.Join(" · ", line));
     }
 
@@ -150,7 +150,7 @@ public static partial class RulesTest
     {
         var o = new List<string>(); int[] web = { 18, 28, 40, 50, 64, 46 }, mine = R.STAGES.Select(g => g.budget).ToArray();
         R.DarkOn = false; for (int i = 0; i < 6; i++) R.STAGES[i].budget = web[i]; var elite3 = R.STAGES[2].boss; R.STAGES[2].boss = null; var once5 = R.STAGES[5].once; R.STAGES[5].once = null;   // 웹판엔 엘리트 없음   // 웹판 예산·리치 체력으로 대조
-        int lich = R.MON["lich"].hp; R.MON["lich"].hp = 150; var ax = (double[])R.ActAtkX.Clone(); for (int i = 0; i < 3; i++) R.ActAtkX[i] = 1; var hpF = R.Act1HpF; R.Act1HpF = .2;   // 웹판엔 막별 공격 배수가 없고 1막 체력 곡선은 층당 +20%
+        int lich = R.MON["lich"].hp, lichAtk = R.MON["lich"].atk; R.MON["lich"].hp = 150; R.MON["lich"].atk = 10; var ax = (double[])R.ActAtkX.Clone(); for (int i = 0; i < 3; i++) R.ActAtkX[i] = 1; var hpF = R.Act1HpF; R.Act1HpF = .2;   // 웹판엔 막별 공격 배수가 없고 1막 체력 곡선은 층당 +20%
         var pools = R.STAGES.Take(6).Select(g => g.pool).ToArray(); var place = new Dictionary<string, PlaceDef>(R.PLACE);   // 웹판엔 기믹 라이브러리 몹·새 배치 규칙이 없다 (2026-12-22)
         for (int i = 0; i < 6; i++) R.STAGES[i].pool = pools[i].Where(t => !GimLib.Contains(t)).ToArray(); R.PLACE.Clear(); foreach (var k in new[] { "orc", "bomb", "warlock", "witch" }) if (place.ContainsKey(k)) R.PLACE[k] = new PlaceDef { colMax = place[k].colMax, noStack = place[k].noStack, alone = place[k].alone, boardMax = place[k].boardMax, group = place[k].group };
         try {
@@ -164,7 +164,7 @@ public static partial class RulesTest
                 o.Add($"s{seed}/{st} " + string.Join("|", S.cols.Select(c => string.Join(",", c.Select(m => $"{m.t}:{m.hp}:{m.atk}:{m.cd}:{m.rune}")))) + " R " + string.Join(",", S.reinf) + " D " + string.Concat(S.dice.Select(d => d.v)));
             }
         }
-        } finally { for (int i = 0; i < 6; i++) R.STAGES[i].pool = pools[i]; R.PLACE.Clear(); foreach (var kv in place) R.PLACE[kv.Key] = kv.Value; R.DarkOn = true; R.STAGES[2].boss = elite3; R.STAGES[5].once = once5; for (int i = 0; i < 6; i++) R.STAGES[i].budget = mine[i]; R.MON["lich"].hp = lich; for (int i = 0; i < 3; i++) R.ActAtkX[i] = ax[i]; R.Act1HpF = hpF; }
+        } finally { for (int i = 0; i < 6; i++) R.STAGES[i].pool = pools[i]; R.PLACE.Clear(); foreach (var kv in place) R.PLACE[kv.Key] = kv.Value; R.DarkOn = true; R.STAGES[2].boss = elite3; R.STAGES[5].once = once5; for (int i = 0; i < 6; i++) R.STAGES[i].budget = mine[i]; R.MON["lich"].hp = lich; R.MON["lich"].atk = lichAtk; for (int i = 0; i < 3; i++) R.ActAtkX[i] = ax[i]; R.Act1HpF = hpF; }
         var T = R.NewGame(1); T.relics.Clear(); T.dice = new List<Die> { new Die { v = 3, at = 0 }, new Die { v = 3, at = 0 }, new Die { v = 1, at = 0 } }; o.Add("round " + R.PowerAt(T, 0).val);
         var js = File.ReadAllLines("tools/parity_js.txt");
         int bad = 0; for (int i = 0; i < Math.Max(js.Length, o.Count); i++) { var a = i < js.Length ? js[i] : "<none>"; var b = i < o.Count ? o[i] : "<none>"; if (a != b && bad++ < 3) Debug.LogError($"PARITY line {i}\n js: {a}\n cs: {b}"); }
@@ -1113,7 +1113,7 @@ public static partial class RulesTest
         State S; List<Ev> ev;
         // 시작 구성: 모두 고유 유물 하나 (등급 "고유", 제안 안 나옴, 버릴 수 없음)
         foreach (var id in R.CharOrder) { var g = R.NewGame(5, new Loadout { ch = id }); A(g.relics.Count == 1 && g.relics[0] == R.CHARS[id].relic && R.Rarity(g.relics[0]) == 3 && R.RarityName[3] == "고유", "unique start " + id); A(!R.SwapRelic(g, g.relics[0], "iron"), "unique not droppable " + id); }
-        A(R.CHARS["gambler"].hp == 15 && R.CHARS["gambler"].skill == "reroll" && R.CHARS["hunter"].skill == "focus" && R.CHARS["storm"].skill == "bolt" && R.CHARS["knight"].skill == "freeze" && R.CHARS["mystic"].skill == "vital" && R.CHARS["knight"].hp == 20 && R.CHARS["monk"].hp == 20, "char skills/hp");
+        A(R.CHARS["gambler"].skill == "reroll" && R.CHARS["hunter"].skill == "focus" && R.CHARS["storm"].skill == "bolt" && R.CHARS["knight"].skill == "freeze" && R.CHARS["mystic"].skill == "vital" && R.CharOrder.All(id => R.CHARS[id].hp == 50), "char skills/hp");
         A(R.SkillName("joker") == "조커" && R.SkillName("focus") == "집중" && R.SkillName("bolt") == "폭풍" && R.SkillName("vital") == "급소" && R.SkillName("reroll") == "한 번 더", "skill names");
         for (int k = 0; k < 40; k++) { var g = R.NewGame(100 + k); g.stage = k % 18; A(!R.Offer(g).Any(o => R.UNIQUE.Any(u => u.id == o.id)), "uniques never offered"); }
 
