@@ -1,4 +1,4 @@
-// 대장장이 주사위 인첸트 (사용자 2026-12-25): 대장장이에서 눈 새기기 대신 영구 주사위 하나에 인첸트를 건다 (한 번 들를 때 새기기·인첸트 중 하나만, 2026-12-26 · Core/Shop.cs SmithUsed). 비용 30 쇠조각, 이번 런 한정.
+// 대장장이 주사위 인첸트 (사용자 2026-12-25): 대장장이에서 눈 새기기 대신 영구 주사위 하나에 인첸트를 건다 (한 번 들를 때 새기기·인첸트 중 한쪽만: 새기기는 여러 번, 인첸트는 주사위 하나 · 2026-12-26 · Core/Shop.cs SmithUsed). 비용 30 쇠조각, 이번 런 한정.
 // 대장장이는 들를 때마다 일곱 가운데 셋만 내놓는다 (EnchOffer, 같은 쉼터에서는 같은 셋). 한 번 건 인첸트는 바꿀 수 없다 (주사위 하나에 한 번).
 // 효과는 칸 하나의 족보를 이룬 주사위 중 같은 인첸트 수로 정한다 (족보 밖 주사위는 세지 않는다). 강철만 방어칸, 나머지는 공격칸.
 //   독   2개 이상: 맞은 앞 적에게 독 (독 바른 단검과 같은 독: VenomTurns턴 동안 VenomDmg)
@@ -15,7 +15,7 @@ using System.Linq;
 
 namespace DiceKnight
 {
-    public partial class State { public string[] ench; public string[] enchOffer; public int enchOfferStage = -1, smithStage = -1; public string smithKind; public bool smithDone; }   // ench: 영구 주사위별 인첸트 (null = 없음, 인덱스 = faces와 같은 주사위 번호) / enchOffer: 이번 쉼터 대장장이가 내놓은 셋 (enchOfferStage 층에서 뽑음) / smithStage: 대장장이 일(새기기·인첸트)을 한 층 (그 층 쉼터에서는 더 못 한다, Rules.SmithUsed) / smithKind · smithDone: 그 층에서 값을 낸 일 (Rules.SmithCarve · SmithEnch)과 그 일을 마쳤는지 (Core/Shop.cs SmithPay)
+    public partial class State { public string[] ench; public string[] enchOffer; public int enchOfferStage = -1, smithStage = -1; public string smithKind; public bool smithDone; }   // ench: 영구 주사위별 인첸트 (null = 없음, 인덱스 = faces와 같은 주사위 번호) / enchOffer: 이번 쉼터 대장장이가 내놓은 셋 (enchOfferStage 층에서 뽑음) / smithStage: 대장장이 일(새기기·인첸트)을 한 층 (그 층 쉼터는 smithKind 쪽으로 묶인다, Rules.SmithUsed) / smithKind · smithDone: 그 층에서 고른 쪽 (Rules.SmithCarve · SmithEnch)과 그 일을 했는지 (새기기 = 한 번 이상 새겼다, 인첸트 = 걸었다 · Core/Shop.cs SmithPay)
     public partial class Mon { public int burn; public bool stun, dark; }   // 화상 남은 턴 / 다음 적 턴 행동 없음 / 다음 적 턴 피해 −30%
 
     public static partial class Rules

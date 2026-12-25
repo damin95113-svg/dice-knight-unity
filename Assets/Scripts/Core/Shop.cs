@@ -1,6 +1,6 @@
 // 층 사이 쉼터 (사용자 2026-12-21): 매 층을 깨면 황금마차(상점) · 대장장이 · 보물상자 중 하나 (12-23부터 주사위로, Core/Break.cs).
 // 황금마차: 상점 주인이 판다. 1 회복 물약 · 2 네잎클로버(행운 +1) · 3·4·5 유물(일반 20부터, 막마다 +ActMarkup). 리롤 10. 눈 새기기는 없다.
-// 대장장이: 한 번 들를 때 둘 중 하나만 (사용자 2026-12-26) — 값은 고를 때 낸다 (SmithPay). 주사위 하나 눈 새기기 (SmithCarveCost 15, 이번 런 주사위에 4→5→6, 런이 끝나면 1·2·3으로) 또는 주사위 하나 인첸트 (Core/Enchant.cs, 30). 휴식: 체력 RestAmt 회복.
+// 대장장이: 한 번 들를 때 새기기·인첸트 중 한쪽만 (사용자 2026-12-26). 눈 새기기 = 한 번에 SmithCarveCost 15, 쇠조각이 닿는 만큼 몇 번이든 (사용자 2026-12-26 "있는돈 다 털 수 있게끔. 대신 한번당 15원" · 이번 런 주사위에 4→5→6, 런이 끝나면 1·2·3으로). 인첸트 = 주사위 하나, 고를 때 30 (SmithPay · Core/Enchant.cs). 휴식: 체력 RestAmt 회복.
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -96,7 +96,7 @@ namespace DiceKnight
 
         // 쓰지 않고 떠나면 확인창 (사용자 2026-12-22). 살 것·새길 것이 하나도 없으면 묻지 않는다. 리롤만 한 것은 안 산 것
         public static bool ShopUnused(State S) { if (S.shop == null || S.shopBought) return false; for (int i = 0; i < S.shop.Count; i++) if (CanBuy(S, i)) return true; return false; }
-        public static bool ForgeUnused(State S, bool carved) { if (carved || SmithUsed(S)) return false; for (int i = 0, n = OwnedDice(S); i < n; i++) if (CanCarveRun(S, i)) return true; return CanEnchantAny(S); }   // 인첸트도 대장장이 일 (Core/Enchant.cs)
+        public static bool ForgeUnused(State S, bool carved) { if (carved || SmithUsed(S)) return false; for (int i = 0, n = OwnedDice(S); i < n; i++) if (CanCarveRun(S, i)) return true; return CanEnchantAny(S); }   // 인첸트도 대장장이 일 (Core/Enchant.cs). 한 번이라도 새겼거나 인첸트 값을 냈으면 (SmithUsed) 묻지 않는다
 
         // ── 층 사이 쉼터: 셋 중 하나 (사용자 2026-12-21) ──
         // 휴식 = Rules.Rest (최대 체력 40%, 불씨 6단계 25%). 영수증은 쉼터에 들어설 때 한 번 (View가 PayFloor → Receipt → MarkReceipt)
@@ -104,32 +104,35 @@ namespace DiceKnight
 
         // ── 런 한정 눈 강화: 영구 주사위마다 따로 (OwnedDice). 새로 얻은 주사위도 3부터 (사용자 2026-12-20) ──
         public static int NextRunFace(State S, int i) { SyncFaces(S); return i >= 0 && i < OwnedDice(S) ? S.faces[i] + 1 : 99; }
-        // 대장장이는 한 번 들를 때 한 가지 일만 한다 (사용자 2026-12-26 "선택지는 두개: 주사위 하나 새기기 (15원) or 인챈트하기"): 새기기든 인첸트든 하나를 하면 그 쉼터에서는 끝.
-        // 값은 고를 때 바로 낸다 (사용자 2026-12-26 "새기기 선택시 바로 15 사용 인챈트는 선택시 30 사용"): SmithPay(kind) 가 값을 받고 그 방문을 그 일로 묶는다.
-        //   그 뒤 CarveRun / Enchant 는 값 없이 한 번만 된다 (SmithPaid). 값을 낸 뒤에는 다른 일로 바꿀 수 없다 (돌려받지도 못한다 → 화면은 일을 마칠 때까지 닫히지 않는다)
-        //   SmithPay 없이 바로 CarveRun / Enchant 를 부르면 (봇 · 테스트) 그 자리에서 같은 값을 내고 한다: 결과는 같다
-        // 쉼터는 층마다 한 번이라 "쓴 층"으로 적는다 (State.smithStage == S.stage 면 이번 방문에 이미 값을 냈다). 층이 바뀌면 저절로 풀려서 봇·테스트가 따로 여닫지 않아도 된다
-        public const int SmithCarveCost = 15;   // 새기기 값: 눈과 상관없이 15 (전에는 눈마다 RunFaceCost 8/14/20). 나중에 balance/balance.json shop으로 옮길 값
+        // 대장장이는 한 번 들를 때 한쪽 일만 한다 (사용자 2026-12-26 "선택지는 두개: 새기기 or 인챈트하기"): 새기기를 한 번이라도 하면 그 쉼터에서 인첸트는 못 하고, 인첸트를 고르면 새기기는 못 한다.
+        // 새기기: 한 번에 SmithCarveCost, 새길 때마다 낸다. 쇠조각이 닿는 만큼 어느 주사위든 몇 번이든 (사용자 2026-12-26 "눈금 해금은 있는돈 다 털 수 있게끔. 대신 한번당 15원"). 고르는 것만으로는 값도 없고 묶이지도 않는다 (첫 새기기에서 묶인다).
+        // 인첸트: 값은 고를 때 바로 낸다 (사용자 2026-12-26 "인챈트는 선택시 30 사용"): SmithPay(SmithEnch) 가 30을 받고 그 방문을 인첸트로 묶는다. 그 뒤 Enchant 는 값 없이 한 번만 된다 (SmithPaid).
+        //   값을 낸 뒤에는 바꿀 수 없다 (돌려받지도 못한다 → 화면은 인첸트를 걸 때까지 닫히지 않는다). SmithPay 없이 바로 Enchant 를 부르면 (봇 · 테스트) 그 자리에서 30을 내고 한다: 결과는 같다
+        // 쉼터는 층마다 한 번이라 "쓴 층"으로 적는다 (State.smithStage == S.stage 면 이번 방문은 smithKind 쪽으로 묶였다). 층이 바뀌면 저절로 풀려서 봇·테스트가 따로 여닫지 않아도 된다
+        public const int SmithCarveCost = 15;   // 새기기 한 번 값: 눈과 상관없이 15 (전에는 눈마다 RunFaceCost 8/14/20). 나중에 balance/balance.json shop으로 옮길 값
         public const string SmithCarve = "carve", SmithEnch = "ench";   // State.smithKind
         public static bool SmithUsed(State S) => S.smithStage == S.stage;
-        public static bool SmithPaid(State S, string kind) => SmithUsed(S) && !S.smithDone && S.smithKind == kind;   // 값을 냈고 그 일을 아직 안 했다
-        public static int SmithCost(string kind) => kind == SmithCarve ? SmithCarveCost : kind == SmithEnch ? EnchCost : -1;
+        public static bool SmithTied(State S, string kind) => SmithUsed(S) && S.smithKind == kind;   // 이번 방문이 그쪽으로 묶였다 (새기기 = 한 번 이상 새겼다, 인첸트 = 30을 냈다)
+        public static bool SmithPaid(State S, string kind) => kind == SmithEnch && SmithTied(S, kind) && !S.smithDone;   // 인첸트 값을 냈고 아직 안 걸었다 (새기기는 미리 내지 않는다)
+        public static int SmithCost(string kind) => kind == SmithCarve ? SmithCarveCost : kind == SmithEnch ? EnchCost : -1;   // 새기기 = 한 번 값, 인첸트 = 고를 때 내는 값
         // 맡길 일이 있나: 새기기 = 더 새길 수 있는 주사위, 인첸트 = 인첸트가 없는 주사위
         public static bool SmithHasJob(State S, string kind) { for (int i = 0, n = OwnedDice(S); i < n; i++) if (kind == SmithCarve ? CarveRunCost(S, i) >= 0 : kind == SmithEnch && EnchOf(S, i) == null) return true; return false; }
-        public static bool CanSmithPay(State S, string kind) { int c = SmithCost(kind); return c >= 0 && !SmithUsed(S) && S.scrap >= c && SmithHasJob(S, kind); }
+        // 고를 수 있나: 새기기 = 인첸트로 묶이지 않았고 한 번 값(15)이 있고 새길 눈이 있다 / 인첸트 = 이번 방문에 아무것도 안 했고 30이 있고 걸 주사위가 있다
+        public static bool CanSmithPay(State S, string kind) { int c = SmithCost(kind); return c >= 0 && S.scrap >= c && SmithHasJob(S, kind) && (kind == SmithCarve ? !SmithTied(S, SmithEnch) : !SmithUsed(S)); }
+        // 고른다: 인첸트는 여기서 30을 내고 묶인다. 새기기는 값 없이 화면만 연다 (값은 CarveRun 이 새길 때마다 받는다) → 아직 안 새겼으면 인첸트로 돌아갈 수 있다
         public static bool SmithPay(State S, string kind)
         {
-            if (!CanSmithPay(S, kind)) return false; int c = SmithCost(kind);
-            S.scrap -= c; S.scrapSpent += c; S.smithStage = S.stage; S.smithKind = kind; S.smithDone = false; if (S.shop != null) S.shopBought = true; return true;
+            if (!CanSmithPay(S, kind)) return false; if (kind == SmithCarve) return true;
+            int c = SmithCost(kind); S.scrap -= c; S.scrapSpent += c; S.smithStage = S.stage; S.smithKind = kind; S.smithDone = false; if (S.shop != null) S.shopBought = true; return true;
         }
-        public static int CarveRunCost(State S, int i) { int f = NextRunFace(S, i); return f <= FaceCap(S) ? SmithCarveCost : -1; }   // 새기기 값 (고를 때 낸다). -1 = 더 못 새긴다 (다 새겼거나 1막의 눈 6)
+        public static int CarveRunCost(State S, int i) { int f = NextRunFace(S, i); return f <= FaceCap(S) ? SmithCarveCost : -1; }   // 새기기 한 번 값. -1 = 더 못 새긴다 (다 새겼거나 1막의 눈 6)
         public static int FaceCap(State S) => Act(S.paidStage == S.stage ? S.stage + 1 : S.stage) == 0 ? 5 : 6;   // 눈 6은 2막부터 (사용자 2026-12-19: 빌드가 1막에서 끝나지 않게). 1막 보스를 깬 뒤 쉼터(층 쇠조각 지급됨)부터는 새길 수 있다
-        public static bool CanCarveRun(State S, int i) { int c = CarveRunCost(S, i); return c >= 0 && (SmithPaid(S, SmithCarve) || !SmithUsed(S) && S.scrap >= c); }
+        public static bool CanCarveRun(State S, int i) { int c = CarveRunCost(S, i); return c >= 0 && S.scrap >= c && !SmithTied(S, SmithEnch); }
         public static bool CarveRun(State S, int i)
         {
             if (!CanCarveRun(S, i)) return false; int c = CarveRunCost(S, i);
-            if (!SmithPaid(S, SmithCarve)) { S.scrap -= c; S.scrapSpent += c; S.smithStage = S.stage; S.smithKind = SmithCarve; if (S.shop != null) S.shopBought = true; }   // 값을 미리 내지 않았으면 여기서 낸다. 강화도 산 것 (휴식과 둘 중 하나)
-            S.faces[i]++; S.carved++; S.smithDone = true; return true;
+            S.scrap -= c; S.scrapSpent += c; S.smithStage = S.stage; S.smithKind = SmithCarve; S.smithDone = true; if (S.shop != null) S.shopBought = true;   // 새길 때마다 낸다. 강화도 산 것 (휴식과 둘 중 하나). 이번 방문은 새기기로 묶인다 (인첸트 불가)
+            S.faces[i]++; S.carved++; return true;
         }
     }
 }

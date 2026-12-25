@@ -22,7 +22,7 @@ namespace DiceKnight
         static readonly RelicDef[] BreakCards =   // boon_ id라 등급 표시가 없다
         {
             new RelicDef { id = "boon_break_" + Rules.BreakShop, name = "황금마차", desc = "상점 주인에게 산다: 회복 물약 · 네잎클로버 · 유물 3", color = 0xe8c26a },
-            new RelicDef { id = "boon_break_" + Rules.BreakSmith, name = "대장장이", desc = "주사위 하나 새기기 또는 인첸트 (이번 런 한정)", color = 0xff8a3d },
+            new RelicDef { id = "boon_break_" + Rules.BreakSmith, name = "대장장이", desc = "눈 새기기 또는 인첸트 (이번 런 한정)", color = 0xff8a3d },
             new RelicDef { id = "boon_break_" + Rules.BreakChest, name = "보물상자", desc = "상자를 열어 유물 3개 중 하나를 고른다", color = 0xf2b33a },
         };
         const float BreakAskY = -2.05f, BreakCardY = .75f, BreakDieY = -3.69f, BreakDie = 1.2f, DieZ = -1.6f;   // 카드 4.3 높이: 부제(3.45) 아래 ~ -1.4, 그 아래 주사위. BreakDieY: 전투 주사위 상자(Layout.Tray -4.09)보다 조금 위. DieZ: 불투명 메시라 어둠·카드 스프라이트(root z)보다 반대각선(~1.04) 넘게 앞에

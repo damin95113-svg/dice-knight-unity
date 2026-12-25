@@ -75,29 +75,31 @@ public static partial class RulesTest
         R.NextStage(S); A(S.scrapFloor == f0 + fp && S.stage == 1, "next stage does not pay twice");
         var T = R.NewGame(8, R.RunLoadout("knight")); R.OpenShop(T); T.hp = 1; A(!R.LeaveShop(T) && T.hp == 1, "leave never rests");
         T.scrap = 0; R.OpenShop(T); A(!R.CanRerollShop(T) && !R.RerollShop(T) && Enumerable.Range(0, T.shop.Count).All(i => !R.CanBuy(T, i) || T.shop[i].price == 0), "broke");
-        // 대장장이 (사용자 2026-12-26): 새기기는 눈과 상관없이 15, 한 번 들를 때(층마다) 하나만
-        R.LeaveShop(T); T.scrap = 45; A(R.SmithCarveCost == 15 && R.CarveRunCost(T, 0) == 15 && !R.SmithUsed(T) && R.CarveRun(T, 0) && T.faces[0] == 4 && T.scrap == 30 && R.SmithUsed(T), "carve costs a flat 15");
-        A(R.CarveRunCost(T, 0) == 15 && !R.CanCarveRun(T, 0) && !R.CanCarveRun(T, 1) && !R.CarveRun(T, 0) && !R.CarveRun(T, 1) && T.scrap == 30 && T.faces[0] == 4 && !R.CanEnchant(T, 1, "fire") && !R.CanEnchantAny(T) && !R.ForgeUnused(T, false), "one smith job per visit: no second carve, no enchant after a carve");
-        { var TC = R.Clone(T); A(R.SmithUsed(TC) && !R.CanCarveRun(TC, 1), "clone keeps the smith-used mark"); }
-        T.stage = 1; A(!R.SmithUsed(T) && R.CanEnchant(T, 1, "fire") && R.CarveRun(T, 0) && T.faces[0] == 5 && R.CarveRunCost(T, 0) == -1 && (T.stage = 6) == 6 && R.CarveRunCost(T, 0) == 15 && R.CarveRun(T, 0) && T.faces[0] == 6 && T.scrap == 0 && R.CarveRunCost(T, 0) == -1 && !R.CarveRun(T, 0), "next floor's smith works again: carve 4-5 in act 1, 6 from act 2 = 15 each");
-        // 값은 고를 때 낸다 (사용자 2026-12-26 "새기기 선택시 바로 15 사용 인챈트는 선택시 30 사용"): SmithPay → 그 일만 값 없이 한 번, 다른 일로 못 바꾼다
+        // 대장장이 (사용자 2026-12-26): 새기기는 눈과 상관없이 한 번에 15, 쇠조각이 닿는 만큼 몇 번이든 ("있는돈 다 털 수 있게끔. 대신 한번당 15원"). 한 번이라도 새기면 그 쉼터에서 인첸트는 못 한다
+        R.LeaveShop(T); T.scrap = 100; A(R.SmithCarveCost == 15 && R.CarveRunCost(T, 0) == 15 && !R.SmithUsed(T) && R.CanEnchant(T, 1, "fire") && R.CarveRun(T, 0) && T.faces[0] == 4 && T.scrap == 85 && R.SmithUsed(T) && R.SmithTied(T, R.SmithCarve), "carve costs a flat 15");
+        { int sp0 = T.scrapSpent; A(R.CanCarveRun(T, 1) && R.CarveRun(T, 1) && R.CarveRun(T, 2) && T.faces[1] == 4 && T.faces[2] == 4 && T.scrap == 55 && T.scrapSpent == sp0 + 30 && T.carved == 3, "carve twice costs 30 (any dice, same visit)"); }
+        A(T.scrap >= R.EnchCost && !R.CanEnchant(T, 1, "fire") && !R.Enchant(T, 1, "fire") && !R.CanEnchantAny(T) && !R.CanSmithPay(T, R.SmithEnch) && !R.SmithPay(T, R.SmithEnch) && T.scrap == 55 && R.EnchOf(T, 1) == null && R.CanSmithPay(T, R.SmithCarve) && !R.ForgeUnused(T, false), "can't enchant after carving in the same visit");
+        { var TC = R.Clone(T); A(R.SmithUsed(TC) && R.SmithTied(TC, R.SmithCarve) && !R.CanEnchant(TC, 1, "fire") && R.CanCarveRun(TC, 1), "clone keeps the smith side"); }
+        A(R.CarveRun(T, 0) && T.faces[0] == 5 && T.scrap == 40 && R.CarveRunCost(T, 0) == -1 && !R.CanCarveRun(T, 0) && !R.CarveRun(T, 0) && T.scrap == 40, "same die again in the same visit, up to 5 in act 1");
+        T.scrap = 29; A(R.CarveRun(T, 1) && T.scrap == 14 && !R.CanCarveRun(T, 2) && !R.CarveRun(T, 2) && T.scrap == 14 && T.faces[2] == 4 && !R.CanSmithPay(T, R.SmithCarve), "carving stops when scrap runs out");
+        T.stage = 1; T.scrap = 45; A(!R.SmithUsed(T) && R.CanEnchant(T, 1, "fire") && (T.stage = 6) == 6 && R.CarveRunCost(T, 0) == 15 && R.CarveRun(T, 0) && T.faces[0] == 6 && T.scrap == 30 && R.CarveRunCost(T, 0) == -1 && !R.CarveRun(T, 0), "next floor's smith is open again: 6 from act 2 = 15 too");
+        // 고르기 화면 (SmithPay): 새기기는 값 없이 열기만 (값은 새길 때마다), 인첸트는 고를 때 30 → 인첸트만 값 없이 한 번, 다른 쪽으로 못 바꾼다
         { var V = R.NewGame(21, R.RunLoadout("knight")); V.scrap = 14; A(!R.CanSmithPay(V, R.SmithCarve) && !R.SmithPay(V, R.SmithCarve) && V.scrap == 14 && !R.SmithUsed(V), "smith: carve choice disabled when scrap is short");
           V.scrap = 29; A(R.CanSmithPay(V, R.SmithCarve) && !R.CanSmithPay(V, R.SmithEnch) && !R.SmithPay(V, R.SmithEnch) && V.scrap == 29 && !R.SmithUsed(V), "smith: enchant choice disabled when scrap is short");
-          int sp = V.scrapSpent; A(R.SmithPay(V, R.SmithCarve) && V.scrap == 14 && V.scrapSpent == sp + 15 && R.SmithUsed(V) && R.SmithPaid(V, R.SmithCarve) && !R.SmithPaid(V, R.SmithEnch) && V.faces[0] == 3, "smith: choosing carve pays 15 at once");
-          V.scrap = 100; A(!R.CanSmithPay(V, R.SmithEnch) && !R.SmithPay(V, R.SmithEnch) && !R.SmithPay(V, R.SmithCarve) && !R.CanEnchant(V, 0, "fire") && !R.Enchant(V, 0, "fire") && V.scrap == 100 && R.EnchOf(V, 0) == null && !R.ForgeUnused(V, false), "smith: no switching and no second payment after paying");
-          { var VC = R.Clone(V); A(R.SmithPaid(VC, R.SmithCarve) && R.CanCarveRun(VC, 1), "clone keeps the paid smith job"); }
-          V.scrap = 0; A(R.CanCarveRun(V, 2) && R.CarveRun(V, 2) && V.faces[2] == 4 && V.scrap == 0 && V.scrapSpent == sp + 15 && V.carved == 1 && !R.SmithPaid(V, R.SmithCarve) && R.SmithUsed(V), "smith: paid carve applies without a second charge");
-          V.scrap = 100; A(!R.CanCarveRun(V, 0) && !R.CarveRun(V, 0) && V.scrap == 100 && V.faces[0] == 3, "smith: a paid carve is one die only");
-          V.stage = 1; V.scrap = 30; A(R.SmithPay(V, R.SmithEnch) && V.scrap == 0 && V.scrapSpent == sp + 45 && R.SmithPaid(V, R.SmithEnch) && !R.CanCarveRun(V, 0) && !R.CarveRun(V, 0) && V.faces[0] == 3, "smith: choosing enchant pays 30 at once, carve is closed");
-          A(R.CanEnchant(V, 0, "fire") && R.Enchant(V, 0, "fire") && V.scrap == 0 && V.scrapSpent == sp + 45 && R.EnchOf(V, 0) == "fire" && !R.CanEnchant(V, 1, "bolt") && !R.SmithPaid(V, R.SmithEnch), "smith: paid enchant applies once without a second charge");
-          V.stage = 2; V.scrap = 100; V.ench = new[] { "fire", "bolt", "dark" }; A(!R.SmithHasJob(V, R.SmithEnch) && !R.CanSmithPay(V, R.SmithEnch) && R.CanSmithPay(V, R.SmithCarve), "smith: enchant choice disabled when every die is enchanted");
+          int sp = V.scrapSpent; V.scrap = 100; A(R.SmithPay(V, R.SmithCarve) && V.scrap == 100 && V.scrapSpent == sp && !R.SmithUsed(V) && !R.SmithPaid(V, R.SmithCarve) && V.faces[0] == 3 && R.CanSmithPay(V, R.SmithEnch) && R.CanEnchant(V, 0, "fire") && R.ForgeUnused(V, false), "smith: choosing carve is free and does not close enchant yet");
+          A(R.SmithPay(V, R.SmithEnch) && V.scrap == 70 && V.scrapSpent == sp + 30 && R.SmithUsed(V) && R.SmithPaid(V, R.SmithEnch) && R.SmithTied(V, R.SmithEnch), "smith: choosing enchant pays 30 at once");
+          A(!R.CanSmithPay(V, R.SmithCarve) && !R.SmithPay(V, R.SmithCarve) && !R.CanCarveRun(V, 0) && !R.CarveRun(V, 0) && !R.SmithPay(V, R.SmithEnch) && V.scrap == 70 && V.faces[0] == 3 && !R.ForgeUnused(V, false), "smith: no carving and no second payment after paying for an enchant");
+          { var VC = R.Clone(V); A(R.SmithPaid(VC, R.SmithEnch) && R.CanEnchant(VC, 1, "bolt") && !R.CanCarveRun(VC, 1), "clone keeps the paid enchant"); }
+          V.scrap = 0; A(R.CanEnchant(V, 0, "fire") && R.Enchant(V, 0, "fire") && V.scrap == 0 && V.scrapSpent == sp + 30 && R.EnchOf(V, 0) == "fire" && !R.SmithPaid(V, R.SmithEnch), "smith: paid enchant applies once without a second charge");
+          V.scrap = 100; A(!R.CanEnchant(V, 1, "bolt") && !R.Enchant(V, 1, "bolt") && !R.CanCarveRun(V, 1) && !R.CarveRun(V, 1) && V.scrap == 100 && V.faces[1] == 3, "smith: one enchant per visit, still no carving after it");
+          V.stage = 2; V.ench = new[] { "fire", "bolt", "dark" }; A(!R.SmithHasJob(V, R.SmithEnch) && !R.CanSmithPay(V, R.SmithEnch) && R.CanSmithPay(V, R.SmithCarve), "smith: enchant choice disabled when every die is enchanted");
           V.faces = new[] { 5, 5, 5 }; A(!R.SmithHasJob(V, R.SmithCarve) && !R.CanSmithPay(V, R.SmithCarve) && !R.SmithPay(V, R.SmithCarve) && V.scrap == 100, "smith: carve choice disabled when no die can be carved (6 is act 2)"); }
         A(T.scrapSpent >= 45 && R.ScrapSettle(T) == Math.Max(R.ScrapMin, R.JsRound((T.scrap + T.scrapSpent) * R.SettleRate)), "settle counts spent");
         var U = R.NewGame(9, R.RunLoadout("knight")); U.scrap = 15; R.OpenShop(U); U.hp = 1; R.CarveRun(U, 1); A(U.faces[1] == 4 && !R.LeaveShop(U) && U.hp == 1, "carving forfeits rest");
         // 주사위별 눈 새기기 (사용자 2026-12-20): 새로 얻은 주사위는 1~3, 한 주사위를 새겨도 다른 주사위는 그대로, 런마다 초기화
         { var P = R.NewGame(12, R.RunLoadout("knight")); P.scrap = 999; P.faces[0] = 5; R.PickRelic(P, "fourth"); P.boons.Add("boon_die"); R.StartTurn(P);
           A(R.OwnedDice(P) == 5 && P.faces.Length == 5 && P.faces[3] == 3 && P.faces[4] == 3 && R.FacesOf(P, 3) == 3 && P.dice.Count == 5, "new dice start at 3 " + string.Join(",", P.faces));
-          int s0 = P.scrap; A(R.CarveRunCost(P, 4) == 15 && R.CarveRun(P, 4) && (P.stage = 1) == 1 && R.CarveRunCost(P, 4) == 15 && R.CarveRun(P, 4) && P.faces[4] == 5 && P.faces[3] == 3 && P.faces[0] == 5 && P.faces[1] == 3 && s0 - P.scrap == 30, "carve one die only");   // 층을 넘겨야 다시 새긴다
+          int s0 = P.scrap; A(R.CarveRunCost(P, 4) == 15 && R.CarveRun(P, 4) && R.CarveRunCost(P, 4) == 15 && R.CarveRun(P, 4) && P.faces[4] == 5 && P.faces[3] == 3 && P.faces[0] == 5 && P.faces[1] == 3 && s0 - P.scrap == 30, "carve one die only");
           P.stage = 6; A(R.CarveRunCost(P, 4) == 15 && R.CarveRun(P, 4) && P.faces[4] == 6 && R.CarveRunCost(P, 4) == -1 && R.CarveRunCost(P, 5) == -1 && !R.CarveRun(P, 5), "die 6 costs 15 too, no die past owned");
           var Q = R.NewGame(13, R.RunLoadout("knight")); A(Q.faces.Length == 3 && Q.faces.All(x => x == 3), "carving resets each run");
           var W6 = R.NewGame(14); R.PickRelic(W6, "oath"); R.StartTurn(W6); A(W6.faces.Length == 5 && W6.faces[4] == 6, "parity loadout keeps 6-face new dice"); }
@@ -443,7 +445,7 @@ public static partial class RulesTest
         Array.Clear(TurnSum, 0, TurnSum.Length); Array.Clear(TurnCnt, 0, TurnCnt.Length); NoBuild = false; BotShop = false; BotFaces = null; StartRelic = null;
     }
 
-    // 쉼터 봇 (Core/Shop.cs): 체력 50% 미만이면 휴식. 눈이 5 미만인 주사위가 있고 새길 돈이 있으면 대장장이(가장 낮은 눈 하나: 한 번 들를 때 하나만이라 반복문은 한 번 돌고 끝난다).
+    // 쉼터 봇 (Core/Shop.cs): 체력 50% 미만이면 휴식. 눈이 5 미만인 주사위가 있고 새길 돈이 있으면 대장장이(가장 낮은 눈부터, 한 번에 15씩 쇠조각이 닿는 만큼. 새기면 그 쉼터에서 인첸트는 못 한다).
     // 아니면 상점: 살 수 있는 유물 → 이번 방문에 유물을 하나도 못 샀으면 임시 주사위. 아무것도 못 샀고 쇠조각 30 이상이면 한 번 리롤해 다시 본다. 교체는 안 한다.
     static bool BotShop; public static int ShopSpent, ShopRuns;
     static void ShopPolicy(State S)
