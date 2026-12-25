@@ -213,11 +213,11 @@ namespace DiceKnight
             Rules.NextStage(S); hud.Sync(S);
         }
 
-        // 보물상자: 열기 연출 → 유물 3개 중 하나. 남은 유물이 하나도 없으면 상자 대신 체력을 모두 회복
+        // 보물상자: 열기 연출 → 유물 3개 중 하나. 남은 유물이 하나도 없으면 빈 상자 (완전 회복 대체 보상은 뺌, 사용자 2026-12-25)
         IEnumerator OpenChest()
         {
             var roll = Rules.EliteChest(S); var offer = roll.items; string pick = null;
-            if (offer.Count == 0) { Rules.EliteReward(S, "elite_heal"); hud.Log("줄 유물이 없어 체력을 모두 회복했다"); hud.Sync(S); yield break; }
+            if (offer.Count == 0) { hud.Log("상자가 비어 있다"); yield break; }
             yield return hud.Chest(Rules.MON[Rules.Stage(S.stage).boss].name + " 격파!", roll);
             yield return hud.PickRelic(offer, false, id => pick = id, "보물상자", "유물 하나를 고른다");
             Rules.PickRelic(S, pick); hud.Sync(S);

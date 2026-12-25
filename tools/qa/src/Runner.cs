@@ -97,7 +97,7 @@ namespace DkQa
                         if (R.ChestFloor(S.stage))
                         {
                             var off = R.ChestOffer(S);
-                            if (off.Count == 0) { R.EliteReward(S, "elite_heal"); L.picks.Add((S.stage + 1) + ":heal"); }
+                            if (off.Count == 0) L.picks.Add((S.stage + 1) + ":empty");
                             else { var id = bot.PickRelic(S, off); R.PickRelic(S, id); L.picks.Add((S.stage + 1) + ":" + id + "/" + string.Join("|", off.Select(x => x.id))); }
                         }
                         if (R.ActDieBoon(S.stage)) { R.ActBreak(S, "boon_die"); L.picks.Add((S.stage + 1) + ":boon_die"); }   // 1·2막 끝: 뼈 주사위 +1 (Game.BetweenFloors)

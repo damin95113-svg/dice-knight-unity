@@ -1266,19 +1266,18 @@ namespace DiceKnight
             if (boon != null) S.boons.Add(boon);
         }
         public static int Boons(State S, string id) => S.boons.Count(r => r == id);
-        // 엘리트 (사용자 2026-12-21): 각 막 3층(2·8·14) 가운데 열에 엘리트 한 마리. 층을 다 치우면 보상 하나: 무작위 유물 / 체력 모두 회복 / 스킬 최대 충전 +1
+        // 엘리트 (사용자 2026-12-21): 각 막 3층(2·8·14) 가운데 열에 엘리트 한 마리. 층을 다 치우면 보상 하나: 무작위 유물 / 스킬 최대 충전 +1 (완전 회복은 뺌, 사용자 2026-12-25)
         public static string EliteOf(int stage) { if (Endless(stage) || stage < 0 || stage >= STAGES.Length) return null; var b = STAGES[stage].boss; return b != null && MON[b].elite ? b : null; }
         public static bool EliteFloor(int stage) => EliteOf(stage) != null;
         public static List<RelicDef> EliteRewards(State S)
         {
-            var o = new List<RelicDef> { ELITE_REWARDS[0], ELITE_REWARDS[1] };
-            if (ChargeCap(S) < ChargeMax) o.Add(ELITE_REWARDS[2]);   // 최대 충전이 이미 3이면 두 장만
+            var o = new List<RelicDef> { ELITE_REWARDS[0] };
+            if (ChargeCap(S) < ChargeMax) o.Add(ELITE_REWARDS[1]);   // 최대 충전이 이미 가득이면 한 장만
             return o;
         }
         public static readonly RelicDef[] ELITE_REWARDS =
         {
             new RelicDef { id = "elite_relic", name = "무작위 유물", desc = "유물 하나를 무작위로 얻는다. 층이 높을수록 희귀·전설이 잘 나온다", color = 0xb07be8 },
-            new RelicDef { id = "elite_heal", name = "완전 회복", desc = "체력을 모두 회복한다", color = 0x6fd36f },
             new RelicDef { id = "elite_charge", name = "충전 확장", desc = "스킬 최대 충전 +1 (이번 런)", color = 0x6fb8e8 },
         };
         // 무작위 유물: 상점 제안과 같은 등급 확률·조건으로 하나 (제안 전용 시드를 쓴다). 줄 유물이 없으면 null
@@ -1286,8 +1285,7 @@ namespace DiceKnight
         // 유물 외 보상 적용. elite_relic 은 연출 쪽이 EliteRelic → PickRelic/SwapRelic (가득 차면 버릴 유물 고르기)
         public static void EliteReward(State S, string id)
         {
-            if (id == "elite_heal") S.hp = S.max;
-            else if (id == "elite_charge" && ChargeCap(S) < ChargeMax) S.chargeUp++;
+            if (id == "elite_charge" && ChargeCap(S) < ChargeMax) S.chargeUp++;
         }
         // 층 돌파 쇠조각: 상점 전에 먼저 준다 (같은 층에 두 번 주지 않는다)
         public static void PayFloor(State S) { if (S.paidStage == S.stage) return; S.paidStage = S.stage; int f = ScrapFloor(S.stage); S.scrap += f; S.scrapFloor += f; }

@@ -1,4 +1,4 @@
-// 엘리트 (사용자 2026-12-21): 각 막 3층 가운데 열에 엘리트, 다 치우면 보상 3택 1 (무작위 유물 / 체력 모두 회복 / 스킬 최대 충전 +1)
+// 엘리트 (사용자 2026-12-21): 각 막 3층 가운데 열에 엘리트, 다 치우면 보상 (무작위 유물 / 스킬 최대 충전 +1; 완전 회복은 2026-12-25 뺌)
 using System.Linq;
 using DiceKnight;
 using UnityEngine;
@@ -37,12 +37,12 @@ public static partial class RulesTest
         // 보상
         {
             var S = R.NewGame(9, R.RunLoadout("knight")); S.stage = 2;
-            var rw = R.EliteRewards(S); A(rw.Select(x => x.id).SequenceEqual(new[] { "elite_relic", "elite_heal", "elite_charge" }), "elite rewards 3");
-            S.hp = 1; R.EliteReward(S, "elite_heal"); A(S.hp == S.max, "elite heal full");
+            var rw = R.EliteRewards(S); A(rw.Select(x => x.id).SequenceEqual(new[] { "elite_relic", "elite_charge" }), "elite rewards: relic + charge, no full heal");
+            S.hp = 1; R.EliteReward(S, "elite_heal"); A(S.hp == 1, "no elite full heal");
             int c0 = R.ChargeCap(S); A(c0 == R.MaxCharge, "charge cap base");
             R.EliteReward(S, "elite_charge"); A(R.ChargeCap(S) == c0 + 1, "elite charge +1");
             R.EliteReward(S, "elite_charge"); R.EliteReward(S, "elite_charge"); R.EliteReward(S, "elite_charge");
-            A(R.ChargeCap(S) == R.ChargeMax && R.EliteRewards(S).Count == 2, "charge cap tops at " + R.ChargeMax);
+            A(R.ChargeCap(S) == R.ChargeMax && R.EliteRewards(S).Count == 1, "charge cap tops at " + R.ChargeMax);
             var C = R.Clone(S); A(R.ChargeCap(C) == R.ChargeMax, "clone keeps chargeUp");
             var r = R.EliteRelic(S); A(r != null && !S.relics.Contains(r) && R.RELICS.Any(x => x.id == r), "elite relic is a new relic " + r);
         }
