@@ -873,7 +873,7 @@ namespace DiceKnight
                 if (!d.tinted || d.appliedKind != d.kind || d.appliedGlow != d.glow || d.appliedCurse != d.curseShown || d.appliedBonus != d.bonus || d.appliedRusty != d.rusty || d.appliedEnch != d.ench)
                 {
                     d.tinted = true; d.appliedKind = d.kind; d.appliedGlow = d.glow; d.appliedCurse = d.curseShown; d.appliedBonus = d.bonus; d.appliedRusty = d.rusty; d.appliedEnch = d.ench; d.mr.GetPropertyBlock(mpb);
-                    mpb.SetColor("_Color", d.rusty ? RustTint : d.curseShown ? CurseTint : d.kind != null ? Color.Lerp(Color.white, KindCol(d.kind), .8f) : d.ench != null ? Color.Lerp(Color.white, Gfx.Hex(Rules.EnchColor(d.ench)), .55f) : DieTint(d.i));   // 인첸트 주사위는 그 색 (Core/Enchant.cs) mpb.SetColor("_EmissionColor", d.glowCol * (d.glow * .55f)); d.mr.SetPropertyBlock(mpb);
+                    mpb.SetColor("_Color", d.rusty ? RustTint : d.curseShown ? CurseTint : d.kind != null ? Color.Lerp(Color.white, KindCol(d.kind), .8f) : d.ench != null ? Color.Lerp(Color.white, Gfx.Hex(Rules.EnchColor(d.ench)), .55f) : DieTint(d.i)); /* 인첸트 주사위는 그 색 (Core/Enchant.cs) */ mpb.SetColor("_EmissionColor", d.glowCol * (d.glow * .55f)); d.mr.SetPropertyBlock(mpb);
                 }
             }
         }

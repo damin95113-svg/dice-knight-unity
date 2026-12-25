@@ -816,7 +816,7 @@ namespace DiceKnight
                 {
                     bool wave = e.k == "wave"; col = wave ? waveCol : e.k == "fork" ? Pal.Ember : Pal.Blue; Vector3 org = wave ? StormOrigin() : new Vector3(Layout.RelicIconX, 3.9f, 0);
                     bool perf = e.k == "burst" && e.t == Rules.PerfectId;   // 퍼펙트 파편: 처치한 자리에서 양옆으로 금빛
-                    if (e.k == "burst") { if (perf) col = Pal.Gold; else if (e.t != null && e.t.StartsWith("ench_")) col = Gfx.Hex(Rules.EnchColor(e.t.Substring(5))); else { var rd = RelicOf(e.t); if (rd != null) col = Gfx.Hex(rd.color); }   // 인첸트 번개 연쇄·화상 (Core/Enchant.cs) if (e.c >= 0 && e.c < cols) org = perf ? MonsterPos(e.c) : new Vector3(Layout.LaneX(e.c, cols), Layout.SlotY, 0); }
+                    if (e.k == "burst") { if (perf) col = Pal.Gold; else if (e.t != null && e.t.StartsWith("ench_")) col = Gfx.Hex(Rules.EnchColor(e.t.Substring(5))); else { var rd = RelicOf(e.t); if (rd != null) col = Gfx.Hex(rd.color); }   /* 인첸트 번개 연쇄·화상 (Core/Enchant.cs) */ if (e.c >= 0 && e.c < cols) org = perf ? MonsterPos(e.c) : new Vector3(Layout.LaneX(e.c, cols), Layout.SlotY, 0); }
                     if (perf) { Popup(org + new Vector3(0, .9f, 0), "파편 " + e.v, Pal.Gold, .3f); for (int n = e.c - 1; n <= e.c + 1; n += 2) if (n >= 0 && n < cols && Front(n) != null) StartCoroutine(Fly(org, MonsterPos(n), Pal.Gold, .3f, .35f, .2f)); }
                     Sfx(wave ? "storm_zap" : "relic_proc"); if (e.k == "echo") RelicProc("echo"); else if (e.k == "burst" && !perf) RelicProc(e.t);
                     if (wave) { Ring(org, col, .3f, 1.6f, .3f); for (int c = 0; c < cols; c++) if (Front(c) != null) StartCoroutine(Bolt(org, MonsterPos(c), col)); Game.I.Shake(.06f, .16f); }   // 트리플 칸에서 레인마다 번개 (B11 9-2)
