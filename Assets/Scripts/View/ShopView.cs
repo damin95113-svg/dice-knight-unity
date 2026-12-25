@@ -261,7 +261,7 @@ namespace DiceKnight
         public IEnumerator QaConfirm() { Hud.AutoClick = -1; return ConfirmLeave("그냥 떠날까요?", "아직 쇠조각이 남았다. 이대로 떠나면 다음 상점까지 쓸 수 없다.", "떠나기", "더 둘러보기", _ => { }); }
         IEnumerator Forge(State S)
         {
-            active++; var root = NewRoot("forge"); const int B = 160; bool shut = false, carved = false, enchMode = false; int carve = -1, enchRow = -1, qaE = 0; var btns = new List<Btn>();   // enchMode: 인첸트 탭 (사용자 2026-12-25, Core/Enchant.cs)
+            active++; var root = NewRoot("forge"); const int B = 160; bool shut = false, carved = false, enchMode = false; int carve = -1, enchRow = -1, qaE = 0, qaPick = QaEnchPick; var btns = new List<Btn>(); if (QaEnchMode) enchMode = true; QaEnchMode = false; QaEnchPick = -1;   /* QA 플래그는 열 때 한 번만 읽는다 (먼저 열린 창이 가져가지 않게) */   // enchMode: 인첸트 탭 (사용자 2026-12-25, Core/Enchant.cs)
             // 주사위마다 한 줄 (사용자 2026-12-20). 4개부터 두 단, 줄이 많으면 줄을 줄인다. Btn 판정이 panel 좌표라 부모를 늘이지 않고 크기를 직접 곱한다
             Rules.SyncFaces(S); int N = Rules.OwnedDice(S), cols = N > 3 ? 2 : 1, rows = (N + cols - 1) / cols;
             // 통짜 판 그림 하나 (shop_forge_panel 18.8 x 7.58, 중심 y .01). 안쪽 면 좌우 -8.90 ~ 8.92, 위 2.94 ~ 아래 가운데 장식 -2.84
@@ -322,8 +322,7 @@ namespace DiceKnight
                     if (go) break; yield return null; continue;   // 같은 프레임의 Esc로 다시 열리지 않게
                 }
                 if (Input.GetKeyDown(KeyCode.E)) enchMode = !enchMode;
-                if (QaEnchMode) { QaEnchMode = false; enchMode = true; }
-                if (QaEnchPick >= 0 && ++qaE == 20) { enchRow = Mathf.Min(QaEnchPick, N - 1); QaEnchPick = -1; }
+                if (qaPick >= 0 && ++qaE == 20) { enchRow = Mathf.Min(qaPick, N - 1); qaPick = -1; }
                 if (shownMode != enchMode) { shownMode = enchMode; Ui.Set(modeT, enchMode ? "새기기 [E]" : "인첸트 [E]"); Ui.Set(titleT, enchMode ? "대장장이 · 인첸트" : "대장장이 · 눈 새기기"); Ui.Set(hintT, enchMode ? enchHint : carveHint); for (int q = 0; q < N; q++) Row(q); Ui.Snd("ui_click"); }
                 for (int r = 0; r < N && r < 9; r++) if (Input.GetKeyDown(KeyCode.Alpha1 + r) || Input.GetKeyDown(KeyCode.Keypad1 + r)) { if (enchMode) enchRow = r; else carve = r; }
                 if (enchRow >= 0)
