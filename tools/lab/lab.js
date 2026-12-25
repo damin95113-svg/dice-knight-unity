@@ -41,8 +41,8 @@ const LANES = { '': '아무 데나', edge: '가장자리', center: '가운데', 
 const INJF = { mobs: ['끼울 몹', 'mobs'], acts: ['막 (비우면 전부)', 'iarr'], floors: ['막 안 1~6층별 마리 수', 'arr6'], first: ['증원 줄 몇 번째부터', 'int'], spacing: ['몇 칸 간격', 'int'] };
 const CON = {
   Act1HpF: '(안 씀) 옛 1막 층당 체력 +', Act1AtkF: '(안 씀) 옛 1막 층당 공격 +', ActHeal: '막 이동 회복 (최대 체력 비율)', ActHealEmber: '불씨 4단계+ 막 이동 회복', Act3Hp: '3막+ 체력 추가 (2막마다)', Act3Atk: '3막+ 공격 추가', Act3AtkF: '3막+ 층당 공격 추가', BossHp23: '2막+ 보스 체력 배수',
-  NormHpX: '막별 일반 몹 체력 배수', NormAtkX: '막별 일반 몹 공격 배수', Act3HpX: '(안 씀) 옛 3막 층별 체력 배수', Act3AtkX: '(안 씀) 옛 3막 층별 공격 배수', ActAtkX: '(무한 탑만) 옛 보스·엘리트 공격 배수', EliteHp: '막별 엘리트 체력 배수', EliteAtk: '막별 엘리트 공격 배수', BossHp: '막별 보스 체력 배수', BossAtk: '막별 보스 공격 배수', AtkFixAdd: '막별 고정 공격 +', Act2Shift: '2막 곡선 시작 위치', Act2Slope: '2막 층당 곡선 기울기', HpBase: '2막+ 체력 곡선 기본', HpPerAct: '체력 곡선: 막당 +', HpPerFloor: '체력 곡선: 층 위치당 +',
-  AtkBase: '2막+ 공격 곡선 기본', AtkPerAct: '공격 곡선: 막당 +', AtkPerFloor: '공격 곡선: 층 위치당 +', ActArmor: '막별 최소 방어도', ActHpX: '(안 씀) 옛 막별 체력 배수', BossHpX: '(무한 탑만) 옛 보스 체력 배수', MinDmgFrac: '막별 최소 피해 비율', QueueTick: '막별 증원 줄 단축', AtkFixMul: '막별 고정 공격 배수', ActFlat: '막별 고정 (1 = 고정 / 0 = 옛 층별 곡선, 테스트용)', EveryCut: '막별 공격 주기 단축 (3턴 이상 몹)', CapDefX: '막별 최대 방어 가정 배수 (최악 턴 테스트용)',
+  NormHpX: '막별 일반 몹 체력 배수', NormAtkX: '막별 일반 몹 공격 배수', Act3HpX: '(안 씀) 옛 3막 층별 체력 배수', Act3AtkX: '(안 씀) 옛 3막 층별 공격 배수', ActAtkX: '무한 탑 보스·엘리트 공격 배수', EliteHp: '막별 엘리트 체력 배수', EliteAtk: '막별 엘리트 공격 배수', BossHp: '막별 보스 체력 배수', BossAtk: '막별 보스 공격 배수', AtkFixAdd: '막별 고정 공격 +', Act2Shift: '2막 곡선 시작 위치', Act2Slope: '2막 층당 곡선 기울기', HpBase: '2막+ 체력 곡선 기본', HpPerAct: '체력 곡선: 막당 +', HpPerFloor: '체력 곡선: 층 위치당 +',
+  AtkBase: '2막+ 공격 곡선 기본', AtkPerAct: '공격 곡선: 막당 +', AtkPerFloor: '공격 곡선: 층 위치당 +', ActArmor: '막별 최소 방어도', ActHpX: '(안 씀) 옛 막별 체력 배수', BossHpX: '무한 탑 보스 체력 배수', MinDmgFrac: '막별 최소 피해 비율', QueueTick: '막별 증원 줄 단축', AtkFixMul: '막별 고정 공격 배수', ActFlat: '막별 고정 (1 = 고정 / 0 = 옛 층별 곡선, 테스트용)', EveryCut: '막별 공격 주기 단축 (3턴 이상 몹)', CapDefX: '막별 최대 방어 가정 배수 (최악 턴 테스트용)',
   EndlessBudget: '무한 탑 예산', EndlessHpX: '무한 탑 웨이브마다 체력 ×', EndlessBoss: '무한 탑 보스 순서',
   StraightMult: '스트레이트 배수', TwoPairMult: '투페어 배수', LongMult: '롱 스트레이트 배수', FullMult: '풀하우스 배수', FourMult: '포카드 배수', FiveMult: '파이브카드 배수',
   ScrapKill: '처치 쇠조각', ScrapBoss: '보스 쇠조각', ScrapMin: '정산 최소', PerfectCap: '퍼펙트 쇠조각 최대', SettleRate: '런 → 대장간 환산율', GoldChance: '황금 고블린 확률', GoldHit: '황금 고블린 맞을 때 쇠조각', FloorScrap: '층 돌파 쇠조각 (× 막 안 층 번호)', GoldBase: '황금 고블린 보너스 기본', GoldPerAct: '황금 고블린 보너스 막당 +',
@@ -54,7 +54,10 @@ const CON = {
   MimicPct: '미믹 확률', BigPct: '큰 상자 확률', MimicDmg: '미믹 피해', MimicScrap: '미믹 쇠조각',
 };
 // 곡선 낱값 묶음 (나머지는 '그 밖')
-const CURVE_GROUPS = [['(무한 탑만) 옛 체력 곡선', ['Act1HpF', 'HpBase', 'HpPerAct', 'HpPerFloor', 'Act3Hp', 'BossHp23']], ['(무한 탑만) 옛 공격 곡선', ['Act1AtkF', 'AtkBase', 'AtkPerAct', 'AtkPerFloor', 'Act3Atk', 'Act3AtkF']], ['(안 씀) 옛 2막 곡선', ['Act2Shift', 'Act2Slope']], ['막 이동', ['ActHeal', 'ActHealEmber']]];
+// 본편은 막별 숫자 하나 (사용자 2026-12-26 "막별곡선 사라지게해"): 안 쓰는 옛 곡선 칸은 숨기고, 무한 탑이 쓰는 곡선 칸은 무한 탑 아래에 보인다
+const CURVE_HIDE = new Set(['Act1HpF', 'Act1AtkF', 'Act2Shift', 'Act2Slope', 'Act3HpX', 'Act3AtkX', 'ActHpX', 'ActFlat']);
+const ENDLESS_CURVE = ['HpBase', 'HpPerAct', 'HpPerFloor', 'Act3Hp', 'BossHp23', 'AtkBase', 'AtkPerAct', 'AtkPerFloor', 'Act3Atk', 'Act3AtkF', 'BossHpX', 'ActAtkX'];
+const CURVE_GROUPS = [['무한 탑 체력 곡선', ['Act1HpF', 'HpBase', 'HpPerAct', 'HpPerFloor', 'Act3Hp', 'BossHp23']], ['무한 탑 공격 곡선', ['Act1AtkF', 'AtkBase', 'AtkPerAct', 'AtkPerFloor', 'Act3Atk', 'Act3AtkF']], ['(안 씀) 옛 2막 곡선', ['Act2Shift', 'Act2Slope']], ['막 이동', ['ActHeal', 'ActHealEmber']]];
 const CURVE_ARR_GROUPS = [['체력 · 막별', ['NormHpX', 'EliteHp', 'BossHp']], ['공격 · 막별', ['NormAtkX', 'EliteAtk', 'BossAtk', 'AtkFixAdd', 'AtkFixMul', 'MinDmgFrac']], ['방어 · 막별', ['ActArmor']], ['행동·증원 · 막별', ['EveryCut', 'QueueTick']], ['최악 턴 테스트용', ['CapDefX']]];
 const SECN = { curve: '막별 배수', endless: '무한 탑', combo: '콤보 배수', scrap: '쇠조각', forge: '대장간', king: '눈먼 왕', player: '플레이어', shop: '상점', throw: '던지기', chest: '상자' };
 const CATS = [['mon', '몬스터'], ['stage', '층 구성'], ['curve', '막별 배수'], ['place', '배치 규칙'], ['char', '캐릭터'], ['econ', '경제·상점'], ['misc', '전투·기타']];
@@ -362,8 +365,8 @@ function placeView() {
     + `<h3>예산 밖 끼워 넣기</h3><p class="note">층 예산과 따로, 정해 둔 몹을 증원 줄에 끼운다.</p>` + B.place.inject.map(d => `<div class="card"><h4>${esc(d.id)}</h4><div class="body">${Object.entries(INJF).map(([f, x]) => row('inject.' + d.id + '.' + f, x[1])).join('')}</div></div>`).join('');
 }
 // 낱값은 묶음 칸, 배열은 같은 길이끼리 한 표
-function secView(sec) {
-  const keys = Object.keys(B[sec]);
+function secView(sec, only) {
+  const keys = only || Object.keys(B[sec]).filter(n => sec !== 'curve' || !(CURVE_HIDE.has(n) || ENDLESS_CURVE.includes(n)));
   const arrs = keys.filter(n => Array.isArray(B[sec][n])), nums = keys.filter(n => !Array.isArray(B[sec][n]));
   let h = '';
   const groups = sec === 'curve' ? CURVE_GROUPS.map(([t, ns]) => [t, ns.filter(n => nums.includes(n))]) : [];
@@ -372,7 +375,7 @@ function secView(sec) {
   if (groups.some(g => g[1].length)) h += `<div class="grps wide">${groups.filter(g => g[1].length).map(([t, ns]) => grp(t, ns.map(n => cell(sec + '.' + n, constType(sec, n), CON[n] || n, noteOf(n))).join(''), 'big')).join('')}</div>`;
   // 배열: 곡선은 체력·공격 등으로 묶고, 묶음 안에서 같은 길이끼리 한 표
   const ag = sec === 'curve' ? CURVE_ARR_GROUPS.map(([t, ns]) => [t, ns.filter(n => arrs.includes(n))]) : [];
-  const rest = arrs.filter(n => !ag.some(g => g[1].includes(n))); if (rest.length) ag.push([sec === 'curve' ? '그 밖 · 막별' : '', rest]);
+  const rest = arrs.filter(n => !ag.some(g => g[1].includes(n))); if (rest.length) ag.push([sec === 'curve' ? (only ? '무한 탑 보스 · 막별' : '그 밖 · 막별') : '', rest]);
   for (const [title, list] of ag) {
     if (!list.length) continue;
     if (title) h += `<h4 class="mt">${esc(title)}</h4>`;
@@ -397,7 +400,7 @@ function renderList() {
   else if (cat === 'stage') h = stageView();
   else if (cat === 'char') h = `<div class="grid">${B.chars.map(charCard).join('')}</div>`;
   else if (cat === 'place') h = placeView();
-  else h = CAT_SECS[cat].map(sec => `<h3>${esc(SECN[sec])}</h3>${secView(sec)}`).join('');
+  else h = CAT_SECS[cat].map(sec => `<h3>${esc(SECN[sec])}</h3>${secView(sec)}${sec === 'endless' ? `<h4 class="mt">무한 탑 기준 곡선 (본편엔 안 씀)</h4>${secView('curve', ENDLESS_CURVE.filter(n => n in B.curve))}` : ''}`).join('');
   const open = [...document.querySelectorAll('#list details[open][data-dk]')].map(d => d.dataset.dk);
   $('#list').innerHTML = h;
   for (const c of open) document.querySelector(`#list details[data-dk="${CSS.escape(c)}"]`)?.setAttribute('open', '');
@@ -686,7 +689,7 @@ function renderBugs() {
 function badgeBug() { const n = reports.filter(r => r.reply && r.by === myId && (r.replyAt || 0) > (+localStorage.dkBugSeen || 0)).length; $('#nbug').textContent = tab === 'bug' ? '' : (n || ''); if (tab === 'bug') localStorage.dkBugSeen = Date.now(); }
 function goTo(k) {
   setTab('edit'); const p = k.split('.');
-  cat = p[0] === 'mon' ? 'mon' : p[0] === 'stage' ? 'stage' : p[0] === 'char' ? 'char' : p[0] === 'place' || p[0] === 'inject' ? 'place' : Object.keys(CAT_SECS).find(c => CAT_SECS[c].includes(p[0])) || 'misc';
+  cat = p[0] === 'mon' ? 'mon' : p[0] === 'stage' ? 'stage' : p[0] === 'char' ? 'char' : p[0] === 'place' || p[0] === 'inject' ? 'place' : p[0] === 'curve' && ENDLESS_CURVE.includes(p[1]) ? 'misc' : Object.keys(CAT_SECS).find(c => CAT_SECS[c].includes(p[0])) || 'misc';
   $('#q').value = ''; if (p[0] === 'mon') { mf.kind = 'all'; mf.act = 0; if (!MON_CORE.includes(p[2])) extra.add(k); }
   renderCats(); renderList();
   const r = document.querySelector(`#list [data-row="${CSS.escape(k)}"]`);
