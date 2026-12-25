@@ -189,7 +189,7 @@ namespace DiceKnight
             RD("fourth", "네 번째 주사위", 0xf6ecd6, 2, "주사위", "매 턴 주사위 4개"),
             RD("thorns", "가시 갑옷", 0x8fd16a, 0, "방어", "공격받을 때마다 그 적에게 4 피해"),
             RD("iron", "철 방패", 0x6cc4ff, 1, "방어", "매 턴 방어 4를 갖고 시작"),
-            RD("fang", "흡혈 송곳니", 0xff6b6b, 0, "처치", "적을 처치할 때마다 체력 2 회복"),
+            RD("fang", "흡혈 송곳니", 0xff6b6b, 0, "처치", "적을 처치할 때마다 체력 1 회복"),
             RD("odd", "홀수 부적", 0xff9f43, 0, "눈값", "공격에 쓴 홀수 눈 주사위마다 +2 피해"),
             RD("six", "육면 인장", 0xffd76e, 0, "눈값", "공격에 쓴 6 주사위마다 +4 피해", S => S.faces.Max() >= 6),   // 6의 눈이 없으면 제외
             RD("glass", "모래시계", 0xe0c48c, 0, "템포", "층 시작 시 배치된 적의 행동 대기 +2턴"),
@@ -273,7 +273,7 @@ namespace DiceKnight
             RD("pyramid", "피라미드", 0xadea81, 2, "모으기", "페어와 트리플 이상이 서로 다른 공격칸에 함께 서면 모든 공격칸 ×1.5", S => BaseDice(S) >= 5),
             RD("crescendo", "점점 세게", 0xac81ea, 1, "모으기", "공격칸 족보 배수가 왼쪽부터 커지면 (2곳 이상) 가장 오른쪽 칸 ×2"),
             RD("fivefinger", "다섯 개 탑", 0x81eacf, 1, "모으기", "주사위 5개를 놓은 칸은 ×2", S => BaseDice(S) >= 5),
-            RD("fhheal", "집들이 선물", 0x81eabc, 0, "모으기", "풀하우스가 서면 체력 4 회복"),
+            RD("fhheal", "집들이 선물", 0x81eabc, 0, "모으기", "풀하우스가 서면 체력 2 회복"),
             RD("quadwall", "네 겹 방패", 0x81b3ea, 1, "모으기", "포카드 이상이 서면 그 칸 눈 합만큼 방어", S => BaseDice(S) >= 4),
             RD("fivebell", "네 쌍둥이 종", 0xe3ea81, 2, "모으기", "포카드 이상이 서면 모든 앞줄 적에게 그 칸 피해의 절반", S => BaseDice(S) >= 4),
             RD("tripleroll", "삼세판", 0xea81b9, 1, "모으기", "트리플 이상이 서면 다음 턴 리롤 +1"),
@@ -287,7 +287,7 @@ namespace DiceKnight
             RD("twinshot", "똑같이 나눠 치기", 0x81eae2, 1, "흩기", "공격칸이 딱 2곳이고 두 칸 눈 합이 같으면 둘 다 ×2"),
             RD("pickoff", "약한 놈부터", 0x8192ea, 0, "흩기", "앞줄 적이 2마리 이상일 때, 체력이 가장 낮은 적의 열 공격칸 ×1.5"),
             RD("giantslayer", "센 놈부터", 0x818eea, 0, "흩기", "앞줄 적이 2마리 이상일 때, 체력이 가장 높은 적의 열 공격칸 ×1.5"),
-            RD("soloheal", "혼자서도 잘해요", 0x81ea8b, 0, "흩기", "혼자 놓인 주사위로 처치할 때마다 체력 2"),
+            RD("soloheal", "혼자서도 잘해요", 0x81ea8b, 0, "흩기", "혼자 놓인 주사위로 처치할 때마다 체력 1"),
             RD("spreadguard", "산개 방어", 0x81eac9, 0, "흩기", "주사위를 놓은 공격칸 1곳마다 방어 +2"),
             RD("thickskin", "두꺼운 피부", 0xead681, 1, "방어", "적 공격 하나당 받는 피해 −1"),
             RD("heavysix", "육중한 방패", 0x8481ea, 0, "방어", "방어칸의 6은 9로 친다", S => S.faces.Max() >= 6),
@@ -302,7 +302,7 @@ namespace DiceKnight
             RD("finisher", "마무리 일격", 0xea81bc, 1, "처치", "주사위 공격을 받고 체력 4 이하로 남은 적은 쓰러진다 (보스 제외, 퍼펙트는 아님)"),
             RD("rerollbank", "3킬에 리롤 하나", 0x9eea81, 0, "처치", "층에서 처치 3번마다 다음 턴 리롤 +1"),
             RD("bloodrage", "피의 분노", 0x819bea, 0, "처치", "처치할 때마다 이번 턴 그 오른쪽 공격칸들 +3 (쌓임)"),
-            RD("exact", "딱 맞게", 0xc0ea81, 0, "처치", "퍼펙트 처치(남은 체력과 같은 피해)마다 체력 2"),
+            RD("exact", "딱 맞게", 0xc0ea81, 0, "처치", "퍼펙트 처치(남은 체력과 같은 피해)마다 체력 1"),
             RD("momentum", "탄력", 0xc3ea81, 1, "처치", "직전 턴에 처치했으면 이번 턴 모든 공격칸 ×1.25"),
             RD("quake", "지진", 0xea81b3, 2, "광역", "트리플 이상이 서면 모든 앞줄 적에게 그 칸 눈 합"),
             RD("splash", "물보라", 0xd381ea, 1, "광역", "공격칸 피해의 1/5이 양옆 열 앞 적에게"),
@@ -326,7 +326,7 @@ namespace DiceKnight
             RD("dicecount", "많을수록 세다", 0xdbea81, 1, "눈값", "칸에 놓은 주사위 하나당 그 칸 +2"),
             RD("quickcharge", "급속 충전", 0xc5ea81, 1, "스킬", "층 시작 시 스킬 충전 +1"),
             RD("spellward", "주문 방벽", 0xea81c1, 1, "스킬", "스킬을 쓴 턴 방어 +8"),
-            RD("meditate", "명상", 0x8881ea, 0, "스킬", "스킬을 쓸 때 체력 4"),
+            RD("meditate", "명상", 0x8881ea, 0, "스킬", "스킬을 쓸 때 체력 2"),
             RD("overcharge", "과충전", 0xe1ea81, 1, "스킬", "스킬 충전이 1 이상인 동안 모든 공격칸 ×1.3"),
             RD("spellecho", "주문 뒤끝", 0x81ea97, 2, "스킬", "스킬을 쓴 턴 모든 공격칸 ×1.5"),
             RD("refund", "환불 정책", 0xea81d1, 1, "스킬", "스킬을 쓴 턴에 2마리 이상 처치하면 충전 +1 (층당 2회)"),
@@ -868,7 +868,7 @@ namespace DiceKnight
         {
             S.kills++; if (ChargeByKill(S)) S.ck++; int need = KillsNeed(S);
             if (ChargeByKill(S) && S.ck >= need) { S.ck = 0; if (need != KillsPer(S)) { S.hornDone = true; ev.Add(new Ev { k = "relic", t = "horn" }); } if (S.charge < ChargeCap(S)) { S.charge++; ev.Add(new Ev { k = "charge" }); } }
-            if (Has(S, "fang")) Heal(S, 2, false, null);
+            if (Has(S, "fang")) Heal(S, 1, false, null);
             if (S.hydraQ != null) S.hydraQ.Add(c);
         }
         // 유물 피해 묶음: Ev burst 뒤의 피해는 그 유물의 것 (메아리 꼬리 연출)

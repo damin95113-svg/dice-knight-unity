@@ -139,11 +139,11 @@ namespace DiceKnight
         // ── 처치 (Hit 안, OnKill 뒤) ──
         static void FxKill(State S, int c, Mon m, int over, bool perfect, bool dice, bool solo, List<Ev> ev)
         {
-            if (Has(S, "soloheal") && dice && solo) Heal(S, 2, false, ev);
+            if (Has(S, "soloheal") && dice && solo) Heal(S, 1, false, ev);
             if (Has(S, "vampstaff") && dice && over > 0 && RV(S, "vamp#") < 3) { int h = Math.Min(over, 3 - RV(S, "vamp#")); AddRV(S, "vamp#", h); Heal(S, h, false, ev); }
             if (Has(S, "rerollbank")) { AddRV(S, "rerollbank#", 1); if (RV(S, "rerollbank#") % 3 == 0) { AddRV(S, "rerollbank>", 1); Flash(ev, "rerollbank"); } }
             if (Has(S, "bloodrage")) AddRV(S, "rage#", 3);
-            if (Has(S, "exact") && perfect) Heal(S, 2, false, ev);
+            if (Has(S, "exact") && perfect) Heal(S, 1, false, ev);
             if (Has(S, "fame") && MON[m.t].boss) { AddRV(S, "fame", 1); Flash(ev, "fame"); }
             if (Has(S, "firecracker") && S.fxQ != null) S.fxQ.Add(c);
         }
@@ -161,11 +161,11 @@ namespace DiceKnight
             if (S.skillOn != null)
             {
                 if (Has(S, "nova")) Burst(S, "nova", -1, Math.Min(8, S.block / 2), ev, AllCols(S), true);
-                if (Has(S, "meditate")) { Heal(S, 4, false, ev); Flash(ev, "meditate"); }
+                if (Has(S, "meditate")) { Heal(S, 2, false, ev); Flash(ev, "meditate"); }
             }
             if (S.fxQ != null) { for (int i = 0; i < S.fxQ.Count && i < 3; i++) Burst(S, "firecracker", S.fxQ[i], 3, ev, new[] { S.fxQ[i] - 1, S.fxQ[i] + 1 }); S.fxQ = null; }
             bool fh = atkCols.Any(c => powers[c].tag == "풀하우스") || ComboAt(S, Def).tag == "풀하우스" && defN > 0;
-            if (Has(S, "fhheal") && fh) { Heal(S, 4, false, ev); Flash(ev, "fhheal"); }
+            if (Has(S, "fhheal") && fh) { Heal(S, 2, false, ev); Flash(ev, "fhheal"); }
             if (Has(S, "deepbreath") && S.rolled == 0 && RV(S, "deepbreath#") < 6) { int h = Heal(S, Math.Min(2, 6 - RV(S, "deepbreath#")), false, ev); AddRV(S, "deepbreath#", h); }
             if (Has(S, "pilgrim") && defN > 0 && !S.noDef && Hand(ComboAt(S, Def).tag) && RV(S, "pilgrim#") < 6) { int h = Heal(S, Math.Min(2, 6 - RV(S, "pilgrim#")), false, ev); AddRV(S, "pilgrim#", h); Flash(ev, "pilgrim"); }
             if (Has(S, "firstcontact") || Has(S, "dazzle")) Delays(S, ev, ev0);
