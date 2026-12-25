@@ -49,7 +49,7 @@ const CON = {
   FaceCost: '대장간 눈 새기기 값 (눈별)', MarkCost: '각인 값', MarkUpCost: '각인 강화 값', BlueprintCost: '설계도 값',
   KingGuardAtk: '근위대 공격', KingGroggy: '근위대 전멸 뒤 비틀거림 (턴)', KingCallEvery: '특수 몹 부르기 주기', KingCallMax: '특수 몹 최대', KingBombEvery: '2페이즈 폭탄 주기', KingBombs: '폭탄 수', KingBombMax: '폭탄 최대', KingRuneEvery: '룬 보호막 주기',
   KillsPerCharge: '스킬 충전: 처치 몇 번에 1칸', MaxCharge: '스킬 최대 충전 (기본)', HealPct: '스킬 회복 (최대 체력 비율)', MonkHeal: '수도사 회복 (고정)',
-  ShopReroll: '상점 다시 뽑기', PotionPrice: '물약 값', RelicPrice: '유물 값 (일반/희귀/전설)', DiePrice: '임시 주사위 값', ActMarkup: '막별 유물 값 +', CloverPrice: '네잎클로버 값', PotionPct: '물약 회복 (최대 체력 비율)', RunFaces: '런 시작 눈', RunFaceCost: '런 눈 강화 값 (눈별)', RelicSurcharge: '유물 추가 요금', SurchargeFrom: '추가 요금 시작 층',
+  ShopReroll: '상점 다시 뽑기', PotionPrice: '물약 값', RelicPrice: '유물 값 (일반/희귀/전설)', DiePrice: '임시 주사위 값', ActMarkup: '막별 유물 값 +', CloverPrice: '네잎클로버 값', PotionPct: '물약 회복 (최대 체력 비율)', PotionPerAct: '물약 값 막마다 +', RunFaces: '런 시작 눈', RunFaceCost: '런 눈 강화 값 (눈별)', RelicSurcharge: '유물 추가 요금', SurchargeFrom: '추가 요금 시작 층',
   TiltAmp: '던지기 끝 명중 보정', LuckAmp: '행운 1당 보정 배율', LuckMax: '행운 상한', GaugeSec: '게이지 왕복 시간(초)', HitZone: '끝 명중 구간 폭',
   MimicPct: '미믹 확률', BigPct: '큰 상자 확률', MimicDmg: '미믹 피해', MimicScrap: '미믹 쇠조각',
 };

@@ -90,6 +90,10 @@ public static partial class RulesTest
         F.stage = 7; var it = new ShopItem { kind = "relic", id = F.shop[fi].id }; A(R.Price(F, it) == R.RelicPrice[R.Rarity(it.id)] + R.ActMarkup[1] && R.Price(F, new ShopItem { kind = "die", id = "high" }) == R.DiePrice, "act markup on relics only");
         // 쉼터 휴식 (사용자 2026-12-21): 상점 대신 고르면 RestAmt 회복
         { var Rs = R.NewGame(15, R.RunLoadout("knight")); Rs.hp = 1; R.Rest(Rs); A(Rs.hp == Math.Min(Rs.max, 1 + R.RestAmt(Rs)) && R.RestAmt(Rs) > 0, "rest heals " + Rs.hp); }
+        // 보스 앞 쉼터만 휴식·대장장이 고르기 (사용자 2026-12-25): 막의 5층 뒤(stage%6==4)만, 엘리트·보스 층 뒤는 쉼터 자체가 없다
+        for (int st = 0; st < 30; st++) A(R.RestBreak(st) == (st % 6 == 4), "rest break at " + st);
+        // 물약 값 막마다 +PotionPerAct (사용자 2026-12-25)
+        { var Ps = R.NewGame(16, R.RunLoadout("knight")); var pot = new ShopItem { kind = "potion" }; for (int a = 0; a < 5; a++) { Ps.stage = a * 6 + 1; A(R.Price(Ps, pot) == R.PotionPrice + R.PotionPerAct * a, "potion price act " + (a + 1) + " " + R.Price(Ps, pot)); } }
         // 1막 보스를 깬 뒤 대장장이는 6까지 새긴다 (상점을 안 열어도)
         { var Bs = R.NewGame(16, R.RunLoadout("knight")); Bs.stage = 5; bool lo5 = R.FaceCap(Bs) == 5; R.PayFloor(Bs); A(lo5 && R.FaceCap(Bs) == 6, "smith carves 6 after act 1 boss"); }
         var L1 = One(C(L("lich"), L())); L1.hp = L1.max = 999; var lich = L1.cols[0][0]; A(R.SpecialNext(lich) == 0, "lich first action is attack");

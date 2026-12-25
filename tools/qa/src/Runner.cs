@@ -38,12 +38,12 @@ namespace DkQa
         public string Break(State S, RunLog L)
         {
             R.PayFloor(S);
-            bool preBoss = S.stage % 6 == 4; double hpf = S.hp / (double)S.max;
-            if (hpf < (preBoss ? .6 : .45)) { R.Rest(S); return "rest"; }
+            bool preBoss = R.RestBreak(S.stage); double hpf = S.hp / (double)S.max;   // 휴식은 보스 앞 쉼터에서만 (휴식 / 대장장이 고르기, 2026-12-25)
+            if (preBoss && hpf < .6) { R.Rest(S); return "rest"; }
             int Carvable() { int bi = -1; for (int i = 0; i < R.OwnedDice(S); i++) if (R.CanCarveRun(S, i) && (bi < 0 || S.faces[i] < S.faces[bi])) bi = i; return bi; }
             // 상점 진열을 미리 볼 수는 없다 → 돈이 넉넉하고 눈이 이미 높으면 상점
             bool facesLow = S.faces.Take(R.OwnedDice(S)).Any(f => f < R.FaceCap(S));
-            if (facesLow && Carvable() >= 0 && !(S.scrap >= 45 && S.faces.Min() >= 5))
+            if (preBoss || facesLow && Carvable() >= 0 && !(S.scrap >= 45 && S.faces.Min() >= 5))
             {
                 int n = 0; for (int g = 0; g < 20; g++) { int bi = Carvable(); if (bi < 0) break; R.CarveRun(S, bi); n++; }
                 return "smith x" + n;

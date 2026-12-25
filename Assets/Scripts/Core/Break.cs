@@ -1,4 +1,4 @@
-// 층 사이 쉼터 주사위 (사용자 2026-12-23): 위에 1 황금마차 · 2 대장장이 · 3 보물상자, 아래 1·2·3 주사위를 한 번 굴려 나온 곳에 들어간다. 휴식은 없다.
+// 층 사이 쉼터 주사위 (사용자 2026-12-23): 위에 1 황금마차 · 2 대장장이 · 3 보물상자, 아래 1·2·3 주사위를 한 번 굴려 나온 곳에 들어간다. 보스 앞(5층 뒤)만 굴리지 않고 휴식·대장장이 중 고른다 (2026-12-25).
 // 연출은 View/BreakView.cs, 흐름은 ShopView.FloorBreak. 굴림은 런 시드(Rnd)라 테스트에서 재현된다.
 using System.Collections.Generic;
 
@@ -15,5 +15,7 @@ namespace DiceKnight
         public static string BreakOf(int roll) => BreakDest[roll - 1];
         // 쉼터 보물상자: 그 층 상점과 같은 확률의 유물 3개 (쉼터 층은 막 끝이 아니라 ChestOffer = Offer)
         public static List<RelicDef> BreakChestOffer(State S) => ChestOffer(S);
+        // 보스 앞 쉼터 (사용자 2026-12-25): 막의 5층 뒤 쉼터는 굴리지 않고 휴식(RestAmt) 또는 대장장이 중 하나를 고른다. 막마다 회복 기회는 이 한 번
+        public static bool RestBreak(int stage) => stage % 6 == 4 && ShopFloor(stage);
     }
 }

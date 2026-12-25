@@ -61,7 +61,7 @@ CONSTS = [
     ('king', 'KingBombEvery', 'const int'), ('king', 'KingBombs', 'const int'), ('king', 'KingBombMax', 'const int'), ('king', 'KingRuneEvery', 'const int'),
     ('player', 'KillsPerCharge', 'const int'), ('player', 'MaxCharge', 'const int'), ('player', 'HealPct', 'static double'), ('player', 'MonkHeal', 'static int'),
     ('shop', 'ShopReroll', 'const int'), ('shop', 'PotionPrice', 'const int'), ('shop', 'RelicPrice', 'static readonly int[]'),
-    ('shop', 'DiePrice', 'const int'), ('shop', 'ActMarkup', 'static readonly int[]'), ('shop', 'RelicSurcharge', 'const int'), ('shop', 'SurchargeFrom', 'const int'), ('shop', 'CloverPrice', 'const int'), ('shop', 'PotionPct', 'static double'),
+    ('shop', 'DiePrice', 'const int'), ('shop', 'ActMarkup', 'static readonly int[]'), ('shop', 'RelicSurcharge', 'const int'), ('shop', 'SurchargeFrom', 'const int'), ('shop', 'CloverPrice', 'const int'), ('shop', 'PotionPct', 'static double'), ('shop', 'PotionPerAct', 'static int'),
     ('shop', 'RunFaces', 'static readonly int[]'), ('shop', 'RunFaceCost', 'static readonly int[]'),
     ('throw', 'TiltAmp', 'const double'), ('throw', 'LuckAmp', 'const double'), ('throw', 'LuckMax', 'const int'), ('throw', 'GaugeSec', 'const double'), ('throw', 'HitZone', 'const double'),
     ('chest', 'MimicPct', 'const double'), ('chest', 'BigPct', 'const double'), ('chest', 'MimicDmg', 'const int'), ('chest', 'MimicScrap', 'const int'),

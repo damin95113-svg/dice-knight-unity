@@ -22,8 +22,11 @@ namespace DiceKnight
             Rules.PayFloor(S); hud.Sync(S);
             if (!Qa.Active) yield return Receipt(S);   // 지난 쉼터 뒤 번 쇠조각 (층 쇠조각 포함)
             Rules.MarkReceipt(S);
-            int roll = 1; yield return BreakRoll(S, r => roll = r);   // 1 황금마차 · 2 대장장이 · 3 보물상자 (사용자 2026-12-23, 휴식 없음)
-            string dest = Rules.BreakOf(roll); StartCoroutine(DropBreakDim());
+            string dest;
+            if (Rules.RestBreak(S.stage)) { bool rest = false; yield return RestChoice(S, r => rest = r); dest = rest ? Rules.BreakRest : Rules.BreakSmith; }   // 보스 앞: 휴식 / 대장장이 고르기 (사용자 2026-12-25)
+            else { int roll = 1; yield return BreakRoll(S, r => roll = r); dest = Rules.BreakOf(roll); }   // 1 황금마차 · 2 대장장이 · 3 보물상자 (사용자 2026-12-23)
+            StartCoroutine(DropBreakDim());
+            if (dest == Rules.BreakRest) { hud.Sync(S); yield break; }
             if (dest == Rules.BreakShop) yield return Shop(S);
             else if (dest == Rules.BreakSmith) yield return Forge(S);
             else yield return BreakChest(S);
