@@ -55,7 +55,9 @@ namespace DiceKnight
         Overlays ov; State S; bool hub;
         Transform rTop, rBattle, rBack;
         readonly List<Btn> btns = new List<Btn>();
-        Btn bReroll, bFreeze, bEnd, bSound, bHelp, bCodex, bBag;
+        Btn bReroll, bFreeze, bEnd, bSound, bHelp, bCodex, bBag, bSpeed;
+        TextMesh speedTxt;
+        static string SpeedLabel() => "×" + Game.AnimSpeed.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture);
 
         class Hot { public Rect r; public string t, s, d, art, letter; public Color tint = Pal.Gold; public bool on = true, battle = true; }
         readonly List<Hot> hots = new List<Hot>();
@@ -152,6 +154,12 @@ namespace DiceKnight
             bCodex.click = OpenCodex;
             bBag = new Btn(rBattle, Layout.BagBtn, IconSize, Ui.WoodDark, Ui.Stone, O, "bag"); Ui.ArtBox(bBag.box, "icon_btn"); btns.Add(bBag); bBag.enabled = CanBag; bBag.click = OpenBag;
             Ui.Rect(bBag.root, new Vector2(.26f, .2f), Pal.Ink, O + 4, new Vector3(0, -.05f, 0)); Ui.Rect(bBag.root, new Vector2(.12f, .05f), Pal.Ink, O + 4, new Vector3(0, .1f, 0)); Ui.Rect(bBag.root, new Vector2(.04f, .1f), Pal.Ink, O + 4, new Vector3(-.06f, .06f, 0)); Ui.Rect(bBag.root, new Vector2(.04f, .1f), Pal.Ink, O + 4, new Vector3(.06f, .06f, 0));
+            // 공격 연출 배속 (사용자 2026-12-25): 누를 때마다 ×1 → ×1.5 → ×2 → ×3. 판 안쪽 면(.36)에 맞게 두 줄 작은 글자
+            bSpeed = new Btn(rBattle, Layout.SpeedBtn, IconSize, Ui.WoodDark, Ui.Stone, O, "speed"); Ui.ArtBox(bSpeed.box, "icon_btn"); btns.Add(bSpeed);
+            Gfx.TextS(bSpeed.root, "배속", Ds.T12, Pal.Ink, O + 4, new Vector3(0, .07f, 0));
+            speedTxt = Gfx.TextS(bSpeed.root, SpeedLabel(), Ds.T12, Pal.Ink, O + 4, new Vector3(0, -.08f, 0));
+            bSpeed.click = () => { Game.NextAnimSpeed(); speedTxt.text = SpeedLabel(); };
+            AddHot(Layout.SpeedBtn, IconSize, "연출 배속", "×1 / ×1.5 / ×2 / ×3", "공격·적 턴 연출 속도. 누를 때마다 바뀌고 다음 판에도 남는다. 연출 중 화면을 누르고 있으면 더 빨라진다.");
             AddHot(Layout.BagBtn, IconSize, "가방 [Tab]", "", "유물 목록, 콤보표, 전투 기록을 한 창에서 본다.");
             AddHot(Layout.SoundBtn, IconSize, "소리", "켜기 / 끄기", "효과음을 끄거나 켠다.", false);
             AddHot(Layout.HelpBtn, IconSize, "규칙·족보 [F1]", "", "조작법과 족보(콤보) 배수표, 맵 규칙을 본다.", false);
@@ -604,7 +612,7 @@ namespace DiceKnight
             if (live && Input.GetKeyDown(KeyCode.F1)) OpenHelp();
             if (live && Input.GetKeyDown(KeyCode.Tab)) OpenBag();
             if (!toasting && Meta.NewAch.Count > 0) StartCoroutine(ToastCo());
-            foreach (var b in btns) { bool battle = b == bReroll || b == bFreeze || b == bEnd || b == bBag; if (b == bAch && !hub) continue; b.Tick(m, live && !(hub && battle), dt); }
+            foreach (var b in btns) { bool battle = b == bReroll || b == bFreeze || b == bEnd || b == bBag || b == bSpeed; if (b == bAch && !hub) continue; b.Tick(m, live && !(hub && battle), dt); }
             if (S == null) return;
             TickPerfect(dt); TickGauge(dt);
             // 단계 리본

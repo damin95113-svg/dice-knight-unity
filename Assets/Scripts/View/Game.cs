@@ -39,13 +39,20 @@ namespace DiceKnight
 
         void Start() { if (Qa.Active) Qa.Begin(this); else StartCoroutine(Flow()); }
 
+        // 공격 연출 배속 (Hud 배속 버튼이 돌린다). PlayerPrefs dk_anim_speed = 단계 번호
+        public static readonly float[] AnimSpeeds = { 1f, 1.5f, 2f, 3f };
+        static int animStep = -1;
+        public static int AnimStep { get { if (animStep < 0) animStep = Mathf.Clamp(PlayerPrefs.GetInt("dk_anim_speed", 0), 0, AnimSpeeds.Length - 1); return animStep; } }
+        public static float AnimSpeed => AnimSpeeds[AnimStep];
+        public static void NextAnimSpeed() { animStep = (AnimStep + 1) % AnimSpeeds.Length; PlayerPrefs.SetInt("dk_anim_speed", animStep); PlayerPrefs.Save(); }
+
         TextMesh buildLbl; bool buildAtHub;   // 대장간에선 출정 버튼 아래 색 띠를 피해 왼쪽으로
         void Update()
         {
             TickClock();
             if (hub.gameObject.activeInHierarchy != buildAtHub) { buildAtHub = !buildAtHub; buildLbl.transform.localPosition = new Vector3(buildAtHub ? 6.5f : 9.52f, -5.37f, 0); }
-            // 빨리 감기: 공격·적 턴 연출 중 누르고 있으면 연출 시계 2.5배 (감속·정지는 없음)
-            float ts = resolving && !hud.Modal && Input.GetMouseButton(0) ? 2.5f : 1f;
+            // 공격·적 턴 연출 시계 = 배속 설정(1·1.5·2·3배, 사용자 2026-12-25). 누르고 있으면 빨리 감기: 설정의 2배, 최소 2.5배 (감속·정지는 없음)
+            float ts = !resolving || hud.Modal ? 1f : Input.GetMouseButton(0) ? Mathf.Max(2.5f, AnimSpeed * 2f) : AnimSpeed;
             if (!Qa.Active && Time.timeScale != ts) Time.timeScale = ts;
             if (dice) dice.InputEnabled = phase == Phase.Input && !hud.Modal;
             if (S != null && board.gameObject.activeSelf) Meta.SeeBoard(S);   // 도감: 보드에 나온 몬스터 = 만난 몬스터 (튜토리얼 포함)

@@ -11,7 +11,7 @@ namespace DiceKnight
         public static readonly Vector2 FloorChip = new Vector2(-7.65f, 4.97f), TurnChip = new Vector2(-5.18f, 4.97f), ScrapChip = new Vector2(-3.6f, 4.97f);
         public static readonly Vector2 FloorChipSize = new Vector2(3.3f, .7f), TurnChipSize = new Vector2(1.32f, .7f), ScrapChipSize = new Vector2(1.52f, .7f);
         public static readonly Vector2 ReinfQueue = new Vector2(0, 5.03f), ReinfQueueSize = new Vector2(4.4f, .42f);   // 제목판 안쪽 면
-        public static readonly Vector2 PhaseRibbon = new Vector2(4.58f, 5.03f), PhaseRibbonSize = new Vector2(2.72f, .3f), BagBtn = new Vector2(7.06f, 4.97f);   // 리본 안쪽 면
+        public static readonly Vector2 PhaseRibbon = new Vector2(4.58f, 5.03f), PhaseRibbonSize = new Vector2(2.72f, .3f), BagBtn = new Vector2(7.06f, 4.97f), SpeedBtn = new Vector2(6.42f, 4.97f);   // 리본 안쪽 면
         public static readonly Vector2 SoundBtn = new Vector2(7.72f, 4.97f), HelpBtn = new Vector2(8.36f, 4.97f), CodexBtn = new Vector2(9.0f, 4.97f);
         public const float ChipH = .56f;
 

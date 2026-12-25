@@ -543,7 +543,7 @@ namespace DiceKnight
             doc.P("유물은 개수 제한 없이 모인다. 캐릭터 고유 유물은 버릴 수 없다.", Ds.T24, Pal.Ink, W, X, Ds.S12);
             doc.P(Rules.STAGES.Length / 6 + "막 " + Rules.STAGES.Length + "층 보스(" + Rules.MON[Rules.STAGES[Rules.STAGES.Length - 1].boss].name + ")를 쓰러뜨리면 승리. 그 뒤에는 끝없는 탑으로 계속 오를 수 있다.", Ds.T24, Pal.Ink, W, X, Ds.S12);
             doc.P("조작", Ds.T36, Pal.Gold, W, X, Ds.S32);
-            doc.P("끌어서 놓기: 주사위 이동   클릭: 고정 / 트레이로 되돌리기\n칸을 클릭해 고른 뒤 주사위 클릭 또는 숫자키: 그 칸에 놓기 (칸 위에 마우스만 올려도 숫자키)\n우클릭: 방어칸 ↔ 트레이   Q: 모두 되돌리기\nR 다시 굴리기: 꾹 눌렀다 뗀다\nF 스킬   E 또는 Space 턴 종료\n1~4 보상 선택   F1 규칙   Esc 닫기\n연출 중 화면을 누르고 있으면 빨리 감기", Ds.T24, Pal.Ink, W, X, Ds.S12);
+            doc.P("끌어서 놓기: 주사위 이동   클릭: 고정 / 트레이로 되돌리기\n칸을 클릭해 고른 뒤 주사위 클릭 또는 숫자키: 그 칸에 놓기 (칸 위에 마우스만 올려도 숫자키)\n우클릭: 방어칸 ↔ 트레이   Q: 모두 되돌리기\nR 다시 굴리기: 꾹 눌렀다 뗀다\nF 스킬   E 또는 Space 턴 종료\n1~4 보상 선택   F1 규칙   Esc 닫기\n연출 중 화면을 누르고 있으면 빨리 감기   위쪽 배속 버튼: 공격 연출 ×1·×1.5·×2·×3", Ds.T24, Pal.Ink, W, X, Ds.S12);
             doc.P("맵 규칙", Ds.T36, Pal.Gold, W, X, Ds.S32);
             foreach (var r in Rules.MAP_RULES) doc.P("· " + r, Ds.T24, Pal.Ink, W, X, Ds.S8);
             sc.off = QaHelpOff;   // QA 캡처: 아래 문단까지 찍기 (평소 0)
