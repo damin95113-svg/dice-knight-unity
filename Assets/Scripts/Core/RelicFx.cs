@@ -89,7 +89,7 @@ namespace DiceKnight
             if (Has(S, "training")) flat += RV(S, "training");
             if (Has(S, "fame")) cm += .5 * RV(S, "fame");
             if (Has(S, "scars")) flat += RV(S, "scars");
-            if (Has(S, "collector")) flat += S.relics.Count;
+            if (Has(S, "collector")) flat += S.relics.Count / 2;   // 수집가: 유물 2개마다 +1 (2026-12-26 약화)
             if (Has(S, "canopener") && front != null && ArmorAt(S, at, front) > 0) cm += .5;
             if (Has(S, "exorcist") && front != null && DarkFoes.Contains(front.t)) cm += .5;
             if (Has(S, "carver") && ds.Any(d => d.mark != null)) cm += .3;
@@ -131,7 +131,7 @@ namespace DiceKnight
         // ── 층 시작 (StartStage, 첫 StartTurn 전) ──
         static void FxStageStart(State S)
         {
-            foreach (var k in new[] { "tempered#", "scars", "mirage#", "secondwind#", "stall#", "rerollbank#", "tumble#", "deepbreath#", "pilgrim#", "refund#" }) SetRV(S, k, 0);
+            foreach (var k in new[] { "tempered#", "scars", "mirage#", "secondwind#", "stall#", "rerollbank#", "tumble#", "deepbreath#", "pilgrim#", "refund#", "fang#", "coil#", "vampF#" }) SetRV(S, k, 0);
             if (Has(S, "quickcharge") && S.charge < ChargeCap(S)) S.charge++;
             if (Has(S, "snooze")) { var fr = Fronts(S).Where(m => !MON[m.t].boss).ToList(); if (fr.Count > 0) fr.OrderBy(m => m.cd).First().cd += 2; }
         }
@@ -140,7 +140,7 @@ namespace DiceKnight
         static void FxKill(State S, int c, Mon m, int over, bool perfect, bool dice, bool solo, List<Ev> ev)
         {
             if (Has(S, "soloheal") && dice && solo) Heal(S, 1, false, ev);
-            if (Has(S, "vampstaff") && dice && over > 0 && RV(S, "vamp#") < 3) { int h = Math.Min(over, 3 - RV(S, "vamp#")); AddRV(S, "vamp#", h); Heal(S, h, false, ev); }
+            if (Has(S, "vampstaff") && dice && over > 0 && RV(S, "vamp#") < 3 && RV(S, "vampF#") < 6) { int h = Math.Min(over, Math.Min(3 - RV(S, "vamp#"), 6 - RV(S, "vampF#"))); AddRV(S, "vamp#", h); AddRV(S, "vampF#", h); Heal(S, h, false, ev); }   // 층당 6 (2026-12-26 약화)
             if (Has(S, "rerollbank")) { AddRV(S, "rerollbank#", 1); if (RV(S, "rerollbank#") % 3 == 0) { AddRV(S, "rerollbank>", 1); Flash(ev, "rerollbank"); } }
             if (Has(S, "bloodrage")) AddRV(S, "rage#", 3);
             if (Has(S, "exact") && perfect) Heal(S, 1, false, ev);
@@ -198,7 +198,7 @@ namespace DiceKnight
             if (Has(S, "ironwill")) raw = Math.Min(raw, 8);
             raw = Math.Max(raw, Math.Min(m.atk, floor));
             if (raw > 0 && Has(S, "mirage") && RV(S, "mirage#") == 0) { SetRV(S, "mirage#", 1); Flash(ev, "mirage"); return 0; }
-            if (raw > 0 && Has(S, "tumble")) { AddRV(S, "tumble#", 1); if (RV(S, "tumble#") % 3 == 0) { Flash(ev, "tumble"); return 0; } }
+            if (raw > 0 && Has(S, "tumble")) { AddRV(S, "tumble#", 1); if (RV(S, "tumble#") % 4 == 0) { Flash(ev, "tumble"); return 0; } }
             return raw;
         }
 

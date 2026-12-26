@@ -63,7 +63,7 @@ public static partial class RulesTest
         S = One(C(L("orc")), "ironwill"); S.cols[0][0].cd = 1; S.dice = D((1, T0)); R.ResolvePlayer(S); R.ResolveEnemies(S); A(S.hp == 42, "ironwill cap 8 " + S.hp);
         S = One(C(L("orc")), "bunker"); S.cols[0][0].cd = 1; S.dice = D((1, DF), (1, DF), (1, DF)); R.ResolvePlayer(S); R.ResolveEnemies(S); A(S.hp == 47, "bunker half 6 - block 3 " + S.hp);
         S = One(C(L("goblin")), "mirage"); for (int t = 0; t < 2; t++) { S.cols[0][0].cd = 1; S.dice = D((1, T0)); R.ResolvePlayer(S); R.ResolveEnemies(S); R.StartTurn(S); } A(S.hp == 45, "mirage first attack only " + S.hp);
-        S = One(C(L("goblin")), "tumble"); for (int t = 0; t < 3; t++) { S.cols[0][0].cd = 1; S.dice = D((1, T0)); R.ResolvePlayer(S); R.ResolveEnemies(S); R.StartTurn(S); } A(S.hp == 40, "tumble every 3rd " + S.hp);
+        S = One(C(L("goblin")), "tumble"); for (int t = 0; t < 4; t++) { S.cols[0][0].cd = 1; S.dice = D((1, T0)); R.ResolvePlayer(S); R.ResolveEnemies(S); R.StartTurn(S); } A(S.hp == 35, "tumble every 4th " + S.hp);
         S = Play1(Fat(C(L("orc")), "heavysix"), (6, DF)); A(S.block == 9, "heavysix 9");
         S = One(C(L("orc")), "openguard"); S.turn = 0; R.StartTurn(S); A(S.block == 10, "openguard"); R.StartTurn(S); A(S.block == 0, "openguard first turn only");
         S = One(C(L("goblin")), "tempered"); S.cols[0][0].cd = 1; S.dice = D((1, T0)); R.ResolvePlayer(S); R.ResolveEnemies(S); R.StartTurn(S); A(S.block == 1, "tempered +1 " + S.block);
@@ -77,6 +77,12 @@ public static partial class RulesTest
         S = One(C(L("goblin")), "finisher"); Play1(S, (5, 0), (4, 0)); A(S.cols[0].Count == 0 && S.perfects == 0, "finisher kills <=4 not perfect");
         S = One(C(L("bat")), "exact"); S.hp = 40; Play1(S, (6, 0)); A(S.hp == 41 && S.perfects == 1, "exact perfect heal " + S.hp);
         S = One(C(L("bat")), "vampstaff"); S.hp = 40; Play1(S, (6, 0), (6, 0)); A(S.hp == 43, "vampstaff cap 3 " + S.hp);
+        // 범용 유물 약화 (2026-12-26): 층당 상한·수치
+        S = One(C(L("bat")), "vampstaff"); S.hp = 40; S.rv = S.rv ?? new Dictionary<string, int>(); S.rv["vampF#"] = 5; Play1(S, (6, 0), (6, 0)); A(S.hp == 41, "vampstaff floor cap 6 " + S.hp);
+        S = One(C(L("bat")), "fang"); S.hp = 40; S.rv = S.rv ?? new Dictionary<string, int>(); S.rv["fang#"] = 3; Play1(S, (6, 0)); A(S.hp == 40, "fang floor cap 3 " + S.hp);
+        S = One(C(L("bat")), "fang"); S.hp = 40; S.rv = S.rv ?? new Dictionary<string, int>(); S.rv["fang#"] = 2; Play1(S, (6, 0)); A(S.hp == 41, "fang under cap " + S.hp);
+        S = Fat(C(L("orc")), "coil"); S.rv = S.rv ?? new Dictionary<string, int>(); S.rv["coil#"] = 2; S.dice = D((3, 0), (3, 0), (3, 0)); R.ResolvePlayer(S); A(S.charge == 0, "coil floor cap 2");
+        S = One(C(L("orc")), "iron"); R.StartTurn(S); A(S.block == 2, "iron block 2 " + S.block);
         S = One(C(L("bat"), L("orc")), "bloodrage"); Play1(S, (6, 0), (6, 0), (4, 1)); A(Hp(S, 1) == 24 - 7, "bloodrage +3 right " + Hp(S, 1));
         S = One(C(L("bat"), L("bat"), L("bat"), L("orc")), "rerollbank"); Play1(S, (6, 0), (6, 1), (6, 2)); R.StartTurn(S); A(S.rerolls == R.MaxRerolls(S) + 1, "rerollbank 3 kills +1");
         S = One(C(L("bat"), L("bat"), L("orc")), "killstreak"); Play1(S, (6, 0), (6, 1)); R.StartTurn(S); S.dice = D((4, 2)); A(R.PowerAt(S, 2).val == 6, "killstreak 2 -> x1.5 " + R.PowerAt(S, 2).val);
@@ -130,7 +136,8 @@ public static partial class RulesTest
 
         // 성장
         S = R.NewGame(3); S.relics.AddRange(new[] { "strongbones", "training", "callus" }); int mx = S.max; R.NextStage(S); A(S.max == mx + 2 && R.RV(S, "training") == 1 && S.block >= 1, "clear growth");
-        S = Fat(C(L("orc")), "collector", "iron"); S.dice = D((4, 0)); A(R.PowerAt(S, 0).val == 6, "collector +2");
+        S = Fat(C(L("orc")), "collector", "iron"); S.dice = D((4, 0)); A(R.PowerAt(S, 0).val == 5, "collector 2 relics +1");
+        S = Fat(C(L("orc")), "collector", "iron", "fang"); S.dice = D((4, 0)); A(R.PowerAt(S, 0).val == 5, "collector 3 relics +1");
         S = One(C(L("goblin"), L("orc")), "scars"); S.cols[0][0].cd = 1; S.dice = D((1, T0)); R.ResolvePlayer(S); R.ResolveEnemies(S); R.StartTurn(S); S.dice = D((4, 1)); A(R.PowerAt(S, 1).val == 5, "scars +1");
 
         // 대응
