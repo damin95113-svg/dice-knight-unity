@@ -75,7 +75,7 @@
     {"id": "berserk_chief", "name": "광전사 우두머리", "hp": 62, "atk": 10, "every": 3, "enrage": true, "elite": true, "cost": 0, "desc": "엘리트(강적). 분노: 체력 절반 이하가 되면 공격 ×1.5, 다음 적 턴에 바로 덤빈다. 쓰러뜨리면 보상을 고른다.", "note": "2막 엘리트 C (어려움)"},
     {"id": "spider_queen", "name": "탑의 여왕거미", "hp": 150, "atk": 12, "every": 2, "summon": "egg", "summonMax": 2, "boss": true, "cost": 0, "desc": "보스. 2턴마다 물고, 그때마다 거미 알을 낳는다(최대 2). 알은 3턴 뒤 독거미로 깨어난다. 알을 깨거나, 여왕을 먼저 쓰러뜨려라.", "note": "2막 보스 B"},
     {"id": "revenant_captain", "name": "불사 근위대장", "hp": 52, "atk": 9, "atkL": 10, "every": 3, "armor": 2, "undying": true, "elite": true, "cost": 0, "desc": "엘리트. 방어도 2. 불사: 처음 쓰러지면 체력 절반으로 일어선다. 퍼펙트 처치면 못 일어선다. 쓰러뜨리면 보상을 고른다.", "note": "3막 엘리트 B"},
-    {"id": "briar_duke", "name": "가시 대공", "hp": 58, "atk": 9, "atkL": 11, "every": 2, "barb": 4, "elite": true, "cost": 0, "desc": "엘리트(강적). 가시 갑옷: 주사위 공격으로 때릴 때마다 4 피해를 되돌려준다(방어로 막을 수 있다). 2턴마다 공격한다. 쓰러뜨리면 보상을 고른다.", "note": "3막 엘리트 C (어려움)"},
+    {"id": "briar_duke", "name": "가시 대공", "hp": 70, "atk": 9, "atkL": 13, "every": 2, "barb": 5, "elite": true, "cost": 0, "desc": "엘리트(강적). 가시 갑옷: 주사위 공격으로 때릴 때마다 5 피해를 되돌려준다(방어로 막을 수 있다). 2턴마다 공격한다. 쓰러뜨리면 보상을 고른다.", "note": "3막 엘리트 C (어려움)"},
     {"id": "pale_queen", "name": "창백한 왕비", "hp": 95, "atk": 13, "atkL": 22, "every": 3, "phase": true, "summon": "specter", "summonMax": 3, "boss": true, "cost": 0, "desc": "보스. 무형: 대기 2 이상이면 어떤 피해도 통과한다. 공격 직전(대기 1)에만 맞는다. 행동할 때마다 유령을 부른다.", "note": "3막 보스 B"}
   ],
   "stages": [
