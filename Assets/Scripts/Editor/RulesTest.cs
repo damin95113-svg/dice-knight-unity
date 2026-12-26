@@ -136,7 +136,7 @@ public static partial class RulesTest
           A(R.MON["rat"].every == 1 && R.MON["rat"].cost == 1 && R.MON["briar"].barb == 3, "act3 new mobs");
           A(R.Mk("rat", 15, null).hp == R.JsRound(5 * R.NormHpK(15)) && R.Mk("rat", 15, null).atk == R.AtkFix(3, 15), "act3 normal mobs use NormHpK");
           A(R.Mk("slime", 9, null).hp == R.JsRound(9 * R.NormHpK(9)) && R.Mk("blindking", 17, null).hp == R.JsRound(125 * (R.HpK(17) * (R.BossHp23 * R.BossHpX[2] / R.BossHpX[1]))) && R.Mk("warlock", 15, null).hp == 10 && R.Mk("rat", 30, null).hp == R.JsRound(5 * R.HpK(30)), "act3 multipliers skip acts 1-2, bosses, jinx, endless");
-          A(Enumerable.Range(12, 5).All(i => R.STAGES[i].pool.Contains("rat") && R.STAGES[i].pool.Contains("imp")) && Enumerable.Range(14, 3).All(i => R.STAGES[i].pool.Contains("bat")) && Enumerable.Range(13, 4).All(i => R.STAGES[i].pool.Contains("briar")) && !R.STAGES[12].pool.Contains("briar"), "act3 pools: fast trash on 13-17 (bat from 15), briar from 14"); }
+          A(Enumerable.Range(12, 5).All(i => R.STAGES[i].pool.Contains("imp")) && Enumerable.Range(12, 6).All(i => !R.STAGES[i].pool.Contains("bat") && R.STAGES[i].pool.Count(x => x == "rat") <= 1 && R.STAGES[i].pool.Count(x => x == "imp") <= 1) && Enumerable.Range(13, 4).All(i => R.STAGES[i].pool.Contains("briar") || (R.STAGES[i].forms ?? new string[0]).Any(f => f.Contains("briar"))) && !R.STAGES[12].pool.Contains("briar"), "act3 pools: one imp card and at most one rat card per floor, no bats (2026-12-26 fewer mobs), briar from 14"); }
         // 황금마차 영수증: 줄 합 = 지난 방문 뒤 번 쇠조각, 상점을 열면 0부터, 산 것은 번 것이 아니다
         { var Rc = R.NewGame(11, R.RunLoadout("knight")); Rc.stage = 2; Rc.scrapKill += 7; Rc.scrap += 7; Rc.scrapBoss += R.ScrapBoss; Rc.scrap += R.ScrapBoss; Rc.perfects += 2; Rc.scrapPerfect += 3; Rc.scrap += 3; R.PayFloor(Rc);
           var rl = R.Receipt(Rc); A(rl.Count == 4 && rl.Sum(x => x.v) == R.Gained(Rc) && R.Gained(Rc) == 7 + R.ScrapBoss + 3 + R.ScrapFloor(2) && R.ReceiptFloors(Rc) == "1~3층", "receipt sums " + string.Join(",", rl.Select(x => x.name + x.v)));
@@ -306,11 +306,12 @@ public static partial class RulesTest
                 var G = R.STAGES[st]; var Sg = R.NewGame(seed); Sg.stage = st; R.StartStage(Sg);
                 var all = Sg.cols.SelectMany(c => c.Select(m => m.t)).Concat(Sg.reinf).ToList();
                 int pairs = Sg.cols.Sum(c => c.Count(m => R.Place(m.t).pair)) / 2, pairCost = Sg.cols.SelectMany(c => c).Where(m => R.Place(m.t).pair).Select(m => R.MON[m.t].cost).DefaultIfEmpty(0).First();   // 쌍둥이 짝은 예산·시작 수 밖
-                A(Sg.cols.Count == G.cols && all.Sum(x => R.MON[x].cost) - pairs * pairCost <= G.budget && Sg.cols.Sum(c => c.Count) <= G.start + pairs + (G.boss != null ? 1 : 0), $"gen size {seed}/{st}");
+                A(Sg.cols.Count == G.cols && all.Sum(x => R.MON[x].cost) - pairs * pairCost <= G.budget && Sg.cols.Sum(c => c.Count) <= (Sg.form == null ? G.start + pairs : Sg.cols.Where((c, i) => Sg.formMask[i]).Sum(c => c.Count) + Sg.formMask.Count(x => !x)) + (G.boss != null ? 1 : 0), $"gen size {seed}/{st}");   /* 기믹 배치 층: 배치 + 빈 열마다 하나 */
                 for (int c = 0; c < Sg.cols.Count; c++)
                 {
                     var col = Sg.cols[c]; A(col.Count <= G.rows, "rows");
                     if (c == Sg.bossCol) { A(col.Count == 1 && col[0].t == G.boss, "boss col"); continue; }
+                    if (Sg.formMask != null && Sg.formMask[c]) continue;   /* 기믹 배치 열은 짠 그대로 (RulesTest.Acts45 에서 본다) */
                     A((col.Count >= 1 || G.wide > 0) && (col.Count == 0 || !R.MON[col[0].t].back) && !col.Any(m => R.MON[m.t].reinfOnly) && col.Count(m => m.t == "orc") <= 1, $"gen col {seed}/{st}/{c}");
                     for (int i = 1; i < col.Count; i++) A(!(col[i].t == "bomb" && col[i - 1].t == "bomb"), "bomb row");
                     foreach (var g in col.GroupBy(m => m.t)) { var p = R.Place(g.Key); A(p.colMax == 0 || g.Count() <= p.colMax, $"colMax {g.Key} {seed}/{st}/{c}"); }

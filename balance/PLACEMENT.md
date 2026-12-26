@@ -20,6 +20,7 @@
 | 사제는 저주술사 있는 열엔 서지 마 | `place priest avoid hexer` (여럿: `avoid hexer,thief`) |
 | 쌍둥이는 붙어서 둘이 같이 | `place twin pair on lane near boardMax 2` |
 | 6층(1막 보스)엔 오크가 한 전투에 한 마리만 | balance.json 그 층 줄에 `"once": ["orc"]` 를 넣고 `python tools/bal.py gen` (처음 판+증원 합쳐 1, 층별) |
+| 13층에 "화약 고블린 양옆에 망령·그림자, 그 뒤에 쥐"처럼 미리 짠 배치를 세워 | balance.json 그 층 줄에 `"forms": ["화약 열쇠:wraith>rat\|keg\|shade>rat"]` 를 넣고 `python tools/bal.py gen`. 형식은 `이름:열\|열\|열` (표 밖에서는 그냥 `|`), 한 열 안은 앞에서 뒤로 `>`, 빈 열은 `-`, `oddeye*1` 은 짝수부터. 여러 줄이면 런마다 하나. 값은 층 예산에서 빠지고 나머지 열은 풀에서 앞줄 하나씩 |
 | 그 규칙 빼 | `place orc -colMax` / 다 빼기 `place orc clear` |
 | 처음 판엔 말고 증원으로만 | `set imp.reinfOnly true` |
 | 앞에 누가 있어야 선다 (뒷줄형) | `set priest.back true` |

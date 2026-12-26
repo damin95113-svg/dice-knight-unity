@@ -66,7 +66,7 @@ CONSTS = [
     ('throw', 'TiltAmp', 'const double'), ('throw', 'LuckAmp', 'const double'), ('throw', 'LuckMax', 'const int'), ('throw', 'GaugeSec', 'const double'), ('throw', 'HitZone', 'const double'),
     ('chest', 'MimicPct', 'const double'), ('chest', 'BigPct', 'const double'), ('chest', 'MimicDmg', 'const int'), ('chest', 'MimicScrap', 'const int'),
     # 4·5막 엘리트·보스 패턴 (Core/Acts45.cs, 2026-12-26 패턴 재설계)
-    ('boss45', 'KegBlast', 'static int'), 
+    ('boss45', 'KegBlast', 'static int'), ('boss45', 'KegBlastLate', 'static int'), 
     
     
     
@@ -96,7 +96,7 @@ PLACE_FIELDS = {'alone': (bool, '빈 열에만 선다'), 'noStack': (bool, '같�
                 'pair': (bool, '둘이 한 쌍으로 선다 (짝은 예산 밖)')}
 LANES = ('any', 'edge', 'center', 'near', 'far', 'boss')
 INJECT_FIELDS = {'id': str, 'mobs': list, 'acts': list, 'floors': list, 'first': int, 'spacing': int}
-STAGE_FIELDS = {'cols': int, 'rows': int, 'budget': int, 'start': int, 'every': int, 'wide': int, 'pool': list, 'boss': str, 'once': list, 'bosses': list}   # bosses: 런마다 하나 고르는 보스·엘리트 후보 (Core/Variants.cs), boss = 기본(첫 후보)
+STAGE_FIELDS = {'cols': int, 'rows': int, 'budget': int, 'start': int, 'every': int, 'wide': int, 'pool': list, 'boss': str, 'once': list, 'bosses': list, 'forms': list}   # bosses: 런마다 하나 고르는 보스·엘리트 후보 (Core/Variants.cs), boss = 기본(첫 후보)
 CHAR_FIELDS = {'id': str, 'name': str, 'line': str, 'desc': str, 'relic': str, 'hp': int, 'dice': int, 'rerolls': int, 'cost': int,
                'pair': float, 'triple': float, 'pierce': bool, 'storm': bool, 'color': 'hex', 'skill': str,
                'charges': int, 'chargeBy': str, 'recoil': bool, 'apen': int, 'rpen': int}
@@ -187,6 +187,18 @@ def validate(B):
         if s.get('wide', 0) > s.get('cols', 0): E.append('%d층: wide > cols' % f)
         if s.get('every', 0) < 1: E.append('%d층: every 는 1 이상' % f)
         if not s.get('pool'): E.append('%d층: 풀이 비었음' % f)
+        for fm in s.get('forms') or []:   # 기믹 배치 "이름:열|열" (Core/Placement.cs)
+            if ':' not in fm or ',' in fm or ';' in fm or '=' in fm: E.append('%d층 forms: 형식은 "이름:앞>뒤|앞|-" (쉼표·;·= 금지): %s' % (f, fm)); continue
+            lanes = fm.split(':', 1)[1].split('|')
+            if len(lanes) > s.get('cols', 0): E.append('%d층 forms: 열이 %d개 (층은 %d열): %s' % (f, len(lanes), s.get('cols', 0), fm))
+            for ln in lanes:
+                if ln == '-': continue
+                ids = ln.split('>')
+                if len(ids) > s.get('rows', 0): E.append('%d층 forms: 한 열에 %d마리 (층은 %d줄): %s' % (f, len(ids), s.get('rows', 0), fm))
+                for x in ids:
+                    x = x.split('*')[0]
+                    if x not in M: E.append('%d층 forms: 없는 몬스터 %s' % (f, x))
+                    elif M[x].get('boss') or M[x].get('elite'): E.append('%d층 forms: 보스·엘리트 %s 는 못 넣음' % (f, x))
         for p in s.get('once') or []:
             if p not in s.get('pool', []): E.append('%d층 once: %s 는 그 층 풀에 없음' % (f, p))
     for c in B['chars']:

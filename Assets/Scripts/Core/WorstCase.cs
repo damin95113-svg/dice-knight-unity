@@ -47,6 +47,7 @@ namespace DiceKnight
         {
             var G = STAGES[s]; int a = Act(s); int lanes = G.wide > 0 ? Math.Min(G.cols, G.wide) : G.cols;
             var cand = new HashSet<string>(G.pool);
+            if (G.forms != null) foreach (var f in G.forms) foreach (var ln in FormLanes(f)) if (ln != "-") foreach (var id in ln.Split('>')) if (MON.ContainsKey(id)) cand.Add(id);   /* 기믹 배치에만 나오는 몹도 센다 (Core/Placement.cs) */
             foreach (var inj in INJECT) if ((inj.acts == null || inj.acts.Length == 0 || inj.acts.Contains(a + 1)) && inj.floors[s % 6] > 0) foreach (var t in inj.mobs) cand.Add(t);
             if (boss != null) { var B = MON[boss]; if (B.summon != null) cand.Add(B.summon); if (B.royal) cand.Add("bomb"); }
             var from = new Dictionary<string, string>();   // 판에 직접 서지 않고 부화로만 생기는 몹은 알의 수를 넘지 못한다
