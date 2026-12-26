@@ -56,7 +56,7 @@ namespace DiceKnight
                 var b = cards[i] = new Btn(root, new Vector2((i - 1) * Layout.RewardPitch, BreakCardY), Layout.RewardCardSize, Pal.Panel, col, B + 20, "card");
                 RelicFace(b, rd, col, col, null, (i + 1).ToString(), Pal.Gold, B);
                 b.offPos = new Vector3(0, -8, 0); b.scaleX = 0; StartCoroutine(CardIn(b, i));
-                b.hoverLift = .1f; b.hoverScale = 1.05f; b.enabled = () => choosing && pickable[ii]; b.click = () => { if (choosing && pickable[ii] && chosen < 0) chosen = ii + 1; };
+                b.hoverFx = null; b.hoverLift = .1f; b.hoverScale = 1.04f;   // 유물 카드의 호버 배치(설명 36px)는 끈다: 쉼터 카드는 설명이 짧아 크게 뒤바뀌기만 했다 (QA 2026-12-26) b.enabled = () => choosing && pickable[ii]; b.click = () => { if (choosing && pickable[ii] && chosen < 0) chosen = ii + 1; };
                 glows[i] = Gfx.GlowSpr(b.root, A(Pal.Gold, 0), 1, B + 19); glows[i].transform.localScale = new Vector3(5.2f, 6.8f, 1);
             }
             IEnumerator TickCards()
@@ -191,7 +191,7 @@ namespace DiceKnight
                 if (dbl)
                 {   // 같은 눈: 그 카드 위에 "덤" 띠 + 금빛 불꽃
                     var cb = cards[picks[0] - 1]; string dest = Rules.BreakOf(picks[0]);
-                    bonusTag = Gfx.Go("bonus", cb.root, new Vector3(0, Layout.RewardCardSize.y / 2 + .32f, 0)).transform;
+                    bonusTag = Gfx.Go("bonus", cb.root, new Vector3(0, -Layout.RewardCardSize.y / 2 - .45f, 0)).transform;   // 카드 바로 아래 (위에 두면 부제를 가렸다). 안내 줄은 그만큼 내려간다
                     Ui.MakeBox(bonusTag, new Vector2(Layout.RewardCardSize.x + .5f, .82f), Pal.Panel, Pal.Gold, B + 47, Vector3.zero);
                     Gfx.TextS(bonusTag, "같은 눈! 덤", Ds.T24, Pal.Gold, B + 49, new Vector3(0, .17f, 0));
                     Gfx.Text(bonusTag, Rules.BonusText(dest), Ds.T24, Pal.Ivory, B + 49, new Vector3(0, -.17f, 0));
@@ -214,7 +214,7 @@ namespace DiceKnight
             {   // 고를 차례: 다른 눈이면 둘 중 하나 (숫자 키·클릭), 같은 눈이면 들어가기. 다시 굴리기가 남았으면 R
                 var picks = Rules.BreakPicks(roll); bool dbl = picks.Count == 1;
                 string line = (dbl ? "들어가기 [Space]" : "하나를 고른다 [" + string.Join("·", picks) + " · 클릭]") + (left > 0 ? "   ·   다시 굴리기 [R] (1회)" : "");
-                var ask = Gfx.Text(root, line, Ds.T24, A(Pal.Ivory, 0), B + 10, new Vector3(0, BreakAskY, 0));
+                var ask = Gfx.Text(root, line, Ds.T24, A(Pal.Ivory, 0), B + 10, new Vector3(0, dbl ? BreakAskY - .45f : BreakAskY, 0));
                 cap.text = "다시 굴리기 [R]"; thrown = false; held = -1; power = 0; QaBreakAsk = true; chosen = -1; choosing = true;
                 if (left > 0) { btn.enabled = () => !thrown; } else BtnLock();
                 bool reroll = false;
