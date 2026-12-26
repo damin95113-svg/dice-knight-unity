@@ -325,18 +325,18 @@ namespace DiceKnight
             RD("ambush", "기습", 0xe0c48c, 0, "템포", "층 첫 턴 다시 굴리기 +2"),
             // 대가 유물 16종 (/mnt/project-files/relic-handicap/plan.md, 2026-12-26): 이득 한 문장 + 대가 한 문장. 보통 제안에는 안 나오고 상자·상점의 대가 칸으로만 나온다 (Offer cost)
             RD("pact", "봉인된 계약", 0xc8323c, 1, "대가", "인챈트 없는 주사위 2개에 같은 무작위 인챈트를 건다. 1번 주사위는 더 이상 다시 굴릴 수 없다", S => Enumerable.Range(1, Math.Max(0, OwnedDice(S) - 1)).Count(i => EnchOf(S, i) == null) >= 2),
-            RD("stubborn", "고집 센 주사위", 0xc8323c, 1, "대가", "주사위 +1. 이 주사위는 다시 굴릴 수 없다"),
-            RD("fleshdie", "살점 주사위", 0xc8323c, 1, "대가", "주사위 +1 (새기고 인챈트할 수 있다). 최대 체력 −12", S => S.max >= 30),
-            RD("vowsilence", "침묵의 서약", 0xc8323c, 1, "대가", "주사위 +1 (새기고 인챈트할 수 있다). 더 이상 스킬을 쓸 수 없다", S => !Has(S, "backlash") && !Has(S, "brim")),
-            RD("oneshot", "단판 승부", 0xc8323c, 2, "대가", "모든 공격칸 배수 +1. 더 이상 다시 굴릴 수 없다", S => Ch(S).skill != "reroll" && !Has(S, "lateegg") && !Has(S, "onehand"), 1),
+            RD("stubborn", "고집 센 주사위", 0xc8323c, 2, "대가", "주사위 +1. 이 주사위는 다시 굴릴 수 없다"),
+            RD("fleshdie", "살점 주사위", 0xc8323c, 2, "대가", "주사위 +1 (새기고 인챈트할 수 있다). 최대 체력 −20", S => S.max >= 40),
+            RD("vowsilence", "침묵의 서약", 0xc8323c, 2, "대가", "주사위 +1 (새기고 인챈트할 수 있다). 더 이상 스킬을 쓸 수 없다", S => !Has(S, "backlash") && !Has(S, "brim")),
+            RD("oneshot", "단판 승부", 0xc8323c, 2, "대가", "모든 공격칸 배수 +1.5. 더 이상 다시 굴릴 수 없다", S => Ch(S).skill != "reroll" && !Has(S, "lateegg") && !Has(S, "onehand"), 1),
             RD("hungryblade", "굶주린 검", 0xc8323c, 1, "대가", "모든 공격칸 배수 +0.5. 층을 시작할 때마다 체력 3을 잃는다 (1 밑으로는 안 내려간다)"),
             RD("heavyblow", "무거운 일격", 0xc8323c, 1, "대가", "모든 공격칸 배수 +0.5. 모든 적의 방어도 +2"),
             RD("meltcrown", "녹는 왕관", 0xc8323c, 1, "대가", "모든 공격칸 배수 +1. 층을 깰 때마다 0.1씩 줄어든다"),
             RD("highbrow", "높은 안목", 0xc8323c, 0, "대가", "트리플 이상 칸 배수 +1.5. 페어는 족보 배수를 받지 못한다", S => BaseDice(S) >= 4),
             RD("duel", "단판 결투", 0xc8323c, 1, "대가", "일반 적의 체력 −25%. 일반 적의 공격력 +25%"),
-            RD("onehand", "한 손 방패", 0xc8323c, 0, "대가", "다시 굴리기 턴당 +1회. 방어칸은 가장 큰 주사위 하나만 방어가 된다", S => !Has(S, "oath") && !Has(S, "oneshot") && EnchOwned(S, "steel") == 0),
+            RD("onehand", "한 손 방패", 0xc8323c, 0, "대가", "다시 굴리기 턴당 +2회. 방어칸은 가장 큰 주사위 하나만 방어가 된다", S => !Has(S, "oath") && !Has(S, "oneshot") && EnchOwned(S, "steel") == 0),
             RD("lateegg", "용의 알", 0xc8323c, 1, "대가", "다음 보스를 쓰러뜨리면 다시 굴리기 턴당 +2회. 그 전까지는 다시 굴리기 −1회", S => Act(S.stage) < 4 && !Has(S, "oneshot")),
-            RD("backlash", "마력 반동", 0xc8323c, 0, "대가", "스킬 최대 충전 +1. 스킬을 쓴 다음 턴에는 다시 굴릴 수 없다", S => !Has(S, "vowsilence") && Ch(S).charges + S.chargeUp < ChargeMax),
+            RD("backlash", "마력 반동", 0xc8323c, 0, "대가", "스킬 최대 충전 +1. 스킬을 쓴 다음 턴에는 다시 굴리기 −1회", S => !Has(S, "vowsilence") && Ch(S).charges + S.chargeUp < ChargeMax),
             RD("declare", "선전포고", 0xc8323c, 1, "대가", "층 첫 턴 주사위 +2. 층 시작 시 배치된 적의 행동 대기 −1 (최소 1)"),
             RD("lastcarve", "마지막 끌질", 0xc8323c, 1, "대가", "얻을 때 모든 주사위에 눈 2개를 새긴다 (최대 6). 더 이상 대장장이에게 눈을 새길 수 없다", S => S.faces.Take(OwnedDice(S)).Any(f => f <= 4)),
             RD("stoneheart", "돌 심장", 0xc8323c, 0, "대가", "최대 체력 +20, 즉시 20 회복. 전투 중에는 더 이상 체력을 회복할 수 없다", S => Ch(S).skill != "heal" && !Has(S, "beads")),
@@ -447,7 +447,7 @@ namespace DiceKnight
         public static bool IceAt(State S, int c) => S.dice.Any(d => d.kind == "ice" && d.at == c);
         // 도발: 도발 열이 있으면 다른 열의 주사위 피해는 절반 (유물 피해는 온전)
         public static int DiceDmg(State S, int c, int val) => S.taunt != null && S.taunt.Any(x => x) && !(c < S.taunt.Length && S.taunt[c]) ? val / 2 : val;
-        public static int MaxRerolls(State S) => Has(S, "oneshot") ? 0 : Math.Max(0, Ch(S).rerolls + (Has(S, "weight") ? 1 : 0) + Boons(S, "boon_hand") - (Has(S, "bigdie") ? 1 : 0) + (Has(S, "onehand") ? 1 : 0) + (Has(S, "lateegg") ? (RV(S, "lateegg") > 0 ? 2 : -1) : 0));   // 단판 승부 0 · 한 손 방패 +1 · 용의 알 −1/+2
+        public static int MaxRerolls(State S) => Has(S, "oneshot") ? 0 : Math.Max(0, Ch(S).rerolls + (Has(S, "weight") ? 1 : 0) + Boons(S, "boon_hand") - (Has(S, "bigdie") ? 1 : 0) + (Has(S, "onehand") ? 2 : 0) + (Has(S, "lateegg") ? (RV(S, "lateegg") > 0 ? 2 : -1) : 0));   // 단판 승부 0 · 한 손 방패 +1 · 용의 알 −1/+2
 
         public static bool Dark(string t) => MON[t].jinx != null;
         public static bool Jinx(State S, string j) => S.cols.Any(c => c.Any(m => MON[m.t].jinx == j || MON[m.t].tome && m.mode == (j == "seal" ? 0 : 1)));

@@ -44,14 +44,14 @@ namespace DiceKnight
         static void CostPick(State S, string id)
         {
             if (id == "pact") PactGain(S);
-            if (id == "fleshdie") { S.max = Math.Max(1, S.max - 12); S.hp = Math.Min(S.hp, S.max); }
+            if (id == "fleshdie") { S.max = Math.Max(1, S.max - 20); S.hp = Math.Min(S.hp, S.max); }
             if (id == "vowsilence") { S.charge = 0; S.freeze = false; }
             if (id == "stoneheart") { S.max += 20; S.hp += 20; }
             if (id == "lastcarve") { SyncFaces(S); for (int i = 0; i < S.faces.Length; i++) S.faces[i] = Math.Min(6, S.faces[i] + 2); }
         }
         static void CostDrop(State S, string id)
         {
-            if (id == "fleshdie") S.max += 12;
+            if (id == "fleshdie") S.max += 20;
             if (id == "stoneheart") { S.max -= 20; S.hp = Math.Min(S.hp, S.max); }
         }
         // 몹을 만들 때 (Mk 끝): 표시값 = 실제값
@@ -97,7 +97,7 @@ namespace DiceKnight
             if (Has(S, "smallgiant") && Big(c.tag) && vals.Max() <= 3) cm += 2;                           // 작은 거인
             if (Has(S, "lastditch") && S.hp * 2 <= S.max) cm += .5;                                       // 배수진
             if (Has(S, "glasscannon")) cm += .5;                                                          // 유리 대포
-            if (Has(S, "oneshot")) cm += 1;                                                               // 단판 승부
+            if (Has(S, "oneshot")) cm += 1.5;                                                             // 단판 승부
             if (Has(S, "hungryblade")) cm += .5;                                                          // 굶주린 검
             if (Has(S, "heavyblow")) cm += .5;                                                            // 무거운 일격
             if (Has(S, "meltcrown")) cm += Math.Max(0, 10 - RV(S, "meltcrown")) / 10.0;                   // 녹는 왕관: 층마다 −0.1
@@ -146,7 +146,8 @@ namespace DiceKnight
             if (Has(S, "thinice") && S.hp * 2 <= S.max) S.block += 3;                                     // 살얼음판
             if (Has(S, "openguard") && S.turn == 1) S.block += 10;
             if (Has(S, "tempered")) S.block += RV(S, "tempered#");
-            if (Has(S, "oneshot") || RV(S, "backlash") > 0) S.rerolls = 0;                               // 단판 승부 · 마력 반동 (스킬 쓴 다음 턴)
+            if (Has(S, "oneshot")) S.rerolls = 0;                                                         // 단판 승부
+            if (RV(S, "backlash") > 0) S.rerolls = Math.Max(0, S.rerolls - 1);                            // 마력 반동: 스킬 쓴 다음 턴 리롤 −1
         }
 
         // ── 층 시작 (StartStage, 첫 StartTurn 전) ──

@@ -19,13 +19,13 @@ public static partial class RulesTest
         // 고집 센 주사위
         S = One(C(L("orc")), "stubborn"); R.StartTurn(S); A(S.dice.Count == R.OwnedDice(S) + 1 && S.dice.Last().pin && !R.CanReroll(S.dice.Last()), "stubborn: +1 die, can't reroll");
         // 살점 주사위
-        S = One(C(L("orc"))); int od = R.OwnedDice(S); R.PickRelic(S, "fleshdie"); A(S.max == 38 && S.hp == 38 && R.OwnedDice(S) == od + 1, "fleshdie: max -12, owned +1 " + S.max);
+        S = One(C(L("orc"))); int od = R.OwnedDice(S); R.PickRelic(S, "fleshdie"); A(S.max == 30 && S.hp == 30 && R.OwnedDice(S) == od + 1, "fleshdie: max -20, owned +1 " + S.max);
         A(R.SwapRelic(S, "fleshdie", "mirror") && S.max == 50, "fleshdie swap gives max back");
         // 침묵의 서약
         S = One(C(L("orc"))); S.charge = 1; R.PickRelic(S, "vowsilence"); A(S.charge == 0 && R.ChargeCap(S) == 0 && !R.ToggleFreeze(S) && !R.UseJoker(S), "vowsilence: no skill");
         // 단판 승부
         S = One(C(L("orc")), "oneshot", "ambush"); R.StartTurn(S); A(S.rerolls == 0 && !R.RerollReady(S), "oneshot: no rerolls " + S.rerolls);
-        S = Play1(Fat(C(L("orc")), "oneshot"), (4, 0)); A(Lost(S) == 8, "oneshot +1 mult " + Lost(S));
+        S = Play1(Fat(C(L("orc")), "oneshot"), (4, 0)); A(Lost(S) == 10, "oneshot +1.5 mult " + Lost(S));
         // 굶주린 검 · 무거운 일격 · 녹는 왕관 · 높은 안목
         S = Play1(Fat(C(L("orc")), "hungryblade"), (4, 0)); A(Lost(S) == 6, "hungryblade +0.5 " + Lost(S));
         { var a = One(C(L("orc")), "heavyblow"); A(R.Mk("orc", 0, a).armor == R.Mk("orc", 0, null).armor + 2, "heavyblow: enemies armor +2"); }
@@ -34,9 +34,9 @@ public static partial class RulesTest
         S = Play1(Fat(C(L("orc")), "highbrow"), (3, 0), (3, 0)); A(Lost(S) == 6, "highbrow: pair has no mult " + Lost(S));
         { var b = Play1(Fat(C(L("orc"))), (4, 0), (4, 0), (4, 0)); S = Play1(Fat(C(L("orc")), "highbrow"), (4, 0), (4, 0), (4, 0)); A(Lost(S) == Lost(b) + 18, "highbrow: triple +1.5 " + Lost(S) + " vs " + Lost(b)); }
         // 한 손 방패 · 용의 알 · 마력 반동 · 선전포고
-        { var b = One(C(L("orc"))); S = Fat(C(L("orc")), "onehand"); S.dice = D((5, DF), (3, DF)); A(R.PowerAt(S, R.Def).val == 5 && R.MaxRerolls(S) == R.MaxRerolls(b) + 1, "onehand: biggest die only, reroll +1"); }
+        { var b = One(C(L("orc"))); S = Fat(C(L("orc")), "onehand"); S.dice = D((5, DF), (3, DF)); A(R.PowerAt(S, R.Def).val == 5 && R.MaxRerolls(S) == R.MaxRerolls(b) + 2, "onehand: biggest die only, reroll +2"); }
         { var b = One(C(L("orc"))); S = One(C(L("orc")), "lateegg"); A(R.MaxRerolls(S) == R.MaxRerolls(b) - 1, "lateegg before hatch -1"); S.rv["lateegg"] = 1; A(R.MaxRerolls(S) == R.MaxRerolls(b) + 2, "lateegg hatched +2"); }
-        { var b = One(C(L("orc"))); S = One(C(L("orc")), "backlash"); A(R.ChargeCap(S) == R.ChargeCap(b) + 1, "backlash: charge cap +1"); S.rv["backlash>"] = 1; R.StartTurn(S); A(S.rerolls == 0, "backlash: no reroll the turn after a skill"); R.StartTurn(S); A(S.rerolls == R.MaxRerolls(S), "backlash: back to normal"); }
+        { var b = One(C(L("orc"))); S = One(C(L("orc")), "backlash"); A(R.ChargeCap(S) == R.ChargeCap(b) + 1, "backlash: charge cap +1"); S.rv["backlash>"] = 1; R.StartTurn(S); A(S.rerolls == R.MaxRerolls(S) - 1, "backlash: reroll -1 the turn after a skill"); R.StartTurn(S); A(S.rerolls == R.MaxRerolls(S), "backlash: back to normal"); }
         { var b = One(C(L("orc"))); S = One(C(L("orc")), "declare"); S.turn = 0; b.turn = 0; A(R.DiceCount(S) == R.DiceCount(b) + 2, "declare: first turn +2 dice"); }
         // 마지막 끌질 · 돌 심장
         S = One(C(L("orc"))); S.faces = new[] { 3, 4, 5 }; R.PickRelic(S, "lastcarve"); A(S.faces[0] == 5 && S.faces[1] == 6 && S.faces[2] == 6 && R.CarveRunCost(S, 0) == -1, "lastcarve: +2 faces, no more carving");
