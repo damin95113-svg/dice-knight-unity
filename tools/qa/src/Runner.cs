@@ -72,6 +72,7 @@ namespace DkQa
 
     public static class Runner
     {
+        static readonly int Until = int.TryParse(Environment.GetEnvironmentVariable("DK_UNTIL"), out var u) ? u : 0;
         static string Dice(State S) => string.Join("", S.dice.Select(d => d.curse ? "c" : d.rusty ? "r" : d.kind == "joker" ? "j" : d.v.ToString()));
         static string At(int a) => a == R.Tray ? "t" : a == R.Def ? "D" : a.ToString();
 
@@ -93,7 +94,7 @@ namespace DkQa
                     if (R.Cleared(S))
                     {
                         L.hpByFloor.Add(S.hp); L.turnsByFloor.Add(floorTurns); L.lossByFloor.Add(Math.Max(0, floorHp0 - S.hp));
-                        if (S.stage == R.STAGES.Length - 1) { L.win = true; L.result = "win"; break; }
+                        if (S.stage == R.STAGES.Length - 1 || Until > 0 && S.stage + 1 >= Until) { L.win = true; L.result = "win"; break; }   // DK_UNTIL=21: 그 층을 깨면 끝 (한 층만 짝지어 비교할 때 시간 절약)
                         if (R.ChestFloor(S.stage))
                         {
                             var off = R.ChestOffer(S);

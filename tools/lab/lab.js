@@ -53,7 +53,7 @@ const CON = {
   TiltAmp: '던지기 끝 명중 보정', LuckAmp: '행운 1당 보정 배율', LuckMax: '행운 상한', GaugeSec: '게이지 왕복 시간(초)', HitZone: '끝 명중 구간 폭',
   MimicPct: '미믹 확률', BigPct: '큰 상자 확률', MimicDmg: '미믹 피해', MimicScrap: '미믹 쇠조각',
   KegBlast: '화약 고블린 폭발 (기본 체력 ×)', BellStart: '종지기 자정 시계 시작', BellStart2: '종지기 2페이즈 시계', BellDmg: '타종 피해 (방어로 절반만)', BellP2Atk: '종지기 2페이즈 공격', BellRewind: '시계공 처치 시 되감기', BellSummonMax: '종지기 소환 최대', BellCapDiv: '종지기 2페이즈 한 턴 상한 (최대 체력 ÷)', MirrorCapDiv: '거울 군주 한 턴 상한 (최대 체력 ÷)',
-  WardenFloor: '감시탑장 리롤로 줄어드는 대기 바닥', RiftStagger: '균열을 닫으면 군주 대기 +', RiftReopen: '균열이 다시 열릴 때까지 턴',
+  WardenFloor: '감시탑장 리롤로 줄어드는 대기 바닥', WardenGrow: '감시탑장 리롤 한 번에 다음 공격 +', RiftStagger: '균열을 닫으면 군주 대기 +', RiftReopen: '균열이 다시 열릴 때까지 턴',
   FateK: '마지막 눈 공격 (눈 ×)', FateAdd1: '마지막 눈 1페이즈 공격 +', FateAdd2: '마지막 눈 2페이즈 공격 +', FateAdd3: '마지막 눈 3페이즈 공격 +', FateStart3: '마지막 눈 3페이즈 시작 눈', FateDoomDmg: '종말 피해 (방어로 절반만)', FateSummonMax: '마지막 눈 점쟁이 소환 최대',
 };
 // 곡선 낱값 묶음 (나머지는 '그 밖')
