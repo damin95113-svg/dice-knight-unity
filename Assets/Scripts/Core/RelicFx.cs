@@ -83,7 +83,7 @@ namespace DiceKnight
             if (Has(S, "stepwall")) foreach (int k in cols) { var t = ComboAt(S, k).tag; if (t == "스트레이트" || t == "롱 스트레이트") b += 3; }
             if (Has(S, "quadwall")) foreach (int k in cols) { var t = ComboAt(S, k).tag; if (t == "포카드" || t == "파이브카드") b += ValsAt(S, k).Sum(); }
             if (Has(S, "spreadguard")) b += cols.Count;
-            if (Has(S, "rerollguard")) b += S.rolled;
+            if (Has(S, "rerollguard") && S.rolled > 0) b += 1;
             if (Has(S, "spellward") && SkillTurn(S)) b += 8;
             if (Has(S, "iron") && !S.noDef && !Has(S, "oath") && S.dice.Any(d => d.at == Def && !d.rusty)) b += 3;   // 철 방패: 방어칸에 주사위를 놓은 턴 +3
             return b;
@@ -172,7 +172,7 @@ namespace DiceKnight
         static void FxAfterEnemies(State S, List<Ev> ev, bool attacked, int hpLost, bool clean, int ev0)
         {
             int hits = 0; for (int i = ev0; i < ev.Count; i++) if (ev[i].k == "hit") hits++;
-            if (Has(S, "tempered") && hits > 0) SetRV(S, "tempered#", Math.Min(3, RV(S, "tempered#") + hits));
+            if (Has(S, "tempered") && hits > 0) SetRV(S, "tempered#", Math.Min(2, RV(S, "tempered#") + hits));
             if (Has(S, "scars") && hpLost > 0) SetRV(S, "scars", Math.Min(5, RV(S, "scars") + 1));
             if (Has(S, "stall") && clean && RV(S, "stall#") == 0) { SetRV(S, "stall#", 1); for (int c = 0; c < S.cols.Count; c++) { var m = Front(S, c); if (m != null && !MON[m.t].boss) { m.cd++; ev.Add(new Ev { k = "delay", c = c, t = "stall" }); } } }
             if (Has(S, "adrenaline")) SetRV(S, "adrenaline>", hpLost > 0 ? 1 : 0);                        // 아드레날린
