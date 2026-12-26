@@ -23,7 +23,7 @@ namespace DiceKnight
                 if (col.Count == 0 || col[0].psn <= 0) continue;
                 var f = col[0]; f.psn--;
                 if (Held(S, c)) { f.hp = Math.Max(1, f.hp - VenomDmg); continue; }
-                bool pure = S.pure; S.pure = true; Burst(S, "venom", c, VenomDmg, ev, new[] { c }); S.pure = pure;
+                bool pure = S.pure; S.pure = true; SetRV(S, "psnTick", 1); Burst(S, "venom", c, VenomDmg, ev, new[] { c }); SetRV(S, "psnTick", 0); S.pure = pure;
             }
         }
 
