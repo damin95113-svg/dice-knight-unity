@@ -463,7 +463,7 @@ namespace DiceKnight
             return PlaceOk(S, c, t, late);   // 표 규칙 (Core/Placement.cs, balance.json place): 흑마법 홀로·하나만, 오크 열당 1, 폭탄 겹치지 않기 …
         }
 
-        public static int SlotFor(State S, string t, bool init, bool late = true)
+        public static int SlotFor(State S, string t, bool init, bool late = true, HashSet<int> wave = null)
         {
             var ok = Enumerable.Range(0, S.cols.Count).Where(c => CanPlace(S, c, t, init, late)).ToList();
             if (ok.Count == 0) return -1;
@@ -472,6 +472,12 @@ namespace DiceKnight
             {
                 int filled = S.cols.Count(x => x.Count > 0); var nar = filled >= G.wide || MON[t].back && filled > 0 ? ok.Where(c => S.cols[c].Count > 0).ToList() : ok;
                 if (nar.Count > 0) ok = nar;
+            }
+            if (wave != null)   /* 증원 웨이브 (팀원 요청, 김다민 2026-12-26 승인): 이번 웨이브에 아직 안 받은 열 → 가장 덜 찬 열 먼저, 선호 열은 그 안에서만 */
+            {
+                var fresh = ok.Where(c => !wave.Contains(c)).ToList(); if (fresh.Count > 0) ok = fresh;
+                int lo = ok.Min(c => S.cols[c].Count); ok = LanePref(S, t, ok.Where(c => S.cols[c].Count == lo).ToList());
+                return PickR(S, ok);
             }
             ok = LanePref(S, t, ok);   // 표의 선호 열 (가장자리·가운데·같은 종류 옆/떨어져)
             int m = ok.Min(c => S.cols[c].Count);
@@ -1000,14 +1006,14 @@ namespace DiceKnight
         }
         // 증원 웨이브 (사용자 2026-12-21 "3턴당 한 웨이브, 한 마리씩 말고"): 주기(every)마다 열 수만큼(성긴 판은 wide) 한꺼번에. 판이 비어도 한 웨이브. 무한 탑은 매 턴 1마리 그대로
         public static int WaveSize(State S, bool empty = false) { var G = Stage(S.stage); return Endless(S.stage) ? (empty ? 2 : 1) : G.wide > 0 ? G.wide : S.cols.Count; }
-        public static void DropWave(State S, List<Ev> ev, bool empty = false) { for (int i = 0, n = WaveSize(S, empty); i < n; i++) if (!DropReinf(S, ev)) break; }
-        public static bool DropReinf(State S, List<Ev> ev)
+        public static void DropWave(State S, List<Ev> ev, bool empty = false) { var w = new HashSet<int>(); for (int i = 0, n = WaveSize(S, empty); i < n; i++) if (!DropReinf(S, ev, w)) break; }   /* 한 웨이브는 열마다 나눠 떨어진다 */
+        public static bool DropReinf(State S, List<Ev> ev, HashSet<int> wave = null)
         {
             if (S.reinf.Count == 0) return false;
             int i = Picky(S.reinf[0]) && S.reinf.Count > 1 && !Enumerable.Range(0, S.cols.Count).Any(x => CanPlace(S, x, S.reinf[0], false)) ? 1 : 0;   // 흑마법 몹이 설 자리가 없으면 다음 적이 먼저
-            int c = SlotFor(S, S.reinf[i], false); if (c < 0) return false;
+            int c = SlotFor(S, S.reinf[i], false, true, wave); if (c < 0) return false; wave?.Add(c);
             var t = S.reinf[i]; S.reinf.RemoveAt(i); S.cols[c].Add(Mk(t, S.stage, S)); ev.Add(new Ev { k = "drop", c = c, t = t }); if (S.cols[c].Count == 1) Spike(S, c, ev);
-            if (Place(t).pair) { int c3 = SlotFor(S, t, false); if (c3 >= 0) { S.cols[c3].Add(Mk(t, S.stage, S)); ev.Add(new Ev { k = "drop", c = c3, t = t }); if (S.cols[c3].Count == 1) Spike(S, c3, ev); } }   // 짝도 같이 내려온다 (자리가 없으면 짝 없이)
+            if (Place(t).pair) { int c3 = SlotFor(S, t, false, true, wave); if (c3 >= 0) { wave?.Add(c3); S.cols[c3].Add(Mk(t, S.stage, S)); ev.Add(new Ev { k = "drop", c = c3, t = t }); if (S.cols[c3].Count == 1) Spike(S, c3, ev); } }   // 짝도 같이 내려온다 (자리가 없으면 짝 없이)
             return true;
         }
         // 가시 바닥: 빈 앞 타일에 내려선 적 6 피해, 죽이지는 않는다 (Ev spike)
