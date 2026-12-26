@@ -12,7 +12,7 @@ namespace DiceKnight
 {
     public static partial class Rules
     {
-        public const int CapLeak = 10;   // 최대 방어 뒤에 한 적 턴에 들어와도 되는 피해 (사용자 2026-12-24 "10초과하지 않게")
+        public const int CapLeak = 25;   // 최대 방어 뒤에 한 적 턴에 들어와도 되는 피해 (사용자 2026-12-24 "10초과하지 않게" → 2026-12-26 카드 "상한을 25로 올림", 체력 20 → 50)
         public class Worst { public int stage, leak, raw, def; public string combo; }
 
         public static int MaxDice(int a) => a <= 0 ? 3 : a == 1 ? 4 : 5;   // 기본 3 + 1막·2막 뒤 뼈 주사위 (유물 주사위는 CapDefX 에 넣는다)
