@@ -18,7 +18,8 @@ namespace DiceKnight
         public static Loadout RunLoadout(string ch) => new Loadout { faces = (int[])RunFaces.Clone(), ch = ch ?? "knight", marks = null, ember = 0 };
 
         public static int PotionAmt(State S) => JsRound(S.max * PotionPct);
-        public static int Price(State S, ShopItem it)
+        public static int Price(State S, ShopItem it) => BonusPrice(S, BreakShop, BasePrice(S, it));   // 쉼터 같은 눈 덤이면 할인 (Core/Break.cs)
+        static int BasePrice(State S, ShopItem it)
         {
             int up = ActMarkup[Math.Min(Act(S.stage), ActMarkup.Length - 1)] + RelicSurcharge * Math.Max(0, S.relics.Count - SurchargeFrom + 1);   // 막별 할증 + 유물 SurchargeFrom개째부터 개당 할증 (2026-12-22)
             if (it.kind == "relic") return RelicPrice[Math.Max(0, Math.Min(2, Rarity(it.id)))] + up;
@@ -114,18 +115,19 @@ namespace DiceKnight
         public static bool SmithUsed(State S) => S.smithStage == S.stage;
         public static bool SmithTied(State S, string kind) => SmithUsed(S) && S.smithKind == kind;   // 이번 방문이 그쪽으로 묶였다 (새기기 = 한 번 이상 새겼다, 인첸트 = 30을 냈다)
         public static bool SmithPaid(State S, string kind) => kind == SmithEnch && SmithTied(S, kind) && !S.smithDone;   // 인첸트 값을 냈고 아직 안 걸었다 (새기기는 미리 내지 않는다)
-        public static int SmithCost(string kind) => kind == SmithCarve ? SmithCarveCost : kind == SmithEnch ? EnchCost : -1;   // 새기기 = 한 번 값, 인첸트 = 고를 때 내는 값
+        public static int SmithCost(string kind) => kind == SmithCarve ? SmithCarveCost : kind == SmithEnch ? EnchCost : -1;   // 새기기 = 한 번 값, 인첸트 = 고를 때 내는 값 (기본)
+        public static int SmithCost(State S, string kind) { int c = SmithCost(kind); return c < 0 ? c : BonusPrice(S, BreakSmith, c); }   // 이번 방문 값 (쉼터 같은 눈 덤이면 절반, Core/Break.cs)
         // 맡길 일이 있나: 새기기 = 더 새길 수 있는 주사위, 인첸트 = 인첸트가 없는 주사위
         public static bool SmithHasJob(State S, string kind) { for (int i = 0, n = OwnedDice(S); i < n; i++) if (kind == SmithCarve ? CarveRunCost(S, i) >= 0 : kind == SmithEnch && EnchOf(S, i) == null) return true; return false; }
         // 고를 수 있나: 새기기 = 인첸트로 묶이지 않았고 한 번 값(15)이 있고 새길 눈이 있다 / 인첸트 = 이번 방문에 아무것도 안 했고 30이 있고 걸 주사위가 있다
-        public static bool CanSmithPay(State S, string kind) { int c = SmithCost(kind); return c >= 0 && S.scrap >= c && SmithHasJob(S, kind) && (kind == SmithCarve ? !SmithTied(S, SmithEnch) : !SmithUsed(S)); }
+        public static bool CanSmithPay(State S, string kind) { int c = SmithCost(S, kind); return c >= 0 && S.scrap >= c && SmithHasJob(S, kind) && (kind == SmithCarve ? !SmithTied(S, SmithEnch) : !SmithUsed(S)); }
         // 고른다: 인첸트는 여기서 30을 내고 묶인다. 새기기는 값 없이 화면만 연다 (값은 CarveRun 이 새길 때마다 받는다) → 아직 안 새겼으면 인첸트로 돌아갈 수 있다
         public static bool SmithPay(State S, string kind)
         {
             if (!CanSmithPay(S, kind)) return false; if (kind == SmithCarve) return true;
-            int c = SmithCost(kind); S.scrap -= c; S.scrapSpent += c; S.smithStage = S.stage; S.smithKind = kind; S.smithDone = false; if (S.shop != null) S.shopBought = true; return true;
+            int c = SmithCost(S, kind); S.scrap -= c; S.scrapSpent += c; S.smithStage = S.stage; S.smithKind = kind; S.smithDone = false; if (S.shop != null) S.shopBought = true; return true;
         }
-        public static int CarveRunCost(State S, int i) { int f = NextRunFace(S, i); return f <= FaceCap(S) ? SmithCarveCost : -1; }   // 새기기 한 번 값. -1 = 더 못 새긴다 (다 새겼거나 1막의 눈 6)
+        public static int CarveRunCost(State S, int i) { int f = NextRunFace(S, i); return f <= FaceCap(S) ? SmithCost(S, SmithCarve) : -1; }   // 새기기 한 번 값. -1 = 더 못 새긴다 (다 새겼거나 1막의 눈 6)
         public static int FaceCap(State S) => Act(S.paidStage == S.stage ? S.stage + 1 : S.stage) == 0 ? 5 : 6;   // 눈 6은 2막부터 (사용자 2026-12-19: 빌드가 1막에서 끝나지 않게). 1막 보스를 깬 뒤 쉼터(층 쇠조각 지급됨)부터는 새길 수 있다
         public static bool CanCarveRun(State S, int i) { int c = CarveRunCost(S, i); return c >= 0 && S.scrap >= c && !SmithTied(S, SmithEnch); }
         public static bool CarveRun(State S, int i)

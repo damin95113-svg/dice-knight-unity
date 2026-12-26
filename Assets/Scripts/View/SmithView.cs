@@ -95,14 +95,14 @@ namespace DiceKnight
             int Why(int i)
             {
                 string kind = i == 0 ? Rules.SmithCarve : Rules.SmithEnch; bool used = i == 0 ? Rules.SmithTied(S, Rules.SmithEnch) : Rules.SmithUsed(S);   // 새기기는 인첸트를 골랐을 때만 막힌다. 인첸트는 이번 방문에 무엇이든 했으면 막힌다
-                return used ? 1 : !Rules.SmithHasJob(S, kind) ? 3 : S.scrap < Rules.SmithCost(kind) ? 2 : 0;
+                return used ? 1 : !Rules.SmithHasJob(S, kind) ? 3 : S.scrap < Rules.SmithCost(S, kind) ? 2 : 0;
             }
             void Choice()
             {
                 bool anyLow = false; for (int r = 0; r < N; r++) anyLow |= S.faces[r] < 6;
                 for (int i = 0; i < 2; i++)
                 {
-                    int why = Why(i), c = Rules.SmithCost(i == 0 ? Rules.SmithCarve : Rules.SmithEnch); bool can = why == 0, poor = why == 2;
+                    int why = Why(i), c = Rules.SmithCost(S, i == 0 ? Rules.SmithCarve : Rules.SmithEnch); bool can = why == 0, poor = why == 2;
                     string ct = why == 0 || why == 2 ? c.ToString() : ""; float cw = Ui.TextW(ct, Ds.T36);
                     Ui.Set(optDesc[i], why == 1 ? (i == 1 && Rules.SmithTied(S, Rules.SmithCarve) ? "이번에는 새기기를 골랐다" : "이번에는 이미 맡겼다") : poor ? "쇠조각이 모자란다"
                         : i == 0 ? (why == 0 ? "눈을 하나씩 올린다 · 가진 만큼 여러 번" : anyLow ? "눈 6은 2막부터 새길 수 있다" : "더 새길 눈이 없다") : why == 0 ? "주사위 하나에 건다 · 고르면 바로 값을 낸다" : "인첸트를 걸 주사위가 없다");
@@ -114,10 +114,10 @@ namespace DiceKnight
             }
             string OptLine(int i)
             {
-                int why = Why(i);
+                int why = Why(i); bool half = Rules.BreakBonus(S, Rules.BreakSmith);   // 쉼터 같은 눈 덤 (Core/Break.cs)
                 return why == 1 ? "오늘 일은 이미 맡았네.\n한 번 들르면 한 가지 일만 해 주네." : why == 2 ? "쇠조각이 모자라군.\n그 값으로는 망치를 못 들어." : why == 3 ? (i == 0 ? "더 새길 눈이 없군.\n그 주사위들은 이미 다 새겼어." : "인첸트를 걸 빈 주사위가 없군.\n한 번 건 인첸트는 못 바꾸네.")
-                    : i == 0 ? "눈을 하나씩 더 새겨 주지. 한 번에 " + Rules.SmithCarveCost + "일세.\n쇠조각이 닿는 만큼 몇 번이든 하게."
-                    : "주사위 하나에 인첸트를 걸어 주지. 값 " + Rules.EnchCost + "은 먼저 받네.\n받은 값은 못 돌려주고, 건 인첸트도 못 바꾸네.";
+                    : i == 0 ? "눈을 하나씩 더 새겨 주지. 한 번에 " + Rules.SmithCost(S, Rules.SmithCarve) + "일세.\n" + (half ? "같은 눈이 나왔으니 오늘은 절반 값이야." : "쇠조각이 닿는 만큼 몇 번이든 하게.")
+                    : "주사위 하나에 인첸트를 걸어 주지. 값 " + Rules.SmithCost(S, Rules.SmithEnch) + " 쇠조각은 먼저 받네.\n" + (half ? "같은 눈이 나왔으니 오늘은 절반 값이야." : "받은 값은 못 돌려주고, 건 인첸트도 못 바꾸네.");
             }
 
             // ── 팝업 틀 (1110 x 440): 대화창 (960) 을 덮는다. 쇠조각 숫자와 안내 줄은 판의 것을 그대로 쓴다. 내용은 새기기 줄 묶음 또는 인첸트 묶음 ──
@@ -324,7 +324,7 @@ namespace DiceKnight
                     else
                     {
                         // 인첸트: 고르는 순간 값을 낸다. 이제 이 방문은 인첸트로 묶인다: 대화창으로 못 돌아가고, 걸 때까지 못 닫는다
-                        int before = S.scrap, paidC = Rules.SmithCost(kind); Rules.SmithPay(S, kind); step = StEnch;
+                        int before = S.scrap, paidC = Rules.SmithCost(S, kind); Rules.SmithPay(S, kind); step = StEnch;
                         Ui.Snd("scrap_tally"); ScrapCount(sc, before, S.scrap); hud.Sync(S);
                         StartCoroutine(PriceFly(panel, "-" + paidC, new Vector3(OptCostX - .3f, opt[g].center.y + OptCostY, 0), new Vector3(-.02f, ScrapY, 0), B + 90));
                     }
