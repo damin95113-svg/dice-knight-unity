@@ -12,7 +12,7 @@ namespace DiceKnight
 {
     public static partial class Rules
     {
-        public const int CapLeak = 25;   // 최대 방어 뒤에 한 적 턴에 들어와도 되는 피해 (사용자 2026-12-24 "10초과하지 않게" → 2026-12-26 카드 "상한을 25로 올림", 체력 20 → 50)
+        public const int CapLeak = 25;   // 예전 상한 (사용자 2026-12-24 "10초과하지 않게" → 2026-12-26 카드 25 → 같은 날 "최악 공격력 상한 조정도 풀되": 이제 검사에 쓰지 않는다. 랩·도구가 참고 값으로만 읽는다)
         public class Worst { public int stage, leak, raw, def; public string combo; }
 
         public static int MaxDice(int a) => a <= 0 ? 3 : a == 1 ? 4 : 5;   // 기본 3 + 1막·2막 뒤 뼈 주사위 (유물 주사위는 CapDefX 에 넣는다)
@@ -80,9 +80,8 @@ namespace DiceKnight
                     O(lanes, Enumerable.Range(0, lanes).Select(i => Plain("kguard", KingGuardAtk)).ToArray());
                     O(1, Plain(G.boss, atk, B.sunder)); break;
                 case "bellkeeper": O(1, Plain(G.boss, atk), Heavy("bell", BellDmg)); O(1, Plain(G.boss, BellP2Atk), Heavy("bell", BellDmg)); break;
-                case "fate":
-                    int rg = FateRageMax;   // 소프트 격노 상한까지
-                    O(1, Plain(G.boss, FateP1Max + rg)); O(1, Plain(G.boss, FateP2Atk + rg)); O(1, Plain(G.boss, FateP3Atk + rg), Heavy("doom", FateDoomDmg)); break;
+                case "fate": O(1, Plain(G.boss, FateAtk(0, 6))); O(1, Plain(G.boss, FateAtk(1, 6))); O(1, Plain(G.boss, FateMaxAtk), Heavy("doom", FateDoomDmg)); break;
+                case "winder": O(1, Plain(G.boss, atk * 3)); break;   // 셋 박자
                 default: O(1, Plain(G.boss, atk, B.sunder)); break;
             }
             return L;
@@ -109,7 +108,7 @@ namespace DiceKnight
         static void Score(List<WItem> pick, int s, int a, ref Worst best)
         {
             int D = MaxDef(a); bool jail = false; int cut = 0, U = 0, Bk = 0, raw = 0;
-            foreach (var x in pick) { if (x.jail) jail = true; cut += x.cut; raw += x.raw; int un = x.sunder ? x.raw / 2 : 0; U += un; Bk += x.raw - un; }
+            foreach (var x in pick) { if (x.jail) jail = true; cut += x.cut; raw += x.raw; int un = x.sunder && x.boss ? x.raw / 2 : 0; /* 일반 몹 파갑은 방어칸 족보로 전부 막힌다 (최대 방어 = 주사위 전부 방어칸) */ U += un; Bk += x.raw - un; }
             int d = jail ? 0 : Math.Max(0, D - Math.Min(cut, 10));   // 저주는 최대 2개 (S.curse 상한)
             int leak = U + Math.Max(0, Bk - d);
             if (best == null || leak > best.leak) best = new Worst { stage = s, leak = leak, raw = raw, def = d, combo = string.Join(" ", pick.Select(x => MON.ContainsKey(x.t) ? MON[x.t].name + x.raw + (x.sunder ? "*" : "") : x.t + x.raw + "*")) };

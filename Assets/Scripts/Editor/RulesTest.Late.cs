@@ -35,8 +35,8 @@ public static partial class RulesTest
         { var S = R.NewGame(3); S.stage = 18; R.StartStage(S); var cds = S.cols.SelectMany(c => c).Where(m => !m.Def.boss && m.every >= 3).Select(m => m.cd).ToList(); A(cds.Count == 0 || cds.All(c => c >= 2) && cds.Distinct().Count() >= (cds.Count > 2 ? 2 : 1), "stagger first cd " + string.Join(",", cds)); }
         // 고정 공격 배율: 3막부터 atk2 × AtkFixMul
         A(R.Mk("rat", 24, null).atk == R.JsRound(3 * R.AtkFixMul[4]) + R.AtkFixAdd[4], "fixed atk mul act5 rat " + R.Mk("rat", 24, null).atk);
-        // 최악의 적 턴 (사용자 2026-12-24): 3~5막 모든 층에서 최대 방어 뒤 들어오는 피해 ≤ 10 (Core/WorstCase.cs)
-        for (int s = 12; s < 30; s++) { var w = R.WorstTurn(s); A(w.leak <= R.CapLeak, "worst turn floor " + (s + 1) + " leak " + w.leak + " (" + w.combo + ")"); }
+        // 최악의 적 턴 (Core/WorstCase.cs): 상한 규칙은 풀렸다 (사용자 2026-12-26 "최악 공격력 상한 조정도 풀되"). 값은 로그로만 남기고, 최대 방어를 하고도 가득 찬 체력에서 한 턴에 죽는 층만 막는다
+        { var wl = new List<string>(); for (int s = 12; s < 30; s++) { var w = R.WorstTurn(s); wl.Add((s + 1) + "F " + w.leak); A(w.leak < R.CHARS["knight"].hp, "worst turn floor " + (s + 1) + " one-shots from full hp: leak " + w.leak + " (" + w.combo + ")"); } Debug.Log("worst turn leak " + string.Join(" ", wl)); }
         // 3막부터 큰 한 방 몹(오크·폭탄벌레·파성추·광전사·불사 기사·유령)은 판 위에 함께 하나만
         { var S = One(C(L("orc"), L(), L())); S.stage = 16; A(!R.CanPlace(S, 1, "bomb", false), "late heavy group max 1"); S.stage = 9; A(R.CanPlace(S, 1, "bomb", false), "act 2 heavy group unchanged"); }
         // 1·2턴 몹도 이웃 칸끼리 첫 공격이 한 턴 어긋난다
