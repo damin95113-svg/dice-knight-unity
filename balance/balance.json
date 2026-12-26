@@ -198,13 +198,13 @@
     "PotionPrice": 15,
     "RelicPrice": [20, 32, 48],
     "DiePrice": 30,
-    "ActMarkup": [0, 10, 25, 45, 70],
+    "ActMarkup": [0, 0, 0, 0, 0],
     "CloverPrice": 20,
     "PotionPct": 0.25,
     "PotionPerAct": 5,
     "RunFaces": [3, 3, 3],
     "RunFaceCost": [0, 0, 0, 0, 8, 14, 20],
-    "RelicSurcharge": 4,
+    "RelicSurcharge": 0,
     "SurchargeFrom": 10
   },
   "throw": {
