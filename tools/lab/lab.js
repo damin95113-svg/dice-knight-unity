@@ -19,7 +19,7 @@ const MONF = {
   dodge: ['회피: 주사위 n개 이상 공격 피함', 'int'], guard: ['양옆 열 방어도 +', 'int'], grow: ['안 맞으면 공격 +', 'int'], maxFace: ['이 눈 초과가 섞이면 통과', 'int'], taunt: ['도발 (다른 열 피해 절반)', 'bool'], divine: ['천상의 보호막 (첫 피해 무효)', 'bool'],
   brittle: ['깨지는 갑옷', 'bool'], bind: ['가장 큰 주사위 잠금', 'bool'], royal: ['눈먼 왕', 'bool'], kguard: ['왕의 근위대', 'bool'], gold: ['황금 고블린', 'bool'], barb: ['가시: 되돌리는 피해', 'int'],
   regen: ['재생: 안 맞으면 체력 +', 'int'], tough: ['단단한 껍질: 이 미만 피해 튕김', 'int'], leech: ['흡혈', 'bool'], drum: ['북: 다른 적 공격 +', 'int'], enrage: ['분노 (절반 이하 공격 ×1.5)', 'bool'], undying: ['불사 (한 번 일어섬)', 'bool'],
-  phase: ['무형 (대기 1일 때만 맞음)', 'bool'], hatch: ['부화 → 몹', 'mob'], portal: ['균열 (증원 두 배 빠름)', 'bool'], twin: ['쌍둥이', 'bool'], plates: ['겹방패 수', 'int'], sunder: ['파갑 (방어 절반까지만)', 'bool'], banner: ['군기 (한 방 피해 상한)', 'bool'], silence: ['침묵 (유물 잠재움)', 'bool'],
+  phase: ['무형 (대기 1일 때만 맞음)', 'bool'], hatch: ['부화 → 몹', 'mob'], portal: ['균열 (증원 두 배 빠름)', 'bool'], twin: ['쌍둥이', 'bool'], kin: ['기믹을 빌려 쓰는 몹', 'mob'], plates: ['겹방패 수', 'int'], sunder: ['파갑 (방어 절반까지만)', 'bool'], banner: ['군기 (한 방 피해 상한)', 'bool'], silence: ['침묵 (유물 잠재움)', 'bool'],
   desc: ['설명', 'text'],
 };
 // 몹 카드 묶음: 늘 보이는 칸
@@ -53,6 +53,7 @@ const CON = {
   TiltAmp: '던지기 끝 명중 보정', LuckAmp: '행운 1당 보정 배율', LuckMax: '행운 상한', GaugeSec: '게이지 왕복 시간(초)', HitZone: '끝 명중 구간 폭',
   MimicPct: '미믹 확률', BigPct: '큰 상자 확률', MimicDmg: '미믹 피해', MimicScrap: '미믹 쇠조각',
   KegBlast: '화약 고블린 폭발 (기본 체력 ×)', BellStart: '종지기 자정 시계 시작', BellStart2: '종지기 2페이즈 시계', BellDmg: '타종 피해 (방어로 절반만)', BellP2Atk: '종지기 2페이즈 공격', BellRewind: '시계공 처치 시 되감기', BellSummonMax: '종지기 소환 최대', BellCapDiv: '종지기 2페이즈 한 턴 상한 (최대 체력 ÷)', MirrorCapDiv: '거울 군주 한 턴 상한 (최대 체력 ÷)',
+  WardenFloor: '감시탑장 리롤로 줄어드는 대기 바닥', RiftStagger: '균열을 닫으면 군주 대기 +', RiftReopen: '균열이 다시 열릴 때까지 턴',
   FateK: '마지막 눈 공격 (눈 ×)', FateAdd1: '마지막 눈 1페이즈 공격 +', FateAdd2: '마지막 눈 2페이즈 공격 +', FateAdd3: '마지막 눈 3페이즈 공격 +', FateStart3: '마지막 눈 3페이즈 시작 눈', FateDoomDmg: '종말 피해 (방어로 절반만)', FateSummonMax: '마지막 눈 점쟁이 소환 최대',
 };
 // 곡선 낱값 묶음 (나머지는 '그 밖')

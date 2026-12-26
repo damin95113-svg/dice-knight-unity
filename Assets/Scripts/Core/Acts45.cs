@@ -17,6 +17,7 @@ namespace DiceKnight
 {
     public partial class Mon { public int g1, g2; }   // g1·g2: 4·5막 기믹 상태 (몹마다 뜻이 다름, 아래 주석)
 
+    public partial class MonDef { public string kin; }   // 이 몹의 4·5막 기믹을 그대로 쓰는 바리에이션 (Rules.Kin)
     public static partial class Rules
     {
         // ── 기믹 상수 ──
@@ -27,7 +28,8 @@ namespace DiceKnight
         public static int FateMaxAtk => FateAtk(2, 6);
         public static int KegBlastOf() => Math.Max(1, MON["keg"].hp * KegBlast);   // 폭발은 막 체력 배수와 무관한 고정 값 (배수를 내려도 "보스 옆에서 터뜨린다"는 수가 줄지 않게)
 
-        static bool Is(Mon m, string id) => m != null && m.t == id;
+        public static string Kin(Mon m) => MON[m.t].kin ?? m.t;   // 엘리트·보스 바리에이션: kin 이 있으면 그 몹의 기믹을 그대로 쓴다 (예: 감시탑장 kin watcher)
+        static bool Is(Mon m, string id) => m != null && Kin(m) == id;
 
         // 공격이 통째로 빗나가나 (주사위 공격만). Rules.Miss 다음에 본다
         //  oddeye·mirrorlord·fate 2페이즈: mode 0 = 홀수만 / 1 = 짝수만, 다른 눈이 하나라도 섞이면 튕긴다
@@ -48,6 +50,7 @@ namespace DiceKnight
         public static int Cap45(Mon m) => Is(m, "bulwark") ? Math.Max(1, (m.max + 1) / 2) : Is(m, "mirrorlord") ? (m.gx == 1 ? 0 : Math.Max(1, m.max / Math.Max(1, MirrorCapDiv))) : Is(m, "bellkeeper") && m.mode == 1 && m.gx != 1 ? Math.Max(1, m.max / Math.Max(1, BellCapDiv)) : 0;   // 종지기 gx = 1: 타종 다음 턴, 거울 군주 gx = 1: 공격한 다음 턴 (틈: 상한 없음)
         public static int Cap45(State S, int c, Mon m, int d, bool dice, List<Ev> ev)
         {
+            if (m.t == "rift_lord" && m.g2 == 1 && d > 1) { d = (d + 1) / 2; ev.Add(new Ev { k = "pop", c = c, t = "균열 보호 ½", b = 3 }); }   // 균열의 군주: 균열이 열려 있는 동안은 피해를 절반만 받는다 (균열부터 닫아야 제대로 들어간다)
             int cap = Cap45(m); if (cap <= 0) { if (Is(m, "bellkeeper")) m.g2 += d; return d; }
             int left = Math.Max(0, cap - m.g2), got = Math.Min(d, left);
             if (got < d)
@@ -63,6 +66,7 @@ namespace DiceKnight
         public static void Death45(State S, int c, Mon m, int over, bool exact, bool dice, List<Ev> ev)
         {
             if (Is(m, "clockwright")) for (int k = 0; k < S.cols.Count; k++) foreach (var b in S.cols[k]) if (b.t == "bellkeeper" && b.mode == 0 && b.g1 > 0 && b.g1 < BellStart) { b.g1 = Math.Min(BellStart, b.g1 + BellRewind); ev.Add(new Ev { k = "clock", c = k, v = b.g1 }); }   // 시계공을 잡으면 자정 시계가 되감긴다 (1페이즈만)
+            if (m.t == "fissure") for (int k = 0; k < S.cols.Count; k++) foreach (var b in S.cols[k]) if (b.t == "rift_lord") { b.cd += RiftStagger; b.g1 = RiftReopen; b.g2 = 0; ev.Add(new Ev { k = "pop", c = k, t = "비틀 +" + RiftStagger, b = 2 }); }   // 균열을 닫으면 군주가 비틀거리고(대기 +) RiftReopen턴 뒤에야 다시 연다
             if (Is(m, "keg") && blastDepth < 4)   // 화약 고블린: 양옆 열 맨 앞 적에게 고정 피해 KegBlastOf (유물 피해: 방어도·룬·보호막은 그대로, 연쇄는 4번까지)
             {
                 int bv = KegBlastOf(); blastDepth++; ev.Add(new Ev { k = "blast", c = c, v = bv });
@@ -94,12 +98,13 @@ namespace DiceKnight
         // 몹 한 마리가 행동한 직후 (공격·기존 기믹 뒤)
         public static void Act45(State S, int c, Mon m, List<Ev> ev)
         {
-            string t = m.t;
+            string t = Kin(m);
             if (t == "clockwright")   // 시계공: 다른 앞줄 적 대기 −1 (최소 1), 종지기의 자정 시계도 1 당긴다 (2 밑으로는 못 당긴다: 타종 전 한 턴은 늘 "종 1"로 보인다)
             {
                 Tick(S, m, ev, c);
                 for (int k = 0; k < S.cols.Count; k++) foreach (var b in S.cols[k]) if (b.t == "bellkeeper" && b.g1 > 2) { b.g1--; ev.Add(new Ev { k = "clock", c = k, v = b.g1 }); }
             }
+            if (t == "plate_warden" && Plates(m) < MON[m.t].plates) { m.pl++; ev.Add(new Ev { k = "pop", c = c, t = "겹방패 " + m.pl, b = 3 }); }   // 성좌의 방패지기: 공격할 때마다 방패를 한 겹 다시 든다 (벗기는 턴 → 열린 턴)
             if (t == "winder") Winder(S, c, m, ev);
             if (t == "oddeye" || t == "mirrorlord") { m.mode ^= 1; ev.Add(new Ev { k = "gim", c = c, v = m.mode }); }
             if (t == "mirrorlord") m.gx = 1;   // 거울을 휘두른 다음 턴은 틈: 한 턴 피해 상한이 없다 (큰 수 뒤의 빈틈)
@@ -134,8 +139,17 @@ namespace DiceKnight
             {
                 if (m.t == "bellkeeper") Bell(S, c, m, ev);
                 else if (m.t == "fate") Fate(S, c, m, ev);
+                else if (m.t == "rift_lord") RiftLord(S, c, m, ev);
                 else if (m.t == "mirrorlord" && m.g1 > 0 && S.cols[c].Count > 0 && S.cols[c][0] == m) MirrorStrike(S, c, m, ev);
             }
+        }
+        // 균열의 군주: 판에 작은 균열을 하나 연다 (첫 적 턴 끝). 균열이 살아 있는 동안 증원이 두 배 빨리 온다 (fissure.portal).
+        // 균열이 열려 있는 동안 군주는 피해를 절반만 받는다 (g2 = 1, Cap45). 균열을 닫으면(처치, Death45) 군주가 비틀거리고 RiftReopen턴 뒤에 다시 연다. g1 = 다시 열 때까지 남은 적 턴
+        static void RiftLord(State S, int c, Mon m, List<Ev> ev)
+        {
+            if (S.cols.Any(col => col.Any(x => x.t == "fissure"))) return;
+            if (m.g1 > 0 && --m.g1 > 0) return;
+            Call(S, "fissure", c, ev, 1); m.g2 = S.cols.Any(col => col.Any(x => x.t == "fissure")) ? 1 : 0;   // g2 = 1: 균열이 열려 있다 (피해 절반)
         }
         // 거울 군주의 되받아치기: 이번 턴 상한을 넘긴 주사위 공격이 있었으면 그 열에 놓인 눈의 합 (g1) 만큼 친다. 방어로 막힌다
         static void MirrorStrike(State S, int c, Mon m, List<Ev> ev)
@@ -184,8 +198,10 @@ namespace DiceKnight
         // 층 시작 (LateStagger 첫머리): 보스 첫 턴 상태. 마지막 눈은 첫 눈을 굴려 보여 주고 첫 적 턴은 쉰다
         public static void Init45(State S)
         {
+            int tw = 0;
             foreach (var col in S.cols) foreach (var m in col)
             {
+                if (MON[m.t].twin && MON[m.t].boss) { m.mode = tw & 1; m.every = m.cd = 2 + (tw++ & 1); m.kindled = true; }   // 쌍둥이 별: 홀짝이 서로 반대로 시작하고, 한쪽은 2턴·다른 쪽은 3턴마다 친다 → 6턴마다 둘이 겹쳐 함께 친다 (대기가 둘 다 1이면 예고)
                 if (m.t == "bellkeeper") m.g1 = BellStart;
                 else if (m.t == "winder") { m.mode = 1; m.g2 = Math.Max(1, m.atk); m.cd = 1; }
                 else if (m.t == "fate") { int n = RuneRoll(S); m.gx = n; m.ban = n; m.atk = FateAtk(0, n); m.every = 1; m.cd = 2; }
@@ -202,8 +218,8 @@ namespace DiceKnight
                 for (int r = 0; r < col.Count; r++)
                 {
                     var m = col[r];
-                    if (m.t == "ambusher") { if (r > 0) m.g1 = 1; else if (m.g1 == 1 && !Held(S, c)) { m.g1 = 0; if (m.cd > 1) { m.cd = 1; ev.Add(new Ev { k = "ambush", c = c }); } } }
-                    if (m.t == "bulwark" || m.t == "mirrorlord") m.g2 = 0;   // 종지기는 Bell, 마지막 눈은 g2를 종말 카운트로 쓴다
+                    if (Is(m, "ambusher")) { if (r > 0) m.g1 = 1; else if (m.g1 == 1 && !Held(S, c)) { m.g1 = 0; if (m.cd > 1) { m.cd = 1; ev.Add(new Ev { k = "ambush", c = c }); } } }
+                    if (Is(m, "bulwark") || m.t == "mirrorlord") m.g2 = 0;   // 종지기는 Bell, 마지막 눈은 g2를 종말 카운트로 쓴다
                     if (m.t == "mirrorlord") m.g1 = 0;   // 못 친 되받아치기(빙결 턴)는 사라진다
                     if (m.t == "bellkeeper" && S.skillOn == "freeze") m.g2 = 0;   // 빙결 턴엔 Bell이 안 돈다: 상한이 다음 턴까지 닫혀 있지 않게
                 }
@@ -213,19 +229,20 @@ namespace DiceKnight
         // 다시 굴릴 때마다: 감시의 눈(앞줄) 대기 −1 (최소 1)
         public static void Reroll45(State S)
         {
-            for (int c = 0; c < S.cols.Count; c++) { var col = S.cols[c]; if (col.Count > 0 && !Held(S, c) && col[0].t == "watcher" && col[0].cd > 1) col[0].cd--; }
+            for (int c = 0; c < S.cols.Count; c++) { var col = S.cols[c]; if (col.Count > 0 && !Held(S, c) && Is(col[0], "watcher") && col[0].cd > (MON[col[0].t].elite ? Math.Max(1, WardenFloor) : 1)) col[0].cd--; }   /* 감시탑장(엘리트)은 WardenFloor 밑으로는 안 당겨진다: 리롤을 많이 해도 매 턴 치지는 않는다 */
         }
 
         // 몬스터 머리 위 작은 표시 (MonsterView). null = 없음
         public static string Badge45(Mon m)
         {
             int p = Parity(m); if (p >= 0) { string ps = p == 0 ? "홀" : "짝"; return m.t != "mirrorlord" ? ps : m.gx == 1 ? "틈! " + ps : ps + " ≤" + Math.Max(0, Cap45(m) - m.g2); }
-            switch (m.t)
+            switch (Kin(m))
             {
                 case "winder": return WinderFree(m) ? "풀림" : "×" + WinderN(m);
                 case "bulwark": return "≤" + Math.Max(0, Cap45(m) - m.g2);
                 case "bellkeeper": return m.gx == 1 && m.mode == 1 ? "틈! 종 " + Math.Max(1, m.g1) : "종 " + Math.Max(1, m.g1 <= 0 ? BellStart : m.g1);
                 case "fate": return m.g1 == 2 ? (FateDoomOn(m) ? "종말!" : "눈 " + m.gx + "/6") : m.gx > 0 ? "눈 " + m.gx : null;
+                case "rift_lord": return m.g2 == 1 ? "보호 ½" : "틈!";
                 case "breaker": return "파쇄";
                 case "watcher": return "감시";
                 case "ambusher": return m.g1 == 1 ? "매복" : null;

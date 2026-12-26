@@ -89,10 +89,19 @@ namespace DiceKnight
                 Mon mate = null; int mc = -1;
                 for (int c = 0; c < S.cols.Count && mate == null; c++) foreach (var x in S.cols[c]) if (MON[x.t].twin) { mate = x; mc = c; break; }
                 if (mate == null || mate.gx >= TwinRevives) return;   // 둘 다 쓰러졌거나 더 못 일어선다
-                int o2 = SlotFor(S, mate.t, false); if (o2 < 0) return;
-                var n = Mk(mate.t, S.stage, S); n.hp = Math.Max(1, n.max / 2); n.noScrap = true; n.gx = ++mate.gx; S.cols[o2].Add(n);
+                bool tb = MON[mate.t].boss; int o2 = tb ? TwinBossSlot(S, mc) : SlotFor(S, mate.t, false); if (o2 < 0) return;
+                var n = Mk(mate.t, S.stage, S); n.hp = Math.Max(1, n.max / 2); n.noScrap = true; n.gx = ++mate.gx;
+                if (tb) { n.kindled = true; n.every = mate.every == 2 ? 3 : 2; n.cd = 1; n.mode = mate.mode ^ 1; S.cols[o2].Insert(0, n); }   // 보스 쌍둥이: 맨 앞에 서고, 박자(2턴/3턴)와 홀짝은 짝의 반대. 다시 선 몸은 바로 다음 적 턴에 친다 (한쪽만 잡은 값)
+                else S.cols[o2].Add(n);
                 ev.Add(new Ev { k = "summon", c = o2, v = mc, t = mate.t });
             }
+        }
+        // 보스 쌍둥이가 다시 설 열: 짝 옆에서 가까운 빈 열, 없으면 자리가 남은 가까운 열
+        static int TwinBossSlot(State S, int mc)
+        {
+            int best = -1, bd = int.MaxValue;
+            for (int c = 0; c < S.cols.Count; c++) { if (c == mc || S.cols[c].Count >= S.rows) continue; int d = Math.Abs(c - mc) + (S.cols[c].Count == 0 ? 0 : 100); if (d < bd) { bd = d; best = c; } }
+            return best;
         }
         // 차원 균열: 살아 있으면 증원 간격 절반
         public static bool PortalOn(State S) => S.cols.Any(col => col.Any(m => MON[m.t].portal));

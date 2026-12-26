@@ -168,7 +168,7 @@ namespace DiceKnight
             if (Has(S, "encore") && perfect) SetRV(S, "encore>", 1);                                      // 앙코르: 다음 턴 리롤 +1
             if (Has(S, "plague") && (m.psn > 0 || RV(S, "psnTick") > 0)) foreach (int n in new[] { c - 1, c + 1 }) { var f = Front(S, n); if (f != null && f != m) { f.psn = Math.Max(f.psn, VenomTurns); Flash(ev, "plague"); } }   // 돌림병
             if (Has(S, "ashes") && (m.burn > 0 || RV(S, "burnTick") > 0)) AddRV(S, "ashes#", 1);          // 잿더미: 해결 끝에 터진다
-            if (Has(S, "fame") && MON[m.t].boss) { AddRV(S, "fame", 1); Flash(ev, "fame"); }
+            if (Has(S, "fame") && MON[m.t].boss && !m.noScrap) {   /* 쌍둥이 보스의 둘째 몸·다시 선 몸은 세지 않는다 */ AddRV(S, "fame", 1); Flash(ev, "fame"); }
             if (Has(S, "lateegg") && MON[m.t].boss && RV(S, "lateegg") == 0) { SetRV(S, "lateegg", 1); Flash(ev, "lateegg"); }   // 용의 알 부화
             if (Has(S, "firecracker") && S.fxQ != null) S.fxQ.Add(c);
         }

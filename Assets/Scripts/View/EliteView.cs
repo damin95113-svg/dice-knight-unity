@@ -20,6 +20,10 @@ namespace DiceKnight
             ["berserk_chief"] = "하… 피가 식는군…\n네가 더 미쳤어. 가져가라.",
             ["revenant_captain"] = "이번엔… 일어설 수가 없군.\n왕께 가는 길이다. 하나 가져가라.",
             ["briar_duke"] = "가시에 찔리고도 여기까지…\n궁정의 예법이다. 골라 가거라.",
+            ["watch_warden"] = "다 지켜봤다… 굴릴 때마다 망설이더군.\n눈은 감겠다. 하나 가져가라.",
+            ["powder_chief"] = "내 화약으로… 내 껍질을…\n불 다루는 솜씨는 인정하지. 골라라.",
+            ["crusher"] = "버릴 패를 먼저 내밀다니…\n부술 게 없군. 하나 가져가라.",
+            ["plate_warden"] = "방패를 드는 틈을… 셌구나.\n별 아래 예법이다. 골라 가거라.",
         };
 
         static Material rimMat;

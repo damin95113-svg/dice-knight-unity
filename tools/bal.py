@@ -68,6 +68,7 @@ CONSTS = [
     # 4·5막 엘리트·보스 패턴 (Core/Acts45.cs, 2026-12-26 패턴 재설계)
     ('boss45', 'KegBlast', 'static int'), ('boss45', 'BellStart', 'static int'), ('boss45', 'BellStart2', 'static int'), ('boss45', 'BellDmg', 'static int'), ('boss45', 'BellP2Atk', 'static int'),
     ('boss45', 'BellRewind', 'static int'), ('boss45', 'BellSummonMax', 'static int'), ('boss45', 'BellCapDiv', 'static int'), ('boss45', 'MirrorCapDiv', 'static int'),
+    ('boss45', 'WardenFloor', 'static int'), ('boss45', 'RiftStagger', 'static int'), ('boss45', 'RiftReopen', 'static int'),
     ('boss45', 'FateK', 'static int'), ('boss45', 'FateAdd1', 'static int'), ('boss45', 'FateAdd2', 'static int'), ('boss45', 'FateAdd3', 'static int'), ('boss45', 'FateDoomDmg', 'static int'), ('boss45', 'FateStart3', 'static int'), ('boss45', 'FateSummonMax', 'static int'),
 ]
 KIND = {n: k for _, n, k in CONSTS}
@@ -84,7 +85,9 @@ MON_FIELDS = {'id': str, 'name': str, 'desc': str, 'hp': int, 'hp1': int, 'atkL'
               # 기믹 라이브러리 (Core/Gimmicks.cs, 2026-12-22)
               'regen': int, 'tough': int, 'leech': bool, 'drum': int, 'enrage': bool, 'undying': bool, 'phase': bool, 'hatch': str, 'portal': bool, 'twin': bool,
               # 3막 이후 재밸런스 (Core/Late.cs, 2026-12-22)
-              'plates': int, 'sunder': bool, 'banner': bool, 'silence': bool}
+              'plates': int, 'sunder': bool, 'banner': bool, 'silence': bool,
+              # 엘리트·보스 바리에이션 (Core/Acts45.cs Kin, 2026-12-26): 이 몹의 4·5막 기믹을 그대로 쓴다
+              'kin': str}
 # 배치 규칙 (Core/Placement.cs PlaceDef). 이름: (타입, 설명)
 PLACE_FIELDS = {'alone': (bool, '빈 열에만 선다'), 'noStack': (bool, '같은 종류 바로 뒤에 서지 않는다'), 'colMax': (int, '한 열에 이 종류 최대 수'),
                 'boardMax': (int, '판 위 동시 최대 수 (group 이 있으면 그룹 합계)'), 'lateMax': (int, '3막부터 boardMax 대신 쓰는 판 위 최대 수'), 'lateGroup': (str, 'lateMax 를 함께 세는 묶음 (3막부터)'), 'group': (str, 'boardMax 를 함께 세는 묶음 이름'),
@@ -156,7 +159,7 @@ def validate(B):
             if t is int and not (isinstance(v, int) and not isinstance(v, bool)): E.append('몬스터 %s.%s 는 정수여야 함 (%r)' % (m['id'], k, v))
             if t is bool and not isinstance(v, bool): E.append('몬스터 %s.%s 는 true/false (%r)' % (m['id'], k, v))
             if t is str and not isinstance(v, str): E.append('몬스터 %s.%s 는 글자 (%r)' % (m['id'], k, v))
-        for k in ('split', 'summon'):
+        for k in ('split', 'summon', 'kin'):
             if m.get(k) and m[k] not in M: E.append('몬스터 %s.%s → 없는 몬스터 %s' % (m['id'], k, m[k]))
         if m.get('every', 0) < 1: E.append('몬스터 %s.every 는 1 이상' % m['id'])
         if m.get('hp', 0) < 1: E.append('몬스터 %s.hp 는 1 이상' % m['id'])

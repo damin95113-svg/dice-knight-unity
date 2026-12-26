@@ -398,9 +398,9 @@ namespace DiceKnight
             Transform[] conf = new Transform[win ? 60 : 0]; var cv = new Vector3[conf.Length];
             for (int i = 0; i < conf.Length; i++) { conf[i] = Ui.Rect(root, Vector2.one * .09f, i % 3 == 0 ? Pal.Ivory : Pal.Gold, B + 30, new Vector3(UnityEngine.Random.Range(-9.6f, 9.6f), UnityEngine.Random.Range(5.5f, 12f), 0), "c").transform; cv[i] = new Vector3(UnityEngine.Random.Range(1.2f, 2.6f), UnityEngine.Random.Range(-1f, 1f), UnityEngine.Random.Range(-200f, 200f)); }
             yield return Tw.Wait(.5f);
-            var ttl = Letters(root, s.endless ? "무한 탑 " + (s.stage + 1) + "층" : win ? Rules.MON[Rules.STAGES[Rules.STAGES.Length - 1].boss].name + " 격파!" : "쓰러졌다…", win ? Ds.D96 : Ds.D72, win ? Pal.Gold : Pal.Ink, HeadY, B + 12);
+            var ttl = Letters(root, s.endless ? "무한 탑 " + (s.stage + 1) + "층" : win ? Rules.MON[Rules.BossOf(s, Rules.STAGES.Length - 1)].name + " 격파!" : "쓰러졌다…", win ? Ds.D96 : Ds.D72, win ? Pal.Gold : Pal.Ink, HeadY, B + 12);
             yield return Stamp(ttl, win ? .06f : .05f, win ? 1.6f : 1f, win);
-            string line = (s.ember > 0 ? "불씨 " + s.ember + " · " : "") + (s.endless ? Rules.MON[Rules.STAGES[Rules.STAGES.Length - 1].boss].name + " 격파 후 " + (s.stage + 1 - Rules.STAGES.Length) + "층 더 · 총 " + turns + "턴 · 처치 " + s.kills : win ? "체력 " + s.hp + "/" + s.max + " · 유물 " + s.relics.Count + "개 · 총 " + turns + "턴" : (s.stage + 1) + "층 " + turns + "턴 · 유물 " + s.relics.Count + "개 · 처치 " + s.kills);
+            string line = (s.ember > 0 ? "불씨 " + s.ember + " · " : "") + (s.endless ? Rules.MON[Rules.BossOf(s, Rules.STAGES.Length - 1)].name + " 격파 후 " + (s.stage + 1 - Rules.STAGES.Length) + "층 더 · 총 " + turns + "턴 · 처치 " + s.kills : win ? "체력 " + s.hp + "/" + s.max + " · 유물 " + s.relics.Count + "개 · 총 " + turns + "턴" : (s.stage + 1) + "층 " + turns + "턴 · 유물 " + s.relics.Count + "개 · 처치 " + s.kills);
             var gi = Game.I; if (gi != null && gi.S == s) line += " · 시간 " + Game.Clock(gi.RunClock);   // 런 타이머 (사용자 2026-12-21)
             Gfx.TextS(root, line, Ds.T24, Pal.Ink, B + 12, new Vector3(0, StatY, 0) + Ds.Ink(Ds.T24));
             if (gi != null && gi.S == s && gi.ActSplits.Count > 0)   // 막별 시간

@@ -483,7 +483,7 @@ namespace DiceKnight
             LiveMark(S);   // 밸런스 랩: 층 시작 직전 상태를 남겨 "이 층 다시"에 쓴다 (Core/Live.cs)
             var G = Stage(S.stage); var BS = BossOf(S, S.stage); S.pfloor = 0; S.pchain = 0; S.rows = G.rows; S.cols = new List<List<Mon>>(); for (int i = 0; i < G.cols; i++) S.cols.Add(new List<Mon>());
             S.bossCol = -1; S.reinf = new List<string>(); S.hold = new bool[G.cols];
-            if (BS != null) { S.bossCol = G.cols >> 1; S.cols[S.bossCol].Add(Mk(BS, S.stage, S)); }   /* 바리에이션: 런마다 후보 중 하나 (Core/Variants.cs) */
+            if (BS != null) { S.bossCol = G.cols >> 1; S.cols[S.bossCol].Add(Mk(BS, S.stage, S)); if (MON[BS].twin && MON[BS].boss && S.bossCol > 0) { var tw = Mk(BS, S.stage, S); tw.noScrap = true; S.cols[S.bossCol - 1].Add(tw); } }   /* 쌍둥이 보스: 옆 열에 한 몸 더 (보상은 한 번만) */   /* 바리에이션: 런마다 후보 중 하나 (Core/Variants.cs) */
             int b = G.budget, placed = 0;
             if (BS != null && MON[BS].royal) { b = 0; Rally(S, null); }   // 눈먼 왕: 일반 몹 대신 근위대 5명, 증원은 왕이 직접 부른다
             for (; ; )
@@ -815,7 +815,7 @@ namespace DiceKnight
                 dmg = d - m.hp; m.hp = 0; col.RemoveAt(0); bool exact = (dmg == 0 || pip) && !fin; S.chargeEv = false; Perfect(S, exact, dice, !m.noScrap || MON[m.t].boss, c, hp0); if (S.chargeEv) ev.Add(new Ev { k = "charge" });
                 if (dice && !exact && Ch(S).recoil && dmg > 0 && first) { int rc = (dmg + 1) / 2; S.hp -= rc; ev.Add(new Ev { k = "barb", c = c, v = rc, b = 0 }); }   // 도박사: 퍼펙트가 아닌 처치는 넘친 피해의 절반(올림)만큼 자기가 맞는다 (2026-12-25) (방어 무시, 가시 연출)   // 파편은 남은 체력 기준 (넘친 배수로 커지지 않게)
                 ev.Add(new Ev { k = "kill", c = c, t = m.t, v = dmg, b = exact ? S.pchain : 0 });   // v = 넘친 피해, b = 퍼펙트 콤보 (0 = 퍼펙트 아님)
-                if (MON[m.t].boss) { S.scrap += ScrapBoss; S.scrapBoss += ScrapBoss; } else if (!m.noScrap) { S.scrap += ScrapKill; S.scrapKill += ScrapKill; }
+                if (MON[m.t].boss) { if (!m.noScrap) { S.scrap += ScrapBoss; S.scrapBoss += ScrapBoss; } } else if (!m.noScrap) { S.scrap += ScrapKill; S.scrapKill += ScrapKill; }
                 if (MON[m.t].gold) { int gb = GoldBonus(S.stage); S.scrap += gb; S.scrapGold += gb; ev.Add(new Ev { k = "coin", c = c, v = gb, b = 1 }); }   // 처치 보너스 (b = 1)
                 var sp = MON[m.t].split; if (sp == null && col.Count > 0) SetHold(S, c); else if (col.Count == 0 && Held(S, c)) S.hold[c] = false;
                 if (sp != null) { for (int k = 0; k < 2 && col.Count < S.rows; k++) { var piece = Mk(sp, S.stage, S); piece.noScrap = true; col.Insert(0, piece); } ev.Add(new Ev { k = "split", c = c }); }

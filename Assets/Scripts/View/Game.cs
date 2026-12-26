@@ -191,7 +191,7 @@ namespace DiceKnight
 
         public IEnumerator AskEndless(System.Action<bool> done)
         {
-            string id = null; yield return hud.PickRelic(new List<RelicDef>(EndlessOffer), false, x => id = x, Rules.MON[Rules.STAGES[Rules.STAGES.Length - 1].boss].name + " 격파!", (actClear != null ? actClear + "   " : "") + "끝없는 탑을 오를까? 승리는 이미 기록된다"); actClear = null;
+            string id = null; yield return hud.PickRelic(new List<RelicDef>(EndlessOffer), false, x => id = x, Rules.MON[Rules.BossOf(S, Rules.STAGES.Length - 1)].name + " 격파!", (actClear != null ? actClear + "   " : "") + "끝없는 탑을 오를까? 승리는 이미 기록된다"); actClear = null;
             done(id == EndlessOffer[0].id);   // Esc = 내려간다
         }
         static readonly RelicDef[] EndlessOffer =

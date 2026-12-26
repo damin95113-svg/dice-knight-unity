@@ -35,7 +35,7 @@ namespace DiceKnight
             return a;
         }
         static int DrumOf(int s) { int d = 0; foreach (var T in MON.Values) if (T.drum > 0) d = Math.Max(d, DrumAmt(T, s)); return d; }
-        static int Cut(MonDef T) => T.bind ? 6 : T.hex ? 5 : T.id == "breaker" ? 6 : 0;   // 방해꾼이 줄이는 방어 (가장 큰 눈 잠금 6 · 1로 저주 5 · 가장 낮은 방어 주사위 빼기 6)
+        static int Cut(MonDef T) => T.bind ? 6 : T.hex ? 5 : (T.kin ?? T.id) == "breaker" ? 6 : 0;   // 방해꾼이 줄이는 방어 (가장 큰 눈 잠금 6 · 1로 저주 5 · 가장 낮은 방어 주사위 빼기 6)
 
         public static Worst WorstTurn(int s)
         {   // 바리에이션 층은 후보마다 재서 가장 나쁜 것 (Core/Variants.cs)
@@ -88,6 +88,7 @@ namespace DiceKnight
                 case "bellkeeper": O(1, Plain(boss, atk), Heavy("bell", BellDmg)); O(1, Plain(boss, BellP2Atk), Heavy("bell", BellDmg)); break;
                 case "fate": O(1, Plain(boss, FateAtk(0, 6))); O(1, Plain(boss, FateAtk(1, 6))); O(1, Plain(boss, FateMaxAtk), Heavy("doom", FateDoomDmg)); break;
                 case "winder": O(1, Plain(boss, atk * 3)); break;   // 셋 박자
+                case "twin_star": O(2, Plain(boss, atk), Plain(boss, atk)); break;   // 두 몸이 겹쳐 치는 턴 (2박·3박이 만나는 6턴째)
                 default: O(1, Plain(boss, atk, B.sunder)); break;
             }
             return L;

@@ -106,7 +106,7 @@ namespace DkQa
                         R.NextStage(S); floorTurns = 0; floorHp0 = S.hp;
                         continue;
                     }
-                    if (floorTurns > 150) { L.stall = true; L.result = "stall"; break; }
+                    if (floorTurns > 150) { L.stall = true; L.result = "stall"; if (Environment.GetEnvironmentVariable("DK_STALLDUMP") == "1") Console.Error.WriteLine("STALL " + (S.stage + 1) + "F reinf " + S.reinf.Count + " | " + string.Join(" | ", S.cols.Select((c, i) => i + (R.Held(S, i) ? "H" : "") + ":" + string.Join(",", c.Select(m => m.t + " hp" + m.hp + " cd" + m.cd + " pl" + m.pl + " gx" + m.gx)))) + " | dice " + string.Join("", S.dice.Select(d => d.v)) + " relics " + string.Join(",", S.relics)); break; }
                     R.StartTurn(S);
                 }
                 if (L.result == null) { L.result = "guard"; L.stall = true; }

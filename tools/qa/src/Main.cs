@@ -33,6 +33,8 @@ namespace DkQa
             LoadWeights(Arg("--weights", Path.Combine(AppContext.BaseDirectory, "relic_weights.json")));
             // --sets "키=값;키=값": 표 값 가정 (balance.json 경로, 밸런스 랩 LiveApply 형식, tools/ev 의 --set 과 같음). 표는 안 바뀐다. 일꾼 프로세스에도 그대로 넘어간다
             if (Flag("--sets")) { var bad = new List<string>(); Rules.LiveApply(Arg("--sets", "").Replace(';', '\n'), bad); if (bad.Count > 0) { Console.Error.WriteLine("모르는 표 키: " + string.Join(", ", bad)); return 2; } }
+            // --force "21=powder_chief;27=plate_warden": 그 층의 엘리트·보스 후보를 하나로 고정 (층 번호는 1부터, "21=" 처럼 비우면 기본 후보만). 바리에이션별 승률을 잴 때
+            if (Flag("--force")) foreach (var kv in Arg("--force", "").Split(';', StringSplitOptions.RemoveEmptyEntries)) { var q = kv.Split('='); int f = int.Parse(q[0]) - 1; var id = q.Length > 1 && q[1].Length > 0 ? q[1] : Rules.STAGES[f].boss; if (!Rules.MON.ContainsKey(id)) { Console.Error.WriteLine("모르는 몬스터: " + id); return 2; } Rules.STAGES[f].bosses = new[] { id }; }
 
             // --par N: 한 런을 N개 프로세스가 같이 돌린다 (Lockstep.cs). 런은 차례로. --jobs는 무시
             int par = int.Parse(Arg("--par", one ? FreeCores().ToString() : "1"));

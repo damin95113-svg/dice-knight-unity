@@ -212,7 +212,7 @@ namespace DiceKnight
                 for (int i = 0; i < want.Count; i++)
                 {
                     MonsterView v = null; for (int k = 0; k < old.Count; k++) if (old[k] && old[k].m == want[i] && !old[k].dying) { v = old[k]; old[k] = null; break; }
-                    if (!v) v = MonsterView.Create(monRoot, want[i], S.bossCol == c && (want[i].Def.boss || want[i].Def.elite));   // 엘리트도 보스 크기·등장 연출
+                    if (!v) v = MonsterView.Create(monRoot, want[i], (S.bossCol == c || want[i].Def.twin && want[i].Def.boss) && (want[i].Def.boss || want[i].Def.elite));   // 엘리트도 보스 크기·등장 연출
                     nl.Add(v);
                 }
                 foreach (var o in old) if (o) o.Poof();
@@ -439,6 +439,8 @@ namespace DiceKnight
         // 보스·엘리트 처치: 멈칫 → 몸 곳곳에서 연쇄 폭발 (보스는 빛줄기) → 큰 충격파와 함께 쓰러짐. 엘리트는 짧고 덜 화려하게
         // 보스·엘리트 처치 화면 번쩍임 (그래픽 2026-12-22): 금빛 조명이 묻히지 않게 세기 절반, 흰빛 대신 크림·금빛. 되돌리려면 K=1, 색=Color.white
         static readonly Color BossFlashC = Gfx.Hex(0xffe2a8); const float BossFlashK = .5f;
+        // 쌍둥이 보스(쌍둥이 별): v 말고 다른 몸이 판에 남아 있는가
+        bool TwinLeft(MonsterView v) { for (int i = 0; i < L.Length; i++) foreach (var x in L[i]) if (x && x != v && x.m != null && x.m.Def.twin && x.m.Def.boss) return true; return false; }
         IEnumerator BossDeath(MonsterView v, Vector3 ctr, Color mc, bool elite)
         {
             v.dying = true; Backdrop.Dim(elite ? .6f : .4f, 8); StartCoroutine(TileDim(1, elite ? .75f : .6f, .15f)); ScreenFlash(BossFlashC, (elite ? .3f : .55f) * BossFlashK, elite ? .2f : .3f); Sfx("kill_pop", .6f); Sfx("armor_clank", .5f, .6f);
@@ -724,7 +726,7 @@ namespace DiceKnight
                 case "kill":
                     {
                         if (!v) return 0; L[c].RemoveAt(0); var ctr = v.Center; var mc = Gfx.Hex(MonColor(v.t));
-                        bool big = v.boss && v.m != null && (v.m.Def.boss || v.m.Def.elite), elite = big && !v.m.Def.boss; float bigW = 0;
+                        bool big = v.boss && v.m != null && (v.m.Def.boss || v.m.Def.elite) && !(v.m.Def.twin && TwinLeft(v)), elite = big && !v.m.Def.boss; float bigW = 0;   /* 쌍둥이 보스: 짝이 남아 있으면 보통 처치 연출, 마지막 몸만 보스 연출 */
                         if (big) bigW = elite ? .6f : 1.45f;   // 보스·엘리트: 연쇄 폭발 뒤 쓰러진다 (BossDeath가 Die를 부른다, 사용자 2026-12-22)
                         Burst(ctr, mc, 12, 1.5f, .16f, .45f, 2f); Burst(ctr, Pal.Ivory, 4, .8f, .1f, .5f, 0, true); if (big) StartCoroutine(BossDeath(v, ctr, mc, elite)); else { v.StartCoroutine(v.Die()); PxFx.Play(fxRoot, "fx_kill", Z(ctr + new Vector3(0, -.15f, 0)), 1.0f, new Color(1, 1, 1, .85f), 62, 16); }
                         if (e.b > 0) PxFx.Play(fxRoot, "fx_perfect", Z(ctr), 2.6f, Color.white, 64, 16);

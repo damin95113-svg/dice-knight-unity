@@ -63,6 +63,9 @@ namespace DiceKnight
             ["winder"] = ("ironclad", new Color(1f, .8f, .4f)), ["bellkeeper"] = ("lich", new Color(1f, .82f, .45f)),
             ["oddeye"] = ("hexer", new Color(.75f, .7f, 1f)), ["mirror"] = ("paladin", new Color(.7f, .9f, 1f)), ["ambusher"] = ("shadecast", new Color(.6f, .5f, .95f)),
             ["mirrorlord"] = ("paladin", new Color(.85f, .75f, 1f)), ["fate"] = ("archmage", new Color(.95f, .9f, .62f)),
+            // 4·5막 엘리트·보스 바리에이션 (사용자 2026-12-26, Core/Variants.cs): 전용 그림 전 임시
+            ["watch_warden"] = ("bat", new Color(1f, .7f, .35f)), ["powder_chief"] = ("orc", new Color(1f, .55f, .3f)), ["rift_lord"] = ("hexer", new Color(.6f, .45f, 1f)), ["fissure"] = ("hexer", new Color(.4f, .3f, .9f, .8f)),
+            ["crusher"] = ("orc", new Color(.8f, .7f, 1f)), ["plate_warden"] = ("paladin", new Color(.95f, .88f, .6f)), ["twin_star"] = ("hexer", new Color(1f, .92f, .7f)),
             // shadecast = 12-23 전 그림자 도적 그림: shade가 예전 그림으로 돌아가도 빌려 쓰던 몹은 그대로 (사용자 2026-12-23)
             // 기믹 라이브러리 (2026-12-22, Core/Gimmicks.cs): 전용 그림 전 임시
             ["moss"] = ("slime", new Color(.45f, .75f, .4f)), ["beetle"] = ("skel", new Color(.7f, .6f, .45f)), ["vampbat"] = ("bat", new Color(1f, .45f, .45f)), ["drummer"] = ("goblin", new Color(1f, .75f, .55f)),
