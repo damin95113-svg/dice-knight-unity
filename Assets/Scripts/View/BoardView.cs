@@ -885,7 +885,7 @@ namespace DiceKnight
                     case "drop": tail.Add(e); break;
                     case "rally": Sfx("armor_clank", .8f); yield return Banner("근위대, 앞으로!", "눈먼 왕이 뒤로 물러났다 — 근위대를 모두 쓰러뜨려라", Pal.Gold, .2f, .7f, .2f); break;   // 눈먼 왕 (Rules.Rally): 근위대는 Settle이 세운다
                     case "groggy": Sfx("charge_chime", .9f, .8f); yield return Banner("왕이 비틀거린다!", e.v + "턴 동안 공격 기회", Pal.Red, .2f, .7f, .2f); break;
-                    case "phase2": { Sfx("armor_clank", .6f); var pb = Front(e.c); string bid = pb != null && pb.m != null ? pb.m.t : "blindking"; yield return bid == "bellkeeper" ? Banner("종지기의 분노", "2페이즈 — 매 턴 공격, 짧은 시계. 종이 울린 다음 턴이 틈", Pal.Red, .2f, .8f, .2f) : bid == "fate" ? Banner(e.v >= 2 ? "마지막 눈이 열린다" : "운명이 뒤집힌다", e.v >= 2 ? "3페이즈 — 눈이 1에서 6까지 차오른다. 그 눈이 없으면 절반" : "2페이즈 — 눈과 홀짝이 같은 주사위만", Pal.Red, .2f, .8f, .2f) : Banner("눈먼 왕의 분노", "2페이즈 — 폭탄과 룬 보호막", Pal.Red, .2f, .8f, .2f); } break;
+                    case "phase2": { Sfx("armor_clank", .6f); var pb = Front(e.c); string bid = e.t ?? (pb != null && pb.m != null ? pb.m.t : "blindking"); var pt = Rules.PhaseBanner(bid, e.v); yield return pt.HasValue ? Banner(pt.Value.title, pt.Value.sub, Pal.Red, .2f, .8f, .2f) : Banner("눈먼 왕의 분노", "2페이즈 — 폭탄과 룬 보호막", Pal.Red, .2f, .8f, .2f); } break;   // 흑마법 페이즈 문구: Rules.PhaseBanner (Core/DarkBoss.cs)
                     case "kingrune": { var kv = Front(e.c); if (kv) { Popup(kv.Center + new Vector3(0, .6f, 0), "룬 보호막 " + e.v, Pal.Violet, .32f); Ring(kv.Center, Pal.Violet, .3f, 1.4f, .3f); } } break;
                     case "fall": break;                                  // Settle이 내려앉힌다
                     case "spike": after.Add(e); break;

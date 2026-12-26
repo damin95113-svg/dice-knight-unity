@@ -58,6 +58,7 @@ namespace DiceKnight
         // 보스 관문: 이번 페이즈의 바닥 체력 (0 = 없음). 페이즈가 바뀌는 건 적 턴 끝이라, 그 전까지 이 밑으로는 안 내려간다
         public static int GateFloor(Mon m)
         {
+            if (MON[m.t].spells != null) return SpellGate(m);   // 흑마법 페이즈 (Core/DarkBoss.cs)
             if (MON[m.t].royal) return m.mode != 2 ? m.max / 2 : 0;
             if (m.t == "archmage") return 0;
             return 0;
@@ -107,7 +108,7 @@ namespace DiceKnight
         {
             if (S.mute == null) return;
             bool any = false; for (int c = 0; c < S.cols.Count; c++) if (S.cols[c].Count > 0 && MON[S.cols[c][0].t].silence) any = true;
-            if (!any) S.mute = null;
+            if (!any && !SpellMuting(S)) S.mute = null;
         }
 
         // 층 시작: 3막부터(QueueTick 막) 일반 몹의 첫 대기를 열·줄마다 엇갈리게 (2 … every, 1·2턴 몹은 every 또는 every+1). 뒷줄 대기가 흐르는 막이라 다 같이 덤비는 한 방을 막는다
