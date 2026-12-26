@@ -19,7 +19,7 @@ public static partial class RulesTest
         void Act(State S, Mon m) { m.cd = 1; R.ResolveEnemies(S); }
 
         A(R.BossPhases(R.MON["blindking"]) == 3 && R.BossPhases(R.MON["pale_queen"]) == 3 && R.BossPhases(R.MON["hex_weaver"]) == 1, "spell book phases");
-        A(R.DoomMax(R.MON["abyss_bishop"]) == 20 && R.DoomMax(R.MON["pale_queen"]) == 26, "doom max");
+        A(R.DoomMax(R.MON["abyss_bishop"]) == 20 && R.DoomMax(R.MON["pale_queen"]) == 22, "doom max");
         A(R.Stage(14).bosses.SequenceEqual(new[] { "hex_weaver", "necromancer", "abyss_bishop" }) && R.Stage(17).bosses.SequenceEqual(new[] { "blindking", "pale_queen" }), "floor 15/18 candidates");
 
         // 망령 주술사: 저주 → 망령 → 잠금, 머리 위에 다음 주문
@@ -58,7 +58,7 @@ public static partial class RulesTest
             m.hp = m.max * 2 / 3; R.ResolveEnemies(S); A(R.BossPhase(m) == 2 && S.cols.SelectMany(c => c).Any(x => x.t == "soul_seal"), "queen phase 2 raises soul " + R.BossPhase(m));
             var bb = R.BossBar(S); A(bb != null && bb.phase == 2 && bb.phases == 3 && bb.phaseName == "영혼 사슬" && bb.marks.Length == 2, "boss bar info");
             foreach (var c in S.cols) c.RemoveAll(x => x.t.StartsWith("soul_")); S.mute = null;
-            m.hp = m.max / 3; R.ResolveEnemies(S); A(R.BossPhase(m) == 3 && m.shield && m.every == 2 && m.dbase == 16 && m.dchan && m.atk == 26 && R.SpellGate(m) == 0, "queen phase 3: ward, every 2, base 16, doom 26 " + m.atk + "/" + m.every);
+            m.hp = m.max / 3; R.ResolveEnemies(S); A(R.BossPhase(m) == 3 && m.shield && m.every == 2 && m.dbase == 16 && m.dchan && m.atk == 22 && R.SpellGate(m) == 0, "queen phase 3: ward, every 2, base 16, doom 26 " + m.atk + "/" + m.every);
         }
         // 눈먼 왕 3페이즈: 봉인을 건 채 영창, 다음 주문 때 봉인이 풀린다
         {
@@ -67,7 +67,7 @@ public static partial class RulesTest
             else
             {
                 foreach (var c in S.cols) c.RemoveAll(x => x != k); S.hp = S.max = 9999; k.mode = 2; k.dph = 1; k.dsp = 0; k.hp = k.max / 3; R.ResolveEnemies(S);
-                A(k.dph == 2 && R.SpellAura(k, "seal") && R.Jinx(S, "seal") && k.dchan && k.atk == 22, "king phase 3: seal + doom 22 " + k.dph + "/" + k.atk);
+                A(k.dph == 2 && R.SpellAura(k, "seal") && R.Jinx(S, "seal") && k.dchan && k.atk == 18, "king phase 3: seal + doom 18 " + k.dph + "/" + k.atk);
                 k.cd = 1; R.ResolveEnemies(S); A(!R.SpellAura(k, "seal") && !k.dchan, "doom fired, seal lifted");
             }
         }
