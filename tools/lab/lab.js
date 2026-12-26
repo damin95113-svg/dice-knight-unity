@@ -287,10 +287,17 @@ function renderFloor() {
       <div class="fb wide2" data-row="${esc(pre + 'boss')}"><div class="ft">${esc(STF.boss[0])}</div><div class="fc ctl">${boss ? thumb('mon.' + boss, 32, 'ti') : ''}${ctl(pre + 'boss', 'mob')}</div><p class="fh">${esc(STF.boss[2])}</p></div></div>
     <h4 class="mt">나오는 몹 · 몹 풀 ${n}장 <small>장수가 많을수록 자주 뽑혀요. 실제 체력·공격은 이 층 기준${EFF ? '' : ' (이 빌드는 실제 수치 표가 없어요)'}</small></h4>
     <div class="ftab"><table class="fmob"><thead><tr><th>몹</th><th>장수</th><th>뽑힐 확률</th><th>등장 비용</th><th>체력<small>이 층 실제</small></th><th>공격<small>이 층 실제</small></th><th>체력<small>기본값</small></th><th>공격<small>기본값</small></th><th>몇 턴마다</th><th>이 층에서</th></tr></thead><tbody>${rows || '<tr><td colspan="10" class="empty">몹 풀이 비었어요</td></tr>'}</tbody></table></div>
-    <div class="add"><select data-addpool aria-label="몹 풀에 몹 넣기"><option value="">+ 이 층 몹 풀에 몹 넣기</option>${MON().filter(m => !m.boss).map(m => `<option value="${esc(m.id)}">${esc(m.name)}</option>`).join('')}</select></div>
+    <div class="add"><select data-addpool aria-label="몹 풀에 몹 넣기"><option value="">+ 이 층 몹 풀에 몹 넣기</option>${MON().filter(m => !m.boss).map(m => `<option value="${esc(m.id)}">${esc(m.name)}</option>`).join('')}</select></div>${injHtml(i, a)}
     <h4 class="mt">${a + 1}막 전체 배수 <small>이 값은 ${a + 1}막 모든 층에 같이 들어가요</small></h4>
     <div class="fgrid">${actCell('NormHpX', a, '일반 몹 체력 배수')}${actCell('EliteHp', a, '엘리트 체력 배수')}${actCell('BossHp', a, '보스 체력 배수')}${actCell('NormAtkX', a, '일반 몹 공격 배수')}${actCell('EliteAtk', a, '엘리트 공격 배수')}${actCell('BossAtk', a, '보스 공격 배수')}${actCell('AtkFixMul', a, '고정 공격 배수')}${actCell('ActArmor', a, '최소 방어도')}${actCell('EveryCut', a, '공격 주기 단축')}${actCell('QueueTick', a, '증원 간격 단축')}</div>`;
   el.innerHTML = html; renderFloorHead(); patchRows();
+}
+// 예산 밖 끼워 넣기(place.inject: 흑마법사·흑마녀 등)는 몹 풀이 아니라 배치 규칙에 있어서 층 패널에 따로 보여 준다 (사용자 2026-12-26 "1막 3층 흑마법사가 랩에 없음")
+function injHtml(i, a) {
+  const L = (B.place?.inject || []).map(d => { const fl = eff('inject.' + d.id + '.floors') ?? d.floors, ac = eff('inject.' + d.id + '.acts') ?? d.acts, mobs = eff('inject.' + d.id + '.mobs') ?? d.mobs;
+    const c = !fl || fl.length < 6 || (ac && ac.length && !ac.includes(a + 1)) ? 0 : fl[i % 6]; return c ? { d, c, mobs } : null; }).filter(Boolean);
+  if (!L.length) return '';
+  return `<h4 class="mt">몹 풀 밖에서 더 나오는 몹 <small>몹 총량과 따로 증원 줄에 끼워 넣어요. 수정은 배치 규칙 탭의 끼워 넣기에서</small></h4><div class="fsum">` + L.map(x => `${(x.mobs || []).map(id => thumb('mon.' + id, 28, 'ti') + '<b>' + esc(mname(id)) + '</b>').join(' · ')} 중 <b>${x.c}마리</b> (층마다 번갈아) <button type="button" class="sm lnk" data-go="${esc('inject.' + x.d.id + '.floors')}">끼워 넣기 규칙으로</button>`).join('<br>') + '</div>';
 }
 function renderFloorSoft() { if ($('#floor').contains(document.activeElement)) patchRows(); else renderFloor(); }
 
