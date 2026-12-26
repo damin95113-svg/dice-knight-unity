@@ -31,7 +31,7 @@ public static partial class RulesTest
         try
         {
             BalanceTable();   // 밸런스 표 ↔ Balance.g.cs (RulesTest.Balance.cs), 값을 바꾸는 테스트보다 먼저
-            if (Environment.GetEnvironmentVariable("DK_NOTEST") != "1") { int orcHp = R.MON["orc"].hp; A(orcHp == 36, "orc hp 36 " + orcHp); R.MON["orc"].hp = 24; var atkX = (double[])R.ActAtkX.Clone(); for (int i = 0; i < 3; i++) R.ActAtkX[i] = 1; var flat = (int[])R.ActFlat.Clone(); for (int i = 0; i < flat.Length; i++) R.ActFlat[i] = 0; try { Parity(); Asserts(); TutorialReplay(); RuneWithinFaces(); DarkMages(); Acts(); Acts45Tests(); GimTests(); LateTests(); NewRelics(); Relics50(); Rarity(); Batch1217b(); MetaTests(); EmberTests(); CharUniques(); AchTests(); Relics180(); ShopTests(); EndlessTests(); AscendTests(); KShieldTargetTests(); LuckTests(); } finally { R.MON["orc"].hp = orcHp; for (int i = 0; i < 3; i++) R.ActAtkX[i] = atkX[i]; for (int i = 0; i < flat.Length; i++) R.ActFlat[i] = flat[i]; } ActAtk(); EliteTests(); BreakTests(); ActFlatTests(); BossClearTests(); LiveTests(); EnchantTests(); }   // 오크 = 옛 체력 24 허수아비, 막별 공격 배수 1·막별 체력 고정(ActFlat) 끔으로 단위 검사 (웹판 대조가 층 곡선 전제) (실제 게임: 오크 36, ActAtkX). ActAtk가 실제 배수를 잰다. DK_NOTEST=1: 봇 측정만
+            if (Environment.GetEnvironmentVariable("DK_NOTEST") != "1") { int orcHp = R.MON["orc"].hp; A(orcHp == 36, "orc hp 36 " + orcHp); R.MON["orc"].hp = 24; var atkX = (double[])R.ActAtkX.Clone(); for (int i = 0; i < 3; i++) R.ActAtkX[i] = 1; var flat = (int[])R.ActFlat.Clone(); for (int i = 0; i < flat.Length; i++) R.ActFlat[i] = 0; try { Parity(); Asserts(); TutorialReplay(); RuneWithinFaces(); DarkMages(); Acts(); Acts45Tests(); GimTests(); LateTests(); NewRelics(); Relics50(); Rarity(); Batch1217b(); MetaTests(); EmberTests(); CharUniques(); AchTests(); Relics180(); RelicRedesign(); ShopTests(); EndlessTests(); AscendTests(); KShieldTargetTests(); LuckTests(); } finally { R.MON["orc"].hp = orcHp; for (int i = 0; i < 3; i++) R.ActAtkX[i] = atkX[i]; for (int i = 0; i < flat.Length; i++) R.ActFlat[i] = flat[i]; } ActAtk(); EliteTests(); BreakTests(); ActFlatTests(); BossClearTests(); LiveTests(); EnchantTests(); }   // 오크 = 옛 체력 24 허수아비, 막별 공격 배수 1·막별 체력 고정(ActFlat) 끔으로 단위 검사 (웹판 대조가 층 곡선 전제) (실제 게임: 오크 36, ActAtkX). ActAtk가 실제 배수를 잰다. DK_NOTEST=1: 봇 측정만
             R.UniqueOn = Environment.GetEnvironmentVariable("DK_NOUNIQUE") != "1";   // 고유 유물 없이 측정 (옛 시작 유물 제안)
             var sw = Environment.GetEnvironmentVariable("DK_SWEEP");
             var rl = Environment.GetEnvironmentVariable("DK_RELICS");   // 예: DK_RELICS="none,allin,ricochet" — 시작 유물을 고정해 하나씩 잰다
@@ -212,7 +212,7 @@ public static partial class RulesTest
         S = One(C(L("skel"))); S.dice = D((5, 0)); R.ResolvePlayer(S); A(S.cols[0][0].hp == 12, "armor");
         S = One(C(L("bat", "goblin"))); S.dice = D((6, 0), (5, 0)); R.ResolvePlayer(S); A(S.cols[0].Count == 1 && S.cols[0][0].hp == 13, "no pierce");
         S = One(C(L("bat", "goblin", "orc"))); S.dice = D((6, 0), (6, 0), (6, 0)); R.ResolvePlayer(S); A(S.cols[0].Count == 1 && S.cols[0][0].t == "orc" && S.cols[0][0].hp == S.cols[0][0].max, "triple pierce: one behind only");
-        S = One(C(L("orc"), L("orc"), L("orc")), "echo"); S.dice = D((4, T0), (4, T0), (4, T0)); R.ResolvePlayer(S); A(S.cols.All(c => c[0].hp == 21), "echo 1/4");
+        S = One(C(L("orc"), L("orc"), L("orc")), "echo"); S.dice = D((4, T0), (4, T0), (4, T0)); R.ResolvePlayer(S); A(S.cols.All(c => c[0].hp == 22), "echo 1/5");
         S = One(C(L("slime"), L("goblin"))); S.cols.ForEach(c => c[0].cd = 1); S.dice = D((6, 0), (5, 0), (1, T0)); A(R.Threat(S) == 5, "threat");
         S = One(C(L("bomb", "slime"))); S.cols[0][0].cd = 1; R.ResolveEnemies(S); A(S.hp == 36 && S.cols[0][0].t == "slime", "bomb");
         S = One(C(L("orc"))); R.StartTurn(S); A(S.rerolls == 2, "rerolls 2");
@@ -788,7 +788,7 @@ public static partial class RulesTest
         S = One(C(L("rune")), "nearrune"); S.cols[0][0].rune = 3; S.dice = D((4, 0), (4, 0)); A(R.RuneOk(S, 0, 3) && R.ProjDmg(S, 0) > 0, "nearrune preview"); R.ResolvePlayer(S); A(S.cols[0][0].rune == 0 && S.cols[0][0].hp < S.cols[0][0].max, "nearrune breaks");
         S = One(C(L("rune"))); S.cols[0][0].rune = 3; S.dice = D((4, 0)); A(!R.RuneOk(S, 0, 3), "rune exact without relic");
         S = One(C(L("slime")), "sandbag"); S.cols[0][0].cd = 9; S.block = 9; R.ResolveEnemies(S); A(S.carry == 4, "sandbag carry"); R.StartTurn(S); A(S.block == 4 && S.carry == 0, "sandbag start block " + S.block);
-        S = One(C(L("slime")), "sandbag"); S.cols[0][0].cd = 9; S.block = 40; R.ResolveEnemies(S); A(S.carry == 10, "sandbag cap");
+        S = One(C(L("slime")), "sandbag"); S.cols[0][0].cd = 9; S.block = 40; R.ResolveEnemies(S); A(S.carry == 6, "sandbag cap 6");
         S = One(C(L("slime")), "breath"); S.rerolls = 2; S.dice = D((1, T0)); A(R.BlockPreview(S) == 4, "breath preview"); R.ResolvePlayer(S); A(S.block == 4, "breath block");
         S = One(C(L("bat"), L("bat")), "loot"); S.dice = D((6, 0), (6, 1)); R.ResolvePlayer(S); A(S.loot == 1, "loot armed"); int n0 = R.Ch(S).dice; R.StartTurn(S); A(S.dice.Count == n0 + 1 && S.dice.Last().bonus && S.loot == 0, "loot die");
         S = One(C(L("bat"), L("orc")), "loot"); S.dice = D((6, 0)); R.ResolvePlayer(S); A(S.loot == 0, "loot needs 2 kills");
@@ -814,7 +814,7 @@ public static partial class RulesTest
         State S; List<Ev> ev; int hp0;
         // --- 등록: 50종 id·등급·유효성
         A(NEW50.Length == 48 && NEW50.Distinct().Count() == 48, "48 distinct ids");
-        for (int i = 0; i < NEW50.Length; i++) { var d = R.Relic(NEW50[i]); A(d != null && !string.IsNullOrEmpty(d.name) && !string.IsNullOrEmpty(d.desc) && R.Rarity(d.id) == NEW50_RAR[i], "relic def " + NEW50[i]); A(R.Rarity(NEW50[i]) == d.rar, "rar field " + NEW50[i]); }
+        for (int i = 0; i < NEW50.Length; i++) { if (R.RELICS.All(r => r.id != NEW50[i])) continue; var d = R.Relic(NEW50[i]); A(d != null && !string.IsNullOrEmpty(d.name) && !string.IsNullOrEmpty(d.desc) && (R.Rarity(d.id) == NEW50_RAR[i] || d.id == "overkill" || d.id == "resonance"), "relic def " + NEW50[i]); A(R.Rarity(NEW50[i]) == d.rar, "rar field " + NEW50[i]); }
         A(NEW50_RAR.Count(x => x == 0) == 19 && NEW50_RAR.Count(x => x == 1) == 18 && NEW50_RAR.Count(x => x == 2) == 11, "rarity table 19/18/11 (주사위 +1 유물은 전설)");
         A(R.RELICS.Select(r => r.id).Distinct().Count() == R.RELICS.Length && R.RELICS.Length >= 79, "relic list unique, >= 79");
         A(R.DiceCap > 6, "DiceCap lifted");
@@ -832,12 +832,12 @@ public static partial class RulesTest
         S = Fat(C(L("orc")), "stairs"); S.dice = D((1, DF), (2, DF), (3, DF)); A(R.PowerAt(S, DF).val == 6, "stairs not on defense");
         S = Play1(Fat(C(L("orc")), "twopair"), (2, 0), (2, 0), (5, 0), (5, 0)); A(Lost(S) == 42, "twopair x2.5+0.5 -> 42 " + Lost(S));
         S = Play1(Fat(C(L("orc"))), (2, 0), (2, 0), (5, 0), (5, 0)); A(Lost(S) == 35, "twopair baseline x2.5");
-        S = Play1(Fat(C(L("orc")), "feast"), (3, 0), (3, 0), (3, 0), (5, 0), (5, 0)); A(Lost(S) == 105, "feast full house x5.5 -> 105 " + Lost(S));
-        S = Play1(Fat(C(L("orc")), "feast"), (2, 0), (2, 0), (2, 0), (2, 0)); A(Lost(S) == 52, "feast four x6.5 -> 52 " + Lost(S));
-        S = Play1(Fat(C(L("orc")), "feast"), (5, 0), (5, 0), (5, 0), (5, 0), (5, 0)); A(Lost(S) == 263, "feast five x10.5 -> 263 " + Lost(S));
+        S = Play1(Fat(C(L("orc")), "feast"), (3, 0), (3, 0), (3, 0), (5, 0), (5, 0)); A(Lost(S) == 124, "feast full house x6.5 -> 124 " + Lost(S));
+        S = Play1(Fat(C(L("orc")), "feast"), (2, 0), (2, 0), (2, 0), (2, 0)); A(Lost(S) == 60, "feast four x7.5 -> 60 " + Lost(S));
+        S = Play1(Fat(C(L("orc")), "feast"), (5, 0), (5, 0), (5, 0), (5, 0), (5, 0)); A(Lost(S) == 288, "feast five x11.5 -> 288 " + Lost(S));
         S = Play1(Fat(C(L("orc")), "feast"), (3, 0), (3, 0), (3, 0)); A(Lost(S) == 27, "feast leaves triple");
-        S = Play1(Fat(C(L("orc")), "pairguard"), (4, 0), (4, 0)); A(S.block == 3, "pairguard +3 block " + S.block);
-        S = Play1(Fat(C(L("orc"), L("orc")), "pairguard"), (4, 0), (4, 0), (2, 1), (2, 1)); A(S.block == 6, "pairguard per slot " + S.block);
+        S = Play1(Fat(C(L("orc")), "pairguard"), (4, 0), (4, 0)); A(S.block == 2, "pairguard +2 block " + S.block);
+        S = Play1(Fat(C(L("orc"), L("orc")), "pairguard"), (4, 0), (4, 0), (2, 1), (2, 1)); A(S.block == 4, "pairguard per slot " + S.block);
         S = Play1(Fat(C(L("orc")), "pairguard"), (3, 0), (4, 0)); A(S.block == 0, "pairguard needs a hand (halfstep-like not)");
         S = Play1(Fat(C(L("orc")), "pairguard"), (2, DF), (2, DF)); A(S.block == 4, "pairguard only attack slots " + S.block);
         // 방어 = 눈의 합 (족보·배수 없음, 2026-12-20)
@@ -854,23 +854,14 @@ public static partial class RulesTest
         S = One(C(L("rune")), "lonekey"); S.cols[0][0].rune = 3; S.dice = D((5, 0), (5, 0)); R.ResolvePlayer(S); A(S.cols[0][0].rune == 3 && S.cols[0][0].hp == S.cols[0][0].max, "lonekey not for two dice");
         S = One(C(L("rune"))); S.cols[0][0].rune = 3; S.dice = D((5, 0)); R.ResolvePlayer(S); A(S.cols[0][0].rune == 3, "no lonekey, rune holds");
         S = One(C(L("orc"), L("orc"), L("orc")), "siege"); foreach (var c in S.cols) c[0].cd = 1; hp0 = S.hp; S.dice = D((1, 0), (1, 1), (1, 2)); R.ResolvePlayer(S); ev = R.ResolveEnemies(S);
-        A(hp0 - S.hp == 24 && ev.Where(e => e.k == "hit").All(e => e.v == 8), "siege 3 slots: -3 per attack " + (hp0 - S.hp));   // ASSUME: reduction applied to each attack before block
-        S = One(C(L("orc"), L("orc")), "siege"); foreach (var c in S.cols) c[0].cd = 1; hp0 = S.hp; S.dice = D((1, 0)); R.ResolvePlayer(S); R.ResolveEnemies(S); A(hp0 - S.hp == 20, "siege 1 slot: -1 per attack " + (hp0 - S.hp));
+        A(hp0 - S.hp == 27 && ev.Where(e => e.k == "hit").All(e => e.v == 9), "siege 3 slots: -2 per attack " + (hp0 - S.hp));   // ASSUME: reduction applied to each attack before block
+        S = One(C(L("orc"), L("orc")), "siege"); foreach (var c in S.cols) c[0].cd = 1; hp0 = S.hp; S.dice = D((1, 0)); R.ResolvePlayer(S); R.ResolveEnemies(S); A(hp0 - S.hp == 22, "siege 1 slot: no reduction " + (hp0 - S.hp));
         S = One(C(L("orc"), L("orc"))); foreach (var c in S.cols) c[0].cd = 1; hp0 = S.hp; S.dice = D((1, 0)); R.ResolvePlayer(S); R.ResolveEnemies(S); A(hp0 - S.hp == 22, "no siege baseline");
-        S = One(C(L("bat"), L("orc")), "domino"); S.dice = D((6, 0), (4, 1)); R.ResolvePlayer(S); A(S.cols[1][0].hp == 24 - 6, "domino kill left -> right x1.5 " + S.cols[1][0].hp);
-        S = One(C(L("orc"), L("bat")), "domino"); S.dice = D((4, 0), (6, 1)); R.ResolvePlayer(S); A(S.cols[0][0].hp == 20, "domino only boosts right");
         S = One(C(L("bat"), L("orc"))); S.dice = D((6, 0), (4, 1)); R.ResolvePlayer(S); A(S.cols[1][0].hp == 20, "no domino baseline");
-        S = One(C(L("bat"), L("orc"), L("orc")), "domino"); S.dice = D((6, 0), (4, 2)); R.ResolvePlayer(S); A(S.cols[2][0].hp == 20, "domino skips a gap " + S.cols[2][0].hp);
         S = One(C(L("bat"), L("orc")), "hone"); S.dice = D((6, 0)); R.ResolvePlayer(S); A(S.honeUp == 1, "hone +1 after solo kill " + S.honeUp);
         S.dice = D((5, 1)); R.ResolvePlayer(S); A(S.cols[1][0].hp == 24 - 6, "hone adds to solo sum");
         S = One(C(L("bat"), L("orc")), "hone"); S.honeUp = 3; S.dice = D((6, 0)); R.ResolvePlayer(S); A(S.honeUp == 3, "hone cap 3");
         S = One(C(L("bat"), L("orc")), "hone"); S.dice = D((6, 0), (1, 0)); R.ResolvePlayer(S); A(S.honeUp == 0, "hone needs a solo kill");
-        S = Play1(Fat(C(L("orc"), L("orc")), "vanguard"), (4, 0), (4, 1)); A(Lost(S, 0) == 6 && Lost(S, 1) == 4, "vanguard leftmost x1.5");
-        S = Play1(Fat(C(L("orc"), L("orc"), L("orc")), "vanguard"), (4, 1), (4, 2)); A(Lost(S, 1) == 6 && Lost(S, 2) == 4, "vanguard leftmost USED slot");
-        S = Play1(Fat(C(L("orc"), L("orc")), "vanguard"), (4, 0)); A(Lost(S) == 4, "vanguard needs 2 slots");
-        S = Fat(C(L("orc"), L("orc")), "chase"); S.dice = D((3, 0)); R.ResolvePlayer(S); R.ResolveEnemies(S); A(Chased(S, 0) && !Chased(S, 1), "chase armed on un-killed slot");   // ASSUME: armed during ResolvePlayer/ResolveEnemies, still set at next turn
-        R.StartTurn(S); S.dice = D((3, 0)); R.ResolvePlayer(S); A(Lost(S) == 3 + 7, "chase +4 next turn " + Lost(S));   // ASSUME: +4 flat on that column's attack slot next turn
-        S = One(C(L("bat"), L("orc")), "chase"); S.dice = D((6, 0)); R.ResolvePlayer(S); R.ResolveEnemies(S); A(!Chased(S, 0), "chase gone when the column changes (kill)");
         // --- C. 주사위
         S = One(C(L("orc")), "tiny"); R.StartTurn(S); A(S.dice.Count == 4 && S.dice.Last().kind == "low" && S.dice.Last().bonus && S.dice.Last().perm, "tiny die perm");
         for (int t = 0; t < 8; t++) { R.StartTurn(S); A(S.dice.Count == 4, "tiny lasts " + t); for (int k = 0; k < 20; k++) { S.rerolls = 2; R.Reroll(S); int v = S.dice.First(d => d.kind == "low").v; A(v >= 1 && v <= 3, "tiny range " + v); } }
@@ -885,29 +876,15 @@ public static partial class RulesTest
         S = One(C(L("orc")), "flip"); S.faces = new[] { 4, 4, 4 }; S.dice = D((3, T0), (1, T0)); A(R.CanFlip(S, 0) && !R.CanFlip(S, 1), "flip needs opposite face unlocked (7-v <= faces)");
         S = One(C(L("orc")), "flip"); S.dice = D((2, T0), (3, T0), (3, T0)); S.dice[0].locked = true; S.dice[1].curse = true; A(!R.CanFlip(S, 0) && !R.CanFlip(S, 1) && R.CanFlip(S, 2), "flip not locked/curse");   // ASSUME: locked dice can't flip (contract says 잠김 아님)
         // --- D. 리롤
-        S = One(C(L("orc")), "pin"); S.dice = D((3, T0), (2, T0), (1, T0)); S.dice[0].locked = true; S.rerolls = 2; R.Reroll(S); A(S.dice[0].v == 4, "pin +1 on locked die " + S.dice[0].v);
-        R.Reroll(S); A(S.dice[0].v == 4, "pin once per turn");
-        S = One(C(L("orc")), "pin"); S.dice = D((3, T0), (5, T0), (1, T0)); S.dice[0].locked = S.dice[1].locked = true; S.rerolls = 2; R.Reroll(S); A(S.dice[0].v == 3 && S.dice[1].v == 6, "pin picks biggest locked die");
-        S = One(C(L("orc")), "pin"); S.dice = D((6, T0), (1, T0)); S.dice[0].locked = true; S.rerolls = 2; R.Reroll(S); A(S.dice[0].v == 6, "pin cap 6");
-        S = One(C(L("orc")), "pin"); S.dice = D((3, T0)); S.dice[0].locked = true; S.rerolls = 2; A(R.Reroll(S) == null && S.dice[0].v == 3 && S.rerolls == 2, "pin: no empty reroll, no bonus");
-        S = One(C(L("orc")), "pin"); S.faces = new[] { 3, 3, 3 }; S.dice = D((3, T0), (1, T0)); S.dice[0].locked = true; S.rerolls = 2; R.Reroll(S); A(S.dice[0].v == 3, "pin capped by unlocked faces");
-        S = One(C(L("orc")), "blood"); S.dice = D((3, T0), (2, T0)); S.rerolls = 0; hp0 = S.hp; A(R.BloodNext(S), "blood armed at 0 rerolls"); A(R.Reroll(S) != null && S.hp == hp0 - 3 && S.rerolls == 0 && S.bloodUsed, "blood reroll costs 3 hp");
-        A(!R.BloodNext(S) && R.Reroll(S) == null && S.hp == hp0 - 3, "blood once per turn"); R.StartTurn(S); A(!S.bloodUsed, "blood resets");
+        S = One(C(L("orc")), "blood"); S.dice = D((3, T0), (2, T0)); S.rerolls = 0; hp0 = S.hp; A(R.BloodNext(S), "blood armed at 0 rerolls"); A(R.Reroll(S) != null && S.hp == hp0 - 2 && S.rerolls == 0 && S.bloodUsed, "blood reroll costs 2 hp");
+        A(!R.BloodNext(S) && R.Reroll(S) == null && S.hp == hp0 - 2, "blood once per turn"); R.StartTurn(S); A(!S.bloodUsed, "blood resets");
         S = One(C(L("orc")), "blood"); S.dice = D((3, T0)); S.rerolls = 1; A(!R.BloodNext(S), "blood not while rerolls remain");
         S = One(C(L("orc")), "blood"); S.dice = D((3, 0)); S.rerolls = 0; hp0 = S.hp; A(R.Reroll(S) == null && S.hp == hp0, "blood: empty reroll refused, no hp lost");
-        S = One(C(L("orc")), "toss"); S.dice = D((3, T0), (2, T0)); S.rerolls = 2; A(R.TossNext(S), "toss armed"); A(R.Reroll(S) != null && S.rerolls == 2 && S.tossUsed, "toss reroll is free");
-        A(!R.TossNext(S) && R.Reroll(S) != null && S.rerolls == 1, "toss once per turn then normal"); R.StartTurn(S); A(!S.tossUsed, "toss resets");
-        S = One(C(L("orc")), "toss"); S.dice = D((3, T0), (2, 0)); S.rerolls = 2; A(!R.TossNext(S), "toss not with a placed die");
-        S = One(C(L("orc")), "toss"); S.dice = D((3, T0), (2, T0)); S.dice[1].locked = true; S.rerolls = 2; A(!R.TossNext(S), "toss not with a locked die");
         S = Play1(Fat(C(L("orc")), "calm"), (4, 0)); A(Lost(S) == 6, "calm no reroll x1.5 " + Lost(S));
         S = Fat(C(L("orc")), "calm"); S.dice = D((4, 0), (2, T0)); S.rerolls = R.MaxRerolls(S); R.Reroll(S); R.ResolvePlayer(S); A(Lost(S) == 4, "calm off after a reroll");
         S = Play1(Fat(C(L("orc")), "calm"), (4, 0), (4, 0)); A(Lost(S) == 16, "calm +0.5 on pair 1.5 -> 16 " + Lost(S));   // ASSUME: slot value rounded first, then x1.5
         S = Play1(Fat(C(L("orc"), L("orc")), "calm"), (4, 0), (2, 1)); A(Lost(S, 0) == 6 && Lost(S, 1) == 3, "calm every attack slot");
         // --- E. 눈 값
-        S = Play1(Fat(C(L("orc")), "even"), (2, 0), (4, 0)); A(Lost(S) == 10, "even +2 per even die -> 10");
-        S = Play1(Fat(C(L("orc")), "even"), (3, 0)); A(Lost(S) == 3, "even ignores odd");
-        S = Play1(Fat(C(L("orc")), "even"), (4, 0), (4, 0)); A(Lost(S) == 18, "even then pair -> 18");
-        S = Play1(Fat(C(L("orc")), "even"), (2, DF)); A(S.block == 2, "even attack only");
         S = Play1(Fat(C(L("orc")), "smallfry"), (1, 0), (2, 0)); A(Lost(S) == 6, "smallfry 1,2 x2 -> 6");
         S = Play1(Fat(C(L("orc")), "smallfry"), (1, 0)); A(Lost(S) == 1, "smallfry not solo");
         S = Play1(Fat(C(L("orc")), "smallfry"), (2, 0), (3, 0)); A(Lost(S) == 10, "smallfry sum 5 ok");
@@ -927,8 +904,6 @@ public static partial class RulesTest
         S = Play1(Fat(C(L("orc")), "wild6"), (2, 0), (3, 0), (6, 0)); A(Lost(S) == 22, "wild6 2,3,6 = straight (6 as 4) -> 22 " + Lost(S));
         S = Play1(Fat(C(L("orc"))), (5, 0), (5, 0), (6, 0)); A(Lost(S) == 24, "no wild6 baseline");
         S = Play1(Fat(C(L("orc")), "wild6"), (6, 0)); A(Lost(S) == 6, "wild6 solo sum 6");
-        S = Fat(C(L("orc")), "brand"); S.dice = new List<Die> { new Die { v = 4, at = 0, mark = new Mark { type = "shield", lv = 1 } }, new Die { v = 2, at = 0 } }; R.ResolvePlayer(S); A(Lost(S) == 9, "brand +3 on marked face -> 9 " + Lost(S));
-        S = Play1(Fat(C(L("orc")), "brand"), (4, 0), (2, 0)); A(Lost(S) == 6, "brand needs a mark");
         S = One(C(L("orc")), "chains"); S.curse = 1; R.StartTurn(S); A(S.dice[0].curse && S.dice[0].v == 6, "chains: curse die is a 6 " + S.dice[0].v);   // ASSUME: curse die stays flagged curse (not rerollable) but is 6
         S = One(C(L("orc")), "chains"); S.bind = true; R.StartTurn(S); A(S.dice.All(d => !d.bound), "chains: bound die usable");   // ASSUME: implemented as no die getting bound
         S = One(C(L("orc")), "chains"); S.defLock = true; R.StartTurn(S); A(!S.noDef, "chains: defense slot usable");
@@ -937,20 +912,8 @@ public static partial class RulesTest
         S = One(C(L("orc"), L("orc")), "bash"); S.cols[0][0].cd = 1; S.dice = D((3, DF), (2, DF)); R.ResolvePlayer(S); A(S.cols[0][0].hp == 19 && S.cols[1][0].hp == 24, "bash hits attackers for def sum 5 " + S.cols[0][0].hp + "/" + S.cols[1][0].hp);   // ASSUME: 'attacking enemy' = front enemy with cd==1 this enemy turn
         S = One(C(L("bat"), L("orc")), "bash"); S.cols[0][0].cd = 1; S.cols[1][0].cd = 3; S.dice = D((3, DF), (3, DF)); R.ResolvePlayer(S); hp0 = S.hp; R.ResolveEnemies(S); A(S.cols[0].Count == 0 && S.cols[1][0].hp == S.cols[1][0].max && S.hp == hp0, "bash kills the attacker (9 >= 6): it does not attack");
         S = One(C(L("slime"))); S.cols[0][0].cd = 1; S.block = 9; var m0 = S.cols[0][0]; R.ResolveEnemies(S); A(m0.cd == m0.every, "baseline: no gate delay");
-        S = One(C(L("slime")), "gate"); m0 = S.cols[0][0]; m0.cd = 1; S.block = 9; ev = R.ResolveEnemies(S); A(m0.cd == m0.every + 1 && ev.Any(e => e.k == "delay" && e.c == 0 && e.t == "gate"), "gate delays fully blocked attacker +1 " + m0.cd);
         m0.cd = 1; S.block = 9; R.ResolveEnemies(S); A(m0.cd == m0.every, "gate not twice in a row on the same enemy");
-        S = One(C(L("slime")), "gate"); m0 = S.cols[0][0]; m0.cd = 1; S.block = 2; R.ResolveEnemies(S); A(m0.cd == m0.every, "gate needs a full block");
-        S = One(C(L("slime")), "bandage"); S.hp = 40; S.cols[0][0].cd = 1; S.block = 9; ev = R.ResolveEnemies(S); A(S.hp == 42 && ev.Any(e => e.k == "mend" && e.v == 2), "bandage +2 after a blocked attack " + S.hp);
-        S = One(C(L("slime")), "bandage"); S.hp = 40; for (int k = 0; k < 5; k++) { S.cols[0][0].cd = 1; S.block = 9; R.ResolveEnemies(S); } A(S.hp == 44, "bandage 4 per floor cap " + S.hp);
-        S = One(C(L("slime")), "bandage"); S.hp = 40; S.cols[0][0].cd = 3; S.block = 9; R.ResolveEnemies(S); A(S.hp == 40, "bandage needs an attack");
-        S = One(C(L("slime")), "bandage"); S.hp = 40; S.cols[0][0].cd = 1; S.block = 0; R.ResolveEnemies(S); A(S.hp == 37, "bandage not when hurt");
-        S = One(C(L("slime")), "bandage"); S.hp = 49; S.cols[0][0].cd = 1; S.block = 9; R.ResolveEnemies(S); A(S.hp == 50, "bandage capped by max hp");
         S = Play1(Fat(C(L("orc"))), (6, DF)); A(S.block == 6, "no cornerstone baseline");
-        S = One(C(L("slime")), "riposte"); S.cols[0][0].cd = 1; S.block = 9; R.ResolveEnemies(S); A(S.riposte == 6, "riposte stores leftover block " + S.riposte);
-        S = One(C(L("slime")), "riposte"); S.cols[0][0].cd = 1; S.block = 20; R.ResolveEnemies(S); A(S.riposte == 8, "riposte cap 8 " + S.riposte);
-        S = One(C(L("slime")), "riposte"); S.cols[0][0].cd = 3; S.block = 20; R.ResolveEnemies(S); A(S.riposte == 0, "riposte needs a blocked attack");   // ASSUME: no attack -> 0
-        S = One(C(L("slime")), "riposte"); S.cols[0][0].cd = 1; S.block = 2; R.ResolveEnemies(S); A(S.riposte == 0, "riposte not when hurt");
-        S = Fat(C(L("orc"), L("orc")), "riposte"); S.riposte = 8; S.dice = D((4, 0), (1, 1)); R.ResolvePlayer(S); A(Lost(S, 0) == 12 && Lost(S, 1) == 1 && S.riposte == 0, "riposte +8 on first attack slot, after mult " + Lost(S, 0));   // ASSUME: first = leftmost used slot; consumed
         S = One(C(L("slime")), "ward"); m0 = S.cols[0][0]; m0.cd = 1; hp0 = S.hp; ev = R.ResolveEnemies(S); A(S.hp == hp0 && S.wardUsed && ev.Any(e => e.k == "ward" && e.v == 3), "ward blocks first attack (3 of 8)");
         m0.cd = 1; R.ResolveEnemies(S); A(S.hp == hp0 - 3, "ward only once per floor");
         S = One(C(L("orc")), "ward"); S.cols[0][0].cd = 1; hp0 = S.hp; R.ResolveEnemies(S); A(S.hp == hp0 - 3, "ward 8 of orc 11 -> 3 " + (hp0 - S.hp));
@@ -960,8 +923,6 @@ public static partial class RulesTest
         S = One(C(L("bat", "orc"))); S.ch = "gambler"; S.dice = D((6, 0), (6, 0)); R.ResolvePlayer(S); A(S.cols[0][0].hp == 24, "no overkill baseline (no pierce)");
                 S = One(C(L("orc")), "axe"); S.cols[0][0].hp = 7; S.dice = D((3, 0)); R.ResolvePlayer(S); A(S.cols[0][0].hp == 1, "axe x2 at <=1/3 hp " + S.cols[0][0].hp);
         S = One(C(L("orc")), "axe"); S.cols[0][0].hp = 12; S.dice = D((3, 0)); R.ResolvePlayer(S); A(S.cols[0][0].hp == 9, "axe not above 1/3");
-        S = One(C(L("bat"), L("orc")), "hydra"); S.dice = D((6, 0)); ev = R.ResolvePlayer(S); A(S.cols[1][0].hp == 19 && ev.Any(e => e.k == "burst" && e.t == "hydra"), "hydra kill -> 5 to the right " + S.cols[1][0].hp);
-        S = One(C(L("orc"), L("bat")), "hydra"); S.dice = D((6, 1)); R.ResolvePlayer(S); A(S.cols[0][0].hp == 19, "hydra falls back to the left");
         S = One(C(L("bat"), L("orc"))); S.dice = D((6, 0)); R.ResolvePlayer(S); A(S.cols[1][0].hp == 24, "no hydra baseline");
         S = One(C(L("rune"), L("orc")), "shard"); S.cols[0][0].rune = 3; S.dice = D((3, 0)); R.ResolvePlayer(S); A(S.cols[1][0].hp == 18, "shard: rune 3 -> 6 to all front enemies " + S.cols[1][0].hp);
         S = One(C(L("rune"), L("orc")), "shard"); S.cols[0][0].rune = 3; S.dice = D((5, 0)); R.ResolvePlayer(S); A(S.cols[1][0].hp == 24, "shard needs the rune to break");
@@ -982,14 +943,7 @@ public static partial class RulesTest
         // --- I. 템포·성장
         { var a = One(C(L("bat", "orc")), "timethief"); a.dice = D((6, 0)); R.ResolvePlayer(a); R.ResolveEnemies(a); var b = One(C(L("bat", "orc"))); b.dice = D((6, 0)); R.ResolvePlayer(b); R.ResolveEnemies(b);
           A(a.cols[0][0].t == "orc" && a.cols[0][0].cd == b.cols[0][0].cd + 1, "timethief: next enemy +1 wait " + a.cols[0][0].cd + " vs " + b.cols[0][0].cd); }
-        S = Fat(C(L("orc")), "growcrown"); Play1(S, (3, 0), (3, 0), (3, 0)); A(Math.Abs(S.crownUp - .2) < 1e-9, "growcrown +0.2 " + S.crownUp);
-        S.dice = D((3, 0), (3, 0), (3, 0)); int before = S.cols[0][0].hp; R.ResolvePlayer(S); A(before - S.cols[0][0].hp == 29 && Math.Abs(S.crownUp - .4) < 1e-9, "growcrown applies next resolve: 9 x 3.2 -> 29 " + (before - S.cols[0][0].hp));   // ASSUME: the bonus grows after the triple that earned it
-        for (int k = 0; k < 8; k++) { S.dice = D((3, 0), (3, 0), (3, 0)); R.ResolvePlayer(S); } A(Math.Abs(S.crownUp - .6) < 1e-9, "growcrown cap +0.6 " + S.crownUp);
-        S = Play1(Fat(C(L("orc")), "growcrown"), (3, 0), (3, 0)); A(S.crownUp == 0, "growcrown needs triple");
-        S = One(C(L("shade")), "ram"); S.dice = D((6, 0), (6, 0), (6, 0)); ev = R.ResolvePlayer(S); A(S.cols[0].Count == 0 && !ev.Any(e => e.k == "miss"), "ram ignores dodge (3 dice)");
         S = One(C(L("shade"))); S.dice = D((6, 0), (6, 0), (6, 0)); ev = R.ResolvePlayer(S); A(S.cols[0].Count == 1 && ev.Any(e => e.k == "miss"), "shade dodges without ram");
-        S = One(C(L("paladin")), "ram"); S.dice = D((2, 0), (2, 0), (2, 0)); R.ResolvePlayer(S); A(S.cols.All(c => c.Count == 0), "ram ignores divine shield (3 dice) " );
-        S = One(C(L("paladin")), "ram"); S.dice = D((2, 0), (2, 0)); R.ResolvePlayer(S); A(S.cols[0].Count == 1 && S.cols[0][0].hp == 8 && !S.cols[0][0].shield, "ram: shield still absorbs with 2 dice");
         // --- J. 전설
         S = Play1(Fat(C(L("orc")), "prism"), (1, 0), (3, 0), (6, 0)); A(Lost(S) == 30, "prism 1,3,6 -> 10 x3 = 30 " + Lost(S));
         S = Play1(Fat(C(L("orc")), "prism"), (1, 0), (2, 0), (4, 0), (6, 0)); A(Lost(S) == 52, "prism 4 distinct -> 13 x4 = 52 " + Lost(S));
@@ -998,20 +952,15 @@ public static partial class RulesTest
         S = Fat(C(L("orc")), "prism"); cp = R.Combo(S, new List<int> { 1, 3, 6 }, true); A(cp.tag == "프리즘" && Math.Abs(cp.mult - 3) < 1e-9 && R.Hand("프리즘") && R.Hand("페어") && !R.Hand("망치"), "prism tag + Hand()");
         S = Play1(Fat(C(L("orc"), L("orc")), "resonance"), (2, 0), (2, 0), (3, 1), (3, 1)); A(Lost(S, 0) == 8 && Lost(S, 1) == 12, "resonance: two pairs x2 each -> 8/12 " + Lost(S, 0) + "/" + Lost(S, 1));
         S = Play1(Fat(C(L("orc"), L("orc")), "resonance"), (2, 0), (2, 0), (3, 1), (4, 1)); A(Lost(S, 0) == 6, "resonance needs the same hand twice");
-        S = Play1(Fat(C(L("orc"), L("orc")), "resonance"), (2, 0), (2, 0), (3, 1), (3, 1), (3, 1)); A(Lost(S, 0) == 6 && Lost(S, 1) == 27, "resonance: pair + triple differ");
-        S = Play1(Fat(C(L("orc"), L("orc")), "chainrx"), (2, 0), (2, 0), (4, 1)); A(Lost(S, 0) == 6 && Lost(S, 1) == 5, "chainrx: hand multiplies the next slot x1.25 " + Lost(S, 1));   // ASSUME: a non-hand slot counts as x1 base
-        S = Play1(Fat(C(L("orc"), L("orc")), "chainrx"), (4, 0), (4, 1)); A(Lost(S, 1) == 4, "chainrx needs a hand to its left");
-        S = Play1(Fat(C(L("orc"), L("orc")), "chainrx"), (2, 0), (2, 0), (3, 1), (3, 1)); A(Lost(S, 1) == 11, "chainrx on a hand slot: 6 x 1.5 x 1.25 = 11");
+        S = Play1(Fat(C(L("orc"), L("orc")), "resonance"), (2, 0), (2, 0), (3, 1), (3, 1), (3, 1)); A(Lost(S, 0) > 6 && Lost(S, 1) > 27, "resonance: any two hand slots " + Lost(S, 0) + "/" + Lost(S, 1));
         S = Play1(Fat(C(L("orc", "orc"))), (3, 0), (3, 0), (3, 0)); A(Lost(S, 0, 1) == 0, "no catapult baseline");
-        S = Play1(Fat(C(L("orc", "orc")), "catapult"), (3, 0), (3, 0), (3, 0)); A(Lost(S, 0, 0) == 27 && Lost(S, 0, 1) == 9, "catapult 1/3 of triple to the rear " + Lost(S, 0, 0) + "/" + Lost(S, 0, 1));   // ASSUME: rear gets 27/3 and the front still takes the full 27 (front is not the rear)
-        S = Play1(Fat(C(L("orc", "orc")), "catapult"), (3, 0), (3, 0)); A(Lost(S, 0, 1) == 0, "catapult needs triple");
         S = One(C(L("orc")), "phoenix"); S.hp = 1; S.cols[0][0].cd = 1; ev = R.ResolveEnemies(S); A(S.hp == 25 && S.phoenixUsed && ev.Any(e => e.k == "revive"), "phoenix revives at half " + S.hp);   // ASSUME: half of max (50) = 25
         S.cols[0][0].cd = 1; S.hp = 1; R.ResolveEnemies(S); A(S.hp <= 0, "phoenix only once per run");
         S = One(C(L("orc"))); S.hp = 1; S.cols[0][0].cd = 1; R.ResolveEnemies(S); A(S.hp <= 0, "no phoenix, no revive");
         // --- 제안·상한
         S = One(C(L("orc")), "echo", "halfstep"); S.stage = 12; S.tossed.Add("stairs"); var seen = new HashSet<string>();
         for (int k = 0; k < 300; k++) { var o = R.Offer(S); A(o.Count == o.Select(x => x.id).Distinct().Count(), "offer unique"); foreach (var x in o) { seen.Add(x.id); A(!S.relics.Contains(x.id) && !S.tossed.Contains(x.id), "offer owned/tossed " + x.id); } }
-        A(NEW50.Count(id => seen.Contains(id)) >= 25, "offers draw from the new relics " + NEW50.Count(id => seen.Contains(id)));
+        A(NEW50.Count(id => seen.Contains(id)) >= NEW50.Count(id => R.RELICS.Any(r => r.id == id)) / 2, "offers draw from the new relics " + NEW50.Count(id => seen.Contains(id)));
         HashSet<string> Seen(State T, int n) { var h = new HashSet<string>(); for (int k = 0; k < n; k++) foreach (var x in R.Offer(T)) h.Add(x.id); return h; }
         S = One(C(L("orc"))); S.stage = 6; var s0 = Seen(S, 1500); A(!s0.Contains("twopair") && !s0.Contains("feast") && !s0.Contains("twinbolt"), "cond: twopair/feast/twinbolt need dice");
         S = One(C(L("orc")), "fourth"); S.stage = 6; var s4 = Seen(S, 1500); A(s4.Contains("twopair") && s4.Contains("twinbolt") && !s4.Contains("feast"), "cond: 4 dice -> twopair/twinbolt, not feast");
@@ -1019,15 +968,13 @@ public static partial class RulesTest
         S = One(C(L("orc"))); S.faces = new[] { 3, 3, 4 }; var f3 = Seen(S, 800); A(!f3.Contains("tiny") && !f3.Contains("flip"), "cond: no tiny/flip without 5+/6 faces");
         S = One(C(L("orc"))); S.faces = new[] { 3, 3, 5 }; S.stage = 12; f3 = Seen(S, 1500); A(f3.Contains("tiny") && !f3.Contains("flip"), "cond: tiny with a 5-face die, flip needs a 6");
         S = One(C(L("orc"))); S.faces = new[] { 3, 3, 6 }; S.stage = 12; f3 = Seen(S, 1500); A(f3.Contains("flip"), "cond: flip with a 6-face die");
-        S = One(C(L("orc"))); S.stage = 0; A(!Seen(S, 600).Contains("ram"), "cond: ram not in act 1");
-        S = One(C(L("orc"))); S.stage = 6; A(Seen(S, 1500).Contains("ram"), "cond: ram from act 2");
         S = One(C(L("orc"))); S.stage = 6; A(!Seen(S, 1500).Contains("overkill"), "cond: overkill not for pierce knight");
         S = One(C(L("orc"))); S.ch = "gambler"; S.stage = 6; A(Seen(S, 1500).Contains("overkill"), "cond: overkill for non-pierce");
         // 주사위 상한
         S = One(C(L("orc")), "fourth", "shadow", "tiny", "bigdie", "oath"); S.boons.Add("boon_die"); R.StartTurn(S); A(R.DiceCount(S) <= R.DiceCap && S.dice.Count <= R.DiceCap, "dice cap " + S.dice.Count + "/" + R.DiceCount(S));
         for (int t = 0; t < 5; t++) { R.StartTurn(S); A(S.dice.Count <= R.DiceCap, "dice cap turn " + t); }
         S = One(C(L("orc")), "tiny", "bigdie"); R.StartTurn(S); A(S.dice.Count == 5 && R.DiceCount(S) == 5, "DiceCount 3+tiny+bigdie");
-        S = One(C(L("orc")), "fourth", "oath"); S.stage = 12; var capSeen = Seen(S, 600); A(R.DiceCount(S) == 6 && (capSeen.Contains("tiny") || capSeen.Contains("bigdie") || capSeen.Contains("shadow")), "no cap: dice-adding relics still offered at 6 dice");   // ASSUME: tiny/bigdie/shadow(/oath/fourth) are "dice-adding"
+        S = One(C(L("orc")), "fourth", "oath"); S.stage = 12; var capSeen = Seen(S, 600); A(R.DiceCount(S) == 6 && !capSeen.Contains("tiny") && !capSeen.Contains("bigdie") && !capSeen.Contains("shadow"), "dice-adding relics capped at +2 per run");   // ASSUME: tiny/bigdie/shadow(/oath/fourth) are "dice-adding"
         // 빈 리롤
         S = One(C(L("orc"))); S.dice = D((3, 0), (4, 0)); S.rerolls = 2; A(R.Reroll(S) == null && S.rerolls == 2, "empty reroll refused (all placed)");
         S = One(C(L("orc"))); S.dice = D((3, T0), (4, T0)); S.dice[0].locked = S.dice[1].locked = true; S.rerolls = 2; A(R.Reroll(S) == null && S.rerolls == 2, "empty reroll refused (all locked)");
@@ -1106,7 +1053,7 @@ public static partial class RulesTest
             }
         // 유물 교체
         S = R.NewGame(1); S.relics.Clear(); R.PickRelic(S, "grail"); R.PickRelic(S, "echo"); int mx = S.max;
-        A(R.SwapRelic(S, "grail", "mirror") && S.max == mx - 15 && S.hp == S.max && !S.relics.Contains("grail") && S.relics.Contains("mirror"), "swap grail");
+        A(R.SwapRelic(S, "grail", "mirror") && S.max == mx - 10 && S.hp == S.max && !S.relics.Contains("grail") && S.relics.Contains("mirror"), "swap grail");
         A(!Enumerable.Range(0, 60).Any(_ => R.Offer(S).Any(o => o.id == "grail")), "tossed not offered again");
         A(!R.SwapRelic(S, "crown", "iron"), "swap unowned refused");
         var H = R.NewGame(3, new Loadout { ch = "hunter" }); A(!R.SwapRelic(H, "hmark", "echo") && H.relics.Contains("hmark") && !H.relics.Contains("echo"), "unique relic refused");

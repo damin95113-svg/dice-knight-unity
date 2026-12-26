@@ -107,7 +107,8 @@ namespace DiceKnight
         static void EnchDice(State S) { int n = Math.Min(S.dice.Count, OwnedDice(S)); for (int i = 0; i < n; i++) S.dice[i].ench = S.dice[i].curse ? null : EnchOf(S, i); }
 
         // 칸 at의 족보를 이룬 주사위 중 인첸트 e 수. 같은 눈 족보 = 짝이 있는 눈의 주사위, 스트레이트 = 가장 긴 연속 눈마다 하나(인첸트 주사위 우선), 프리즘 = 전부
-        public static int EnchHand(State S, int at, string e)
+        public static int EnchHand(State S, int at, string e) { int n = EnchHand0(S, at, e); return n > 0 && Has(S, "catalyst") ? n + 1 : n; }   // 촉매: 1개 더 센다
+        static int EnchHand0(State S, int at, string e)
         {
             if (S.dice == null) return 0; int has = 0; foreach (var d in S.dice) if (d.at == at && !d.rusty && d.ench == e) has++;
             if (has == 0) return 0;
@@ -138,14 +139,15 @@ namespace DiceKnight
             if (alive && en[0] >= PoisonNeed) { tgt.psn = Math.Max(tgt.psn, VenomTurns); ev.Add(new Ev { k = "ench", c = c, t = "poison" }); }
             if (alive && en[1] >= ConfuseNeed) { tgt.stun = true; ev.Add(new Ev { k = "ench", c = c, t = "confuse" }); }
             if (alive && en[2] >= FireNeed) { tgt.burn = Math.Max(tgt.burn, BurnTurns); ev.Add(new Ev { k = "ench", c = c, t = "fire" }); }
-            if (alive && en[3] >= DarkNeed) { tgt.dark = true; ev.Add(new Ev { k = "ench", c = c, t = "dark" }); }
+            if (alive && en[3] >= (Has(S, "dusk") ? 2 : DarkNeed)) { tgt.dark = true; ev.Add(new Ev { k = "ench", c = c, t = "dark" }); }
+            if (Has(S, "leyden")) val *= 2;   // 번개 담은 병: 튀는 피해 2배
             if (val > 0 && en[4] >= BoltAllNeed) bolts.Add((c, Math.Max(1, JsRound(val * BoltAll)), true));
             else if (val > 0 && en[4] >= BoltNeed) bolts.Add((c, Math.Max(1, JsRound(val * BoltSide)), false));
         }
         static void EnchBolts(State S, List<(int c, int v, bool all)> bolts, List<Ev> ev)
         {
             foreach (var (c, v, all) in bolts)
-                Burst(S, "ench_bolt", c, v, ev, all ? Enumerable.Range(0, S.cols.Count).Where(n => n != c) : new[] { c - 1, c + 1 });
+                Burst(S, "ench_bolt", c, v + (Has(S, "groundwire") ? 3 : 0), ev, all ? Enumerable.Range(0, S.cols.Count).Where(n => n != c) : new[] { c - 1, c + 1 });
         }
 
         // 화상: 적 턴이 시작할 때 (독 다음). 독과 같은 방식 — 앞줄은 피해 묶음, 뒷줄·쉬는 적은 체력만 (1은 남긴다)
@@ -158,9 +160,9 @@ namespace DiceKnight
                 if (col.Count == 0 || col[0].burn <= 0) continue;
                 var f = col[0]; f.burn--;
                 if (Held(S, c)) { f.hp = Math.Max(1, f.hp - BurnDmg); continue; }
-                bool pure = S.pure; S.pure = true; Burst(S, "ench_fire", c, BurnDmg, ev, new[] { c }); S.pure = pure;
+                bool pure = S.pure; S.pure = true; SetRV(S, "burnTick", 1); Burst(S, "ench_fire", c, BurnDmg, ev, new[] { c }); SetRV(S, "burnTick", 0); S.pure = pure;
             }
         }
-        static int DarkHit(Mon m, int raw) => m.dark && raw > 0 ? raw - JsRound(raw * DarkCut) : raw;
+        static int DarkHit(State S, Mon m, int raw) => m.dark && raw > 0 ? raw - JsRound(raw * (DarkCut + (Has(S, "eclipse") ? .3 : 0))) : raw;   // 개기일식 +30%p
     }
 }
