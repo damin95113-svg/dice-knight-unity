@@ -45,7 +45,7 @@ namespace DiceKnight
         public static bool WinderFree(Mon m) => m.g1 == 1;   // 풀림 박자: 공격도 개수 규칙도 없다
 
         // 한 턴(내 턴 + 이어지는 적 턴)에 받는 피해 상한. g2 = 이번 턴 받은 피해. 남은 상한만큼만 들어간다
-        public static int Cap45(Mon m) => Is(m, "bulwark") ? Math.Max(1, (m.max + 1) / 2) : Is(m, "mirrorlord") ? Math.Max(1, m.max / Math.Max(1, MirrorCapDiv)) : Is(m, "bellkeeper") && m.mode == 1 && m.gx != 1 ? Math.Max(1, m.max / Math.Max(1, BellCapDiv)) : 0;   // 종지기 gx = 1: 타종 다음 턴 (상한 없음)
+        public static int Cap45(Mon m) => Is(m, "bulwark") ? Math.Max(1, (m.max + 1) / 2) : Is(m, "mirrorlord") ? (m.gx == 1 ? 0 : Math.Max(1, m.max / Math.Max(1, MirrorCapDiv))) : Is(m, "bellkeeper") && m.mode == 1 && m.gx != 1 ? Math.Max(1, m.max / Math.Max(1, BellCapDiv)) : 0;   // 종지기 gx = 1: 타종 다음 턴, 거울 군주 gx = 1: 공격한 다음 턴 (틈: 상한 없음)
         public static int Cap45(State S, int c, Mon m, int d, bool dice, List<Ev> ev)
         {
             int cap = Cap45(m); if (cap <= 0) { if (Is(m, "bellkeeper")) m.g2 += d; return d; }
@@ -81,6 +81,7 @@ namespace DiceKnight
         // 적 턴 시작 (빙결·혼란 턴 제외: 공격하지 않는다): 파쇄병이 이번에 공격하면 방어칸 가장 낮은 주사위 하나가 빠진다
         public static void Pre45(State S, List<Ev> ev)
         {
+            foreach (var col in S.cols) foreach (var m in col) if (m.t == "mirrorlord") m.gx = 0;   // 거울 군주의 틈은 한 턴뿐 (이번 적 턴에 다시 치면 Act45가 다시 연다)
             if (S.skillOn == "freeze" || S.skillOn == "confuse") return;
             int bc = -1;
             for (int c = 0; c < S.cols.Count && bc < 0; c++) { var col = S.cols[c]; if (col.Count > 0 && !Held(S, c) && !IceAt(S, c) && Is(col[0], "breaker") && col[0].cd <= 1) bc = c; }
@@ -101,6 +102,7 @@ namespace DiceKnight
             }
             if (t == "winder") Winder(S, c, m, ev);
             if (t == "oddeye" || t == "mirrorlord") { m.mode ^= 1; ev.Add(new Ev { k = "gim", c = c, v = m.mode }); }
+            if (t == "mirrorlord") m.gx = 1;   // 거울을 휘두른 다음 턴은 틈: 한 턴 피해 상한이 없다 (큰 수 뒤의 빈틈)
             if (t == "bellkeeper" && m.mode == 0) { string s = (m.grown++ & 1) == 0 ? "clockwright" : "keg"; Call(S, s, c, ev, BellSummonMax); }
             if (t == "fate" && (m.grown++ & 1) == 0) { if (m.g1 == 1) Call(S, "mirror", c, ev, 1); else Call(S, "oddeye", c, ev, m.g1 == 0 ? FateSummonMax : 1); }   // 두 번 행동에 한 번 부른다. 3페이즈에도 점쟁이 하나 (처치로 차는 스킬이 죽지 않게)
         }
@@ -217,7 +219,7 @@ namespace DiceKnight
         // 몬스터 머리 위 작은 표시 (MonsterView). null = 없음
         public static string Badge45(Mon m)
         {
-            int p = Parity(m); if (p >= 0) return p == 0 ? "홀" : "짝";
+            int p = Parity(m); if (p >= 0) { string ps = p == 0 ? "홀" : "짝"; return m.t != "mirrorlord" ? ps : m.gx == 1 ? "틈! " + ps : ps + " ≤" + Math.Max(0, Cap45(m) - m.g2); }
             switch (m.t)
             {
                 case "winder": return WinderFree(m) ? "풀림" : "×" + WinderN(m);
