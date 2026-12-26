@@ -1,4 +1,4 @@
-// 대장장이 주사위 인첸트 (사용자 2026-12-25, Core/Enchant.cs): 족보 주사위 수 세기, 일곱 효과, 셋 제안, 구매 (다시 걸기 없음)
+// 대장장이 주사위 인첸트 (사용자 2026-12-25, Core/Enchant.cs): 족보 주사위 수 세기, 여덟 효과, 모으기, 셋 제안 (쏠림), 구매 (다시 걸기 없음)
 using System.Collections.Generic;
 using System.Linq;
 using DiceKnight;
@@ -102,7 +102,7 @@ public static partial class RulesTest
             }
             A(R.EnchTierLv("dark", 2) == 0 && R.EnchTierLv("fire", 3) == 2 && R.EnchTierLv("poison", 3) == 1 && R.EnchDefSlot("steel") && !R.EnchDefSlot("pierce"), "tier levels");
         }
-        // 제안: 일곱 가운데 서로 다른 셋, 같은 상태면 같은 셋, 시드를 흘리지 않는다, 층이 바뀌면 다시 뽑는다
+        // 제안: 여덟 가운데 서로 다른 셋, 같은 상태면 같은 셋, 시드를 흘리지 않는다, 층이 바뀌면 다시 뽑는다
         {
             var S = R.NewGame(3); int sd = S.seed, os = S.oseed; var o = R.EnchOffer(S);
             A(o.Length == R.EnchOfferN && o.Distinct().Count() == 3 && o.All(e => System.Array.IndexOf(R.ENCH, e) >= 0), "offer = 3 distinct enchants: " + string.Join(",", o));
@@ -125,6 +125,87 @@ public static partial class RulesTest
             R.StartStage(S); A(S.dice[1].ench == "fire" && S.dice[0].ench == null, "rolled die 2 carries fire");
             var T = R.Clone(S); A(T.ench[1] == "fire" && T.dice[1].ench == "fire" && !ReferenceEquals(T.ench, S.ench), "clone copies enchant");
             A(R.ForgeUnused(new State { scrap = 30, faces = new[] { 6, 6, 6 } }, false), "forge leave warning counts enchant");
+        }
+        // ── 모으기 (2026-12-26): 같은 인첸트를 건 영구 주사위 수 1/2/3/4 (5개도 4로 센다) ──
+        // 보유 n개로 맞춘 판 (주사위 5개: 막 보상 주사위 둘)
+        State Own(string e, int n) { var S = Setup(); S.boons.Add("boon_die"); S.boons.Add("boon_die"); S.ench = new string[R.OwnedDice(S)]; for (int i = 0; i < n; i++) S.ench[i] = e; return S; }
+        {
+            A(R.EnchCollK(0) == 0 && R.EnchCollK(1) == 0 && R.EnchCollK(2) == 1 && R.EnchCollK(3) == 2 && R.EnchCollK(4) == 3 && R.EnchCollK(5) == 3 && R.CollCap == 4, "collection k = owned - 1, capped at 4 owned");
+            var S0 = Own("fire", 5); A(R.OwnedDice(S0) == 5 && R.EnchOwned(S0, "fire") == 5 && R.EnchOwned(S0, "bolt") == 0 && R.EnchOwned(Setup(), "fire") == 0, "owned count");
+            foreach (var e in R.ENCH) { A(R.EnchCollDesc(e, 1) == "" && R.EnchCollDesc(e, 2) != "" && R.EnchCollDesc(e, 3) != R.EnchCollDesc(e, 2) && R.EnchCollDesc(e, 5) == R.EnchCollDesc(e, 4), "collection text " + e); A(R.EnchCollLine(Own(e, 1), e).Contains("보유 1개") && R.EnchCollLine(Own(e, 1), e).Contains(R.EnchCollDesc(e, 2)) && R.EnchCollLine(Setup(), e, false) == "" && R.EnchCollLine(Own(e, 4), e).Contains("최대"), "collection line " + e); }
+            for (int n = 1; n <= 5; n++)
+            {
+                int k = System.Math.Min(n, 4) - 1; string tag = " owned " + n;
+                // 독: 지속 +k턴
+                var S = Own("poison", n); S.dice = new List<Die> { D(4, 0, "poison"), D(4, 0, "poison") }; R.ResolvePlayer(S); A(S.cols[0][0].psn == R.VenomTurns + k * R.CollPoisonTurns, "poison turns" + tag + ": " + S.cols[0][0].psn);
+                // 혼란: 기절한 적이 제 공격력(10)의 25%×k 로 자신을 친다
+                S = Own("confuse", n); S.dice = new List<Die> { D(3, 0, "confuse"), D(3, 0, "confuse") }; int val = R.PowerAt(S, 0).val; R.ResolvePlayer(S);
+                int self = k == 0 ? 0 : System.Math.Max(1, R.JsRound(10 * R.CollConfuseAtk * k)); A(S.cols[0][0].stun && S.cols[0][0].hp == 500 - val - self, "confuse self-hit" + tag + ": " + (500 - val - S.cols[0][0].hp));
+                // 화염: 화상 틱 +k
+                S = Own("fire", n); S.dice = new List<Die> { D(2, 0, "fire"), D(2, 0, "fire") }; R.ResolvePlayer(S); int hp = S.cols[0][0].hp; S.dice = new List<Die>(); R.ResolveEnemies(S);
+                A(hp - S.cols[0][0].hp == R.BurnDmg + k * R.CollBurnDmg && R.BurnDmgNow(S) == R.BurnDmg + k, "burn dmg" + tag + ": " + (hp - S.cols[0][0].hp));
+                // 어둠: 10 → 30% + 10%p×k 감소
+                S = Own("dark", n); var o = S.cols[0][0]; o.cd = 1; S.dice = new List<Die> { D(1, 0, "dark"), D(1, 0, "dark"), D(1, 0, "dark") }; R.ResolvePlayer(S); var T = R.Clone(S);
+                hp = S.hp; S.dice = new List<Die>(); R.ResolveEnemies(S); A(hp - S.hp == 7 - k, "dark cut" + tag + ": " + (hp - S.hp));
+                hp = T.hp; T.dice = new List<Die>(); R.ResolveEnemies(T); A(hp - T.hp == 7 - k && T.cols[0][0].darkAdd == 0 + S.cols[0][0].darkAdd, "clone keeps dark collection" + tag + ": " + (hp - T.hp));
+                // 번개: 양옆 20% + 5%p×k
+                S = Own("bolt", n); S.dice = new List<Die> { D(5, 1, "bolt"), D(5, 1, "bolt") }; val = R.PowerAt(S, 1).val; R.ResolvePlayer(S);
+                int side = System.Math.Max(1, R.JsRound(val * (R.BoltSide + k * R.CollBolt))); A(S.cols[0][0].hp == 500 - side && S.cols[2][0].hp == 500 - side, "bolt side" + tag + ": " + (500 - S.cols[0][0].hp) + " of " + val);
+                // 강철: 방어 배수 +0.1×k (2개 ×1.5 기준)
+                S = Own("steel", n); S.dice = new List<Die> { D(4, R.Def, "steel"), D(4, R.Def, "steel") }; A(System.Math.Abs(R.SteelMultAt(S) - (1 + R.SteelMult + k * R.CollSteel)) < 1e-9 && R.PowerAt(S, R.Def).val == R.JsRound(8 * (1.5 + k * .1)), "steel mult" + tag + ": " + R.SteelMultAt(S));
+                S.dice = new List<Die> { D(4, R.Def, "steel"), D(3, R.Def, "steel") }; A(R.SteelMultAt(S) == 1, "steel: no hand, no collection" + tag);
+                // 관통: 관통이 발동한 칸 피해 +2×k
+                S = Own("pierce", n); S.dice = new List<Die> { D(4, 0, "pierce"), D(4, 0, "pierce") }; var pp = R.PowerAt(S, 0); S.ench = null; var p0 = R.PowerAt(S, 0); A(pp.val == p0.val + k * R.CollPierceFlat, "pierce flat" + tag + ": " + p0.val + " -> " + pp.val);
+                // 칼날: 낮은 눈 칼날 주사위마다 +k (아래 눈별 값 참고)
+                S = Own("blade", n); S.dice = new List<Die> { D(2, 0, "blade"), D(2, 0, "blade") }; pp = R.PowerAt(S, 0); A(pp.bse == 2 * (2 + 2 * R.BladeK + k * R.CollBladeBse), "blade pair of 2s" + tag + ": bse " + pp.bse);
+            }
+            // 족보가 안 되면 모으기도 없다
+            { var S = Own("pierce", 4); S.dice = new List<Die> { D(4, 0, "pierce"), D(2, 0, "pierce") }; var pp = R.PowerAt(S, 0); S.ench = null; A(pp.val == R.PowerAt(S, 0).val, "collection needs the hand effect"); }
+            // 셋을 모은 쪽이 서로 다른 셋보다 세다: 같은 눈 트리플, 화염 셋 (배수 +0.5, 화상 5) 대 화염·독·번개 (효과 없음)
+            {
+                var S = Own("fire", 3); S.dice = new List<Die> { D(4, 0, "fire"), D(4, 0, "fire"), D(4, 0, "fire") }; int same = R.PowerAt(S, 0).val;
+                S.ench = new[] { "fire", "poison", "bolt", null, null }; S.dice = new List<Die> { D(4, 0, "fire"), D(4, 0, "poison"), D(4, 0, "bolt") }; int mixed = R.PowerAt(S, 0).val; R.ResolvePlayer(S);
+                A(same > mixed && S.cols[0][0].burn == 0 && S.cols[0][0].psn == 0, "3 of a kind beats 3 different: " + same + " vs " + mixed);
+            }
+        }
+        // ── 칼날 (낮은 눈 인첸트): 눈 1..6, 족보에 2개 / 3개 ──
+        {
+            int[] want2 = { 3, 2, 1, 0, 0, 0 }, want3 = { 6, 4, 2, 0, 0, 0 };
+            for (int v = 1; v <= 6; v++)
+            {
+                A(R.BladeBonus(v, 2, 0) == want2[v - 1] && R.BladeBonus(v, 3, 0) == want3[v - 1] && R.BladeBonus(v, 1, 0) == 0 && R.BladeBonus(v, 1, 3) == 0, "blade bonus face " + v + ": " + R.BladeBonus(v, 2, 0) + "/" + R.BladeBonus(v, 3, 0));
+                A(R.BladeBonus(v, 2, 2) == (v <= 3 ? want2[v - 1] + 2 : 0), "blade collection only on low faces " + v);
+                var S = Setup(); S.dice = new List<Die> { D(v, 0), D(v, 0) }; int b0 = R.PowerAt(S, 0).bse; S.dice = new List<Die> { D(v, 0, "blade"), D(v, 0, "blade") }; var p = R.PowerAt(S, 0);
+                A(p.bse == b0 + 2 * want2[v - 1] && p.val == R.JsRound(p.bse * p.mult) + p.flat, "blade pair of " + v + ": bse " + b0 + " -> " + p.bse);
+                S.dice = new List<Die> { D(v, 0), D(v, 0), D(v, 0) }; b0 = R.PowerAt(S, 0).bse; S.dice = new List<Die> { D(v, 0, "blade"), D(v, 0, "blade"), D(v, 0, "blade") }; A(R.PowerAt(S, 0).bse == b0 + 3 * want3[v - 1], "blade triple of " + v + ": bse " + R.PowerAt(S, 0).bse);
+            }
+            {
+                var S = Setup(); S.dice = new List<Die> { D(1, 0, "blade"), D(2, 0, "blade"), D(3, 0, "blade") }; var p = R.PowerAt(S, 0); A(p.bse == 6 + 6 + 4 + 2, "blade straight 1-2-3 = 7+6+5: " + p.bse);
+                S.dice = new List<Die> { D(1, 0, "blade"), D(3, 0, "blade") }; A(R.PowerAt(S, 0).bse == 4, "blade: no hand, no bonus");
+                S.dice = new List<Die> { D(1, 0, "blade") }; A(R.PowerAt(S, 0).bse == 1, "blade: single die, no bonus");
+                S.dice = new List<Die> { D(1, R.Def, "blade"), D(1, R.Def, "blade") }; A(R.PowerAt(S, R.Def).val == 2, "blade: nothing in the defense slot");
+                // 새기기와의 거래: 눈 3짜리 칼날 주사위 둘의 페어 평균 눈 단위 값이 눈 6까지 새긴 것보다 높다 (새기기는 막지 않는다)
+                double a3 = 0, a6 = 0; for (int v = 1; v <= 3; v++) a3 += (v + R.BladeBonus(v, 2, 0)) / 3.0; for (int v = 1; v <= 6; v++) a6 += (v + R.BladeBonus(v, 2, 0)) / 6.0;
+                A(a3 == 4 && a6 == 4.5 && R.BladeBonus(1, 3, 0) + 1 > 6, "blade: uncarved pair die = 4 flat, carved to 6 = 4.5 with fewer pairs; triple 1s beat 6s");
+                var V = R.NewGame(3); V.scrap = 100; A(R.Enchant(V, 0, "blade") && !R.CanCarveRun(V, 0), "blade enchant ties the visit"); V.stage++; V.faces[0] = 3; A(R.CanCarveRun(V, 0) && R.CarveRun(V, 0) && V.faces[0] == 4 && R.EnchOf(V, 0) == "blade", "blade die can still be carved on a later visit " + V.faces[0] + " " + R.CarveRunCost(V, 0));
+                S = Setup(); S.dice = new List<Die> { D(2, 0, "blade"), D(2, 0, "blade") }; var ev = R.ResolvePlayer(S); A(ev.Any(e => e.k == "ench" && e.t == "blade"), "blade hit event");
+            }
+        }
+        // ── 제안 쏠림: 가진 인첸트가 있으면 첫 칸은 가장 많이 가진 것 ──
+        {
+            int hit = 0, tieA = 0, tieB = 0;
+            for (int k = 1; k <= 80; k++)
+            {
+                var S = R.NewGame(k); S.stage = k % 28; int sd = S.seed, os = S.oseed; var plain = (string[])R.EnchOffer(S).Clone();
+                S.enchOffer = null; S.ench = new[] { "dark", null, "dark" }; var o = R.EnchOffer(S);
+                A(o[0] == "dark" && o.Distinct().Count() == 3 && S.seed == sd && S.oseed == os, "offer bias: most-owned first, 3 distinct, no seed use: " + string.Join(",", o)); if (plain.Contains("dark")) hit++;
+                S.enchOffer = null; A(R.EnchOffer(S).SequenceEqual(o), "offer bias is deterministic");
+                S.enchOffer = null; S.ench = new[] { "dark", "fire", "fire" }; A(R.EnchOffer(S)[0] == "fire", "offer bias follows the most owned");
+                S.enchOffer = null; S.ench = new[] { "steel", "blade", null }; string f = R.EnchOffer(S)[0]; A(f == "steel" || f == "blade", "offer bias tie: one of the tied"); if (f == "steel") tieA++; else tieB++;
+                S.enchOffer = null; var T = R.Clone(S); A(R.EnchOffer(T).SequenceEqual(R.EnchOffer(S)), "offer bias: clone draws the same");
+                S.enchOffer = null; S.ench = new string[3]; A(R.EnchOffer(S).SequenceEqual(plain), "no enchant owned: offer unchanged");
+            }
+            A(hit > 10 && hit < 55 && tieA > 15 && tieB > 15, "unbiased offer shows one enchant ~3/8 of the time (" + hit + "/80), ties split by seed (" + tieA + "/" + tieB + ")");
         }
     }
 }

@@ -407,7 +407,7 @@ namespace DiceKnight
             t.faces = (int[])s.faces.Clone(); t.relics = new List<string>(s.relics); t.boons = new List<string>(s.boons); t.reinf = new List<string>(s.reinf); t.tossed = new List<string>(s.tossed);
             t.dice = s.dice.Select(d => new Die { u = d.u, v = d.v, at = d.at, locked = d.locked, curse = d.curse, mark = d.mark, bonus = d.bonus, shadow = d.shadow, kind = d.kind, bound = d.bound, perm = d.perm, kept = d.kept, rusty = d.rusty, ench = d.ench }).ToList(); t.ench = s.ench?.ToArray(); t.enchOffer = s.enchOffer?.ToArray();
             t.hold = s.hold?.ToArray(); t.taunt = s.taunt?.ToArray(); t.chase = s.chase?.ToArray(); t.chaseNow = s.chaseNow?.ToArray(); t.hydraQ = null; t.splashQ = null; t.fxQ = null; t.rv = new Dictionary<string, int>(s.rv ?? new Dictionary<string, int>()); t.stash = s.stash?.ToList();
-            t.cols = s.cols.Select(c => c.Select(m => new Mon { t = m.t, hp = m.hp, max = m.max, atk = m.atk, every = m.every, cd = m.cd, armor = m.armor, heal = m.heal, rune = m.rune, ban = m.ban, sc = m.sc, mode = m.mode, grown = m.grown, hurt = m.hurt, rage = m.rage, kindled = m.kindled, met = m.met, psn = m.psn, burn = m.burn, stun = m.stun, dark = m.dark, noScrap = m.noScrap, shield = m.shield, gated = m.gated, g1 = m.g1, g2 = m.g2, dr = m.dr, gx = m.gx, pl = m.pl }).ToList()).ToList();
+            t.cols = s.cols.Select(c => c.Select(m => new Mon { t = m.t, hp = m.hp, max = m.max, atk = m.atk, every = m.every, cd = m.cd, armor = m.armor, heal = m.heal, rune = m.rune, ban = m.ban, sc = m.sc, mode = m.mode, grown = m.grown, hurt = m.hurt, rage = m.rage, kindled = m.kindled, met = m.met, psn = m.psn, burn = m.burn, stun = m.stun, dark = m.dark, darkAdd = m.darkAdd, noScrap = m.noScrap, shield = m.shield, gated = m.gated, g1 = m.g1, g2 = m.g2, dr = m.dr, gx = m.gx, pl = m.pl }).ToList()).ToList();
             return t;
         }
 
@@ -681,7 +681,7 @@ namespace DiceKnight
                 var cols = AtkCols(S);
                 if (Has(S, "resonance") && Hand(c.tag) && cols.Count(k => ComboAt(S, k).tag == c.tag) >= 2) cm += .5;      // 같은 족보 합창
                 if (Has(S, "chainrx")) cm += .25 * cols.Count(k => k < at && Hand(ComboAt(S, k).tag));            // 족보 릴레이
-                if (at >= 0 && EnchHand(S, at, "fire") >= FireBigNeed) cm += FireMult;                                    // 화염 인첸트 3개 족보 (Core/Enchant.cs)
+                EnchPower(S, at, ref bse, ref cm, ref flat);                                                                 // 인첸트: 화염 3개 배수 · 관통 모으기 · 칼날 낮은 눈 (Core/Enchant.cs)
                 if (Has(S, "smallfry") && n >= 2 && sum <= 5) cm += 1;                                                       // 작은 고추
                 if (Has(S, "calm") && S.rolled == 0) cm += .5;                                                              // 평정심
                 if (Has(S, "vanguard") && cols.Count >= 2 && cols[0] == at) cm += .5;                                       // 선봉의 깃발

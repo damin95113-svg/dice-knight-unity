@@ -760,7 +760,7 @@ namespace DiceKnight
                     { RelicProc("ricochet"); var a = MonsterPos(c); StartCoroutine(Fly(a, MonsterPos(e.v), Pal.Ivory, .3f, .4f, .18f)); Popup(a + new Vector3(0, .8f, 0), "도탄!", Pal.Ivory, .3f); Sfx("armor_clank", 1.5f); return .18f; }
                 case "relic": RelicProc(e.t); return .05f;
                 case "ench":   // 대장장이 인첸트가 맞은 적에게 건 상태 (Core/Enchant.cs)
-                    { if (!v) return 0; var ec = Gfx.Hex(Rules.EnchColor(e.t)); string et = e.t == "poison" ? "중독!" : e.t == "confuse" ? "기절!" : e.t == "fire" ? "화상!" : e.t == "dark" ? "어둠 −30%" : Rules.EnchName(e.t); Popup(v.Center + new Vector3(.4f, .75f, 0), et, ec, .32f); Burst(v.Center, ec, 10, 1.3f, .12f, .45f, 0, true); Sfx("hex_cast", 1.4f, .5f); return .08f; }
+                    { if (!v) return 0; var ec = Gfx.Hex(Rules.EnchColor(e.t)); string et = e.t == "poison" ? "중독!" : e.t == "confuse" ? "기절!" : e.t == "fire" ? "화상!" : e.t == "dark" ? "어둠 −" + (e.v > 0 ? e.v : 30) + "%" : e.t == "blade" ? "칼날!" : Rules.EnchName(e.t); Popup(v.Center + new Vector3(.4f, .75f, 0), et, ec, .32f); Burst(v.Center, ec, 10, 1.3f, .12f, .45f, 0, true); Sfx("hex_cast", 1.4f, .5f); return .08f; }
                 case "barb":   // 가시 기사: 때리면 되찌른다 (v = 체력 피해, b = 방어로 막은 양)
                     { var bp = MonsterPos(c); Popup(bp + new Vector3(.45f, .9f, 0), e.v > 0 ? "가시 -" + e.v : "가시 막음", e.v > 0 ? Pal.Red : Pal.Ivory, .34f); Burst(bp, Pal.Green, 8, 1.4f, .1f, .4f, 2f, true); Sfx("armor_clank", 1.3f); return 0; }
                 case "coin":   // 황금 고블린이 떨군 쇠조각 (b = 1: 처치 보너스)

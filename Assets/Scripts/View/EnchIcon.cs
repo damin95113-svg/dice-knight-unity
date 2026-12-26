@@ -1,4 +1,4 @@
-// 인첸트 아이콘 (사용자 2026-12-25 "인첸트별로 아이콘 만들어"): 코드로 찍는 32x32 픽셀 그림 일곱 장 (대장장이 인첸트 화면의 카드).
+// 인첸트 아이콘 (사용자 2026-12-25 "인첸트별로 아이콘 만들어"): 코드로 찍는 32x32 픽셀 그림 여덟 장 (대장장이 인첸트 화면의 카드).
 // 그림 1칸 = 화면 2px (PPU 50, Ds.Px). 색은 Rules.EnchColor 하나에서 밝은 면·그늘을 뽑는다: 왼쪽·위 가장자리는 밝게, 오른쪽·아래는 어둡게, 바깥 1칸은 어두운 외곽선.
 // 모양은 칸 중심 (x+.5, y+.5, y는 아래로)에서 원·물방울·다각형·선분 판정으로 정한다. 같은 식의 미리보기 스크립트로 PNG를 뽑아 보고 다듬었다 (수치를 바꾸면 다시 눈으로 확인).
 using System;
@@ -72,6 +72,7 @@ namespace DiceKnight
         }
         static readonly double[] Bolt = { 20.5, 1, 7, 17.5, 14, 17.5, 10, 31, 25, 12.5, 17.5, 12.5, 24, 1 };
         static readonly double[] Head = { 30, 2, 15, 5, 19.5, 9, 23, 12.5, 27, 17 };
+        static readonly double[] Dagger = { 29, 3, 17.2, 20.2, 11.8, 14.8 };
         static readonly double[] FletchA = { 11, 21, 5, 27, 0.5, 27, 6.5, 21 }, FletchB = { 11, 21, 5, 27, 5, 31.5, 11, 25.5 };
 
         // 칸 하나: '.' 빈 칸 · 'b' 몸 (가장자리 자동 명암) · 'c' 속/둘째 색 · 'w' 반짝임 · 'k' 그늘 · 'm' 살짝 밝은 면
@@ -134,6 +135,12 @@ namespace DiceKnight
                     if (InPoly(px, py, Head)) return 'b';
                     if (Seg(px, py, 6.5, 25.5, 21, 11) <= 1.8) return 'c';
                     if (InPoly(px, py, FletchA) || InPoly(px, py, FletchB)) return 'b';
+                    return '.';
+                case "blade":   // 단검 (오른쪽 위로 선 날 · 가로대 · 자루 · 자루 끝). 날은 등줄기 왼쪽 위가 밝고 오른쪽 아래가 어둡다
+                    if (InPoly(px, py, Dagger)) return px + py < 32 ? 'm' : 'b';
+                    if (Seg(px, py, 9.5, 14.5, 17.5, 22.5) <= 1.7) return 'c';
+                    if (Circ(px, py, 5.5, 26.5, 2.3)) return 'c';
+                    if (Seg(px, py, 12.5, 19.5, 7, 25) <= 1.5) return 'k';
                     return '.';
                 default: return '.';
             }

@@ -159,7 +159,7 @@ namespace DiceKnight
             //   둘 다 고르면 인첸트 칸에서 주사위로 불티가 하나씩 흘러가고 걸기 버튼이 켜진다. 걸면 ForgeStage.Enchant 연출 뒤 그 주사위가 고정으로 바뀌고 버튼은 닫기가 된다
             int tier = qaTier >= 1 && qaTier <= 3 ? qaTier : 2, shownKey = -1;
             var enchT = Gfx.Go("ench", popT).transform; var tileBtns = new List<Btn>(); var dieBtns = new List<Btn>(); var enchBtns = new List<Btn>();
-            const float EX = -2.8f, DX = 2.8f, CapY = 1.88f, TileS = 1f, TilePitch = TileS + Ds.S32, TrayY = .66f, ENameY = -.26f, SepY = -.6f, InfoX = -1.8f, InfoW = 6.9f, TabY = -1.06f, TabPitch = 1.1f, BandH = .56f, BandY = -1.76f, BuyX = 3.55f, BuyY = -1.42f, DieAreaW = 4.7f, DieTop = 1.6f;
+            const float EX = -2.8f, DX = 2.8f, CapY = 1.88f, TileS = 1f, TilePitch = TileS + Ds.S32, TrayY = .66f, ENameY = -.26f, SepY = -.6f, InfoX = -1.8f, InfoW = 6.9f, TabY = -1.06f, TabPitch = 1.1f, BandH = .8f, BandY = -1.84f, BuyX = 3.55f, BuyY = -1.42f, DieAreaW = 4.7f, DieTop = 1.6f;
             Gfx.Text(enchT, "인첸트 · " + string.Join(" ", keysE.ToCharArray()) + " 키", Ds.T24, Pal.Mute, P, new Vector3(EX, CapY, 0)); Gfx.Text(enchT, "주사위 · " + keysN, Ds.T24, Pal.Mute, P, new Vector3(DX, CapY, 0));
             Ui.Rect(enchT, new Vector2((K - 1) * TilePitch + TileS + .5f, TileS + .42f), A(Pal.Abyss, .55f), P, new Vector3(EX, TrayY, 0), "tray");   // 트레이 바닥: 칸 묶음보다 25/21 넓은 어두운 판
             Ui.Rect(enchT, new Vector2(PopW - .6f, .02f), A(Pal.Line, .7f), P, new Vector3(0, SepY, 0), "sep");
@@ -205,9 +205,10 @@ namespace DiceKnight
                 b.click = () => tier = nn; enchBtns.Add(b);
                 if (n < 2) Gfx.Text(enchT, ">", Ds.T24, Pal.Mute, P, new Vector3(Ds.Snap(tc.x + TabPitch / 2), TabY, 0));
             }
-            // 효과 띠: 어두운 판 + 윗선 (인첸트 색) + 그 개수일 때 효과 한 줄
+            // 효과 띠 (두 줄): 어두운 판 + 윗선 (인첸트 색) + 그 개수일 때 효과 한 줄 + 모으기 줄
             Ui.Rect(enchT, new Vector2(InfoW, BandH), A(Pal.Abyss, .55f), P, new Vector3(InfoX, BandY, 0), "band"); var bandLine = Ui.Rect(enchT, new Vector2(InfoW, .04f), Pal.Line, P + 1, new Vector3(InfoX, BandY + BandH / 2 - .02f, 0), "bandline");
-            var effT = Gfx.TextS(enchT, "", Ds.T24, Pal.Ink, P + 1, new Vector3(InfoX, BandY - .02f, 0));
+            var effT = Gfx.TextS(enchT, "", Ds.T24, Pal.Ink, P + 1, new Vector3(InfoX, BandY + .16f, 0));
+            var collT = Gfx.TextS(enchT, "", Ds.T24, Pal.Mute, P + 1, new Vector3(InfoX, BandY - .18f, 0));   // 모으기 줄: 지금 보유 수 → 걸면 얹히는 효과 (Rules.EnchCollLine). 띠의 둘째 줄, 인첸트 색
             // 걸기 버튼 (큰 나무 버튼): "주사위 N에 걸기" 24 · 4 · 고른 인첸트 이름 24 (그 색) 두 줄. 둘 다 고르기 전에는 무엇이 남았는지 적고 꺼져 있다. 건 뒤에는 "닫기 [Enter]"
             var buyB = new Btn(enchT, Ds.Mid(new Vector2(BuyX, BuyY), Ds.BtnWood), Ds.BtnWood, Pal.Btn, Pal.Ember, P, "buy"); Ui.ArtBox(buyB.box, "shop_carve_btn");
             var buyT = buyB.Label("", Ds.T24, Pal.Ink, new Vector3(0, .17f, 0)); var buyName = buyB.Label("", Ds.T24, Pal.Ember, new Vector3(0, -.11f, 0));
@@ -220,6 +221,7 @@ namespace DiceKnight
                 for (int i = 0; i < K; i++)
                 {
                     on = i == sel; tileB[i].face = on ? Color.Lerp(cardOff, tileCol[i], .3f) : cardOff; tileB[i].edge = on ? tileCol[i] : Ui.Stone; tileB[i].offPos = new Vector3(0, on ? .06f : 0, 0); tileRing[i].color = on ? tileCol[i] : Color.clear;
+                    int own = Rules.EnchOwned(S, offer[i]); Ui.Set(tileName[i], Rules.EnchName(offer[i]) + (own > 0 ? " ×" + own : ""));   // 이미 가진 수 (모으기)
                     tileName[i].color = sel < 0 || on || i == showE ? tileCol[i] : Color.Lerp(tileCol[i], Pal.Abyss, .45f);
                 }
                 selGlow.enabled = sel >= 0; if (sel >= 0) selGlow.transform.localPosition = new Vector3(tileB[sel].center.x, TrayY + .06f, 0);
@@ -235,6 +237,7 @@ namespace DiceKnight
                 Ui.Set(capT, ek != null ? "족보에 든 " + Rules.EnchName(ek) + " 주사위" : "족보에 든 인첸트 주사위"); bandLine.color = ecol;
                 for (int n = 0; n < 3; n++) { on = n + 1 == tier; tabLit[n].color = on ? A(showE >= 0 ? ecol : Pal.Mute, .45f) : Color.clear; tabT[n].color = on ? Pal.Ink : ek == null || Rules.EnchTierLv(ek, n + 1) > 0 ? Pal.Mute : Pal.Line; }
                 Ui.Set(effT, et); effT.color = ek != null && Rules.EnchTierLv(ek, tier) > 0 ? Pal.Ink : Pal.Mute; effT.transform.localScale = Vector3.one * Mathf.Min(1, (InfoW - .4f) / Mathf.Max(.01f, Ui.TextW(et, Ds.T24)));
+                string ct = ek != null ? Rules.EnchCollLine(S, ek, !done) : ""; Ui.Set(collT, ct); collT.color = showE >= 0 ? Color.Lerp(ecol, Pal.Ink, .25f) : Pal.Mute; collT.transform.localScale = Vector3.one * Mathf.Min(1, (InfoW - .4f) / Mathf.Max(.01f, Ui.TextW(ct, Ds.T24)));
                 // 걸기 버튼: 글자 자리 = 버튼 면 가운데 (두 줄 .17 / -.11, 한 줄 .03)
                 string l1, l2; Color c2 = sel >= 0 ? tileCol[sel] : Pal.Mute;
                 if (done) { l1 = "닫기 [Enter]"; l2 = ""; }
