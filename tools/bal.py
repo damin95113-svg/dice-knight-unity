@@ -87,7 +87,9 @@ MON_FIELDS = {'id': str, 'name': str, 'desc': str, 'hp': int, 'hp1': int, 'atkL'
               # 3막 이후 재밸런스 (Core/Late.cs, 2026-12-22)
               'plates': int, 'sunder': bool, 'banner': bool, 'silence': bool,
               # 엘리트·보스 바리에이션 (Core/Acts45.cs Kin, 2026-12-26): 이 몹의 4·5막 기믹을 그대로 쓴다
-              'kin': str}
+              'kin': str,
+              # 흑마법 주문서 (Core/DarkBoss.cs, 2026-12-26): spells "|" 페이즈 "," 차례 "+" 동시 "X>" 들어갈 때
+              'spells': str, 'focus': int, 'soul': bool, 'atkP2': int, 'atkP3': int, 'everyP2': int, 'everyP3': int}
 # 배치 규칙 (Core/Placement.cs PlaceDef). 이름: (타입, 설명)
 PLACE_FIELDS = {'alone': (bool, '빈 열에만 선다'), 'noStack': (bool, '같은 종류 바로 뒤에 서지 않는다'), 'colMax': (int, '한 열에 이 종류 최대 수'),
                 'boardMax': (int, '판 위 동시 최대 수 (group 이 있으면 그룹 합계)'), 'lateMax': (int, '3막부터 boardMax 대신 쓰는 판 위 최대 수'), 'lateGroup': (str, 'lateMax 를 함께 세는 묶음 (3막부터)'), 'group': (str, 'boardMax 를 함께 세는 묶음 이름'),

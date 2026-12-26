@@ -17,7 +17,7 @@ public static partial class RulesTest
         S.relics.Add("catalyst"); A(R.EnchHand(S, 0, "fire") == 2, "catalyst counts one more " + R.EnchHand(S, 0, "fire"));
         S = Play1(Fat(C(L("orc")), "lastditch"), (4, 0)); A(Lost(S) == 4, "lastditch off above half");
         S = Fat(C(L("orc")), "lastditch"); S.hp = S.max / 2; Play1(S, (4, 0)); A(Lost(S) == 6, "lastditch at half hp " + Lost(S));
-        A(R.RELICS.Count(r => !R.IsCost(r)) == 140 && R.RELICS.Count(R.IsCost) == 16 && R.RELICS.All(r => r.rar >= 0 && r.rar <= 2), "140 offered + 16 cost relics");
+        A(R.RELICS.Count(r => !R.IsCost(r)) == 139 && R.RELICS.Count(R.IsCost) == 16 && R.RELICS.All(r => r.rar >= 0 && r.rar <= 2), "139 offered + 16 cost relics");
         Debug.Log("relic redesign done, fails=" + (fails - f0));
     }
 }

@@ -15,8 +15,8 @@ public static partial class RulesTest
         int f0 = fails; State S; List<Ev> ev;
         // 목록: 176종 (제안 170 + 고유 6; 거북이 등딱지·성벽 문장·외로운 방패·최후의 벽은 방어 배수 삭제로 뺐다 2026-12-20), 아이디 중복 없음, 설명·이름 있음
         var all = R.RELICS.Concat(R.UNIQUE).ToList();
-        A(all.Count == 163 && all.Select(r => r.id).Distinct().Count() == 163 && all.All(r => r.name != "" && r.desc != ""), "163 relics (재편 140 + 대가 16 + 고유 7) " + all.Count);
-        A(all.Select(r => r.name).Distinct().Count() == 163, "names unique");
+        A(all.Count == 162 && all.Select(r => r.id).Distinct().Count() == 162 && all.All(r => r.name != "" && r.desc != ""), "162 relics (재편 139 + 대가 16 + 고유 7, 선빵 방어 삭제 2026-12-26) " + all.Count);
+        A(all.Select(r => r.name).Distinct().Count() == 162, "names unique");
 
         // 곱적용 정비
         S = Play1(Fat(C(L("orc")), "halfstep", "lucky7"), (3, 0), (4, 0)); A(Lost(S) == 21, "small straight 1.5 + lucky7 1.5 -> 21 " + Lost(S));
@@ -44,7 +44,6 @@ public static partial class RulesTest
         S = One(C(L("orc")), "bunker"); S.cols[0][0].cd = 1; S.dice = D((1, DF), (1, DF), (1, DF)); R.ResolvePlayer(S); R.ResolveEnemies(S); A(S.hp == 47, "bunker half 6 - block 3 " + S.hp);
         S = One(C(L("goblin")), "tumble"); for (int t = 0; t < 6; t++) { S.cols[0][0].cd = 1; S.dice = D((1, T0)); R.ResolvePlayer(S); R.ResolveEnemies(S); R.StartTurn(S); } A(S.hp == 25, "tumble every 6th " + S.hp);
         S = Play1(Fat(C(L("orc")), "heavysix"), (6, DF)); A(S.block == 9, "heavysix 9");
-        S = One(C(L("orc")), "openguard"); S.turn = 0; R.StartTurn(S); A(S.block == 10, "openguard"); R.StartTurn(S); A(S.block == 0, "openguard first turn only");
         S = One(C(L("goblin")), "tempered"); S.cols[0][0].cd = 1; S.dice = D((1, T0)); R.ResolvePlayer(S); R.ResolveEnemies(S); R.StartTurn(S); A(S.block == 1, "tempered +1 " + S.block);
         S = One(C(L("orc")), "secondwind"); S.hp = 15; S.cols[0][0].cd = 1; S.dice = D((1, T0)); R.ResolvePlayer(S); R.ResolveEnemies(S); A(S.hp == 12, "secondwind 15-11+8 " + S.hp);
 

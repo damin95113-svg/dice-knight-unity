@@ -88,7 +88,7 @@ public static partial class RulesTest
             }
             A(withForms >= 8, "acts 2-3 normal floors carry formations: " + withForms);
             { var S = R.NewGame(1); S.stage = 12; R.StartStage(S); S.cols.Clear(); for (int i = 0; i < 3; i++) S.cols.Add(new List<Mon>()); S.bossCol = -1; S.hold = new bool[3];
-              S.cols[0].Add(R.Mk("orc", 12, S)); S.cols[1].Add(R.Mk("keg", 12, S)); S.cols[2].Add(R.Mk("rune_lord", 12, S)); S.cols[0][0].hp = S.cols[0][0].max = 400; S.cols[0][0].armor = 0; int e0 = S.cols[2][0].hp; S.cols[2][0].rune = 0; S.cols[2][0].armor = 0;
+              S.cols[0].Add(R.Mk("orc", 12, S)); S.cols[1].Add(R.Mk("keg", 12, S)); S.cols[2].Add(R.Mk("orc_chief", 12, S)); S.cols[0][0].hp = S.cols[0][0].max = 400; S.cols[0][0].armor = 0; int e0 = S.cols[2][0].hp; S.cols[2][0].rune = 0; S.cols[2][0].armor = 0;
               S.cols[1][0].hp = 1; S.dice = D((6, 1)); R.ResolvePlayer(S);
               A(S.cols[0][0].hp == 400 - R.KegBlastLate, "act 3 keg blast on a normal mob = " + R.KegBlastLate + " (hp " + S.cols[0][0].hp + ")");
               A(S.cols[2][0].hp == e0 - R.KegBlastOf(), "act 3 keg blast on an elite stays " + R.KegBlastOf() + " (" + e0 + " -> " + S.cols[2][0].hp + ")"); }

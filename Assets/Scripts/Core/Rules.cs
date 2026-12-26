@@ -137,7 +137,7 @@ namespace DiceKnight
 
         // 층 구성 STAGES 는 balance/balance.json "stages" (Balance.g.cs)
         // 다음 행동이 특수 행동인가 (대기 동그라미 색): 0 없음 / 1 소환 / 2 회복 / 3 방해
-        public static int SpecialNext(Mon m) { var T = MON[m.t]; if (T.alt) return m.mode == 1 ? 1 : 0; if (T.summon != null && T.summonLag == 0) return 1; if (m.heal > 0) return 2; if (T.hex || T.bind || T.lockDef || T.tome) return 3; if (T.gold) return 4; return 0; }
+        public static int SpecialNext(Mon m) { var T = MON[m.t]; if (T.alt) return m.mode == 1 ? 1 : 0; if (T.spells != null) return SpellNext(m); if (T.summon != null && T.summonLag == 0) return 1; if (m.heal > 0) return 2; if (T.hex || T.bind || T.lockDef || T.tome) return 3; if (T.gold) return 4; return 0; }
         public static int Act(int stage) => stage / 6;                                    // 0,1,2
         public static bool ActEnd(int stage) => stage % 6 == 5;
         public static bool ActDieBoon(int stage) => ActEnd(stage) && Act(stage) < 2;   // 막 이동 뼈 주사위 +1은 1·2막 끝에만 (사용자 2026-12-22)   // 3막 끝은 무한 탑으로 이어 오를 때만 지난다
@@ -255,7 +255,6 @@ namespace DiceKnight
             RD("tripleroll", "삼세판", 0xea81b9, 0, "모으기", "트리플 이상이 서면 다음 턴 리롤 +1"),
             RD("spreadguard", "산개 방어", 0x81eac9, 0, "흩기", "주사위를 놓은 공격칸 1곳마다 방어 +1"),
             RD("heavysix", "육중한 방패", 0x8481ea, 0, "큰 눈", "방어칸의 6은 9로 친다", S => S.faces.Max() >= 6),
-            RD("openguard", "선빵 방어", 0xea81e1, 0, "방어", "층 첫 턴 방어 +10"),
             RD("tempered", "단련된 갑옷", 0xeab781, 1, "방어", "공격받을 때마다 이번 층 동안 매 턴 방어 +1 (최대 +2)"),
             RD("ironwill", "강철 의지", 0x81ea9c, 1, "방어", "한 번에 받는 피해는 최대 8"),
             RD("tumble", "구르기", 0x9981ea, 1, "방어", "적 공격 6번째마다 피한다"),
@@ -390,7 +389,7 @@ namespace DiceKnight
             t.faces = (int[])s.faces.Clone(); t.relics = new List<string>(s.relics); t.boons = new List<string>(s.boons); t.reinf = new List<string>(s.reinf); t.tossed = new List<string>(s.tossed);
             t.dice = s.dice.Select(d => new Die { u = d.u, v = d.v, at = d.at, locked = d.locked, curse = d.curse, mark = d.mark, bonus = d.bonus, shadow = d.shadow, kind = d.kind, bound = d.bound, pin = d.pin, perm = d.perm, kept = d.kept, rusty = d.rusty, ench = d.ench }).ToList(); t.ench = s.ench?.ToArray(); t.enchOffer = s.enchOffer?.ToArray();
             t.hold = s.hold?.ToArray(); t.taunt = s.taunt?.ToArray(); t.chase = s.chase?.ToArray(); t.chaseNow = s.chaseNow?.ToArray(); t.hydraQ = null; t.splashQ = null; t.fxQ = null; t.rv = new Dictionary<string, int>(s.rv ?? new Dictionary<string, int>()); t.stash = s.stash?.ToList();
-            t.cols = s.cols.Select(c => c.Select(m => new Mon { t = m.t, hp = m.hp, max = m.max, atk = m.atk, every = m.every, cd = m.cd, armor = m.armor, heal = m.heal, rune = m.rune, ban = m.ban, sc = m.sc, mode = m.mode, grown = m.grown, hurt = m.hurt, rage = m.rage, kindled = m.kindled, met = m.met, psn = m.psn, burn = m.burn, stun = m.stun, dark = m.dark, darkAdd = m.darkAdd, noScrap = m.noScrap, shield = m.shield, gated = m.gated, g1 = m.g1, g2 = m.g2, dr = m.dr, gx = m.gx, pl = m.pl }).ToList()).ToList();
+            t.cols = s.cols.Select(c => c.Select(m => new Mon { t = m.t, hp = m.hp, max = m.max, atk = m.atk, every = m.every, cd = m.cd, armor = m.armor, heal = m.heal, rune = m.rune, ban = m.ban, sc = m.sc, mode = m.mode, grown = m.grown, hurt = m.hurt, rage = m.rage, kindled = m.kindled, met = m.met, psn = m.psn, burn = m.burn, stun = m.stun, dark = m.dark, darkAdd = m.darkAdd, noScrap = m.noScrap, shield = m.shield, gated = m.gated, g1 = m.g1, g2 = m.g2, dr = m.dr, gx = m.gx, pl = m.pl, dph = m.dph, dsp = m.dsp, dfoc = m.dfoc, daura = m.daura, dbase = m.dbase, dchan = m.dchan }).ToList()).ToList();
             return t;
         }
 
@@ -450,7 +449,7 @@ namespace DiceKnight
         public static int MaxRerolls(State S) => Has(S, "oneshot") ? 0 : Math.Max(0, Ch(S).rerolls + (Has(S, "weight") ? 1 : 0) + Boons(S, "boon_hand") - (Has(S, "bigdie") ? 1 : 0) + (Has(S, "onehand") ? 2 : 0) + (Has(S, "lateegg") ? (RV(S, "lateegg") > 0 ? 2 : -1) : 0));   // 단판 승부 0 · 한 손 방패 +1 · 용의 알 −1/+2
 
         public static bool Dark(string t) => MON[t].jinx != null;
-        public static bool Jinx(State S, string j) => S.cols.Any(c => c.Any(m => MON[m.t].jinx == j || MON[m.t].tome && m.mode == (j == "seal" ? 0 : 1)));
+        public static bool Jinx(State S, string j) => S.cols.Any(c => c.Any(m => MON[m.t].jinx == j || MON[m.t].tome && m.mode == (j == "seal" ? 0 : 1) || SpellAura(m, j)));
         public static bool DarkOn = true;   // 패리티 테스트가 끈다 (웹판에는 없음)
         // 층당 흑마법 몹 수: 3층부터 1, 5층부터 2
         public static int DarkCount(int stage) => INJECT.Where(d => d.mobs != null && d.mobs.Any(Dark)).Sum(d => InjectCount(d, stage));   // 표 place.inject (기본: 막마다 3·4층 1마리, 5층 2마리, 보스층 없음)
@@ -510,7 +509,8 @@ namespace DiceKnight
             LateStagger(S);   // 3막부터 시작 대기를 엇갈리게 (한 턴에 다 같이 덤비는 몰아치기 방지)
             if (Has(S, "glass")) foreach (var col in S.cols) foreach (var m in col) m.cd += 1;   // 모래시계 +1 (2026-12-26)
             S.reinfEvery = S.reinfCd = G.every; S.twinDown = 0; S.freeze = false; S.curse = 0; S.turn = 0;
-            S.mute = null; S.wardUsed = false; S.hornDone = false; S.bandHeal = 0; S.chase = null; S.riposte = 0; S.siege = 0; S.rodUsed = 0; S.healPool = 0; S.guard = false; S.phGlass = Has(S, "phantom") && Has(S, "glass");   // 층마다 (수호 부적·사냥 나팔·붕대·추격·역습)
+            S.mute = null; S.wardUsed = false; S.hornDone = false; S.bandHeal = 0; S.chase = null; S.riposte = 0; S.siege = 0; S.rodUsed = 0; S.healPool = 0; S.guard = false; S.phGlass = Has(S, "phantom") && Has(S, "glass");
+            SpellInit(S);   // 흑마법 주문서: 1페이즈 들어가는 주문 (저주·침묵이 위 초기화 뒤에 남게)   // 층마다 (수호 부적·사냥 나팔·붕대·추격·역습)
             FxStageStart(S);
             StartTurn(S);
         }
@@ -809,7 +809,7 @@ namespace DiceKnight
                 if (m.shield) { m.shield = false; ev.Add(new Ev { k = "shield", c = c }); if (!ram && !aim) { if (!Has(S, "lightsout")) return 0; d /= 2; Flash(ev, "lightsout"); if (d <= 0) return 0; } }
                 bool ex0 = d == m.hp || PerfectPipSum && dice && !carry && vals.Sum() == m.hp;   // 퍼펙트가 될 피해 (단단한 껍질 통과·불사 막음)
                 if (LateBlock(S, c, m, ref d, dice, ev)) return 0; if (GimBlock(S, c, m, d, ex0, ev)) return 0;   // 기믹 라이브러리: 무형·단단한 껍질 (Core/Gimmicks.cs)
-                d = Gate(S, c, m, d, ev); d = Cap45(S, c, m, d, dice, ev); if (d <= 0) return 0;   // 4·5막 한 턴 피해 상한 (방벽 석상·거울 군주·종지기)
+                d = SpellHit(S, c, m, d, ev); d = Gate(S, c, m, d, ev); d = Cap45(S, c, m, d, dice, ev); if (d <= 0) return 0;   // 4·5막 한 턴 피해 상한 (방벽 석상·거울 군주·종지기)
                 bool first = !carry;   // 눈 합 퍼펙트는 이 공격이 처음 맞힌 적만
                 ev.Add(new Ev { k = "dmg", c = c, v = d, b = carry ? 1 : 0 }); m.hurt = true; carry = true; if (dice && Has(S, "venom")) m.psn = VenomTurns;   // 독 바른 단검
                 if (MON[m.t].gold) { S.scrap += GoldHit; S.scrapGold += GoldHit; ev.Add(new Ev { k = "coin", c = c, v = GoldHit }); }   // 황금 고블린: 맞을 때마다 떨군다   // b = 1: 관통·여력으로 넘어간 피해 (같은 공격을 두 번 세지 않게)
@@ -1051,6 +1051,7 @@ namespace DiceKnight
                     if (!confuse && GimHatch(S, c, r, m, ev)) continue;   // 거미 알: 공격 대신 부화
                     if (confuse) { ev.Add(new Ev { k = "confuse", c = c }); phCols.Add(c); if (r == 0 && m.atk > 0 && Has(S, "phantom")) phq.Add((c, m.atk)); continue; }   // 혼란: 이번 행동을 건너뛰고 대기가 처음부터 (환영 거울: 자기 공격력만큼)
                     if (T.gold) { int st = Math.Min(Math.Max(0, S.scrap), GoldSteal(S.stage)); S.scrap -= st; S.scrapGold -= st; ev.Add(new Ev { k = "steal", c = c, v = st }); if (col.Count > 0 && col[0] == m) { col.RemoveAt(0); ev.Add(new Ev { k = "flee", c = c }); } break; }   // 황금 고블린: 훔쳐 달아난다
+                    SpellPre(S, c, m, ev);   // 흑마법 영창: 집중만큼 맞았으면 끊긴다 (Core/DarkBoss.cs)
                     bool altSum = T.alt && m.mode == 1; if (T.alt) m.mode ^= 1;   // 번갈아: 소환 차례면 공격하지 않는다
                     if (m.heal > 0) { foreach (var o in S.cols) if (o.Count > 0) o[0].hp = Math.Min(o[0].max, o[0].hp + m.heal); ev.Add(new Ev { k = "heal", c = c, v = m.heal }); }
                     int dealt = 0;
@@ -1068,6 +1069,7 @@ namespace DiceKnight
                     if (T.lockDef) { S.defLock = true; ev.Add(new Ev { k = "chain", c = c }); }
                     GimAct(S, c, r, m, dealt, ev); LateAct(S, c, r, m, ev);   // 기믹 라이브러리: 흡혈·북소리
                     Act45(S, c, m, ev);   // 4·5막 기믹 (시계공·홀짝·태엽·보스 소환)
+                    if (T.spells != null && r == 0) SpellAct(S, c, m, ev);   // 흑마법 주문서 (Core/DarkBoss.cs)
                     if (T.tome) { m.mode ^= 1; ev.Add(new Ev { k = "page", c = c, v = m.mode }); }
                     if (T.ban) { m.ban = RuneRoll(S); if (!m.rage && m.hp * 2 <= m.max) { m.rage = true; m.every = 2; m.cd = 2; } }
                     if (T.summon != null && T.summonLag == 0 && (!T.alt || altSum)) Summon(S, T, c, ev);
@@ -1088,7 +1090,7 @@ namespace DiceKnight
                 for (int c = 0; c < S.cols.Count; c++) if (S.cols[c].Count > 0) { var g = S.cols[c][0]; int gr = MON[g.t].grow; if (gr > 0 && !g.hurt && g.grown < 3) { g.grown++; g.atk += gr; ev.Add(new Ev { k = "grow", c = c, v = gr }); } }
                 GimEnd(S, ev); LateEnd(S, ev);   // 재생 (이번 턴 안 맞은 적) · 겹방패
                 foreach (var col in S.cols) foreach (var x in col) { x.hurt = false; x.stun = false; x.dark = false; if (x.rage && x.cd != x.every) x.ban = RuneRoll(S); }   // 분노한 왕은 행동 안 한 턴에도 눈을 바꾼다
-                KingTurn(S, ev);
+                KingTurn(S, ev); SpellEnd(S, ev);   // 흑마법 페이즈 전환
                 if (--S.reinfCd > ReinfEveryNow(S)) S.reinfCd = ReinfEveryNow(S);   // 차원 균열: 증원 간격 절반
                 if (S.reinfCd <= 0) { S.reinfCd = ReinfEveryNow(S); DropWave(S, ev); }
                 GoldSpawn(S, ev);
@@ -1140,6 +1142,7 @@ namespace DiceKnight
             if (k.mode == 0)
             {
                 if (GuardsLeft(S) == 0) { k.mode = 1; k.grown = KingGroggy; k.cd = k.every; ev.Add(new Ev { k = "groggy", c = src, v = KingGroggy }); return; }
+                if (MON[k.t].spells != null) { if (++k.grown % 2 == 0) { DropAura(S, k); Cast(S, src, k, NextSpell(k), ev); k.dsp++; } return; }   // 흑마법 왕: 숨은 채 2턴마다 주문
                 if (++k.grown % KingCallEvery == 0 && S.cols.Sum(col => col.Count(m => m.noScrap && KingCalls.Contains(m.t))) < KingCallMax)
                 {
                     var t = PickR(S, KingCalls); int o2 = SlotFor(S, t, false);
@@ -1149,12 +1152,12 @@ namespace DiceKnight
             else if (k.mode == 1)
             {
                 if (--k.grown > 0) return;
-                if (k.hp * 2 <= k.max) { k.mode = 2; k.grown = 0; k.cd = k.every; ev.Add(new Ev { k = "phase2", c = src }); }
+                if (MON[k.t].spells != null ? k.hp * 3 <= k.max * 2 : k.hp * 2 <= k.max) { k.mode = 2; k.grown = 0; k.cd = k.every; if (MON[k.t].spells != null) NextPhase(S, src, k, ev); else ev.Add(new Ev { k = "phase2", c = src }); }
                 else Rally(S, ev);
             }
             else
             {
-                k.grown++;
+                k.grown++; if (MON[k.t].spells != null) return;   // 흑마법 왕: 2·3페이즈는 주문서대로 (폭탄·룬 없음)
                 if (k.grown % KingBombEvery == 0) for (int i = 0; i < KingBombs && S.cols.Sum(col => col.Count(m => m.t == "bomb")) < KingBombMax; i++)
                     { int o2 = SlotFor(S, "bomb", false, false); if (o2 < 0) break; var bm = Mk("bomb", S.stage, S); bm.noScrap = true; S.cols[o2].Add(bm); ev.Add(new Ev { k = "summon", c = o2, v = src, t = "bomb" }); }
                 if (k.grown % KingRuneEvery == 0 && k.rune == 0) { k.rune = RuneRoll(S); ev.Add(new Ev { k = "kingrune", c = src, v = k.rune }); }
