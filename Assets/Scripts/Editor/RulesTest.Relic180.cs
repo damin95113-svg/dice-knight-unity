@@ -72,7 +72,7 @@ public static partial class RulesTest
         // 리롤
         S = Fat(C(L("orc")), "allshake"); S.dice = D((4, 0)); S.rerolls = 0; S.rolled = 1; A(R.PowerAt(S, 0).val == 8, "allshake +4");
         S = Fat(C(L("orc")), "gambit"); S.dice = D((6, 0)); S.rolled = 3; A(R.PowerAt(S, 0).val == 8, "gambit x1.3");
-        S = Fat(C(L("orc")), "rerollguard"); S.dice = D((6, 0)); S.rolled = 2; A(R.BonusBlock(S) == 2, "rerollguard 1 per reroll");
+        S = Fat(C(L("orc")), "rerollguard"); S.dice = D((6, 0)); S.rolled = 2; A(R.BonusBlock(S) == 1, "rerollguard +1 if rerolled");
         S = One(C(L("orc")), "rollsave"); S.dice = D((1, 0)); S.rerolls = 2; R.ResolvePlayer(S); R.StartTurn(S); A(S.rerolls == R.MaxRerolls(S) + 2, "rollsave +2");
         S = Play1(Fat(C(L("orc")), "jackpot"), (6, 0), (6, 0)); A(Lost(S) == 30, "jackpot +1 " + Lost(S));
 

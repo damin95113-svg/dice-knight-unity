@@ -183,7 +183,7 @@ namespace DiceKnight
         public static readonly RelicDef[] RELICS =
         {
             // 2026-12-26 유물 풀 재편 (/mnt/project-files/relic-redesign/plan.md, Fable 설계): 170 → 140종, "×N"은 "배수 +(N−1)"로 표기 (족보 배수에 더한다)
-            RD("echo", "메아리 종", 0x7fd1ff, 2, "광역", "턴마다 굴린 주사위 총합의 1/5을 모든 앞줄 적에게"),
+            RD("echo", "메아리 종", 0x7fd1ff, 2, "광역", "턴마다 굴린 주사위 총합의 1/7을 모든 앞줄 적에게"),
             RD("mirror", "페어 확대경", 0xc9a7ff, 0, "모으기", "페어 칸 배수 +0.5"),
             RD("crown", "트리플 왕관", 0xffc94a, 1, "모으기", "트리플 칸 배수 +1"),
             RD("weight", "납 추", 0xb0b8c4, 1, "리롤", "다시 굴리기 턴당 +1회"),
@@ -222,7 +222,7 @@ namespace DiceKnight
             RD("hone", "숫돌", 0xa8a8b8, 1, "흩기", "혼자 놓인 주사위로 처치할 때마다 혼자 놓인 주사위 +1 (런 동안, 최대 +3)"),
             RD("tiny", "꼬마 주사위", 0x9ee0c8, 2, "낮은 눈", "매 턴 1~3만 나오는 주사위 +1"),
             RD("bigdie", "큰 주사위", 0xf0a060, 2, "큰 눈", "매 턴 4~6만 나오는 주사위 +1, 다시 굴리기 −1"),
-            RD("oath", "광전사의 맹세", 0xd04040, 2, "주사위", "주사위 +2. 방어칸 주사위와 턴 시작 방어가 0이 된다"),
+            RD("oath", "광전사의 맹세", 0xd04040, 2, "주사위", "주사위 +2. 방어칸 주사위가 0이 된다"),
             RD("flip", "뒤집개", 0xe0d070, 0, "리롤", "턴당 1회: 트레이 주사위 하나를 반대 면(7−눈)으로 (가운데 클릭·T)", S => S.faces.Max() >= 6),
             RD("blood", "피의 계약", 0xb02030, 0, "배수진", "리롤이 떨어지면 체력 2를 내고 한 번 더 (턴당 1회)"),
             RD("calm", "한 번에 간다", 0x90d0e0, 0, "리롤", "다시 굴리지 않은 턴, 모든 공격칸 배수 +0.5"),
@@ -256,7 +256,7 @@ namespace DiceKnight
             RD("spreadguard", "산개 방어", 0x81eac9, 0, "흩기", "주사위를 놓은 공격칸 1곳마다 방어 +1"),
             RD("heavysix", "육중한 방패", 0x8481ea, 0, "큰 눈", "방어칸의 6은 9로 친다", S => S.faces.Max() >= 6),
             RD("openguard", "선빵 방어", 0xea81e1, 0, "방어", "층 첫 턴 방어 +10"),
-            RD("tempered", "단련된 갑옷", 0xeab781, 1, "방어", "공격받을 때마다 이번 층 동안 매 턴 방어 +1 (최대 +3)"),
+            RD("tempered", "단련된 갑옷", 0xeab781, 1, "방어", "공격받을 때마다 이번 층 동안 매 턴 방어 +1 (최대 +2)"),
             RD("ironwill", "강철 의지", 0x81ea9c, 1, "방어", "한 번에 받는 피해는 최대 8"),
             RD("tumble", "구르기", 0x9981ea, 1, "방어", "적 공격 6번째마다 피한다"),
             RD("bunker", "벙커", 0xbeea81, 1, "방어", "방어칸에 주사위 3개 이상이면 이번 적 턴 받는 피해 절반"),
@@ -270,7 +270,7 @@ namespace DiceKnight
             RD("shock", "감전", 0xe681ea, 1, "광역", "범위 피해를 맞은 적은 이번 적 턴 공격 −2"),
             RD("allshake", "탈탈 털기", 0x8eea81, 0, "리롤", "리롤을 모두 쓴 턴 모든 공격칸 +4"),
             RD("rollsave", "리롤 저금", 0xbb81ea, 1, "리롤", "쓰지 않은 리롤은 다음 턴으로 넘어간다 (최대 +2)"),
-            RD("rerollguard", "흔들수록 단단", 0x81c0ea, 0, "리롤", "이번 턴 리롤 1번마다 방어 +1"),
+            RD("rerollguard", "흔들수록 단단", 0x81c0ea, 1, "리롤", "이번 턴 리롤했으면 방어 +1"),
             RD("gambit", "굴릴수록 세진다", 0x81d6ea, 1, "리롤", "이번 턴 리롤 1번마다 모든 공격칸 배수 +0.1 (최대 +0.5)"),
             RD("triangle", "3은 사실 6", 0xda81ea, 1, "낮은 눈", "공격에 쓴 3은 6으로 셈한다 (족보는 그대로)", S => S.faces.Min() <= 4 || Has(S, "tiny")),
             RD("lowroad", "밑바닥 인생", 0x81eacd, 0, "낮은 눈", "눈이 모두 3 이하인 공격칸(2개 이상) 배수 +0.5", S => S.faces.Min() <= 4 || Has(S, "tiny")),
@@ -511,7 +511,7 @@ namespace DiceKnight
             S.chaseNow = S.chase; S.chase = null;
             S.curse = 0; S.rerolls = MaxRerolls(S); S.block = 3 * Boons(S, "boon_hand") + (Has(S, "kshield") ? 3 : 0) + S.carry; S.carry = 0;
             if (S.markRoll) { S.rerolls++; S.markRoll = false; }   // 사냥꾼의 표식: 혼자 놓은 주사위로 처치한 다음 턴
-            FxTurnStart(S); if (Has(S, "oath")) S.block = 0;   // 광전사의 맹세: 턴 시작 방어 0
+            FxTurnStart(S);
         }
 
         // 자물쇠 도둑: 저주 아닌 기본 주사위 중 최고 눈 (동률은 낮은 번호)
@@ -928,7 +928,7 @@ namespace DiceKnight
             int storms = Ch(S).storm && !S.stormUsed && tripled ? 1 : 0;
             for (int w = 0; w < storms; w++) { S.stormUsed = true; ev.Add(new Ev { k = "wave", v = half }); AoeAll(S, half, ev); }
             if (S.skillOn == "bolt") StormSkill(S, powers, atkCols, ev);   // 폭풍(폭풍술사 스킬): 공격칸 피해 총합의 1/3이 공격하지 않은 열로 (Core/Chars.cs)
-            int third = S.dice.Sum(Val) / 5;   // 1/5 (2026-12-26 재편)   // 메아리 종: 1/4 (2026-12-22 후반 재밸런스, 전 1/3) (절반일 때 봇 승률 80%로 혼자 튐, 2026-12-17)
+            int third = S.dice.Sum(Val) / 7;   // 1/7 (2026-12-26 재편 2차, 1/5에서 층당 +3.7)   // 메아리 종: 1/4 (2026-12-22 후반 재밸런스, 전 1/3) (절반일 때 봇 승률 80%로 혼자 튐, 2026-12-17)
             if (Has(S, "echo")) { ev.Add(new Ev { k = "echo", v = third }); AoeAll(S, third, ev); }
             // 유물 피해 큐 (열 루프 뒤라 같은 턴 주사위가 헛치지 않는다, design/relics-50.md 0-2)
             foreach (var (c, v) in cat) Catapult(S, c, v, ev);                                                               // 투석기: 맨 뒤 적 (1은 남긴다)
