@@ -24,8 +24,9 @@ namespace DiceKnight
         // 쉼터 상자: 미믹이면 유물 없음 (닫힌 미믹은 일반 상자와 똑같다 → grade 0)
         public static ChestRoll BreakChestRoll(State S)
         {
-            if (ORnd(S) < MimicPct) return new ChestRoll { items = new List<RelicDef>(), mimic = true };
-            bool big = ORnd(S) < BigPct; var r = Roll(Offer(S, big ? 5 : 3)); r.big = big; return r;
+            bool bonus = BreakBonus(S, BreakChest);   // 쉼터 같은 눈 덤: 미믹 없이 큰 상자 (Core/Break.cs). 굴림 수는 같게 둬서 시드 흐름이 안 바뀐다
+            bool mimic = ORnd(S) < MimicPct && !bonus; if (mimic) return new ChestRoll { items = new List<RelicDef>(), mimic = true };
+            bool big = ORnd(S) < BigPct || bonus; var r = Roll(Offer(S, big ? 5 : 3)); r.big = big; return r;
         }
         // 미믹 (사용자 2026-12-24): 쇠조각 MimicScrap을 내주거나(모자라면 못 고른다) 물려서 체력 MimicDmg (1 밑으로는 안 내려간다). 전투 없음
         public static bool MimicCanPay(State S) => S.scrap >= MimicScrap;
