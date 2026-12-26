@@ -42,9 +42,13 @@ public static partial class RulesTest
     static void Variant45Tests()
     {
         // 감시탑장: 리롤마다 대기 −1, 엘리트는 WardenFloor 밑으로는 안 내려간다
-        { var S = One(C(L("watch_warden"))); var m = S.cols[0][0]; m.cd = 4; S.rerolls = 5; S.dice = D((1, T0), (2, T0));
-          R.Reroll(S); A(m.cd == 3, "warden cd -1 on reroll " + m.cd); R.Reroll(S); R.Reroll(S); R.Reroll(S); A(m.cd == R.WardenFloor, "warden never under the floor " + m.cd); A(R.Badge45(m) == "감시", "warden badge"); }
-        // 화약 대장: 40 미만은 튕기고, 화약 고블린 폭발은 껍질을 뚫는다. 행동할 때마다 옆에 화약 고블린 (최대 2)
+        { var S = One(C(L("watch_warden"))); var m = S.cols[0][0]; m.cd = 4; S.rerolls = 5; S.dice = D((1, T0), (2, T0)); int a0 = m.atk; A(R.Badge45(m) == "감시", "warden badge");
+          R.Reroll(S); A(m.cd == 3, "warden cd -1 on reroll " + m.cd); R.Reroll(S); R.Reroll(S); R.Reroll(S); A(m.cd == R.WardenFloor, "warden never under the floor " + m.cd);
+          A(m.atk == a0 + 4 * R.WardenGrow && R.Badge45(m) == "감시 +" + 4 * R.WardenGrow, "each reroll adds to the warden's next strike: " + m.atk + " " + R.Badge45(m));
+          m.cd = 1; S.block = 0; int h = S.hp; R.ResolveEnemies(S); A(h - S.hp == a0 + 4 * R.WardenGrow && m.atk == a0 && m.g1 == 0, "the stored strike lands once, then resets: " + (h - S.hp) + " atk " + m.atk);
+          S.rerolls = 20; for (int i = 0; i < 12; i++) { S.dice = D((1, T0), (2, T0)); R.Reroll(S); } A(m.atk == a0 + R.WardenGrowMax, "the stored strike is capped at +" + R.WardenGrowMax + ": " + m.atk);
+          var S2 = One(C(L("watcher"))); var w = S2.cols[0][0]; int wa = w.atk; S2.rerolls = 2; S2.dice = D((1, T0)); R.Reroll(S2); A(w.atk == wa, "the plain watcher does not grow"); }
+        // 화약 대장: 껍질(tough) 미만은 튕기고, 화약 고블린 폭발은 껍질을 뚫는다. 행동할 때마다 옆에 화약 고블린 (최대 2)
         { A(R.KegBlastOf() >= R.MON["powder_chief"].tough, "keg blast gets through the chief's shell");
           var S = One(C(L("keg"), L("powder_chief"), L())); S.bossCol = 1; var m = S.cols[1][0]; m.hp = m.max = 300; m.cd = 9; S.dice = D((3, 1)); R.ResolvePlayer(S); A(m.hp == 300, "small hit bounces off the chief " + m.hp);
           var k = S.cols[0][0]; k.hp = 4; S.dice = D((4, 0)); R.ResolvePlayer(S); A(m.hp == 300 - R.KegBlastOf(), "keg blast hurts the chief " + m.hp);

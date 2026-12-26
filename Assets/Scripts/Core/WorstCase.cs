@@ -88,6 +88,7 @@ namespace DiceKnight
                 case "bellkeeper": O(1, Plain(boss, atk), Heavy("bell", BellDmg)); O(1, Plain(boss, BellP2Atk), Heavy("bell", BellDmg)); break;
                 case "fate": O(1, Plain(boss, FateAtk(0, 6))); O(1, Plain(boss, FateAtk(1, 6))); O(1, Plain(boss, FateMaxAtk), Heavy("doom", FateDoomDmg)); break;
                 case "winder": O(1, Plain(boss, atk * 3)); break;   // 셋 박자
+                case "watch_warden": O(1, Plain(boss, atk + WardenGrowMax)); break;   // 리롤로 다 쌓인 한 방
                 case "twin_star": O(2, Plain(boss, atk), Plain(boss, atk)); break;   // 두 몸이 겹쳐 치는 턴 (2박·3박이 만나는 6턴째)
                 default: O(1, Plain(boss, atk, B.sunder)); break;
             }

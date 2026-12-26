@@ -105,6 +105,7 @@ namespace DiceKnight
                 for (int k = 0; k < S.cols.Count; k++) foreach (var b in S.cols[k]) if (b.t == "bellkeeper" && b.g1 > 2) { b.g1--; ev.Add(new Ev { k = "clock", c = k, v = b.g1 }); }
             }
             if (t == "plate_warden" && Plates(m) < MON[m.t].plates) { m.pl++; ev.Add(new Ev { k = "pop", c = c, t = "겹방패 " + m.pl, b = 3 }); }   // 성좌의 방패지기: 공격할 때마다 방패를 한 겹 다시 든다 (벗기는 턴 → 열린 턴)
+            if (t == "watcher" && m.g1 > 0) { m.atk = Math.Max(0, m.atk - m.g1); m.g1 = 0; }   // 감시탑장: 리롤로 쌓인 공격은 한 번 치면 풀린다
             if (t == "winder") Winder(S, c, m, ev);
             if (t == "oddeye" || t == "mirrorlord") { m.mode ^= 1; ev.Add(new Ev { k = "gim", c = c, v = m.mode }); }
             if (t == "mirrorlord") m.gx = 1;   // 거울을 휘두른 다음 턴은 틈: 한 턴 피해 상한이 없다 (큰 수 뒤의 빈틈)
@@ -229,7 +230,7 @@ namespace DiceKnight
         // 다시 굴릴 때마다: 감시의 눈(앞줄) 대기 −1 (최소 1)
         public static void Reroll45(State S)
         {
-            for (int c = 0; c < S.cols.Count; c++) { var col = S.cols[c]; if (col.Count > 0 && !Held(S, c) && Is(col[0], "watcher") && col[0].cd > (MON[col[0].t].elite ? Math.Max(1, WardenFloor) : 1)) col[0].cd--; }   /* 감시탑장(엘리트)은 WardenFloor 밑으로는 안 당겨진다: 리롤을 많이 해도 매 턴 치지는 않는다 */
+            for (int c = 0; c < S.cols.Count; c++) { var col = S.cols[c]; if (col.Count > 0 && !Held(S, c) && Is(col[0], "watcher")) { var w = col[0]; bool el = MON[w.t].elite; if (w.cd > (el ? Math.Max(1, WardenFloor) : 1)) w.cd--; if (el && WardenGrow > 0 && w.g1 < WardenGrowMax) { int g = Math.Min(WardenGrow, WardenGrowMax - w.g1); w.atk += g; w.g1 += g; } } }   /* 감시탑장(엘리트)은 WardenFloor 밑으로는 안 당겨진다: 리롤을 많이 해도 매 턴 치지는 않는다 */
         }
 
         // 몬스터 머리 위 작은 표시 (MonsterView). null = 없음
@@ -244,7 +245,7 @@ namespace DiceKnight
                 case "fate": return m.g1 == 2 ? (FateDoomOn(m) ? "종말!" : "눈 " + m.gx + "/6") : m.gx > 0 ? "눈 " + m.gx : null;
                 case "rift_lord": return m.g2 == 1 ? "보호 ½" : "틈!";
                 case "breaker": return "파쇄";
-                case "watcher": return "감시";
+                case "watcher": return m.g1 > 0 ? "감시 +" + m.g1 : "감시";
                 case "ambusher": return m.g1 == 1 ? "매복" : null;
                 case "keg": return "폭발";
                 case "mirror": return "반사";
