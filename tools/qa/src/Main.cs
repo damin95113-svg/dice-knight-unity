@@ -31,6 +31,8 @@ namespace DkQa
             if (Flag("--no-gskill")) cfg.GSkill = false; if (Flag("--no-halve")) cfg.Halve = false;
             bool trace = Flag("--trace");
             LoadWeights(Arg("--weights", Path.Combine(AppContext.BaseDirectory, "relic_weights.json")));
+            // --sets "키=값;키=값": 표 값 가정 (balance.json 경로, 밸런스 랩 LiveApply 형식, tools/ev 의 --set 과 같음). 표는 안 바뀐다. 일꾼 프로세스에도 그대로 넘어간다
+            if (Flag("--sets")) { var bad = new List<string>(); Rules.LiveApply(Arg("--sets", "").Replace(';', '\n'), bad); if (bad.Count > 0) { Console.Error.WriteLine("모르는 표 키: " + string.Join(", ", bad)); return 2; } }
 
             // --par N: 한 런을 N개 프로세스가 같이 돌린다 (Lockstep.cs). 런은 차례로. --jobs는 무시
             int par = int.Parse(Arg("--par", one ? FreeCores().ToString() : "1"));
