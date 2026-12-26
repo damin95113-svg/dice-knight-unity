@@ -1180,7 +1180,8 @@ namespace DiceKnight
         {
             bool capped = BaseDice(S) >= DiceCap; int extra = S.relics.Sum(id => DiceGive.TryGetValue(id, out var g) ? g : 0);
             var pool = RELICS.Where(r => !Has(S, r.id) && !S.tossed.Contains(r.id) && Act(S.stage) >= r.act && (r.cond == null || r.cond(S)) && !(DiceGive.TryGetValue(r.id, out var g) && (capped || extra + g > DiceGiveMax))).ToList(); var o = new List<RelicDef>();
-            var tags = new HashSet<string>(S.relics.Select(id => RELICS.Concat(UNIQUE).FirstOrDefault(x => x.id == id)?.tag).Where(t => t != null && t != "대응" && t != "성장" && t != "주사위"));
+            var owned = S.relics.Select(id => RELICS.Concat(UNIQUE).FirstOrDefault(x => x.id == id)?.tag).Where(t => t != null && t != "대응" && t != "성장" && t != "주사위").ToList();
+            var tags = new HashSet<string>(OfferPullTop > 0 ? owned.GroupBy(t => t).OrderByDescending(g => g.Count()).Take(OfferPullTop).Select(g => g.Key) : owned);   // 가장 많이 가진 태그 OfferPullTop개 쪽으로 (동률은 먼저 얻은 순)
             double rare = RareOdds(S.stage), leg = LegendOdds(S.stage);
             while (o.Count < n && pool.Count > 0)
             {
@@ -1191,10 +1192,10 @@ namespace DiceKnight
             }
             return o;
         }
-        // 유물 재편 (2026-12-26, relic-redesign/plan.md): 주사위를 늘리는 유물은 런 전체 +2개까지만 제안. 끌림 = 가진 태그 쪽으로 기울 확률 (50%·상위 2태그 안은 사용자 확인 대기)
+        // 유물 재편 (2026-12-26, relic-redesign/plan.md): 주사위를 늘리는 유물은 런 전체 +2개까지만 제안. 끌림 = 가진 태그 쪽으로 기울 확률
         static readonly Dictionary<string, int> DiceGive = new Dictionary<string, int> { { "fourth", 1 }, { "shadow", 1 }, { "tiny", 1 }, { "bigdie", 1 }, { "oath", 2 } };
         public const int DiceGiveMax = 2;
-        public static double OfferPull = .3; public static int OfferPullTop = 0;
+        public static double OfferPull = .5; public static int OfferPullTop = 2;   // 50%·상위 2태그 (진행 중 정한 값, 사용자 확인 전)
         public static int Rarity(string id) => RELICS.Concat(UNIQUE).FirstOrDefault(r => r.id == id)?.rar ?? 0;
         public static readonly string[] RarityName = { "일반", "희귀", "전설", "고유" };
         // 첫 상점(0층)은 일반만, 뒤로는 층마다 조금씩 (사용자 2026-12-20): 희귀 5%+2%p/층 최대 35, 전설 1%+0.7%p/층 최대 12
