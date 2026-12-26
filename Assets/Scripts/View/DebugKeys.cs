@@ -25,11 +25,12 @@ namespace DiceKnight
             // F5 방 클리어 · F6 런 쇠조각 +100 · F7 체력 가득 · F8 스킬 충전 가득 (사용자 2026-12-17, Game.cs에서 옮김)
             bool f5 = Input.GetKeyDown(KeyCode.F5), o = Input.GetKeyDown(KeyCode.O);
             if (f5 || o) { g.DebugClear(); if (o) g.hud.Log("[디버그] 층 스킵"); return true; }
-            if (Input.GetKeyDown(KeyCode.Y))   // 다음 막: 이 막 보스층으로 옮긴 뒤 층 클리어 → 보통 막 끝 흐름(상자·회복·뼈 주사위·막 페이드)
+            if (Input.GetKeyDown(KeyCode.Y))   // 다음 막: 남은 층을 자동으로 넘기며 층 사이 선택을 고른 뒤 보스층 클리어 → 보통 막 끝 흐름(상자·회복·뼈 주사위·막 페이드)
             {
                 int act = Rules.Act(S.stage);
                 if (Rules.Endless(S.stage) || (act + 1) * 6 >= Rules.STAGES.Length) { g.hud.Log("[디버그] 마지막 막이라 막 이동 없음 (O로 층 스킵)"); return true; }
-                S.stage = act * 6 + 5; g.DebugClear(); g.hud.Log("[디버그] 다음 막으로"); return true;
+                foreach (var line in Rules.AutoToBoss(S)) g.hud.Log("[디버그 Y] " + line);   /* 남은 층을 깬 것으로 치고 상자·쉼터를 최선 규칙으로 골라 보스층까지 (Core/AutoAct.cs, 사용자 2026-12-27) */
+                g.DebugClear(); g.hud.Log("[디버그] 다음 막으로"); return true;
             }
             if (Input.GetKeyDown(KeyCode.F6)) { S.scrap += 100; g.hud.Sync(S); g.hud.Log("[디버그] 쇠조각 +100 (이번 런 " + S.scrap + ")"); }   // 런 지갑 (상점용)
             if (Input.GetKeyDown(KeyCode.F7)) { S.hp = S.max; g.hud.Sync(S); g.hud.Log("[디버그] 체력 가득"); }
