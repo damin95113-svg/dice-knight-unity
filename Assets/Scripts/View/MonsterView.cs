@@ -56,6 +56,10 @@ namespace DiceKnight
             ["rat"] = ("imp", new Color(.66f, .56f, .46f)), ["briar"] = ("ironclad", new Color(.55f, .85f, .45f)),   // 3막 쥐떼·가시 기사: 전용 그림 전 임시 (사용자 2026-12-20)
             // 4막 톱니 시계탑 (2026-12-22): 황동빛 / 5막 공허의 성좌: 보랏빛·창백한 금. 전용 그림 전 임시
             ["clockwright"] = ("goblin", new Color(.95f, .78f, .42f)), ["keg"] = ("goblin", new Color(1f, .5f, .32f)), ["watcher"] = ("bat", new Color(.95f, .85f, .5f)), ["bulwark"] = ("skel", new Color(.72f, .78f, .7f)), ["breaker"] = ("orc", new Color(.85f, .7f, .45f)),
+            // 1~3막 엘리트·보스 바리에이션 (사용자 2026-12-26, Core/Variants.cs): 전용 그림 전 임시
+            ["slime_king"] = ("slime", new Color(1f, .85f, .4f)), ["beetle_queen"] = ("skel", new Color(.85f, .55f, .35f)), ["bomb_queen"] = ("bomb", new Color(1f, .7f, .4f)),
+            ["shade_boss"] = ("shadecast", new Color(1f, .6f, .6f)), ["berserk_chief"] = ("orc", new Color(1f, .35f, .25f)), ["spider_queen"] = ("shadecast", new Color(.75f, .5f, .9f)),
+            ["revenant_captain"] = ("skel", new Color(.5f, 1f, .8f)), ["briar_duke"] = ("ironclad", new Color(.75f, .9f, .4f)), ["pale_queen"] = ("wraith", new Color(.9f, .85f, 1f, .75f)),
             ["winder"] = ("ironclad", new Color(1f, .8f, .4f)), ["bellkeeper"] = ("lich", new Color(1f, .82f, .45f)),
             ["oddeye"] = ("hexer", new Color(.75f, .7f, 1f)), ["mirror"] = ("paladin", new Color(.7f, .9f, 1f)), ["ambusher"] = ("shadecast", new Color(.6f, .5f, .95f)),
             ["mirrorlord"] = ("paladin", new Color(.85f, .75f, 1f)), ["fate"] = ("archmage", new Color(.95f, .9f, .62f)),

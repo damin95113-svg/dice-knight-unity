@@ -205,7 +205,7 @@ namespace DiceKnight
         public IEnumerator BetweenFloors()
         {
             if (Rules.ActEnd(S.stage)) actSplit = SplitAct();   // 막 기록은 상자를 여는 시간 앞에서 끊는다
-            if (Rules.EliteFloor(S.stage)) yield return hud.EliteTalk(Rules.EliteOf(S.stage));
+            if (Rules.EliteFloor(S.stage)) yield return hud.EliteTalk(Rules.EliteOf(S, S.stage));
             if (Rules.ChestFloor(S.stage)) yield return OpenChest();   // 사용자 2026-12-22
             if (Rules.ActEnd(S.stage) && S.stage + 1 < Rules.STAGES.Length) { int h = Rules.ActMend(S); if (h > 0) { hud.Log("막 이동: 체력 +" + h + " 회복"); hud.Sync(S); actSplit += "   ·   체력 +" + h + " 회복"; } }   // 막 이동 회복 (사용자 2026-12-23)
             if (Rules.ActDieBoon(S.stage)) { Rules.ActBreak(S, "boon_die"); hud.Log("뼈 주사위: 매 턴 주사위 +1"); hud.Sync(S); actSplit += "   ·   주사위 +1"; }
@@ -218,7 +218,7 @@ namespace DiceKnight
         {
             var roll = Rules.EliteChest(S); var offer = roll.items; string pick = null;
             if (offer.Count == 0) { hud.Log("상자가 비어 있다"); yield break; }
-            yield return hud.Chest(Rules.MON[Rules.Stage(S.stage).boss].name + " 격파!", roll);
+            yield return hud.Chest(Rules.MON[Rules.BossOf(S, S.stage)].name + " 격파!", roll);
             yield return hud.PickRelic(offer, false, id => pick = id, "보물상자", "유물 하나를 고른다");
             Rules.PickRelic(S, pick); hud.Sync(S);
         }
