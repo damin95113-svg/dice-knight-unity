@@ -38,7 +38,7 @@ namespace DiceKnight
         }
     }
 
-    public class Hud : MonoBehaviour
+    public partial class Hud : MonoBehaviour
     {
         public static float AutoClick = -1;   // QA: 0 이상이면 클릭 대기 오버레이가 그 초 뒤 자동 진행
         public event Action<float> OnReroll; public event Action OnEnd, OnFreeze, OnHelp;   // OnReroll(누른 시간)
@@ -134,6 +134,7 @@ namespace DiceKnight
             // 스테이지 이름 (예전 증원 대기열 자리, 사용자 2026-12-20: 증원 정보는 뺀다)
             Ui.AtlasSpr(rBattle, "title_plate", O, new Vector3(-.01f, 4.99f, 0), "titlePlate");   // 크림 제목판: 글자는 어두운 잉크
             stageTxt = Gfx.Text(rBattle, FloorName(0), Ds.T24, Ui.InkDark, O + 3, new Vector3(-.01f, 4.99f, 0) + Ds.At(Ds.StageTitle, Ds.T24));
+            BuildBossBar(rBattle);   // 보스 체력바 (View/BossBar.cs)
 
             // 단계 리본
             var pr = Layout.PhaseRibbon; Ui.AtlasSpr(rBattle, "phase_ribbon", O, new Vector3(4.59f, 5.0f, 0), "ribbon");   // 크림 리본
@@ -491,7 +492,7 @@ namespace DiceKnight
             if (!hub) Ui.Set(floorTxt, Ui.Fit(FloorTag(s.stage), .34f, 3.0f));
             SetScrap(s.scrap);
             if (!bannerAnim) Ui.Set(turnA, s.turn + "턴");
-            Ui.Set(stageTxt, Ui.Fit(FloorName(s.stage), .36f, Layout.ReinfQueueSize.x - .4f));
+            if (!SyncBossBar(s)) { stageTxt.transform.localPosition = new Vector3(-.01f, 4.99f, 0) + Ds.At(Ds.StageTitle, Ds.T24); Ui.Set(stageTxt, Ui.Fit(FloorName(s.stage), .36f, Layout.ReinfQueueSize.x - .4f)); }   // 보스·엘리트 층: 보스 이름·체력·페이즈 (View/BossBar.cs)
             // 유물
             relicCount = s.relics.Count; int cols = RkCols; rkPlate2.t.gameObject.SetActive(cols > 1); rkPlate3.t.gameObject.SetActive(cols > 2);
             Ui.Set(rkMore, relicCount > RkSlots ? "+" + (relicCount - RkSlots) + " (가방)" : "");
@@ -612,7 +613,7 @@ namespace DiceKnight
             if (!toasting && Meta.NewAch.Count > 0) StartCoroutine(ToastCo());
             foreach (var b in btns) { bool battle = b == bReroll || b == bFreeze || b == bEnd || b == bBag || b == bSpeed; if (b == bAch && !hub) continue; b.Tick(m, live && !(hub && battle), dt); }
             if (S == null) return;
-            TickPerfect(dt); TickGauge(dt);
+            TickPerfect(dt); TickGauge(dt); TickBossBar(dt);
             // 단계 리본
             var g = Game.I; int idx = -1;
             if (g != null) { if (g.phase == Phase.Input) idx = 1; else if (g.phase == Phase.Busy) idx = g.endRequested ? (enemyPh ? 3 : 2) : 0; }

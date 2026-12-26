@@ -84,8 +84,8 @@ namespace DiceKnight
             {
                 case "blindking":   // 1페이즈: 왕은 뒤에 숨고 근위대가 앞을 막는다 (근위대 열마다 하나) / 2페이즈: 왕이 앞에서 파갑
                     O(lanes, Enumerable.Range(0, lanes).Select(i => Plain("kguard", KingGuardAtk)).ToArray());
-                    O(1, Plain(boss, atk, B.sunder)); break;
-                default: O(1, Plain(boss, atk, B.sunder)); break;
+                    O(1, Plain(boss, Math.Max(atk, DoomMax(B)), B.sunder)); break;
+                default: O(1, Plain(boss, Math.Max(Math.Max(atk, DoomMax(B)), Math.Max(B.atkP2, B.atkP3)), B.sunder)); break;   // 흑마법 파멸 영창·페이즈 공격 (Core/DarkBoss.cs)
             }
             return L;
         }
