@@ -230,7 +230,7 @@ namespace DiceKnight
         // 다시 굴릴 때마다: 감시의 눈(앞줄) 대기 −1 (최소 1)
         public static void Reroll45(State S)
         {
-            for (int c = 0; c < S.cols.Count; c++) { var col = S.cols[c]; if (col.Count > 0 && !Held(S, c) && Is(col[0], "watcher")) { var w = col[0]; bool el = MON[w.t].elite; if (w.cd > (el ? Math.Max(1, WardenFloor) : 1)) w.cd--; if (el && WardenGrow > 0) { w.atk += WardenGrow; w.g1 += WardenGrow; } } }   /* 감시탑장(엘리트)은 WardenFloor 밑으로는 안 당겨진다: 리롤을 많이 해도 매 턴 치지는 않는다 */
+            for (int c = 0; c < S.cols.Count; c++) { var col = S.cols[c]; if (col.Count > 0 && !Held(S, c) && Is(col[0], "watcher")) { var w = col[0]; bool el = MON[w.t].elite; if (w.cd > (el ? Math.Max(1, WardenFloor) : 1)) w.cd--; if (el && WardenGrow > 0 && w.g1 < WardenGrowMax) { int g = Math.Min(WardenGrow, WardenGrowMax - w.g1); w.atk += g; w.g1 += g; } } }   /* 감시탑장(엘리트)은 WardenFloor 밑으로는 안 당겨진다: 리롤을 많이 해도 매 턴 치지는 않는다 */
         }
 
         // 몬스터 머리 위 작은 표시 (MonsterView). null = 없음
