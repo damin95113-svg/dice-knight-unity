@@ -39,7 +39,7 @@ namespace DiceKnight
 
     // v = 눈(1~6), face = 굴려서 나온 면 번호(0~5, 눈-1), mark = 그 면의 각인(없으면 null)
     // bonus = 증강으로 더해진 주사위 (다른 색), shadow = 그림자 눈
-    public class Die { public double u = -1; public int v; public int at = Rules.Tray; public bool locked, curse, bonus, shadow, bound, perm, kept, rusty; public string kind, ench; public Mark mark; }   // perm: 유물 주사위(꼬마·큰, 턴 수 없음), kept: 쌈지가 남긴 주사위   // kind: 임시 주사위 종류 (null = 보통), bound: 잠금 (CanUse)   // u: 굴릴 때 뽑은 난수 (-1 = 안 굴림, Core/Throw.cs)
+    public class Die { public double u = -1; public int v; public int at = Rules.Tray; public bool locked, curse, bonus, shadow, bound, perm, kept, rusty, pin; public string kind, ench; public Mark mark; }   // perm: 유물 주사위(꼬마·큰, 턴 수 없음), kept: 쌈지가 남긴 주사위   // kind: 임시 주사위 종류 (null = 보통), bound: 잠금 (CanUse)   // u: 굴릴 때 뽑은 난수 (-1 = 안 굴림, Core/Throw.cs)
 
     // 연출 레이어가 순서대로 재생하는 결과 이벤트 (k: dmg/armor/rune/runebreak/kill/split/charge/heal/hit/hex/boom/summon/drop/freeze)
     public struct Ev { public string k; public int c, v, b; public string t; }
@@ -323,6 +323,23 @@ namespace DiceKnight
             RD("needle", "바늘 끝", 0xd08b5b, 1, "흩기", "혼자 놓인 주사위는 방어도를 무시한다", S => PoolAhead(S, "skel", "runeknight", "ironclad", "warden")),
             RD("aftershock", "여진", 0x7fd1ff, 0, "광역", "범위 피해로 적을 처치한 턴, 모든 앞줄 적에게 3", S => Ch(S).storm || S.relics.Any(id => Relic(id).tag == "광역")),
             RD("ambush", "기습", 0xe0c48c, 0, "템포", "층 첫 턴 다시 굴리기 +2"),
+            // 대가 유물 16종 (/mnt/project-files/relic-handicap/plan.md, 2026-12-26): 이득 한 문장 + 대가 한 문장. 보통 제안에는 안 나오고 상자·상점의 대가 칸으로만 나온다 (Offer cost)
+            RD("pact", "봉인된 계약", 0xc8323c, 1, "대가", "인챈트 없는 주사위 2개에 같은 무작위 인챈트를 건다. 1번 주사위는 더 이상 다시 굴릴 수 없다", S => Enumerable.Range(1, Math.Max(0, OwnedDice(S) - 1)).Count(i => EnchOf(S, i) == null) >= 2),
+            RD("stubborn", "고집 센 주사위", 0xc8323c, 1, "대가", "주사위 +1. 이 주사위는 다시 굴릴 수 없다"),
+            RD("fleshdie", "살점 주사위", 0xc8323c, 1, "대가", "주사위 +1 (새기고 인챈트할 수 있다). 최대 체력 −12", S => S.max >= 30),
+            RD("vowsilence", "침묵의 서약", 0xc8323c, 1, "대가", "주사위 +1 (새기고 인챈트할 수 있다). 더 이상 스킬을 쓸 수 없다", S => !Has(S, "backlash") && !Has(S, "brim")),
+            RD("oneshot", "단판 승부", 0xc8323c, 2, "대가", "모든 공격칸 배수 +1. 더 이상 다시 굴릴 수 없다", S => Ch(S).skill != "reroll" && !Has(S, "lateegg") && !Has(S, "onehand"), 1),
+            RD("hungryblade", "굶주린 검", 0xc8323c, 1, "대가", "모든 공격칸 배수 +0.5. 층을 시작할 때마다 체력 3을 잃는다 (1 밑으로는 안 내려간다)"),
+            RD("heavyblow", "무거운 일격", 0xc8323c, 1, "대가", "모든 공격칸 배수 +0.5. 모든 적의 방어도 +2"),
+            RD("meltcrown", "녹는 왕관", 0xc8323c, 1, "대가", "모든 공격칸 배수 +1. 층을 깰 때마다 0.1씩 줄어든다"),
+            RD("highbrow", "높은 안목", 0xc8323c, 0, "대가", "트리플 이상 칸 배수 +1.5. 페어는 족보 배수를 받지 못한다", S => BaseDice(S) >= 4),
+            RD("duel", "단판 결투", 0xc8323c, 1, "대가", "일반 적의 체력 −25%. 일반 적의 공격력 +25%"),
+            RD("onehand", "한 손 방패", 0xc8323c, 0, "대가", "다시 굴리기 턴당 +1회. 방어칸은 가장 큰 주사위 하나만 방어가 된다", S => !Has(S, "oath") && !Has(S, "oneshot") && EnchOwned(S, "steel") == 0),
+            RD("lateegg", "용의 알", 0xc8323c, 1, "대가", "다음 보스를 쓰러뜨리면 다시 굴리기 턴당 +2회. 그 전까지는 다시 굴리기 −1회", S => Act(S.stage) < 4 && !Has(S, "oneshot")),
+            RD("backlash", "마력 반동", 0xc8323c, 0, "대가", "스킬 최대 충전 +1. 스킬을 쓴 다음 턴에는 다시 굴릴 수 없다", S => !Has(S, "vowsilence") && Ch(S).charges + S.chargeUp < ChargeMax),
+            RD("declare", "선전포고", 0xc8323c, 1, "대가", "층 첫 턴 주사위 +2. 층 시작 시 배치된 적의 행동 대기 −1 (최소 1)"),
+            RD("lastcarve", "마지막 끌질", 0xc8323c, 1, "대가", "얻을 때 모든 주사위에 눈 2개를 새긴다 (최대 6). 더 이상 대장장이에게 눈을 새길 수 없다", S => S.faces.Take(OwnedDice(S)).Any(f => f <= 4)),
+            RD("stoneheart", "돌 심장", 0xc8323c, 0, "대가", "최대 체력 +20, 즉시 20 회복. 전투 중에는 더 이상 체력을 회복할 수 없다", S => Ch(S).skill != "heal" && !Has(S, "beads")),
         };
         // 캐릭터 고유 유물 (제안 목록에는 안 나온다)
         public static readonly RelicDef[] UNIQUE =
@@ -358,7 +375,7 @@ namespace DiceKnight
         // 유물 50종 공용 (design/relics-50.md 2절)
         public const int DiceCap = 99;   // 한 턴 주사위 상한 없음 (사용자 2026-12-18). 채우는 순서: 기본 → 유물 주사위 → 임시 → 쌈지 → 그림자
         // 늘 가지고 시작하는 주사위 수 (제안 조건용: 쌍갈래·겹쌍·식탁·쌍둥이 번개, 상한이면 주사위 유물 제외)
-        public static int BaseDice(State S) => Ch(S).dice + (Has(S, "fourth") ? 1 : 0) + (Has(S, "shadow") ? 1 : 0) + Boons(S, "boon_die") + (Has(S, "tiny") ? 1 : 0) + (Has(S, "bigdie") ? 1 : 0) + (Has(S, "oath") ? 2 : 0);
+        public static int BaseDice(State S) => Ch(S).dice + (Has(S, "fourth") ? 1 : 0) + (Has(S, "shadow") ? 1 : 0) + Boons(S, "boon_die") + (Has(S, "tiny") ? 1 : 0) + (Has(S, "bigdie") ? 1 : 0) + (Has(S, "oath") ? 2 : 0) + (Has(S, "stubborn") ? 1 : 0) + CostDice(S);
         public static int DiceCount(State S) => Math.Min(DiceCap, BaseDice(S) + (Has(S, "brim") && S.charge >= MaxCharge ? 1 : 0) + S.loot + (S.tdie != null ? 1 : 0) + (S.keep > 0 ? 1 : 0) + FxDice(S));
         // 지금 층부터 끝까지 이 몬스터가 나오나 (대응 유물 제안 조건)
         public static bool PoolAhead(State S, params string[] t) { for (int i = S.stage; i < Math.Max(STAGES.Length, S.stage + 6); i++) if (Stage(i).pool.Any(t.Contains)) return true; return false; }
@@ -371,7 +388,7 @@ namespace DiceKnight
         {
             var t = (State)s.GetType().GetMethod("MemberwiseClone", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).Invoke(s, null);
             t.faces = (int[])s.faces.Clone(); t.relics = new List<string>(s.relics); t.boons = new List<string>(s.boons); t.reinf = new List<string>(s.reinf); t.tossed = new List<string>(s.tossed);
-            t.dice = s.dice.Select(d => new Die { u = d.u, v = d.v, at = d.at, locked = d.locked, curse = d.curse, mark = d.mark, bonus = d.bonus, shadow = d.shadow, kind = d.kind, bound = d.bound, perm = d.perm, kept = d.kept, rusty = d.rusty, ench = d.ench }).ToList(); t.ench = s.ench?.ToArray(); t.enchOffer = s.enchOffer?.ToArray();
+            t.dice = s.dice.Select(d => new Die { u = d.u, v = d.v, at = d.at, locked = d.locked, curse = d.curse, mark = d.mark, bonus = d.bonus, shadow = d.shadow, kind = d.kind, bound = d.bound, pin = d.pin, perm = d.perm, kept = d.kept, rusty = d.rusty, ench = d.ench }).ToList(); t.ench = s.ench?.ToArray(); t.enchOffer = s.enchOffer?.ToArray();
             t.hold = s.hold?.ToArray(); t.taunt = s.taunt?.ToArray(); t.chase = s.chase?.ToArray(); t.chaseNow = s.chaseNow?.ToArray(); t.hydraQ = null; t.splashQ = null; t.fxQ = null; t.rv = new Dictionary<string, int>(s.rv ?? new Dictionary<string, int>()); t.stash = s.stash?.ToList();
             t.cols = s.cols.Select(c => c.Select(m => new Mon { t = m.t, hp = m.hp, max = m.max, atk = m.atk, every = m.every, cd = m.cd, armor = m.armor, heal = m.heal, rune = m.rune, ban = m.ban, sc = m.sc, mode = m.mode, grown = m.grown, hurt = m.hurt, rage = m.rage, kindled = m.kindled, met = m.met, psn = m.psn, burn = m.burn, stun = m.stun, dark = m.dark, darkAdd = m.darkAdd, noScrap = m.noScrap, shield = m.shield, gated = m.gated, g1 = m.g1, g2 = m.g2, dr = m.dr, gx = m.gx, pl = m.pl }).ToList()).ToList();
             return t;
@@ -382,7 +399,7 @@ namespace DiceKnight
         public static Mon Mk(string t, int s, State S)
         {
             var m = MON[t]; double k = !m.boss && !m.elite ? NormHpK(s) : BigHpK(m, s); int hp = Act1Hp(m, s) > 0 ? Act1Hp(m, s) : m.jinx != null ? m.hp + 2 * Act(s) : m.hp2 > 0 && Act(s) >= 1 && !m.boss && !m.elite ? JsRound(m.hp2 * k / HpK(6)) : JsRound(m.hp * k);   // 흑마법 계열은 막마다 +2만   // ActHpX·BossHpX: 막별 체력 배율 (3막 이후 재밸런스 2026-12-22, BossHpX[1] = 2막 기준 1)
-            return new Mon { t = t, hp = hp, max = hp, atk = m.jinx != null ? m.atk : m.atkL > 0 && (m.boss || m.elite) && Act(s) >= 2 && s < STAGES.Length ? m.atkL : m.atk2 > 0 && Act(s) >= 1 && !m.boss && !m.elite ? AtkFix(m.atk2, s) : Math.Max(m.atk >= 1 ? 1 : 0, JsRound(m.atk * (!m.boss && !m.elite ? NormAtkK(s) : BigAtkK(m, s)))), ban = m.ban ? (S != null ? RuneRoll(S) : 3) : 0, every = LateEvery(m, s), cd = m.every, armor = m.gold ? m.armor : Math.Max(m.armor, ActArmor[Math.Min(Act(s), ActArmor.Length - 1)]), heal = m.heal > 0 ? JsRound(m.heal * k / HealDiv(m, s)) : 0, rune = m.rune ? (S != null ? RuneRoll(S) : 3) : 0, shield = m.divine, sc = m.summonLag > 0 ? m.every + m.summonLag : 0 };
+            var o = new Mon { t = t, hp = hp, max = hp, atk = m.jinx != null ? m.atk : m.atkL > 0 && (m.boss || m.elite) && Act(s) >= 2 && s < STAGES.Length ? m.atkL : m.atk2 > 0 && Act(s) >= 1 && !m.boss && !m.elite ? AtkFix(m.atk2, s) : Math.Max(m.atk >= 1 ? 1 : 0, JsRound(m.atk * (!m.boss && !m.elite ? NormAtkK(s) : BigAtkK(m, s)))), ban = m.ban ? (S != null ? RuneRoll(S) : 3) : 0, every = LateEvery(m, s), cd = m.every, armor = m.gold ? m.armor : Math.Max(m.armor, ActArmor[Math.Min(Act(s), ActArmor.Length - 1)]), heal = m.heal > 0 ? JsRound(m.heal * k / HealDiv(m, s)) : 0, rune = m.rune ? (S != null ? RuneRoll(S) : 3) : 0, shield = m.divine, sc = m.summonLag > 0 ? m.every + m.summonLag : 0 }; FxMk(S, o); return o;
         }
 
         // faces: 주사위별 해금 면 (null = 모두 1~6, 웹판과 같은 수열). 고유 유물은 시작 시 장착
@@ -411,9 +428,9 @@ namespace DiceKnight
         public static int Val(Die d) => d.rusty ? 0 : d.v;
         public static int FacesOf(State S, int i) => i < S.faces.Length && i < OwnedDice(S) ? S.faces[i] : S.faces.Max(); // 영구 주사위는 제 눈, 그 턴만의 주사위(가득·전리품·예비·임시·조커)는 가장 많이 해금된 눈
         // 영구 일반 주사위 수 = 대장장이가 새기는 주사위 (네 번째·뼈·맹세 포함, 꼬마·큰·따라쟁이는 제외). StartTurn에서 이 순서로 앞 번호를 받는다
-        public static int OwnedDice(State S) => Ch(S).dice + (Has(S, "fourth") ? 1 : 0) + Boons(S, "boon_die") + (Has(S, "oath") ? 2 : 0);
+        public static int OwnedDice(State S) => Ch(S).dice + (Has(S, "fourth") ? 1 : 0) + Boons(S, "boon_die") + (Has(S, "oath") ? 2 : 0) + CostDice(S);
         // 새로 얻은 주사위 칸을 faceStart(런 = 3)로 채운다. 유물을 내놓아도 줄이지 않는다 (다시 얻으면 새긴 눈 그대로)
-        public static void SyncFaces(State S) { int o = S.faces.Length, n = OwnedDice(S); if (o >= n) return; Array.Resize(ref S.faces, n); for (int i = o; i < n; i++) S.faces[i] = S.faceStart; }
+        public static void SyncFaces(State S) { int o = S.faces.Length, n = OwnedDice(S); if (o >= n) return; Array.Resize(ref S.faces, n); for (int i = o; i < n; i++) S.faces[i] = Math.Min(6, S.faceStart + (Has(S, "lastcarve") ? 2 : 0)); }   // 마지막 끌질: 새 주사위도 +2
         public static Mark MarkOf(State S, int i, int face) => i < S.marks.Length && S.marks[i] != null ? S.marks[i][face] : null;
         // 해금된 면 중 균등. 6면이면 D6과 같은 난수 소비 → 웹판 패리티 유지
         public static void RollDie(State S, int i, Die d, double g = .5) { d.u = Rnd(S); SetFace(S, i, d, g); }   // g: 던지기 게이지 (.5 = 중립, 봇·자동 굴림)
@@ -430,7 +447,7 @@ namespace DiceKnight
         public static bool IceAt(State S, int c) => S.dice.Any(d => d.kind == "ice" && d.at == c);
         // 도발: 도발 열이 있으면 다른 열의 주사위 피해는 절반 (유물 피해는 온전)
         public static int DiceDmg(State S, int c, int val) => S.taunt != null && S.taunt.Any(x => x) && !(c < S.taunt.Length && S.taunt[c]) ? val / 2 : val;
-        public static int MaxRerolls(State S) => Math.Max(0, Ch(S).rerolls + (Has(S, "weight") ? 1 : 0) + Boons(S, "boon_hand") - (Has(S, "bigdie") ? 1 : 0));
+        public static int MaxRerolls(State S) => Has(S, "oneshot") ? 0 : Math.Max(0, Ch(S).rerolls + (Has(S, "weight") ? 1 : 0) + Boons(S, "boon_hand") - (Has(S, "bigdie") ? 1 : 0) + (Has(S, "onehand") ? 1 : 0) + (Has(S, "lateegg") ? (RV(S, "lateegg") > 0 ? 2 : -1) : 0));   // 단판 승부 0 · 한 손 방패 +1 · 용의 알 −1/+2
 
         public static bool Dark(string t) => MON[t].jinx != null;
         public static bool Jinx(State S, string j) => S.cols.Any(c => c.Any(m => MON[m.t].jinx == j || MON[m.t].tome && m.mode == (j == "seal" ? 0 : 1)));
@@ -494,16 +511,18 @@ namespace DiceKnight
         public static void StartTurn(State S)
         {
             SyncFaces(S); S.turn++; S.stormUsed = false; S.flipUsed = S.bloodUsed = S.tossUsed = S.pinUsed = false; S.rolled = 0; S.skillOn = null; S.guardNow = S.guard; S.guard = false;
-            int n = Math.Min(DiceCap, Ch(S).dice + (Has(S, "fourth") ? 1 : 0) + (Has(S, "brim") && S.charge >= MaxCharge ? 1 : 0) + Boons(S, "boon_die") + S.loot + (Has(S, "oath") ? 2 : 0) + FxDice(S)); S.loot = 0;
+            int n = Math.Min(DiceCap, Ch(S).dice + (Has(S, "fourth") ? 1 : 0) + (Has(S, "brim") && S.charge >= MaxCharge ? 1 : 0) + Boons(S, "boon_die") + S.loot + (Has(S, "oath") ? 2 : 0) + CostDice(S) + FxDice(S)); S.loot = 0;
             S.dice = new List<Die>();
             for (int i = 0; i < n; i++) { if (i < S.curse) S.dice.Add(new Die { v = Has(S, "chains") ? 6 : 1, locked = true, curse = true }); else { var d = new Die { bonus = i >= Ch(S).dice }; RollDie(S, i, d); S.dice.Add(d); } }   // 풀린 사슬: 저주 = 6
             EnchDice(S);   // 대장장이 인첸트 (Core/Enchant.cs)
+            PinDice(S);    // 봉인된 계약: 1번 주사위 리롤 금지
             if (S.stash != null) { int si = 0; for (int i = 0; i < S.dice.Count && si < S.stash.Count; i++) { var d = S.dice[i]; if (d.curse || d.bonus) continue; d.v = S.stash[si++]; d.locked = true; d.mark = d.v <= FacesOf(S, i) ? MarkOf(S, i, d.v - 1) : null; Rerust(S, i, d); if (d.rusty) d.mark = null; } S.stash = null; }   // 판돈 주머니: 남긴 눈이 기본 주사위로 돌아온다 (굴림은 그대로 소비해 순서 유지)
             if (S.bind && !Has(S, "chains")) BindHighest(S);   // 잠금: 저주 아닌 최고 눈 (동률은 낮은 번호)
             S.bind = false; S.rewound = false; S.taunt = new bool[S.cols.Count];
             for (int c = 0; c < S.cols.Count; c++) S.taunt[c] = S.cols[c].Count > 0 && !Held(S, c) && MON[S.cols[c][0].t].taunt;
             if (S.tdie != null && S.dice.Count < DiceCap) { var td = new Die { kind = S.tdie, bonus = true }; RollDie(S, S.dice.Count, td); S.dice.Add(td); }   // 기본 주사위 뒤에 굴려 Rnd 순서 유지. 남은 횟수는 실제로 쓴 턴에만 준다 (ResolvePlayer)
             foreach (var pk in new[] { "tiny", "bigdie" }) if (Has(S, pk) && S.dice.Count < DiceCap) { var pd = new Die { kind = pk == "tiny" ? "low" : "high", bonus = true, perm = true }; RollDie(S, S.dice.Count, pd); S.dice.Add(pd); }   // 꼬마·큰 주사위 (영구)
+            if (Has(S, "stubborn") && S.dice.Count < DiceCap) { var pd = new Die { bonus = true, perm = true, pin = true, locked = true }; RollDie(S, S.dice.Count, pd); S.dice.Add(pd); }   // 고집 센 주사위: 리롤 금지
             if (S.keep > 0) { if (S.dice.Count < DiceCap) S.dice.Add(new Die { v = S.keep, locked = true, bonus = true, kept = true }); S.keep = 0; }          // 쌈지
             for (int j = 0; j < S.jokers && S.dice.Count < DiceCap; j++) S.dice.Add(NewJoker(S));   // 조커 주사위: 쓸 때까지 남는다
             if (Has(S, "shadow") && S.dice.Count < DiceCap) S.dice.Add(new Die { v = ShadowVal(S), bonus = true, shadow = true });   // 그림자 눈은 항상 마지막
@@ -517,13 +536,13 @@ namespace DiceKnight
         // 자물쇠 도둑: 저주 아닌 기본 주사위 중 최고 눈 (동률은 낮은 번호)
         static void BindHighest(State S) { Die hi = null; foreach (var d in S.dice) if (!d.curse && d.kind == null && !d.kept && !d.shadow && (hi == null || Val(d) > Val(hi))) hi = d; if (hi != null) hi.bound = true; }
         static int ShadowVal(State S) => S.dice.Where(x => !x.shadow && !x.rusty).Select(x => x.v).DefaultIfEmpty(1).Min();   // 그림자 눈 = 가장 작은 눈
-        public static bool CanReroll(Die d) => d.at == Tray && !d.locked && !d.curse && !d.bound;
+        public static bool CanReroll(Die d) => d.at == Tray && !d.locked && !d.curse && !d.bound && !d.pin;
         // 피의 계약: 리롤이 떨어졌을 때 체력 3으로 한 번 더 / 던져 버려: 전부 트레이·고정 없음이면 공짜
         public static bool BloodNext(State S) => Has(S, "blood") && !S.bloodUsed && !S.seal && S.rerolls < 1 && S.hp > 2;
         public static bool TossNext(State S) => Has(S, "toss") && !S.tossUsed && !S.seal && S.rerolls >= 1 && S.dice.All(d => d.at == Tray) && !S.dice.Any(d => d.locked && !d.curse && !d.kept);
 
         // 다시 굴린 주사위 번호 목록 (null = 리롤 불가: 횟수 없음·봉인·굴릴 주사위 없음). 연출 레이어는 물리 결과로 값을 덮어쓴다.
-        public static bool RerollReady(State S) => !S.seal && (S.rerolls >= 1 || BloodNext(S)) && S.dice.Any(CanReroll);   // 빈 리롤 금지 (design/relics-50.md 0-6)
+        public static bool RerollReady(State S) => !Has(S, "oneshot") && !S.seal && (S.rerolls >= 1 || BloodNext(S)) && S.dice.Any(CanReroll);   // 빈 리롤 금지 (design/relics-50.md 0-6)
         public static List<int> Reroll(State S, double g = .5)
         {
             if (!RerollReady(S)) return null; bool blood = S.rerolls < 1;
@@ -545,7 +564,7 @@ namespace DiceKnight
         public static bool CanFlip(State S, int i)
         {
             if (!Has(S, "flip") || S.flipUsed || i < 0 || i >= S.dice.Count) return false; var d = S.dice[i]; int w = 7 - d.v;
-            if (d.at != Tray || d.curse || d.locked || d.bound || d.kept || d.shadow) return false;
+            if (d.at != Tray || d.curse || d.locked && !d.pin || d.bound || d.kept || d.shadow) return false;
             return d.kind == "low" ? w <= 3 : d.kind == "high" ? w >= 4 : w <= FacesOf(S, i) && !Rusted(S, i, w - 1);
         }
         public static bool Flip(State S, int i)
@@ -623,9 +642,10 @@ namespace DiceKnight
             if (vals.Count == 0 || at == Def && (S.noDef || Has(S, "oath"))) return new Power { val = 0, tag = vals.Count == 0 || S.noDef ? "" : ComboAt(S, at).tag, mult = 1 };   // 광전사의 맹세: 방어칸 방어 0
             bool atk = at != Def;
             var c = ComboAt(S, at); int bse = 0, n = 0, sum = 0; bool key2 = false;
+            Die only = !atk && Has(S, "onehand") ? S.dice.Where(d => d.at == Def && !d.rusty).OrderByDescending(d => d.v).FirstOrDefault() : null;   // 한 손 방패: 방어칸은 가장 큰 주사위 하나만
             foreach (var d in S.dice)
             {
-                if (d.at != at || d.rusty) continue; n++; int v = d.v; var mk = d.mark; sum += d.v;
+                if (d.at != at || d.rusty || only != null && d != only) continue; n++; int v = d.v; var mk = d.mark; sum += d.v;
                 if (mk != null && mk.type == "shield" && !atk) v = v * 2 + (mk.lv >= 2 ? 2 : 0);   // 방패: 방어칸에서 2배
                 if (mk != null && mk.type == "forge") v += mk.lv;                                  // 벼림: +1/+2
                 if (mk != null && mk.type == "key" && mk.lv >= 2) key2 = true;
@@ -705,7 +725,7 @@ namespace DiceKnight
             var r = new Calc(); if (i < 0 || i >= S.dice.Count) return r; var d = S.dice[i];
             string MkName(Mark m) => (m.type == "forge" ? "벼림" : m.type == "shield" ? "방패" : m.type == "key" ? "열쇠" : m.type) + (m.lv >= 2 ? " Lv" + m.lv : "");
             void Src(string id, string title, string fx) { r.tag = title; r.relics.Add(id != null && RelicOrBoon(id) != null ? id : "die"); if (fx != null) r.lines.Add(fx); }   // "die": 그림 없는 증강 주사위 = 글자 타일
-            if (d.curse) Src(null, "저주 주사위", "잠긴 채 " + d.v + " 고정 (적 저주)");
+            if (d.curse) Src(null, "저주 주사위", "잠긴 채 " + d.v + " 고정 (적 저주)"); if (d.pin) Src(Has(S, "pact") && !d.bonus ? "pact" : "stubborn", "묶인 주사위", "다시 굴릴 수 없다");
             else if (d.shadow) Src("shadow", "따라쟁이 주사위", "가장 낮은 눈을 그대로 따라 한다 (리롤 때 다시 따라 함)");
             else if (d.kind == "joker") Src(null, "조커 주사위", "족보 판정에서 아무 눈이 된다. 합은 굴린 눈");
             else if (d.kept) Src("pouch", "쌈지 주사위", "지난 턴 남긴 가장 큰 눈 " + d.v + " 고정");
@@ -822,7 +842,7 @@ namespace DiceKnight
         // 다음 충전까지 필요한 처치 수 (사냥 나팔: 층마다 첫 충전은 2)
         public static int KillsNeed(State S) => Has(S, "horn") && !S.hornDone ? KillsPer(S) - 1 : KillsPer(S);
         // 모든 스킬: 최대 1충전, 3처치마다 1 (사용자 2026-12-20)
-        public static int ChargeCap(State S) => Math.Min(ChargeMax, Ch(S).charges + S.chargeUp);   // 캐릭터별 최대 충전 (기본 1, 도적·도박사·폭풍술사 2)   // 엘리트 보상으로 +1씩 (HUD 결정 칸이 3개라 3까지)
+        public static int ChargeCap(State S) => Has(S, "vowsilence") ? 0 : Math.Min(ChargeMax, Ch(S).charges + S.chargeUp + (Has(S, "backlash") ? 1 : 0));   // 침묵의 서약 0 · 마력 반동 +1   // 캐릭터별 최대 충전 (기본 1, 도적·도박사·폭풍술사 2)   // 엘리트 보상으로 +1씩 (HUD 결정 칸이 3개라 3까지)
         public const int ChargeMax = 3;
         public static int KillsPer(State S) => KillsPerCharge;
         static void OnKill(State S, int c, List<Ev> ev)
@@ -853,6 +873,7 @@ namespace DiceKnight
         // 회복 공통: 백팔 염주는 시도한 양(넘친 양 포함, overflow=false면 실제 양)을 모은다
         static int Heal(State S, int amt, bool overflow, List<Ev> ev)
         {
+            if (Has(S, "stoneheart")) return 0;   // 돌 심장: 전투 중 회복 금지 (휴식·물약·막 이동은 Heal을 거치지 않는다)
             int h = Math.Max(0, Math.Min(amt, S.max - S.hp)); S.hp += h;
             if (Has(S, "beads") && !S.beadsFiring) S.healPool += overflow ? amt : h;
             if (ev != null) ev.Add(new Ev { k = "mend", v = h }); return h;
@@ -867,6 +888,7 @@ namespace DiceKnight
         // 도박사 스킬: 조커 주사위 하나를 지금 트레이로 (족보 판정에서 아무 눈, 합은 굴린 눈). 칸에 놓아 쓸 때까지 다음 턴에도 남는다
         public static bool UseJoker(State S)
         {
+            if (Has(S, "vowsilence")) return false;
             if (Ch(S).skill == "reroll") { if (S.charge <= 0) return false; S.charge--; S.rerolls++; S.skillOn = "reroll"; return true; }   // 도박사 스킬 한 번 더: 바로 리롤 +1
             if (Ch(S).skill != "joker" || S.charge <= 0 || S.dice.Count >= DiceCap) return false;
             S.charge--; S.jokers++; S.skillOn = "joker"; S.dice.Add(NewJoker(S)); return true;
@@ -992,7 +1014,7 @@ namespace DiceKnight
         static void Spike(State S, int c, List<Ev> ev) { if (!Has(S, "spike")) return; var m = S.cols[c][0]; if (m.shield) { m.shield = false; ev.Add(new Ev { k = "shield", c = c }); return; } int d = Math.Min(6, m.hp - 1); if (d > 0) { m.hp -= d; ev.Add(new Ev { k = "spike", c = c, v = d }); } }
 
         // 스킬 (빙결/혼란/회복): 3킬마다 1충전. 켜고 턴을 끝내면 이번 적 턴에 발동
-        public static bool ToggleFreeze(State S) { if (S.freeze) S.freeze = false; else if (S.charge > 0 && !InstantSkill(Ch(S).skill)) S.freeze = true; return S.freeze; }
+        public static bool ToggleFreeze(State S) { if (Has(S, "vowsilence")) return S.freeze = false; if (S.freeze) S.freeze = false; else if (S.charge > 0 && !InstantSkill(Ch(S).skill)) S.freeze = true; return S.freeze; }
 
         // 소환 (T.summonMax 마리까지). Ev summon: c = 소환된 열, v = 소환한 몬스터의 열 (연출이 시전자를 찾는다)
         static void Summon(State S, MonDef T, int src, List<Ev> ev) { if (T.summonMax == 0 || S.cols.Sum(x => x.Count(y => y.t == T.summon && y.noScrap)) < T.summonMax) { int o2 = SlotFor(S, T.summon, false); if (o2 >= 0) { var sm = Mk(T.summon, S.stage, S); sm.noScrap = true; S.cols[o2].Add(sm); ev.Add(new Ev { k = "summon", c = o2, v = src, t = T.summon }); } } }
@@ -1176,11 +1198,11 @@ namespace DiceKnight
 
         // 제안: 카드마다 등급을 먼저 뽑고(층별 확률, RareOdds·LegendOdds) 그 등급에서 하나 (그 등급이 바닥나면 한 등급 아래, 다 없으면 남은 전체).
         // 빌드 끌림: 가진 유물과 대표 태그가 같은 후보가 그 등급에 있으면 30%로 그 안에서. 난수는 제안 전용 시드 (design/relics-50.md 0-4)
-        public static List<RelicDef> Offer(State S, int n = 3)   // n: 큰 보물상자 5 (Core/Chest.cs)
+        public static List<RelicDef> Offer(State S, int n = 3, double cost = 0)   // n: 큰 보물상자 5 (Core/Chest.cs). cost: 한 칸을 대가 유물로 바꿀 확률 (0이면 난수를 더 안 쓴다)
         {
             bool capped = BaseDice(S) >= DiceCap; int extra = S.relics.Sum(id => DiceGive.TryGetValue(id, out var g) ? g : 0);
-            var pool = RELICS.Where(r => !Has(S, r.id) && !S.tossed.Contains(r.id) && Act(S.stage) >= r.act && (r.cond == null || r.cond(S)) && !(DiceGive.TryGetValue(r.id, out var g) && (capped || extra + g > DiceGiveMax))).ToList(); var o = new List<RelicDef>();
-            var owned = S.relics.Select(id => RELICS.Concat(UNIQUE).FirstOrDefault(x => x.id == id)?.tag).Where(t => t != null && t != "대응" && t != "성장" && t != "주사위").ToList();
+            var pool = RELICS.Where(r => !IsCost(r) && !Has(S, r.id) && !S.tossed.Contains(r.id) && Act(S.stage) >= r.act && (r.cond == null || r.cond(S)) && !(DiceGive.TryGetValue(r.id, out var g) && (capped || extra + g > DiceGiveMax))).ToList(); var o = new List<RelicDef>();
+            var owned = S.relics.Select(id => RELICS.Concat(UNIQUE).FirstOrDefault(x => x.id == id)?.tag).Where(t => t != null && t != "대응" && t != "성장" && t != "주사위" && t != "대가").ToList();
             var tags = new HashSet<string>(OfferPullTop > 0 ? owned.GroupBy(t => t).OrderByDescending(g => g.Count()).Take(OfferPullTop).Select(g => g.Key) : owned);   // 가장 많이 가진 태그 OfferPullTop개 쪽으로 (동률은 먼저 얻은 순)
             double rare = RareOdds(S.stage), leg = LegendOdds(S.stage);
             while (o.Count < n && pool.Count > 0)
@@ -1190,10 +1212,15 @@ namespace DiceKnight
                 var near = tier.Where(x => tags.Contains(x.tag)).ToList(); if (near.Count > 0 && ORnd(S) < OfferPull) tier = near;
                 var p = tier[(int)Math.Floor(ORnd(S) * tier.Count)]; o.Add(p); pool.Remove(p);
             }
+            if (cost > 0 && o.Count > 0 && S.relics.Count(id => IsCost(Relic(id))) < CostMax)   // 대가 칸: 가장 낮은 등급 카드 한 장을 대가 유물로
+            {
+                var cp = RELICS.Where(r => IsCost(r) && !Has(S, r.id) && !S.tossed.Contains(r.id) && Act(S.stage) >= r.act && (r.cond == null || r.cond(S)) && !(DiceGive.TryGetValue(r.id, out var g) && (capped || extra + g > DiceGiveMax))).ToList();
+                if (cp.Count > 0 && ORnd(S) < cost) { int lo = o.Min(x => x.rar), ix = o.FindLastIndex(x => x.rar == lo); o[ix] = cp[(int)Math.Floor(ORnd(S) * cp.Count)]; }
+            }
             return o;
         }
         // 유물 재편 (2026-12-26, relic-redesign/plan.md): 주사위를 늘리는 유물은 런 전체 +2개까지만 제안. 끌림 = 가진 태그 쪽으로 기울 확률
-        static readonly Dictionary<string, int> DiceGive = new Dictionary<string, int> { { "fourth", 1 }, { "shadow", 1 }, { "tiny", 1 }, { "bigdie", 1 }, { "oath", 2 } };
+        static readonly Dictionary<string, int> DiceGive = new Dictionary<string, int> { { "fourth", 1 }, { "shadow", 1 }, { "tiny", 1 }, { "bigdie", 1 }, { "oath", 2 }, { "stubborn", 1 }, { "fleshdie", 1 }, { "vowsilence", 1 } };
         public const int DiceGiveMax = 2;
         public static double OfferPull = .5; public static int OfferPullTop = 2;   // 50%·상위 2태그 (진행 중 정한 값, 사용자 확인 전)
         public static int Rarity(string id) => RELICS.Concat(UNIQUE).FirstOrDefault(r => r.id == id)?.rar ?? 0;
@@ -1201,13 +1228,13 @@ namespace DiceKnight
         // 첫 상점(0층)은 일반만, 뒤로는 층마다 조금씩 (사용자 2026-12-20): 희귀 5%+2%p/층 최대 35, 전설 1%+0.7%p/층 최대 12
         public static double RareOdds(int stage) => stage <= 0 ? 0 : Math.Min(35, 5 + 2.0 * (stage - 1));
         public static double LegendOdds(int stage) => stage <= 0 ? 0 : Math.Min(12, 1 + .7 * (stage - 1));
-        public static void PickRelic(State S, string id) { S.relics.Add(id); if (id == "grail") { S.max += 10; S.hp += 10; } if (id == "glasscannon") { S.max = Math.Max(1, S.max - 15); S.hp = Math.Min(S.hp, S.max); } }
+        public static void PickRelic(State S, string id) { S.relics.Add(id); CostPick(S, id); if (id == "grail") { S.max += 10; S.hp += 10; } if (id == "glasscannon") { S.max = Math.Max(1, S.max - 15); S.hp = Math.Min(S.hp, S.max); } }
         // 유물 교체: 고유 유물은 못 버린다. 버린 유물은 다시 제안되지 않는다 (성배 회복 반복 차단)
         public static bool SwapRelic(State S, string outId, string inId)
         {
             if (UNIQUE.Any(u => u.id == outId) || !S.relics.Remove(outId)) return false;
             S.tossed.Add(outId);
-            if (outId == "grail") { S.max -= 10; S.hp = Math.Min(S.hp, S.max); } if (outId == "glasscannon") S.max += 15;
+            if (outId == "grail") { S.max -= 10; S.hp = Math.Min(S.hp, S.max); } if (outId == "glasscannon") S.max += 15; CostDrop(S, outId);
             if (outId == "pouch") S.keep = 0; if (outId == "sandbag") S.carry = 0; if (outId == "loot") S.loot = 0; if (outId == "chase") S.chase = S.chaseNow = null; if (outId == "riposte") S.riposte = 0; if (outId == "hone") S.honeUp = 0; if (outId == "growcrown") S.crownUp = 0; S.rv.Remove(outId); S.rv.Remove(outId + ">");
             PickRelic(S, inId); return true;
         }

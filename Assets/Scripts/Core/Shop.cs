@@ -36,7 +36,7 @@ namespace DiceKnight
             // 칸 순서 고정 (사용자 2026-12-21, 2번은 12-22 스킬 충전 → 네잎클로버, 12-22 임시 주사위 빼고 3·4·5 유물): 1 물약 · 2 네잎클로버 · 3·4·5 유물
             S.shop.Add(new ShopItem { kind = "potion", id = "potion" });
             S.shop.Add(new ShopItem { kind = "clover", id = "clover" });
-            foreach (var r in Offer(S).Take(ShopRelics)) S.shop.Add(new ShopItem { kind = "relic", id = r.id });
+            foreach (var r in Offer(S, 3, CostShopPct).Take(ShopRelics)) S.shop.Add(new ShopItem { kind = "relic", id = r.id });
             Reprice(S); return S.shop;
         }
         public const int ShopRelics = 3;
@@ -79,7 +79,7 @@ namespace DiceKnight
         {
             if (!CanRerollShop(S)) return false;
             var keep = new HashSet<string>(S.shop.Where(x => x.kind == "relic").Select(x => x.id));
-            var fresh = new List<RelicDef>(); for (int t = 0; t < 4 && fresh.Count < ShopRelics; t++) foreach (var r in Offer(S)) if (!keep.Contains(r.id) && !fresh.Any(f => f.id == r.id)) fresh.Add(r);
+            var fresh = new List<RelicDef>(); for (int t = 0; t < 4 && fresh.Count < ShopRelics; t++) foreach (var r in Offer(S, 3, t == 0 ? CostShopPct : 0)) if (!keep.Contains(r.id) && !fresh.Any(f => f.id == r.id)) fresh.Add(r);
             if (fresh.Count == 0 && !S.shop.Any(x => !x.sold && x.kind == "die")) return false;   // 바꿀 것이 없으면 돈을 받지 않는다
             S.scrap -= ShopReroll; S.scrapSpent += ShopReroll; S.shopRerolls++;
             int k = 0;
@@ -127,7 +127,7 @@ namespace DiceKnight
             if (!CanSmithPay(S, kind)) return false; if (kind == SmithCarve) return true;
             int c = SmithCost(S, kind); S.scrap -= c; S.scrapSpent += c; S.smithStage = S.stage; S.smithKind = kind; S.smithDone = false; if (S.shop != null) S.shopBought = true; return true;
         }
-        public static int CarveRunCost(State S, int i) { int f = NextRunFace(S, i); return f <= FaceCap(S) ? SmithCost(S, SmithCarve) : -1; }   // 새기기 한 번 값. -1 = 더 못 새긴다 (다 새겼거나 1막의 눈 6)
+        public static int CarveRunCost(State S, int i) { if (Has(S, "lastcarve")) return -1; int f = NextRunFace(S, i); return f <= FaceCap(S) ? SmithCost(S, SmithCarve) : -1; }   // 새기기 한 번 값. -1 = 더 못 새긴다 (다 새겼거나 1막의 눈 6)
         public static int FaceCap(State S) => Act(S.paidStage == S.stage ? S.stage + 1 : S.stage) == 0 ? 5 : 6;   // 눈 6은 2막부터 (사용자 2026-12-19: 빌드가 1막에서 끝나지 않게). 1막 보스를 깬 뒤 쉼터(층 쇠조각 지급됨)부터는 새길 수 있다
         public static bool CanCarveRun(State S, int i) { int c = CarveRunCost(S, i); return c >= 0 && S.scrap >= c && !SmithTied(S, SmithEnch); }
         public static bool CarveRun(State S, int i)

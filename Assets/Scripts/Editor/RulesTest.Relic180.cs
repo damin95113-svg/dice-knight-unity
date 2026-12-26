@@ -15,8 +15,8 @@ public static partial class RulesTest
         int f0 = fails; State S; List<Ev> ev;
         // 목록: 176종 (제안 170 + 고유 6; 거북이 등딱지·성벽 문장·외로운 방패·최후의 벽은 방어 배수 삭제로 뺐다 2026-12-20), 아이디 중복 없음, 설명·이름 있음
         var all = R.RELICS.Concat(R.UNIQUE).ToList();
-        A(all.Count == 147 && all.Select(r => r.id).Distinct().Count() == 147 && all.All(r => r.name != "" && r.desc != ""), "147 relics (재편 140 + 고유 7) " + all.Count);
-        A(all.Select(r => r.name).Distinct().Count() == 147, "names unique");
+        A(all.Count == 163 && all.Select(r => r.id).Distinct().Count() == 163 && all.All(r => r.name != "" && r.desc != ""), "163 relics (재편 140 + 대가 16 + 고유 7) " + all.Count);
+        A(all.Select(r => r.name).Distinct().Count() == 163, "names unique");
 
         // 곱적용 정비
         S = Play1(Fat(C(L("orc")), "halfstep", "lucky7"), (3, 0), (4, 0)); A(Lost(S) == 21, "small straight 1.5 + lucky7 1.5 -> 21 " + Lost(S));

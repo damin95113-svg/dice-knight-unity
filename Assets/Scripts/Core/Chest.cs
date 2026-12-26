@@ -13,8 +13,8 @@ namespace DiceKnight
         // 상점 제안과 같은 확률·조건으로 서로 다른 유물 3개 (남은 유물이 모자라면 그만큼). 보스 상자는 희귀 이상이 하나는 나올 때까지 다시 뽑는다
         public static List<RelicDef> ChestOffer(State S)
         {
-            var o = Offer(S);
-            if (ActEnd(S.stage)) for (int k = 0; k < 40 && o.All(r => r.rar == 0); k++) o = Offer(S);   // 40번: 희귀 이상을 이미 다 가졌으면 일반만 준다
+            double cost = ActEnd(S.stage) ? 1 : CostChestPct; var o = Offer(S, 3, cost);
+            if (ActEnd(S.stage)) for (int k = 0; k < 40 && o.All(r => r.rar == 0 || IsCost(r)); k++) o = Offer(S, 3, cost);   // 대가 유물은 희귀 보장을 대신하지 않는다   // 40번: 희귀 이상을 이미 다 가졌으면 일반만 준다
             return o;
         }
         public static int ChestGrade(List<RelicDef> items) => items.Count == 0 ? 0 : System.Math.Min(2, items.Max(r => r.rar));
@@ -26,7 +26,7 @@ namespace DiceKnight
         {
             bool bonus = BreakBonus(S, BreakChest);   // 쉼터 같은 눈 덤: 미믹 없이 큰 상자 (Core/Break.cs). 굴림 수는 같게 둬서 시드 흐름이 안 바뀐다
             bool mimic = ORnd(S) < MimicPct && !bonus; if (mimic) return new ChestRoll { items = new List<RelicDef>(), mimic = true };
-            bool big = ORnd(S) < BigPct || bonus; var r = Roll(Offer(S, big ? 5 : 3)); r.big = big; return r;
+            bool big = ORnd(S) < BigPct || bonus; var r = Roll(Offer(S, big ? 5 : 3, CostChestPct)); r.big = big; return r;
         }
         // 미믹 (사용자 2026-12-24): 쇠조각 MimicScrap을 내주거나(모자라면 못 고른다) 물려서 체력 MimicDmg (1 밑으로는 안 내려간다). 전투 없음
         public static bool MimicCanPay(State S) => S.scrap >= MimicScrap;

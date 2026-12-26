@@ -20,7 +20,47 @@ namespace DiceKnight
         static void Ashes(State S, List<Ev> ev) { for (int g = 0; RV(S, "ashes#") > 0 && g < 20; g++) { AddRV(S, "ashes#", -1); Burst(S, "ashes", -1, 4, ev, AllCols(S), true); } }
         static void Flash(List<Ev> ev, string id) { if (ev != null) ev.Add(new Ev { k = "relic", t = id }); }
         // 다음 턴으로 넘기는 값들 (턴 시작에 "id>" → "id")
-        static readonly string[] NextKeys = { "tripleroll", "rollsave", "rerollbank", "encore", "adrenaline" };
+        static readonly string[] NextKeys = { "tripleroll", "rollsave", "rerollbank", "encore", "adrenaline", "backlash" };
+
+        // ── 대가 유물 (relic-handicap/plan.md) ──
+        public const int CostMax = 3; public static double CostChestPct = .5, CostShopPct = .25;   // 런당 3개 · 엘리트/쉼터 상자 50% · 상점 25% (보스 상자 100%)
+        public static bool IsCost(RelicDef r) => r != null && r.tag == "대가";
+        public static int CostDice(State S) => (Has(S, "fleshdie") ? 1 : 0) + (Has(S, "vowsilence") ? 1 : 0);   // 살점 주사위·침묵의 서약: 영구 주사위 +1
+        static void PinDice(State S)   // 봉인된 계약: 1번 주사위는 굴러 나오지만 리롤에 끼지 않는다 (저주 주사위가 덮으면 저주가 먼저)
+        {
+            if (!Has(S, "pact")) return; int i = Math.Max(0, RV(S, "pact") - 1);
+            if (i < S.dice.Count && !S.dice[i].curse) { S.dice[i].pin = true; S.dice[i].locked = true; }
+        }
+        static void PactGain(State S)   // 2번 주사위부터 인챈트 없는 주사위 2개에 같은 종류 (2개로 발동 안 하는 종류는 이미 가졌을 때만). 제안 시드를 쓴다
+        {
+            SyncFaces(S); int n = OwnedDice(S), pin = 0;
+            if (S.ench == null) S.ench = new string[n]; else if (S.ench.Length < n) Array.Resize(ref S.ench, n);
+            SetRV(S, "pact", pin + 1);
+            var free = Enumerable.Range(0, n).Where(k => k != pin && S.ench[k] == null).Take(2).ToList(); if (free.Count < 2) return;
+            var kinds = ENCH.Where(e => EnchFirstNeed(e) <= 2 + EnchOwned(S, e)).ToList(); if (kinds.Count == 0) return;
+            string kind = kinds[(int)Math.Floor(ORnd(S) * kinds.Count)];
+            foreach (int k in free) S.ench[k] = kind;
+        }
+        static void CostPick(State S, string id)
+        {
+            if (id == "pact") PactGain(S);
+            if (id == "fleshdie") { S.max = Math.Max(1, S.max - 12); S.hp = Math.Min(S.hp, S.max); }
+            if (id == "vowsilence") { S.charge = 0; S.freeze = false; }
+            if (id == "stoneheart") { S.max += 20; S.hp += 20; }
+            if (id == "lastcarve") { SyncFaces(S); for (int i = 0; i < S.faces.Length; i++) S.faces[i] = Math.Min(6, S.faces[i] + 2); }
+        }
+        static void CostDrop(State S, string id)
+        {
+            if (id == "fleshdie") S.max += 12;
+            if (id == "stoneheart") { S.max -= 20; S.hp = Math.Min(S.hp, S.max); }
+        }
+        // 몹을 만들 때 (Mk 끝): 표시값 = 실제값
+        static void FxMk(State S, Mon m)
+        {
+            if (S == null || S.relics == null) return; var T = MON[m.t];
+            if (Has(S, "heavyblow") && !T.gold) m.armor += 2;
+            if (Has(S, "duel") && !T.boss && !T.elite && !T.gold) { m.hp = m.max = Math.Max(1, JsRound(m.hp * .75)); if (m.atk > 0) m.atk += Math.Max(1, JsRound(m.atk * .25)); }
+        }
         // 공격칸 배지의 배수 글자: 칸 최종 배수 + 기사의 방패 0.5. 족보가 없어도 배수가 1이 아니면 보인다 (예전엔 족보 칸만 보여서 방패 ×1.5가 페어 칸에 붙은 것처럼 보였다)
         public static double SlotMult(State S, int c) => PowerAt(S, c).mult + (KShieldCol(S) == c ? .5 : 0);
         public static string SlotTag(State S, int c)
@@ -57,6 +97,11 @@ namespace DiceKnight
             if (Has(S, "smallgiant") && Big(c.tag) && vals.Max() <= 3) cm += 2;                           // 작은 거인
             if (Has(S, "lastditch") && S.hp * 2 <= S.max) cm += .5;                                       // 배수진
             if (Has(S, "glasscannon")) cm += .5;                                                          // 유리 대포
+            if (Has(S, "oneshot")) cm += 1;                                                               // 단판 승부
+            if (Has(S, "hungryblade")) cm += .5;                                                          // 굶주린 검
+            if (Has(S, "heavyblow")) cm += .5;                                                            // 무거운 일격
+            if (Has(S, "meltcrown")) cm += Math.Max(0, 10 - RV(S, "meltcrown")) / 10.0;                   // 녹는 왕관: 층마다 −0.1
+            if (Has(S, "highbrow")) { if (c.tag == "페어") cm -= c.mult - 1; else if (Big(c.tag)) cm += 1.5; }   // 높은 안목
             if (Has(S, "junkhand") && cols.All(k => !Hand(ComboAt(S, k).tag))) cm += .5;                  // 꽝 패: 어느 칸에도 족보 없음
             if (Has(S, "allshake") && S.rerolls == 0 && S.rolled > 0) flat += 4;
             if (Has(S, "gambit")) cm += Math.Min(.5, .1 * S.rolled);
@@ -90,7 +135,7 @@ namespace DiceKnight
         }
 
         // ── 한 턴 주사위 수 가산 (턴 시작 판정) ──
-        static int FxDice(State S) => (Has(S, "sparedie") && S.hp * 2 <= S.max ? 1 : 0) + (Has(S, "finaldie") && S.turn <= 1 ? 1 : 0);
+        static int FxDice(State S) => (Has(S, "sparedie") && S.hp * 2 <= S.max ? 1 : 0) + (Has(S, "finaldie") && S.turn <= 1 ? 1 : 0) + (Has(S, "declare") && S.turn <= 1 ? 2 : 0);
 
         // ── 턴 시작 (StartTurn 끝): 다음 턴 값 옮기기, 리롤·방어 ──
         static void FxTurnStart(State S)
@@ -101,6 +146,7 @@ namespace DiceKnight
             if (Has(S, "thinice") && S.hp * 2 <= S.max) S.block += 3;                                     // 살얼음판
             if (Has(S, "openguard") && S.turn == 1) S.block += 10;
             if (Has(S, "tempered")) S.block += RV(S, "tempered#");
+            if (Has(S, "oneshot") || RV(S, "backlash") > 0) S.rerolls = 0;                               // 단판 승부 · 마력 반동 (스킬 쓴 다음 턴)
         }
 
         // ── 층 시작 (StartStage, 첫 StartTurn 전) ──
@@ -108,6 +154,8 @@ namespace DiceKnight
         {
             foreach (var k in new[] { "tempered#", "scars", "secondwind#", "stall#", "rerollbank#", "tumble#", "refund#", "fang#", "coil#", "vampF#", "exact#", "meditate#", "plumb#", "ashes#" }) SetRV(S, k, 0);
             if (Has(S, "quickcharge") && S.charge < ChargeCap(S)) S.charge++;
+            if (Has(S, "hungryblade")) S.hp = Math.Max(1, S.hp - 3);                                     // 굶주린 검
+            if (Has(S, "declare")) foreach (var col in S.cols) foreach (var m in col) m.cd = Math.Max(1, m.cd - 1);   // 선전포고
         }
 
         // ── 처치 (Hit 안, OnKill 뒤) ──
@@ -120,6 +168,7 @@ namespace DiceKnight
             if (Has(S, "plague") && (m.psn > 0 || RV(S, "psnTick") > 0)) foreach (int n in new[] { c - 1, c + 1 }) { var f = Front(S, n); if (f != null && f != m) { f.psn = Math.Max(f.psn, VenomTurns); Flash(ev, "plague"); } }   // 돌림병
             if (Has(S, "ashes") && (m.burn > 0 || RV(S, "burnTick") > 0)) AddRV(S, "ashes#", 1);          // 잿더미: 해결 끝에 터진다
             if (Has(S, "fame") && MON[m.t].boss) { AddRV(S, "fame", 1); Flash(ev, "fame"); }
+            if (Has(S, "lateegg") && MON[m.t].boss && RV(S, "lateegg") == 0) { SetRV(S, "lateegg", 1); Flash(ev, "lateegg"); }   // 용의 알 부화
             if (Has(S, "firecracker") && S.fxQ != null) S.fxQ.Add(c);
         }
 
@@ -133,6 +182,7 @@ namespace DiceKnight
             if (Has(S, "meteor")) { int sixes = S.dice.Count(d => d.at >= 0 && !d.rusty && d.v == 6); if (sixes >= 2) Burst(S, "meteor", -1, 5 * sixes, ev, AllCols(S), true); }
             if (S.skillOn != null)
             {
+                if (Has(S, "backlash")) SetRV(S, "backlash>", 1);   // 마력 반동: 다음 턴 리롤 0
                 if (Has(S, "meditate") && RV(S, "meditate#") < 1) { AddRV(S, "meditate#", 1); Heal(S, 2, false, ev); Flash(ev, "meditate"); }   // 층당 1회
             }
             if (S.fxQ != null) { for (int i = 0; i < S.fxQ.Count && i < 3; i++) Burst(S, "firecracker", S.fxQ[i], 3, ev, new[] { S.fxQ[i] - 1, S.fxQ[i] + 1 }); S.fxQ = null; }
@@ -185,6 +235,7 @@ namespace DiceKnight
         // ── 층을 깼을 때 (NextStage, 다음 층으로 넘어가기 전) ──
         static void FxClear(State S)
         {
+            if (Has(S, "meltcrown")) AddRV(S, "meltcrown", 1);
         }
     }
 }
