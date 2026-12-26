@@ -38,7 +38,7 @@ namespace DiceKnight
         public static bool GimBlock(State S, int c, Mon m, int d, bool exact, List<Ev> ev)
         {
             var T = MON[m.t];
-            if (T.phase && m.cd >= 2) { ev.Add(new Ev { k = "miss", c = c, t = "무형" }); return true; }
+            if (T.phase && m.cd >= 2 && !(T.spells != null && m.dph > 0)) { ev.Add(new Ev { k = "miss", c = c, t = "무형" }); return true; }
             if (T.tough > 0 && d < T.tough && !exact && d < m.hp) { ev.Add(new Ev { k = "miss", c = c, t = "튕김 <" + T.tough }); return true; }
             return false;
         }
@@ -111,7 +111,7 @@ namespace DiceKnight
         public static string BadgeGim(Mon m)
         {
             var T = MON[m.t];
-            if (T.phase) return m.cd >= 2 ? "무형" : "실체";
+            if (T.phase && !(T.spells != null && m.dph > 0)) return m.cd >= 2 ? "무형" : "실체";   // 흑마법 보스(창백한 왕비)는 1페이즈만 무형
             if (T.tough > 0) return "껍질 " + T.tough;
             if (T.undying) return (m.gx & 1) == 0 ? "불사" : null;
             if (T.twin) return "쌍둥이";
