@@ -15,7 +15,9 @@ namespace DiceKnight
         // ── 기믹 상수 ──
         // KegBlast → balance/balance.json boss45
         public const int MirrorMax = 10;   // 거울 기사: 되돌리는 피해 상한
-        public static int KegBlastOf() => Math.Max(1, MON["keg"].hp * KegBlast);   // 폭발은 막 체력 배수와 무관한 고정 값 (배수를 내려도 "보스 옆에서 터뜨린다"는 수가 줄지 않게)
+        public static int KegBlastOf() => Math.Max(1, MON["keg"].hp * KegBlast);   // 폭발 기본값: 막 체력 배수와 무관한 고정 값 (1·2막의 모든 적, 그리고 어느 막이든 엘리트·보스에게)
+        // 3막부터(체력 배수가 큰 막) 일반 몹에게는 KegBlastLate: 60 으로는 쥐·임프만 죽어 "옆에서 터뜨린다"는 수가 사라진다 (2026-12-26 기믹 배치)
+        public static int KegBlastOf(State S, Mon target) => target != null && !MON[target.t].boss && !MON[target.t].elite && !MON[target.t].royal && Act(S.stage) >= 2 && KegBlastLate > 0 ? KegBlastLate : KegBlastOf();
 
         public static string Kin(Mon m) => MON[m.t].kin ?? m.t;   // 엘리트·보스 바리에이션: kin 이 있으면 그 몹의 기믹을 그대로 쓴다 (예: 감시탑장 kin watcher)
         static bool Is(Mon m, string id) => m != null && Kin(m) == id;
@@ -47,8 +49,8 @@ namespace DiceKnight
         {
             if (Is(m, "keg") && blastDepth < 4)   // 화약 고블린: 양옆 열 맨 앞 적에게 고정 피해 KegBlastOf (유물 피해: 방어도·룬·보호막은 그대로, 연쇄는 4번까지)
             {
-                int bv = KegBlastOf(); blastDepth++; ev.Add(new Ev { k = "blast", c = c, v = bv });
-                foreach (int n in new[] { c - 1, c + 1 }) if (n >= 0 && n < S.cols.Count && S.cols[n].Count > 0 && !Held(S, n)) Hit(S, n, bv, false, ev);
+                blastDepth++; ev.Add(new Ev { k = "blast", c = c, v = KegBlastOf(S, m) });
+                foreach (int n in new[] { c - 1, c + 1 }) if (n >= 0 && n < S.cols.Count && S.cols[n].Count > 0 && !Held(S, n)) Hit(S, n, KegBlastOf(S, S.cols[n][0]), false, ev);
                 blastDepth--;
             }
             if (Is(m, "mirror") && dice && !exact && over > 0) Reflect(S, c, over, ev);   // 거울 기사: 넘친 피해를 되돌린다 (퍼펙트면 없음)

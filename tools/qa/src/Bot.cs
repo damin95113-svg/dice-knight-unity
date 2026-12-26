@@ -35,7 +35,7 @@ namespace DkQa
 
     public class TurnLog
     {
-        public int floor, turn, hp0, hp1, max, block, threat, dealt, kills, perfects, rerolls, rerollsLeft, evals, charge0, charge1;
+        public string form; public int floor, turn, hp0, hp1, max, block, threat, dealt, kills, perfects, rerolls, rerollsLeft, evals, charge0, charge1;
         public bool perfAvail, perfTaken, parryAvail, parry, skill, skillAvail, cleared;
         public string dice0, dice1, place, skillName; public List<string> keeps = new List<string>(); public List<string> hits = new List<string>();
         public double gainReroll, auditReroll = -1, auditPlace = -1, ms, msReroll; public int expanded;

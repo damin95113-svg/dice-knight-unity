@@ -63,6 +63,38 @@ public static partial class RulesTest
           S.dice = D((6, 0), (6, 0)); R.ResolvePlayer(S); R.ResolveEnemies(S); A(S.cols[0].Count == 1 && S.cols[0][0].t == "ambusher" && S.cols[0][0].cd == 1, "ambusher strikes next turn on arrival " + (S.cols[0].Count > 0 ? S.cols[0][0].cd : -1)); }
         // 시계공은 판 위에 하나만 (3막부터)
         { var S2 = One(C(L("clockwright"), L(), L())); S2.stage = 12; A(!R.CanPlace(S2, 1, "clockwright", false), "one clockwright at a time from act 3"); }
+        // 기믹 배치 (표 stages.forms, Core/Placement.cs): 층 시작에 짠 배치 하나가 그대로 서고, 나머지 열은 앞줄 하나씩
+        {
+            int withForms = 0;
+            for (int st = 0; st < R.STAGES.Length; st++)
+            {
+                var G = R.STAGES[st]; if (G.forms == null || G.forms.Length == 0) continue; withForms++;
+                var seen = new HashSet<string>(); int hpSum = 0, nSum = 0, N = 60;
+                for (int seed = 1; seed <= N; seed++)
+                {
+                    var S = R.NewGame(seed); S.stage = st; R.StartStage(S);
+                    A(S.form != null && S.formMask != null, "form placed on floor " + (st + 1)); if (S.form == null) continue; seen.Add(S.form);
+                    string f = G.forms.First(x => R.FormName(x) == S.form); var lanes = R.FormLanes(f); int at = System.Array.IndexOf(S.formMask, true);
+                    string Got(int c) => string.Join(">", S.cols[c].Select(m => m.t));
+                    string Want(int i) => string.Join(">", lanes[i].Split('>').Select(R.FormId));
+                    bool fwd = true, rev = true;
+                    for (int i = 0; i < lanes.Length; i++) { if (lanes[i] == "-") continue; if (at + i >= S.cols.Count || Got(at + i) != Want(i)) fwd = false; int j = lanes.Length - 1 - i; if (at + j >= S.cols.Count || at + j < 0 || Got(at + j) != Want(i)) rev = false; }
+                    A(fwd || rev, "form lanes stand as authored on floor " + (st + 1) + " (" + S.form + ")");
+                    for (int c = 0; c < S.cols.Count; c++) if (!S.formMask[c] && c != S.bossCol) A(S.cols[c].Count <= 1, "free lanes get one front mob at most, floor " + (st + 1) + " lane " + c + " has " + S.cols[c].Count);
+                    hpSum += S.cols.Sum(c => c.Sum(m => m.hp)) + S.reinf.Sum(t => R.Mk(t, st, S).hp); nSum += S.cols.Sum(c => c.Count) + S.reinf.Count;
+                }
+                A(seen.Count == G.forms.Length, "every form shows up on floor " + (st + 1) + ": " + seen.Count + "/" + G.forms.Length);
+                Debug.Log("FORMS floor " + (st + 1) + ": mobs " + (nSum / (double)N).ToString("0.0") + " total hp " + (hpSum / N));
+            }
+            A(withForms >= 8, "acts 2-3 normal floors carry formations: " + withForms);
+            { var S = R.NewGame(1); S.stage = 12; R.StartStage(S); S.cols.Clear(); for (int i = 0; i < 3; i++) S.cols.Add(new List<Mon>()); S.bossCol = -1; S.hold = new bool[3];
+              S.cols[0].Add(R.Mk("orc", 12, S)); S.cols[1].Add(R.Mk("keg", 12, S)); S.cols[2].Add(R.Mk("hex_weaver", 12, S)); S.cols[0][0].hp = S.cols[0][0].max = 400; S.cols[0][0].armor = 0; int e0 = S.cols[2][0].hp; S.cols[2][0].rune = 0; S.cols[2][0].armor = 0;
+              S.cols[1][0].hp = 1; S.dice = D((6, 1)); R.ResolvePlayer(S);
+              A(S.cols[0][0].hp == 400 - R.KegBlastLate, "act 3 keg blast on a normal mob = " + R.KegBlastLate + " (hp " + S.cols[0][0].hp + ")");
+              A(S.cols[2][0].hp == e0 - R.KegBlastOf(), "act 3 keg blast on an elite stays " + R.KegBlastOf() + " (" + e0 + " -> " + S.cols[2][0].hp + ")"); }
+            { var G = R.STAGES[12]; var keep = G.forms; G.forms = new[] { "t:oddeye|rat|oddeye*1" }; var S = R.NewGame(3); S.stage = 12; R.StartStage(S); G.forms = keep;
+              var od = S.cols.Where(c => c.Count > 0 && c[0].t == "oddeye").Select(c => c[0].mode).OrderBy(x => x).ToArray(); A(od.Length == 2 && od[0] == 0 && od[1] == 1, "form suffix *1 sets the starting state (odd + even oddeye)"); }
+        }
         // 파갑: 일반 몹(파성추)은 방어칸 족보면 전부 막힌다, 족보가 아니면 절반
         { var S = One(C(L("rammer"))); var m = S.cols[0][0]; m.atk = 14; m.cd = 1; S.dice = D((6, DF), (5, DF), (3, DF)); R.ResolvePlayer(S); int h = S.hp; R.ResolveEnemies(S); A(h - S.hp == 7, "rammer vs no hand: half gets through " + (h - S.hp));
           var S2 = One(C(L("rammer"))); var m2 = S2.cols[0][0]; m2.atk = 14; m2.cd = 1; S2.dice = D((6, DF), (6, DF), (2, DF)); R.ResolvePlayer(S2); h = S2.hp; R.ResolveEnemies(S2); A(h == S2.hp, "rammer vs a pair in defense: fully blocked " + (h - S2.hp)); }

@@ -61,9 +61,9 @@ public static partial class RulesTest
                 A(n <= p.Value.boardMax, $"boardMax {p.Key} {seed}/{st} {n}");
             }
             var tw = Enumerable.Range(0, S.cols.Count).Where(c => S.cols[c].Any(m => m.t == "twin")).ToList();
-            if (tw.Count == 2) { pairsN++; if (System.Math.Abs(tw[0] - tw[1]) != 1) apart++; }
+            if (tw.Count == 2 && S.form == null) { pairsN++; if (System.Math.Abs(tw[0] - tw[1]) != 1) apart++; }
         }
-        A(apart * 5 <= pairsN,   /* 쌍둥이는 지금 어느 층 풀에도 없다 (4·5막 폐지, 2·3막 배치 때 다시 본다) */ $"twins mostly adjacent {pairsN - apart}/{pairsN}");
+        A(apart * 5 <= pairsN,   /* 쌍둥이는 지금 풀에 없고 기믹 배치(14층 "사슬과 화약")로만 선다: 짠 배치는 여기서 세지 않는다 */ $"twins mostly adjacent {pairsN - apart}/{pairsN}");
         // 선호 열: 가장자리
         { var S = One(C(L(), L(), L(), L(), L())); int c = R.SlotFor(S, "rift", false); A(c == 0 || c == 4, "rift edge lane " + c); }
         Debug.Log("gimmick tests " + (fails == f0 ? "ok" : "FAIL " + (fails - f0)));

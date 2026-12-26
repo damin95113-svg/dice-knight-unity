@@ -120,7 +120,7 @@ namespace DkQa
         static TurnLog Turn(State S, Bot bot, RunLog L, TextWriter tw)
         {
             var sw = Stopwatch.StartNew(); long e0 = bot.Evals;
-            var T = new TurnLog { floor = S.stage + 1, turn = S.turn, hp0 = S.hp, max = S.max, charge0 = S.charge, dice0 = Dice(S), rerolls = S.rerolls };
+            var T = new TurnLog { form = S.form, floor = S.stage + 1, turn = S.turn, hp0 = S.hp, max = S.max, charge0 = S.charge, dice0 = Dice(S), rerolls = S.rerolls };
             var C = bot.C;
             if (R.Ch(S).skill == "joker") while (S.charge > 0 && R.UseJoker(S)) { T.skill = true; T.skillName = "joker"; L.chargesUsed++; }
             bool audit = C.Audit > 0 && new Random(S.seed ^ S.turn).NextDouble() < C.Audit;
@@ -244,7 +244,7 @@ namespace DkQa
         static string B(bool b) => b ? "true" : "false";
         static string D(double d) => d.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture);
         public static string TurnLine(int seed, string ch, TurnLog t) =>
-            $"{{\"seed\":{seed},\"ch\":{Esc(ch)},\"floor\":{t.floor},\"turn\":{t.turn},\"hp0\":{t.hp0},\"hp1\":{t.hp1},\"max\":{t.max},\"dice0\":{Esc(t.dice0)},\"dice1\":{Esc(t.dice1)},\"keeps\":{Arr(t.keeps)},\"rerolls\":{t.rerolls},\"left\":{t.rerollsLeft},\"place\":{Esc(t.place)},\"skill\":{Esc(t.skill ? t.skillName : null)},\"skillAvail\":{B(t.skillAvail)},\"dealt\":{t.dealt},\"kills\":{t.kills},\"perf\":{t.perfects},\"perfAvail\":{B(t.perfAvail)},\"parry\":{B(t.parry)},\"parryAvail\":{B(t.parryAvail)},\"block\":{t.block},\"threat\":{t.threat},\"hits\":{Arr(t.hits)},\"cleared\":{B(t.cleared)},\"aR\":{D(t.auditReroll)},\"aP\":{D(t.auditPlace)},\"evals\":{t.evals},\"ms\":{D(t.ms)},\"msR\":{D(t.msReroll)},\"x2\":{t.expanded}}}";
+            $"{{\"seed\":{seed},\"ch\":{Esc(ch)},\"floor\":{t.floor},\"turn\":{t.turn},\"hp0\":{t.hp0},\"hp1\":{t.hp1},\"max\":{t.max},\"dice0\":{Esc(t.dice0)},\"dice1\":{Esc(t.dice1)},\"keeps\":{Arr(t.keeps)},\"rerolls\":{t.rerolls},\"left\":{t.rerollsLeft},\"place\":{Esc(t.place)},\"skill\":{Esc(t.skill ? t.skillName : null)},\"skillAvail\":{B(t.skillAvail)},\"dealt\":{t.dealt},\"kills\":{t.kills},\"perf\":{t.perfects},\"perfAvail\":{B(t.perfAvail)},\"parry\":{B(t.parry)},\"parryAvail\":{B(t.parryAvail)},\"block\":{t.block},\"threat\":{t.threat},\"hits\":{Arr(t.hits)},\"cleared\":{B(t.cleared)},\"aR\":{D(t.auditReroll)},\"aP\":{D(t.auditPlace)},\"evals\":{t.evals},\"ms\":{D(t.ms)},\"msR\":{D(t.msReroll)},\"x2\":{t.expanded},\"form\":{Esc(t.form)}}}";
         public static string RunLine(RunLog r) =>
             $"{{\"seed\":{r.seed},\"ch\":{Esc(r.ch)},\"result\":{Esc(r.result)},\"win\":{B(r.win)},\"floor\":{r.floor},\"hp\":{r.hp},\"max\":{r.max},\"turns\":{r.turns},\"killer\":{Esc(r.killer)},\"error\":{Esc(r.error)},\"relics\":{Arr(r.relics)},\"faces\":{IArr(r.faces ?? new int[0])},\"picks\":{Arr(r.picks)},\"breaks\":{Arr(r.breaks)},\"hpByFloor\":{IArr(r.hpByFloor)},\"turnsByFloor\":{IArr(r.turnsByFloor)},\"lossByFloor\":{IArr(r.lossByFloor)},\"scrap\":{r.scrapEarned},\"perfects\":{r.perfects},\"perfAvail\":{r.perfAvail},\"perfTaken\":{r.perfTaken},\"parryAvail\":{r.parryAvail},\"parries\":{r.parries},\"chargesGot\":{r.chargesGot},\"chargesUsed\":{r.chargesUsed},\"rerollsUsed\":{r.rerollsUsed},\"rerollsHad\":{r.rerollsHad},\"auditR\":{D(r.auditN == 0 ? -1 : r.auditRerollSum / r.auditN)},\"auditP\":{D(r.auditPN == 0 ? -1 : r.auditPlaceSum / r.auditPN)},\"evals\":{r.evals},\"cpu\":{D(r.cpu)},\"ms\":{D(r.ms)}}}";
     }

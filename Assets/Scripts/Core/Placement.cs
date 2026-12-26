@@ -32,8 +32,40 @@ namespace DiceKnight
         public int first = 1, spacing = 3;
     }
 
+    // 기믹 배치 (사용자 2026-12-26 "플레이 서순에 신경써야되는 배치 … 기믹배치 활용해"): 층 표의 forms = 미리 짠 배치 후보.
+    // 한 줄 = "이름:열|열|열", 열은 왼쪽부터, 한 열 안은 앞에서 뒤로 '>' 로 잇고 빈 열은 '-'. 예) "화약 미끼:vampbat|keg|ghoul"
+    // 몹 뒤에 *N 을 붙이면 처음 상태(mode)를 N 으로 둔다 (홀짝 점쟁이 oddeye*1 = 짝수부터).
+    // 런마다 하나를 골라 층 시작에 먼저 세우고(좌우 뒤집기·열 위치는 난수), 그 값은 층 예산에서 뺀다.
+    // 처음 판의 나머지는 빈 열마다 앞줄 하나씩만 서고(짠 열에는 안 끼어든다), 남은 예산은 증원으로 온다
+    public partial class StageDef { public string[] forms; }
+    public partial class State { public string form; public bool[] formMask; }   // 이번 층에 선 기믹 배치 이름 (없으면 null) · 그 배치가 선 열
+
     public static partial class Rules
     {
+        public static string FormName(string f) { int k = f.IndexOf(':'); return k < 0 ? "" : f.Substring(0, k); }
+        public static string[] FormLanes(string f) => f.Substring(f.IndexOf(':') + 1).Split('|');
+        public static string FormId(string x) { int k = x.IndexOf('*'); return k < 0 ? x : x.Substring(0, k); }
+        // 층 시작: 기믹 배치 하나를 세운다. 선 마리 수를 돌려주고 b 에서 값을 뺀다. 배치 규칙(선호 열·판 위 최대 수)은 따르지 않는다: 짠 그대로 선다
+        static int PlaceForm(State S, StageDef G, ref int b)
+        {
+            S.form = null; S.formMask = null; if (G.forms == null || G.forms.Length == 0) return 0;
+            string f = PickR(S, G.forms); var lanes = FormLanes(f); if (Rnd(S) < .5) Array.Reverse(lanes);
+            var offs = Enumerable.Range(0, Math.Max(0, S.cols.Count - lanes.Length + 1)).Where(o => !lanes.Where((x, i) => x != "-" && o + i == S.bossCol).Any()).ToList();
+            if (offs.Count == 0) return 0;
+            int at = PickR(S, offs), n = 0; S.formMask = new bool[S.cols.Count];
+            for (int i = 0; i < lanes.Length; i++)
+            {
+                if (lanes[i] == "-") continue;
+                foreach (var x in lanes[i].Split('>'))
+                {
+                    string id = FormId(x); if (!MON.ContainsKey(id) || S.cols[at + i].Count >= S.rows) continue;
+                    var m = Mk(id, S.stage, S); if (id.Length < x.Length && int.TryParse(x.Substring(id.Length + 1), out int md)) m.mode = md;
+                    S.cols[at + i].Add(m); S.formMask[at + i] = true; b -= Place(id).pair ? MON[id].cost / 2 : MON[id].cost; n++;   /* 쌍으로 서는 몹은 풀에서 둘이 한 값이라 여기서는 반값씩 */
+                }
+            }
+            S.form = FormName(f); return n;
+        }
+
         public static readonly Dictionary<string, PlaceDef> PLACE = new Dictionary<string, PlaceDef>();
         static readonly PlaceDef NoRule = new PlaceDef();
         static void P(string id, PlaceDef p) => PLACE[id] = p;

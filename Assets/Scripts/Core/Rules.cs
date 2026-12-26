@@ -466,6 +466,7 @@ namespace DiceKnight
         {
             var ok = Enumerable.Range(0, S.cols.Count).Where(c => CanPlace(S, c, t, init, late)).ToList();
             if (ok.Count == 0) return -1;
+            if (init && S.formMask != null) { var free = ok.Where(c => !S.formMask[c] && S.cols[c].Count == 0).ToList(); if (free.Count == 0) free = ok.Where(c => !S.formMask[c]).ToList(); if (free.Count > 0) ok = free; }   /* 기믹 배치가 선 열에는 처음 판의 다른 몹이 끼어들지 않는다 (Core/Placement.cs) */
             var G = Stage(S.stage);
             if (G.wide > 0 && !Place(t).alone)   // 성긴 판: 찬 열 수가 wide에 닿았거나 뒷줄형이면 이미 선 열 안으로
             {
@@ -489,17 +490,18 @@ namespace DiceKnight
             var G = Stage(S.stage); var BS = BossOf(S, S.stage); S.pfloor = 0; S.pchain = 0; S.rows = G.rows; S.cols = new List<List<Mon>>(); for (int i = 0; i < G.cols; i++) S.cols.Add(new List<Mon>());
             S.bossCol = -1; S.reinf = new List<string>(); S.hold = new bool[G.cols];
             if (BS != null) { S.bossCol = G.cols >> 1; S.cols[S.bossCol].Add(Mk(BS, S.stage, S)); if (MON[BS].twin && MON[BS].boss && S.bossCol > 0) { var tw = Mk(BS, S.stage, S); tw.noScrap = true; S.cols[S.bossCol - 1].Add(tw); } }   /* 쌍둥이 보스: 옆 열에 한 몸 더 (보상은 한 번만) */   /* 바리에이션: 런마다 후보 중 하나 (Core/Variants.cs) */
-            int b = G.budget, placed = 0;
+            int b = G.budget, placed = PlaceForm(S, G, ref b);   /* 기믹 배치 (Core/Placement.cs, 표 stages.forms): 먼저 세우고 값은 예산에서 뺀다 */
+            int start = S.form == null ? G.start : placed + S.cols.Where((c, i) => i != S.bossCol && c.Count == 0).Count();   /* 기믹 배치 층: 처음 판 = 배치 + 빈 열마다 하나 */
             if (BS != null && MON[BS].royal) { b = 0; Rally(S, null); }   // 눈먼 왕: 일반 몹 대신 근위대 5명, 증원은 왕이 직접 부른다
             for (; ; )
             {
-                bool front = placed < G.start && (G.wide > 0 ? S.cols.Count(c => c.Count > 0) < G.wide : S.cols.Where((c, i) => i != S.bossCol && c.Count == 0).Any());
+                bool front = placed < start && (G.wide > 0 ? S.cols.Count(c => c.Count > 0) < G.wide : S.cols.Where((c, i) => i != S.bossCol && c.Count == 0).Any());
                 bool Used(string t) => G.once != null && G.once.Contains(t) && (S.reinf.Contains(t) || S.cols.Any(col => col.Any(m => m.t == t)));
                 var opts = G.pool.Where(t => MON[t].cost <= b && !Used(t) && !(front && (MON[t].back || MON[t].reinfOnly))).ToList();
                 if (opts.Count == 0) opts = G.pool.Where(t => MON[t].cost <= b && !Used(t)).ToList();
                 if (opts.Count == 0) break;
                 string pick = PickR(S, opts); b -= MON[pick].cost;
-                int c2 = placed < G.start ? SlotFor(S, pick, true) : -1;
+                int c2 = placed < start ? SlotFor(S, pick, true) : -1;
                 if (c2 < 0) S.reinf.Add(pick); else { S.cols[c2].Add(Mk(pick, S.stage, S)); placed++; if (Place(pick).pair) { int c3 = SlotFor(S, pick, true); if (c3 >= 0) { S.cols[c3].Add(Mk(pick, S.stage, S)); placed++; } } }   // 쌍으로 서는 몹 (표 place.pair): 짝은 예산 밖, 설 자리가 없으면 짝 없이
             }
             if (DarkOn) Inject(S);   // 예산 밖 끼워 넣기 (표 place.inject: 흑마법사·흑마녀). 난수 없이 층 번호로 번갈아, 증원 줄 앞쪽에 띄엄띄엄
