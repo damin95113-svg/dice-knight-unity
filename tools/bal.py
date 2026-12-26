@@ -66,16 +66,16 @@ CONSTS = [
     ('throw', 'TiltAmp', 'const double'), ('throw', 'LuckAmp', 'const double'), ('throw', 'LuckMax', 'const int'), ('throw', 'GaugeSec', 'const double'), ('throw', 'HitZone', 'const double'),
     ('chest', 'MimicPct', 'const double'), ('chest', 'BigPct', 'const double'), ('chest', 'MimicDmg', 'const int'), ('chest', 'MimicScrap', 'const int'),
     # 4·5막 엘리트·보스 패턴 (Core/Acts45.cs, 2026-12-26 패턴 재설계)
-    ('boss45', 'KegBlast', 'static int'), ('boss45', 'BellStart', 'static int'), ('boss45', 'BellStart2', 'static int'), ('boss45', 'BellDmg', 'static int'), ('boss45', 'BellP2Atk', 'static int'),
-    ('boss45', 'BellRewind', 'static int'), ('boss45', 'BellSummonMax', 'static int'), ('boss45', 'BellCapDiv', 'static int'), ('boss45', 'MirrorCapDiv', 'static int'),
-    ('boss45', 'WardenFloor', 'static int'), ('boss45', 'WardenGrow', 'static int'), ('boss45', 'WardenGrowMax', 'static int'), ('boss45', 'RiftStagger', 'static int'), ('boss45', 'RiftReopen', 'static int'),
-    ('boss45', 'FateK', 'static int'), ('boss45', 'FateAdd1', 'static int'), ('boss45', 'FateAdd2', 'static int'), ('boss45', 'FateAdd3', 'static int'), ('boss45', 'FateDoomDmg', 'static int'), ('boss45', 'FateStart3', 'static int'), ('boss45', 'FateSummonMax', 'static int'),
+    ('boss45', 'KegBlast', 'static int'), 
+    
+    
+    
 ]
 KIND = {n: k for _, n, k in CONSTS}
 SECTIONS = []
 for s, _, _ in CONSTS:
     if s not in SECTIONS: SECTIONS.append(s)
-ARRLEN = {'Act3HpX': 6, 'Act3AtkX': 6, 'ActAtkX': 5, 'EndlessBoss': 5, 'FaceCost': 7, 'RelicPrice': 3, 'RunFaces': 3, 'RunFaceCost': 7, 'ActHpX': 5, 'BossHpX': 5, 'MinDmgFrac': 5, 'QueueTick': 5, 'AtkFixMul': 5, 'ActMarkup': 5, 'CapDefX': 5, 'EveryCut': 5, 'ActFlat': 5, 'NormHpX': 5, 'NormAtkX': 5, 'EliteHp': 5, 'EliteAtk': 5, 'BossHp': 5, 'BossAtk': 5}
+ARRLEN = {'Act3HpX': 6, 'Act3AtkX': 6, 'ActAtkX': 3, 'EndlessBoss': 3, 'FaceCost': 7, 'RelicPrice': 3, 'RunFaces': 3, 'RunFaceCost': 7, 'ActHpX': 3, 'BossHpX': 3, 'MinDmgFrac': 3, 'QueueTick': 3, 'AtkFixMul': 3, 'ActMarkup': 3, 'CapDefX': 3, 'EveryCut': 3, 'ActFlat': 3, 'NormHpX': 3, 'NormAtkX': 3, 'EliteHp': 3, 'EliteAtk': 3, 'BossHp': 3, 'BossAtk': 3}
 
 # 필드 목록 (Rules.cs 클래스 정의와 같아야 한다. 새 필드를 코드에 넣으면 여기에도)
 MON_FIELDS = {'id': str, 'name': str, 'desc': str, 'hp': int, 'hp1': int, 'atkL': int, 'hp2': int, 'atk': int, 'atk2': int, 'every': int, 'cost': int, 'armor': int, 'heal': int,
@@ -100,7 +100,7 @@ STAGE_FIELDS = {'cols': int, 'rows': int, 'budget': int, 'start': int, 'every': 
 CHAR_FIELDS = {'id': str, 'name': str, 'line': str, 'desc': str, 'relic': str, 'hp': int, 'dice': int, 'rerolls': int, 'cost': int,
                'pair': float, 'triple': float, 'pierce': bool, 'storm': bool, 'color': 'hex', 'skill': str,
                'charges': int, 'chargeBy': str, 'recoil': bool, 'apen': int, 'rpen': int}
-NSTAGES = 30   # Act = s/6: 5막 = 24..29 (4·5막 2026-12-22)
+NSTAGES = 18   # Act = s/6: 3막 = 12..17 (4·5막은 2026-12-26 폐지, 사용자 "4막 5막은 완전히 폐지")
 
 # ───────────────────────── 읽기·쓰기 ─────────────────────────
 def load(path=JSON_PATH):

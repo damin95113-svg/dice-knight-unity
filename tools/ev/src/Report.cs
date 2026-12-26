@@ -250,7 +250,7 @@ namespace DkEv
             }
             sb.AppendLine();
             var run = bu["run"].AsArray();
-            sb.AppendLine("런 전체(1→30층) 생존율: 막마다 회복을 H번까지 쓸 때.");
+            sb.AppendLine("런 전체(1→" + DiceKnight.Rules.STAGES.Length + "층) 생존율: 막마다 회복을 H번까지 쓸 때.");
             sb.AppendLine();
             sb.AppendLine("| 막 이동 회복 | H=0 | H=1 | H=2 | H=3 | H=4 | 죽는 막 (H=1) |");
             sb.AppendLine("| --- | --- | --- | --- | --- | --- | --- |");

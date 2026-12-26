@@ -58,8 +58,6 @@ namespace DiceKnight
         // 보스 관문: 이번 페이즈의 바닥 체력 (0 = 없음). 페이즈가 바뀌는 건 적 턴 끝이라, 그 전까지 이 밑으로는 안 내려간다
         public static int GateFloor(Mon m)
         {
-            if (m.t == "fate") return m.g1 == 0 ? m.max * 2 / 3 : m.g1 == 1 ? m.max / 3 : 0;
-            if (m.t == "bellkeeper") return m.mode == 0 ? m.max / 2 : 0;
             if (MON[m.t].royal) return m.mode != 2 ? m.max / 2 : 0;
             if (m.t == "archmage") return 0;
             return 0;

@@ -334,7 +334,7 @@ namespace DiceKnight
             RD("highbrow", "높은 안목", 0xc8323c, 0, "대가", "트리플 이상 칸 배수 +1.5. 페어는 족보 배수를 받지 못한다", S => BaseDice(S) >= 4),
             RD("duel", "단판 결투", 0xc8323c, 1, "대가", "일반 적의 체력 −25%. 일반 적의 공격력 +25%"),
             RD("onehand", "한 손 방패", 0xc8323c, 0, "대가", "다시 굴리기 턴당 +2회. 방어칸은 가장 큰 주사위 하나만 방어가 된다", S => !Has(S, "oath") && !Has(S, "oneshot") && EnchOwned(S, "steel") == 0),
-            RD("lateegg", "용의 알", 0xc8323c, 1, "대가", "다음 보스를 쓰러뜨리면 다시 굴리기 턴당 +2회. 그 전까지는 다시 굴리기 −1회", S => Act(S.stage) < 4 && !Has(S, "oneshot")),
+            RD("lateegg", "용의 알", 0xc8323c, 1, "대가", "다음 보스를 쓰러뜨리면 다시 굴리기 턴당 +2회. 그 전까지는 다시 굴리기 −1회", S => Act(S.stage) < STAGES.Length / 6 - 1 && !Has(S, "oneshot")),
             RD("backlash", "마력 반동", 0xc8323c, 0, "대가", "스킬 최대 충전 +1. 스킬을 쓴 다음 턴에는 다시 굴리기 −1회", S => !Has(S, "vowsilence") && Ch(S).charges + S.chargeUp < ChargeMax),
             RD("declare", "선전포고", 0xc8323c, 1, "대가", "층 첫 턴 주사위 +2. 층 시작 시 배치된 적의 행동 대기 −1 (최소 1)"),
             RD("lastcarve", "마지막 끌질", 0xc8323c, 1, "대가", "얻을 때 모든 주사위에 눈 2개를 새긴다 (최대 6). 더 이상 대장장이에게 눈을 새길 수 없다", S => S.faces.Take(OwnedDice(S)).Any(f => f <= 4)),
@@ -792,7 +792,7 @@ namespace DiceKnight
                 var m = col[0];
                 bool half = false;
                 int mdef = 0; if (m.rune > 0 && !vals.Any(v => RuneMatch(S, v, m.rune)) && !key && dice && Ch(S).rpen > 0) mdef = Math.Max(0, m.rune - Ch(S).rpen);   // 사냥꾼: 룬 = 마법 방어력(룬 숫자), 관통 2. 룬은 남는다
-                else if (m.rune > 0 && !vals.Any(v => RuneMatch(S, v, m.rune)) && !key) { ev.Add(new Ev { k = "rune", c = c }); bool soft = dice && SoftRune(m); if (!(dice && Has(S, "halfrune")) && !soft) return 0; half = true; if (Has(S, "halfrune")) Flash(ev, "halfrune"); }   // 마지막 눈 3페이즈는 무른 룬 (Core/Acts45.cs)   // 반쯤 뚫리는 룬: 룬은 남고 절반만
+                else if (m.rune > 0 && !vals.Any(v => RuneMatch(S, v, m.rune)) && !key) { ev.Add(new Ev { k = "rune", c = c }); if (!(dice && Has(S, "halfrune"))) return 0; half = true; Flash(ev, "halfrune"); }   // 반쯤 뚫리는 룬: 룬은 남고 절반만
                 else if (m.rune > 0) { if (Has(S, "shard")) S.shardQ += 2 * m.rune; m.rune = 0; ev.Add(new Ev { k = "runebreak", c = c }); }   // 룬 파편
                 bool ram = dice && vals.Count >= 3 && Has(S, "ram");   // 파성퇴: 회피·천상 보호막 무시
                 bool aim = dice && vals.Count == 1 && S.skillOn == "aim";   // 조준: 혼자 놓인 주사위는 방어도·천상 보호막·금지 눈·통과 무시
@@ -1085,7 +1085,7 @@ namespace DiceKnight
                 for (int c = 0; c < S.cols.Count; c++) if (S.cols[c].Count > 0) { var g = S.cols[c][0]; int gr = MON[g.t].grow; if (gr > 0 && !g.hurt && g.grown < 3) { g.grown++; g.atk += gr; ev.Add(new Ev { k = "grow", c = c, v = gr }); } }
                 GimEnd(S, ev); LateEnd(S, ev);   // 재생 (이번 턴 안 맞은 적) · 겹방패
                 foreach (var col in S.cols) foreach (var x in col) { x.hurt = false; x.stun = false; x.dark = false; if (x.rage && x.cd != x.every) x.ban = RuneRoll(S); }   // 분노한 왕은 행동 안 한 턴에도 눈을 바꾼다
-                KingTurn(S, ev); Boss45(S, ev);
+                KingTurn(S, ev);
                 if (--S.reinfCd > ReinfEveryNow(S)) S.reinfCd = ReinfEveryNow(S);   // 차원 균열: 증원 간격 절반
                 if (S.reinfCd <= 0) { S.reinfCd = ReinfEveryNow(S); DropWave(S, ev); }
                 GoldSpawn(S, ev);

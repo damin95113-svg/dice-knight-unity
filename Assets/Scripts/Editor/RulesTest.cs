@@ -17,7 +17,7 @@ public static partial class RulesTest
     // 막별 체력 고정 (사용자 2026-12-23): 일반 몹은 한 막 안 모든 층에서 체력·공격이 같고, 막이 바뀔 때만 오른다. 보스는 그대로
     static void ActFlatTests()
     {
-        A(Enumerable.Range(0, 5).All(a => Enumerable.Range(0, 6).All(f => R.Mk("slime", a * 6 + f, null).hp == R.Mk("slime", a * 6, null).hp && R.Mk("slime", a * 6 + f, null).atk == R.Mk("slime", a * 6, null).atk)) && R.Mk("slime", 6, null).hp > R.Mk("slime", 0, null).hp && R.Mk("slime", 12, null).hp > R.Mk("slime", 11, null).hp, "act flat: same hp/atk on every floor of an act, rises between acts");
+        A(Enumerable.Range(0, 3).All(a => Enumerable.Range(0, 6).All(f => R.Mk("slime", a * 6 + f, null).hp == R.Mk("slime", a * 6, null).hp && R.Mk("slime", a * 6 + f, null).atk == R.Mk("slime", a * 6, null).atk)) && R.Mk("slime", 6, null).hp > R.Mk("slime", 0, null).hp && R.Mk("slime", 12, null).hp > R.Mk("slime", 11, null).hp, "act flat: same hp/atk on every floor of an act, rises between acts");
         A(R.Mk("rat", 12, null).hp == R.JsRound(5 * R.NormHpK(12)) && R.Mk("blindking", 17, null).hp == R.JsRound(125 * (R.HpK(17) * (R.BossHp23 * R.BossHpX[2] / R.BossHpX[1]))), "act flat: normal mob = NormHpK, boss keeps floor curve");
         A(Enumerable.Range(0, 6).All(f => R.Mk("goblin", f, null).hp == 12) && R.Mk("goblin", 6, null).hp == R.JsRound(13 * R.NormHpK(6)), "goblin act1 hp1 12, act2+ unchanged");
     }
@@ -299,7 +299,7 @@ public static partial class RulesTest
         S = One(C(L("orc"))); A(R.ScrapSettle(S) == 15, "scrap min"); S.stage = 0; S.scrap = 0; S.rows = 3; R.NextStage(S); A(S.scrap == 4, "floor scrap 4");
         A(Enumerable.Range(0, 6).Select(R.ScrapFloor).SequenceEqual(new[] { 4, 7, 11, 14, 18, 21 }) && R.ScrapBoss == 28 && R.ScrapKill == 1 && R.PerfectCap == 2, "scrap ~70% integers");
         A(Enumerable.Range(0, 30).All(i => R.ShopFloor(i) == !(R.ActEnd(i) || R.EliteFloor(i))) && R.ShopFloor(0) && !R.ShopFloor(2) && !R.ShopFloor(5) && !R.ShopFloor(17) && R.ShopFloor(R.STAGES.Length), "rest stop after every floor but boss/elite");   // 사용자 2026-12-22
-        A(R.ActDieBoon(5) && R.ActDieBoon(11) && !R.ActDieBoon(17) && !R.ActDieBoon(23) && !R.ActDieBoon(4), "act die boon only at act 1-2 ends");
+        A(R.ActDieBoon(5) && R.ActDieBoon(11) && !R.ActDieBoon(17) && !R.ActDieBoon(4), "act die boon only at act 1-2 ends");
         { var DC = One(C(L("orc")), "fourth"); DC.boons.AddRange(new[] { "boon_die", "boon_die", "boon_die" }); R.StartTurn(DC); A(DC.dice.Count > 6, "no dice cap " + DC.dice.Count); }
         for (int seed = 1; seed <= 300; seed++) for (int st = 0; st < R.STAGES.Length; st++)
             {
@@ -395,7 +395,7 @@ public static partial class RulesTest
     // 층별 적 구성 (3막 밸런스 2026-12-19): 200시드 평균 마릿수·총 체력·최대 한 방 (보스 제외 일반 적)
     static void Spawns()
     {
-        for (int st = 6; st < 30; st++)
+        for (int st = 6; st < R.STAGES.Length; st++)
         {
             double n = 0, hp = 0; int top = 0;
             for (int sd = 1; sd <= 200; sd++)
@@ -557,24 +557,24 @@ public static partial class RulesTest
     // 무한 탑 (사용자 2026-12-19): 18층 뒤로 3막 배치 되풀이, 보스 순환, 세기는 계속 오른다
     static void EndlessTests()
     {
-        A(R.Stage(29) == R.STAGES[29] && R.Endless(30) && !R.Endless(29) && R.ActEnd(29), "endless stage access");
-        A(R.Stage(35).boss == "lich" && R.Stage(41).boss == "archmage" && R.Stage(47).boss == "blindking" && R.Stage(53).boss == "bellkeeper" && R.Stage(59).boss == "fate" && R.Stage(65).boss == "lich" && R.Stage(30).boss == null, "endless boss cycle");
+        A(R.Stage(17) == R.STAGES[17] && R.Endless(18) && !R.Endless(17) && R.ActEnd(17), "endless stage access");
+        A(R.Stage(23).boss == "lich" && R.Stage(29).boss == "archmage" && R.Stage(35).boss == "blindking" && R.Stage(41).boss == "lich" && R.Stage(18).boss == null, "endless boss cycle");
         int prevHp = 0;
-        for (int st = 30; st < 52; st++)
+        for (int st = 18; st < 40; st++)
         {
             var S = R.NewGame(st); S.stage = st; R.StartStage(S); int n = S.cols.Sum(c => c.Count) + S.reinf.Count;
             A(n > 0 && S.cols.Count == R.Stage(st).cols, "endless floor builds " + st);
             int hp = R.Mk("wraith", st, null).hp; A(hp > prevHp, "endless gets harder " + st + " " + hp); prevHp = hp;
         }
-        A(Math.Abs(R.HpK(32) / R.HpK(31) - R.EndlessHpX) < 1e-9 && Math.Abs(R.HpK(30) / R.HpK(29) - R.EndlessHpX) < 1e-9, "endless hp xEndlessHpX per wave");
-        A(R.Stage(30).every == 1 && R.Stage(30).pool.Contains("jailer") && R.Stage(30).pool.Contains("oddeye") && !R.Stage(30).pool.Contains("lich"), "endless pours all non-boss monsters");
-        var d = new MetaData(); MetaRules.CommitRun(d, 37, true, 100, "knight");
-        A(d.best == 30 && d.endlessBest == 37 && d.wins == 1 && d.emberOpen, "endless commit keeps best 18, endless best 25");
+        A(Math.Abs(R.HpK(20) / R.HpK(19) - R.EndlessHpX) < 1e-9 && Math.Abs(R.HpK(18) / R.HpK(17) - R.EndlessHpX) < 1e-9, "endless hp xEndlessHpX per wave");
+        A(R.Stage(18).every == 1 && R.Stage(18).pool.Contains("jailer") && R.Stage(18).pool.Contains("oddeye") && !R.Stage(18).pool.Contains("lich"), "endless pours all non-boss monsters");
+        var d = new MetaData(); MetaRules.CommitRun(d, 25, true, 100, "knight");
+        A(d.best == 18 && d.endlessBest == 25 && d.wins == 1 && d.emberOpen, "endless commit keeps best 18, endless best 25");
     }
 
     static void Acts()
     {
-        A(R.STAGES.Length == 30, "30 stages");
+        A(R.STAGES.Length == 18, "18 stages");
         for (int st = 0; st < R.STAGES.Length; st++)
         {
             var G = R.STAGES[st]; A((G.boss != null && R.MON[G.boss].boss) == (st % 6 == 5), "boss floor " + st); if (st >= 6) A(G.cols == 6, "6 cols " + st);

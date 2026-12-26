@@ -89,7 +89,7 @@ namespace DkEv
         // 정책 민감도: 같은 층·같은 시드에서 체력 값 배수(hpWeight)만 바꿔 본다. 숫자가 플레이어 성향에 얼마나 달렸는지 보여 준다
         public static JsonArray Sensitivity(Cfg cfg, string ch, JsonArray floors, int n)
         {
-            var units = new List<Unit>(); var ws = cfg.sensW.Where(w => Math.Abs(w - cfg.hpWeight) > 1e-9).ToList(); var fl = cfg.sensFloors.Where(f => f >= 1 && f <= 30).ToList();
+            var units = new List<Unit>(); var ws = cfg.sensW.Where(w => Math.Abs(w - cfg.hpWeight) > 1e-9).ToList(); var fl = cfg.sensFloors.Where(f => f >= 1 && f <= R.STAGES.Length).ToList();
             foreach (int f in fl) foreach (double w in ws) units.Add(new Unit { id = $"w|{f}|{w}", ch = ch, stage = f - 1, n = n, hpW = w });
             var res = Jobs.Run(cfg, units, ch + " 정책 민감도"); var o = new JsonArray();
             foreach (int f in fl)
@@ -108,7 +108,7 @@ namespace DkEv
         // 층별 순손실 표본(가득 찬 체력에서 잰 것)을 뽑아 한 막·한 런을 2만 번 걸어 본다
         public static JsonObject Budget(Cfg cfg, string ch, JsonArray floors, double? actHealOverride = null)
         {
-            var net = new int[30][]; foreach (var f in floors) { int fl = (int)f["floor"]; net[fl - 1] = f["net"].AsArray().Select(x => (int)x).ToArray(); }
+            var net = new int[R.STAGES.Length][]; foreach (var f in floors) { int fl = (int)f["floor"]; net[fl - 1] = f["net"].AsArray().Select(x => (int)x).ToArray(); }
             if (net.Any(a => a == null || a.Length == 0)) return null;
             int max = R.CHARS[ch].hp; int heal = (int)Math.Round(max * cfg.healPct);
             double actHeal = actHealOverride ?? (cfg.actHeal == "table" ? R.ActHeal : double.Parse(cfg.actHeal, System.Globalization.CultureInfo.InvariantCulture));
@@ -133,7 +133,7 @@ namespace DkEv
                 return (ok / (double)runs, usedS / (double)runs, ok == 0 ? 0 : endS / (double)ok, deadBy.Select(x => x / runs).ToArray());
             }
             var acts = new JsonArray();
-            for (int a = 0; a < 5; a++)
+            for (int a = 0; a < R.STAGES.Length / 6; a++)
             {
                 double sum = 0; var cum = new List<double>(); int zeroAt = 0; for (int f = 0; f < 6; f++) { sum += net[a * 6 + f].Average(); cum.Add(St.R1(sum)); if (zeroAt == 0 && sum >= max) zeroAt = a * 6 + f + 1; }
                 var tot = new int[4000]; for (int i = 0; i < tot.Length; i++) for (int f = 0; f < 6; f++) { var smp = net[a * 6 + f]; tot[i] += smp[rng.Next(smp.Length)]; }
@@ -156,11 +156,11 @@ namespace DkEv
             foreach (double ah in new[] { actHeal, 0.0 }.Distinct())
                 for (int H = 0; H <= cfg.maxHeals; H++)
                 {
-                    int ok = 0; var deadAct = new int[5];
+                    int ok = 0; var deadAct = new int[R.STAGES.Length / 6];
                     for (int r = 0; r < runs / 4; r++)
                     {
                         int hp = max; bool dead = false;
-                        for (int a = 0; a < 5 && !dead; a++)
+                        for (int a = 0; a < R.STAGES.Length / 6 && !dead; a++)
                         {
                             int used = 0;
                             for (int f = 0; f < 6; f++)
@@ -196,7 +196,7 @@ namespace DkEv
         public static JsonArray Synergy(Cfg cfg, string ch, int n, JsonArray floors)
         {
             var units = new List<Unit>(); var plan = new List<(int a, int s, string A, string B, List<int> fl, int nA, int nB)>();
-            for (int a = 0; a < 5; a++)
+            for (int a = 0; a < R.STAGES.Length / 6; a++)
             {
                 int s = a * 6 + 3; var pools = Enumerable.Range(a * 6, 6).ToDictionary(x => x, PoolOf); var all = pools.Values.SelectMany(x => x).Distinct().Where(t => !R.MON[t].boss && !R.MON[t].elite).ToList();
                 // 공격 쪽 후보의 순위: 층별 측정이 있으면 그 막에서 실제로 깎은 체력, 없으면 공격/주기
@@ -223,7 +223,7 @@ namespace DkEv
             }
             var res = Jobs.Run(cfg, units, ch + " 시너지");
             var outA = new JsonArray();
-            for (int a = 0; a < 5; a++)
+            for (int a = 0; a < R.STAGES.Length / 6; a++)
             {
                 var pairs = new List<JsonObject>();
                 foreach (var p in plan.Where(x => x.a == a))
@@ -260,19 +260,19 @@ namespace DkEv
         {
             var units = new List<Unit>(); var arms = new List<string> { "real" }; arms.AddRange(cfg.arms);
             // 실제 규칙 판은 층별 측정(같은 시드 0..n-1)이 있으면 그것을 쓴다
-            bool reuse = floors != null && floors.Count == 30 && floors.All(f => f["dmg"].AsArray().Count >= n);
-            foreach (var arm in arms) for (int s = 0; s < 30; s++) if (!(reuse && arm == "real")) units.Add(new Unit { id = "p|" + arm + "|" + s, ch = ch, stage = s, t0 = 0, n = n, salt = 0, overlay = arm == "real" ? null : ArmOverlay(arm) });
-            foreach (var arm in arms) for (int s = 0; s < 30; s++) units.Add(new Unit { id = "q|" + arm + "|" + s, ch = ch, stage = s, t0 = 0, n = cfg.passiveBoards, salt = 5, passive = cfg.passiveTurns, overlay = arm == "real" ? null : ArmOverlay(arm) });
+            bool reuse = floors != null && floors.Count == R.STAGES.Length && floors.All(f => f["dmg"].AsArray().Count >= n);
+            foreach (var arm in arms) for (int s = 0; s < R.STAGES.Length; s++) if (!(reuse && arm == "real")) units.Add(new Unit { id = "p|" + arm + "|" + s, ch = ch, stage = s, t0 = 0, n = n, salt = 0, overlay = arm == "real" ? null : ArmOverlay(arm) });
+            foreach (var arm in arms) for (int s = 0; s < R.STAGES.Length; s++) units.Add(new Unit { id = "q|" + arm + "|" + s, ch = ch, stage = s, t0 = 0, n = cfg.passiveBoards, salt = 5, passive = cfg.passiveTurns, overlay = arm == "real" ? null : ArmOverlay(arm) });
             var res = Jobs.Run(cfg, units, ch + " 배치 효과");
             if (reuse) foreach (var f in floors) { var A = new FloorAgg(); A.dmg = f["dmg"].AsArray().Take(n).Select(x => (int)x).ToList(); A.net = f["net"].AsArray().Take(n).Select(x => (int)x).ToList(); A.turns = Enumerable.Repeat((int)Math.Round((double)f["turns"]), n).ToList(); res["p|real|" + ((int)f["floor"] - 1)] = A; }
             var fl = new JsonArray(); var acts = new JsonArray();
-            for (int s = 0; s < 30; s++)
+            for (int s = 0; s < R.STAGES.Length; s++)
             {
                 var o = new JsonObject { ["floor"] = s + 1, ["kind"] = Cfg.Kind(s) };
                 foreach (var arm in arms) { var r = res["p|" + arm + "|" + s]; var m = Meas(cfg, r); o[arm] = St.R2(St.Mean(m)); o[arm + "Se"] = St.R2(St.Se(m)); o[arm + "Turns"] = St.R1(St.Mean(r.turns)); var q = res["q|" + arm + "|" + s]; o[arm + "Pass"] = St.R2(St.Mean(q.passSum)); o[arm + "Peak"] = St.R2(St.Mean(q.passPeak)); o[arm + "PeakP90"] = St.R1(St.Pct(q.passPeak, .9)); }
                 fl.Add(o);
             }
-            for (int a = 0; a < 5; a++)
+            for (int a = 0; a < R.STAGES.Length / 6; a++)
             {
                 var o = new JsonObject { ["act"] = a + 1 };
                 foreach (var arm in arms)

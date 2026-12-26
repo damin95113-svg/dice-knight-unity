@@ -84,7 +84,7 @@ namespace DkEv
             // ① 막별 일반 몹 다이얼
             var s1 = new List<Search>(); bool useHp = !cfg.dAtk.use && cfg.dHp.use;
             if (cfg.dAtk.use || cfg.dHp.use)
-                for (int a = 0; a < 5; a++)
+                for (int a = 0; a < R.STAGES.Length / 6; a++)
                 {
                     var stages = Enumerable.Range(a * 6, 6).Where(Analysis.Normal).ToList(); string key; double x0; Dial d;
                     if (useHp) { if (a < 2) continue; key = $"curve.ActHpX[{a}]"; x0 = R.ActHpX[a]; d = cfg.dHp; }
@@ -102,7 +102,7 @@ namespace DkEv
             // ② 층별 예산 (막 배수로 못 맞춘 일반층) + ③ 엘리트·보스 공격력
             var s2 = new List<Search>();
             if (cfg.perFloor && cfg.dBudget.use)
-                for (int st = 0; st < 30; st++)
+                for (int st = 0; st < R.STAGES.Length; st++)
                 {
                     if (!Analysis.Normal(st)) continue; if (floorBase.TryGetValue(st, out double y0) && Math.Abs(y0 - cfg.tNormal) <= Math.Max(cfg.tol, 1.5 * floorSe[st])) continue;   // 표본 오차 안이면 건드리지 않는다 (잡음을 쫓지 않게)
                     int b0 = R.STAGES[st].budget, fl = st + 1; if (b0 <= 0) continue;
@@ -111,7 +111,7 @@ namespace DkEv
                     s2.Add(s);
                 }
             if (cfg.dBoss.use)
-                for (int st = 0; st < 30; st++)
+                for (int st = 0; st < R.STAGES.Length; st++)
                 {
                     if (Analysis.Normal(st)) continue; string id = R.STAGES[st].boss; if (id == null) continue; var m = R.MON[id];
                     bool useL = R.Act(st) >= 2 && m.atkL > 0; int a0 = useL ? m.atkL : m.atk; string f = useL ? "atkL" : "atk"; int fl = st + 1;
@@ -122,11 +122,11 @@ namespace DkEv
 
             // 확인: 새 시드로 수정 전·후를 모든 층에서
             var units = new List<Unit>();
-            bool haveBase = baseFloors != null && baseFloors.Count == 30;   // 수정 전 값은 층별 측정(floors)이 있으면 그것을 쓴다
-            for (int st = 0; st < 30; st++) { if (!haveBase) units.Add(new Unit { id = "v0|" + st, ch = ch, stage = st, n = nv, salt = 7 }); units.Add(new Unit { id = "v1|" + st, ch = ch, stage = st, n = nv, salt = 7, overlay = fixedLines.ToArray() }); }
+            bool haveBase = baseFloors != null && baseFloors.Count == R.STAGES.Length;   // 수정 전 값은 층별 측정(floors)이 있으면 그것을 쓴다
+            for (int st = 0; st < R.STAGES.Length; st++) { if (!haveBase) units.Add(new Unit { id = "v0|" + st, ch = ch, stage = st, n = nv, salt = 7 }); units.Add(new Unit { id = "v1|" + st, ch = ch, stage = st, n = nv, salt = 7, overlay = fixedLines.ToArray() }); }
             var vr = Jobs.Run(cfg, units, ch + " 수정안 확인");
             var floors = new JsonArray(); var after = new JsonArray();
-            for (int st = 0; st < 30; st++)
+            for (int st = 0; st < R.STAGES.Length; st++)
             {
                 var a = vr["v1|" + st]; double bv, bd, bt;
                 if (haveBase) { var bf = baseFloors[st]; bv = (double)bf["val"]; bd = (double)bf["mean"]; bt = (double)bf["turns"]; } else { var b = vr["v0|" + st]; bv = St.R2(Analysis.Val(cfg, b)); bd = St.R2(St.Mean(b.dmg)); bt = St.R1(St.Mean(b.turns)); }

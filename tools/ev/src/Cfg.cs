@@ -110,7 +110,7 @@ namespace DkEv
                     if (p.Name.StartsWith("_")) continue; var rows = new List<ProfileRow>();
                     foreach (var e in p.Value.EnumerateArray())
                     {
-                        var r = new ProfileRow(); string fl = S(e, "floors", "1-30"); var ab = fl.Split('-'); r.from = int.Parse(ab[0]); r.to = int.Parse(ab[ab.Length - 1]);
+                        var r = new ProfileRow(); string fl = S(e, "floors", "1-" + R.STAGES.Length); var ab = fl.Split('-'); r.from = int.Parse(ab[0]); r.to = int.Parse(ab[ab.Length - 1]);
                         r.bonusDice = I(e, "bonusDice", 0); r.relics = I(e, "relics", 0); r.dmgX = D(e, "dmgX", 1); r.blockAdd = I(e, "blockAdd", 0);
                         if (Has(e, "faces", out var fc)) r.faces = fc.EnumerateArray().Select(x => x.GetInt32()).ToArray();
                         r.fixedRelics = SL(e, "fixedRelics").ToArray(); rows.Add(r);

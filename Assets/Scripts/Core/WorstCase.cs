@@ -48,7 +48,7 @@ namespace DiceKnight
             var G = STAGES[s]; int a = Act(s); int lanes = G.wide > 0 ? Math.Min(G.cols, G.wide) : G.cols;
             var cand = new HashSet<string>(G.pool);
             foreach (var inj in INJECT) if ((inj.acts == null || inj.acts.Length == 0 || inj.acts.Contains(a + 1)) && inj.floors[s % 6] > 0) foreach (var t in inj.mobs) cand.Add(t);
-            if (boss != null) { var B = MON[boss]; if (B.summon != null) cand.Add(B.summon); if (boss == "bellkeeper") { cand.Add("clockwright"); cand.Add("keg"); } if (boss == "fate") { cand.Add("oddeye"); cand.Add("mirror"); } if (boss == "mirrorlord") cand.Add("ambusher"); if (B.royal) cand.Add("bomb"); }
+            if (boss != null) { var B = MON[boss]; if (B.summon != null) cand.Add(B.summon); if (B.royal) cand.Add("bomb"); }
             var from = new Dictionary<string, string>();   // 판에 직접 서지 않고 부화로만 생기는 몹은 알의 수를 넘지 못한다
             for (int k = 0; k < 2; k++) foreach (var t in cand.ToList()) { var T = MON[t]; if (T.summon != null) cand.Add(T.summon); if (T.split != null) cand.Add(T.split); if (T.hatch != null && cand.Add(T.hatch)) from[T.hatch] = t; }
             bool drum = cand.Any(t => MON[t].drum > 0);
@@ -85,11 +85,6 @@ namespace DiceKnight
                 case "blindking":   // 1페이즈: 왕은 뒤에 숨고 근위대가 앞을 막는다 (근위대 열마다 하나) / 2페이즈: 왕이 앞에서 파갑
                     O(lanes, Enumerable.Range(0, lanes).Select(i => Plain("kguard", KingGuardAtk)).ToArray());
                     O(1, Plain(boss, atk, B.sunder)); break;
-                case "bellkeeper": O(1, Plain(boss, atk), Heavy("bell", BellDmg)); O(1, Plain(boss, BellP2Atk), Heavy("bell", BellDmg)); break;
-                case "fate": O(1, Plain(boss, FateAtk(0, 6))); O(1, Plain(boss, FateAtk(1, 6))); O(1, Plain(boss, FateMaxAtk), Heavy("doom", FateDoomDmg)); break;
-                case "winder": O(1, Plain(boss, atk * 3)); break;   // 셋 박자
-                case "watch_warden": O(1, Plain(boss, atk + WardenGrowMax)); break;   // 리롤로 다 쌓인 한 방
-                case "twin_star": O(2, Plain(boss, atk), Plain(boss, atk)); break;   // 두 몸이 겹쳐 치는 턴 (2박·3박이 만나는 6턴째)
                 default: O(1, Plain(boss, atk, B.sunder)); break;
             }
             return L;

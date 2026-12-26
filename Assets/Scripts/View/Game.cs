@@ -94,7 +94,7 @@ namespace DiceKnight
         {
             if (S.stage == splitStage && clockS == S) return splitTxt;
             float prev = ActSplits.Count > 0 ? ActSplits[ActSplits.Count - 1] : 0; ActSplits.Add(RunClock); splitStage = S.stage;
-            return splitTxt = (Rules.Act(S.stage) + 1) + "막 " + Clock(RunClock - prev) + " · 총 " + Clock(RunClock);
+            return splitTxt = (Rules.Endless(S.stage) ? "무한 " + (Rules.Act(S.stage) + 1 - Rules.STAGES.Length / 6) + " " : (Rules.Act(S.stage) + 1) + "막 ") + Clock(RunClock - prev) + " · 총 " + Clock(RunClock);
         }
 
         // 타이틀 → 허브(캐릭터 선택) → 출정 → 런(층 사이 상점) → 정산 → 허브 … 첫 출정은 튜토리얼 판
@@ -229,7 +229,7 @@ namespace DiceKnight
         {
             yield return hud.Fade(true, ActFadeIn);
             board.gameObject.SetActive(false); Backdrop.SetAct(Rules.Act(S.stage));
-            yield return hud.FadeCaption((Rules.Act(S.stage) + 1) + "막", Hud.FloorName(S.stage) + (actSplit != null ? "   ·   " + actSplit : ""), ActHold); actSplit = null;   // 지난 막 기록
+            yield return hud.FadeCaption(Rules.Endless(S.stage) ? "무한 탑" : (Rules.Act(S.stage) + 1) + "막", Hud.FloorName(S.stage) + (actSplit != null ? "   ·   " + actSplit : ""), ActHold); actSplit = null;   // 지난 막 기록
             yield return hud.Fade(false, ActFadeOut);
             if (board) board.gameObject.SetActive(true);   // Build 가 새 층을 깔고 FloorIntro 가 타일을 키운다
         }
