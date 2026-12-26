@@ -94,10 +94,10 @@ namespace DiceKnight
         public static void Act45(State S, int c, Mon m, List<Ev> ev)
         {
             string t = m.t;
-            if (t == "clockwright")   // 시계공: 다른 앞줄 적 대기 −1 (최소 1), 종지기의 자정 시계도 1 당긴다
+            if (t == "clockwright")   // 시계공: 다른 앞줄 적 대기 −1 (최소 1), 종지기의 자정 시계도 1 당긴다 (2 밑으로는 못 당긴다: 타종 전 한 턴은 늘 "종 1"로 보인다)
             {
                 Tick(S, m, ev, c);
-                for (int k = 0; k < S.cols.Count; k++) foreach (var b in S.cols[k]) if (b.t == "bellkeeper" && b.g1 > 1) { b.g1--; ev.Add(new Ev { k = "clock", c = k, v = b.g1 }); }
+                for (int k = 0; k < S.cols.Count; k++) foreach (var b in S.cols[k]) if (b.t == "bellkeeper" && b.g1 > 2) { b.g1--; ev.Add(new Ev { k = "clock", c = k, v = b.g1 }); }
             }
             if (t == "winder") Winder(S, c, m, ev);
             if (t == "oddeye" || t == "mirrorlord") { m.mode ^= 1; ev.Add(new Ev { k = "gim", c = c, v = m.mode }); }
@@ -115,7 +115,7 @@ namespace DiceKnight
         }
         static void Tick(State S, Mon src, List<Ev> ev, int c)
         {
-            for (int k = 0; k < S.cols.Count; k++) { var col = S.cols[k]; if (col.Count == 0 || Held(S, k)) continue; var o = col[0]; if (o == src || o.cd <= 1) continue; o.cd--; ev.Add(new Ev { k = "tick", c = k, v = c }); }
+            for (int k = 0; k < S.cols.Count; k++) { var col = S.cols[k]; if (col.Count == 0 || Held(S, k)) continue; var o = col[0]; if (o == src || o.cd <= 1 || (o.t == "bellkeeper" && o.g1 == 1)) continue; /* 타종 턴(종 1)의 종지기는 재촉받지 않는다: 종과 공격이 겹치지 않게 */ o.cd--; ev.Add(new Ev { k = "tick", c = k, v = c }); }
         }
         // 보스·엘리트가 부르는 몹 (쇠조각 없음, 동시에 max까지)
         static void Call(State S, string t, int src, List<Ev> ev, int max)
@@ -149,7 +149,11 @@ namespace DiceKnight
             m.gx = 0;
             if (m.mode == 0 && m.hp * 2 <= m.max) { m.mode = 1; m.atk = BellP2Atk; m.every = BellP2Every; m.cd = 2; m.g1 = BellStart2 + 1; ev.Add(new Ev { k = "phase2", c = c }); }   // 2페이즈: 1턴 비틀거림, 시계는 BellStart2 에서 다시 (되감기 없음)
             m.g2 = 0;
-            if (--m.g1 > 0) { ev.Add(new Ev { k = "clock", c = c, v = m.g1 }); return; }
+            if (--m.g1 > 0)
+            {
+                if (m.g1 == 1 && m.cd <= 1) m.cd = 2;   // 종을 치는 턴엔 종지기 본인은 치지 않는다 (타종과 공격이 겹쳐 한 턴에 몰리지 않게, 공격은 다음 턴으로)
+                ev.Add(new Ev { k = "clock", c = c, v = m.g1 }); return;
+            }
             HeavyHit(S, c, m, BellDmg, ev);   // 타종: 방어로 절반까지만
             for (int k = 0; k < S.cols.Count; k++) if (S.cols[k].Count > 0 && !Held(S, k) && S.cols[k][0] != m) S.cols[k][0].cd = 1;   // 종이 울리면 모두 다음 턴에 덤빈다
             m.g1 = m.mode == 0 ? BellStart : BellStart2; if (m.mode == 1) m.gx = 1;   // 타종 다음 턴은 틈: 2페이즈 상한이 없다
@@ -166,7 +170,7 @@ namespace DiceKnight
             if (m.g1 == 2)
             {
                 if (m.gx >= 6 && !turned) { if (m.g2++ > 0) HeavyHit(S, c, m, FateDoomDmg, ev); else ev.Add(new Ev { k = "pop", c = c, t = "종말이 온다", b = 3 }); }   // 6에 닿은 다음 턴부터 종말 (한 턴 앞서 알린다)
-                n = Math.Min(6, turned ? 1 : m.gx + 1); m.rune = n;
+                n = Math.Min(6, turned ? FateStart3 : m.gx + 1); m.rune = n;
             }
             else { n = RuneRoll(S); if (m.g1 == 0) m.ban = n; else m.mode = n % 2 == 1 ? 0 : 1; }
             m.gx = n; m.atk = FateAtk(m.g1, n); m.every = 1;

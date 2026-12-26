@@ -77,6 +77,13 @@ public static partial class RulesTest
           b.g1 = 1; b.cd = 9; S.block = 99; hp0 = S.hp; R.ResolveEnemies(S); A(hp0 - S.hp == R.BellDmg / 2, "toll is half blockable " + (hp0 - S.hp)); S.block = 0;
           var S2 = One(C(L("clockwright"), L("bellkeeper"), L())); var b2 = S2.cols[1][0]; b2.g1 = 4; b2.cd = 9; S2.cols[0][0].cd = 1; S2.block = 99; R.ResolveEnemies(S2); A(b2.g1 == 2, "clockwright winds the bell clock one more " + b2.g1);
           R.Hit(S2, 0, 9999, false, new List<Ev>()); A(b2.g1 == System.Math.Min(R.BellStart, 2 + R.BellRewind), "killing a clockwright rewinds the clock " + b2.g1);
+          { var S4 = One(C(L("clockwright"), L("bellkeeper"), L())); var b4 = S4.cols[1][0]; b4.g1 = 2; b4.cd = 9; S4.cols[0][0].cd = 1; S4.block = 99; R.ResolveEnemies(S4);
+            A(b4.g1 == 1, "a clockwright cannot pull the clock under 2 (the toll always shows one turn ahead): clock " + b4.g1);
+            b4.g1 = 1; b4.cd = 2; S4.cols[0][0].cd = 1; S4.cols[0][0].atk = 0; S4.block = 0; int h4 = S4.hp; R.ResolveEnemies(S4); A(h4 - S4.hp == R.BellDmg, "a clockwright cannot hurry the keeper into the toll turn " + (h4 - S4.hp));
+            var S3 = One(C(L(), L("bellkeeper"), L())); var b3 = S3.cols[1][0]; b3.g1 = 2; b3.cd = 2; int h3 = S3.hp; R.ResolveEnemies(S3);
+            A(b3.g1 == 1 && S3.hp == h3 && b3.cd == 2, "the keeper holds its blow for the toll turn: clock " + b3.g1 + " cd " + b3.cd);
+            h3 = S3.hp; R.ResolveEnemies(S3); A(h3 - S3.hp == R.BellDmg, "the toll turn is the toll alone " + (h3 - S3.hp));
+            h3 = S3.hp; R.ResolveEnemies(S3); A(h3 - S3.hp == b3.atk, "the keeper strikes the turn after the toll " + (h3 - S3.hp)); }
           b.hp = b.max / 2; b.g1 = 4; R.ResolveEnemies(S); A(b.mode == 1 && b.every == R.BellP2Every && b.atk == R.BellP2Atk && b.g1 == R.BellStart2, "bellkeeper phase 2 clock " + b.g1);
           int cap = R.Cap45(b); A(cap == b.max / R.BellCapDiv, "bell p2 cap " + cap); b.g1 = 1; b.cd = 9; R.ResolveEnemies(S); A(b.gx == 1 && R.Cap45(b) == 0, "the turn after a toll has no cap");
           b.cd = 9; R.ResolveEnemies(S); A(b.gx == 0 && R.Cap45(b) == cap, "cap returns after the opening");
@@ -88,10 +95,10 @@ public static partial class RulesTest
         // 마지막 눈: 운명의 눈 N 하나가 규칙과 공격력을 정한다. 1페이즈 N 금지, 2페이즈 N과 같은 홀짝만, 3페이즈 N 룬(없으면 절반) + 1→6 뒤 종말
         { var S = One(C(L(), L("fate"), L())); var f = S.cols[1][0]; f.cd = 9; R.ResolveEnemies(S); A(f.g1 == 0 && f.ban >= 1 && f.gx == f.ban && f.atk == R.FateAtk(0, f.ban), "fate p1 forbidden pip " + f.ban + " atk " + f.atk);
           f.hp = f.max * 3 / 5; f.cd = 9; R.ResolveEnemies(S); A(f.g1 == 1 && f.ban == 0 && R.Parity(f) == (f.gx % 2 == 1 ? 0 : 1) && f.atk == R.FateAtk(1, f.gx) && f.cd == 2, "fate p2 parity follows the eye " + f.gx);
-          f.hp = f.max / 4; f.cd = 9; R.ResolveEnemies(S); A(f.g1 == 2 && f.rune == 1 && f.gx == 1 && f.atk == R.FateAtk(2, 1) && f.cd == 2, "fate p3 eye starts at 1 " + f.gx);
+          f.hp = f.max / 4; f.cd = 9; R.ResolveEnemies(S); A(f.g1 == 2 && f.rune == R.FateStart3 && f.gx == R.FateStart3 && f.atk == R.FateAtk(2, R.FateStart3) && f.cd == 2, "fate p3 eye starts half open " + f.gx);
           int fh = f.hp; S.dice = D((4, 1), (4, 1)); int full = R.PowerAt(S, 1).val; R.ResolvePlayer(S); A(fh - f.hp == full / 2, "fate p3 soft rune: no matching pip = half " + (fh - f.hp) + " of " + full);
           fh = f.hp; f.rune = 1; S.dice = D((1, 1), (4, 1)); full = R.PowerAt(S, 1).val; R.ResolvePlayer(S); A(fh - f.hp == full, "fate p3: with the eye pip full damage " + (fh - f.hp));
-          for (int i = 2; i <= 6; i++) { f.cd = 9; R.ResolveEnemies(S); A(f.gx == i && f.rune == i, "fate p3 eye climbs to " + i + ": " + f.gx); }
+          for (int i = R.FateStart3 + 1; i <= 6; i++) { f.cd = 9; R.ResolveEnemies(S); A(f.gx == i && f.rune == i, "fate p3 eye climbs to " + i + ": " + f.gx); }
           f.cd = 9; int h0 = S.hp; R.ResolveEnemies(S); A(S.hp == h0 && R.FateDoomOn(f) && R.Badge45(f) == "종말!", "doom is announced one turn ahead");
           f.cd = 9; h0 = S.hp; R.ResolveEnemies(S); A(h0 - S.hp == R.FateDoomDmg, "doom strikes " + (h0 - S.hp)); }
         // 층 시작: 마지막 눈은 첫 눈을 보여 주고 첫 적 턴은 쉰다, 종지기 시계·태엽 집행관 박자가 잡혀 있다

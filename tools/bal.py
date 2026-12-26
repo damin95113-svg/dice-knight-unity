@@ -68,7 +68,7 @@ CONSTS = [
     # 4·5막 엘리트·보스 패턴 (Core/Acts45.cs, 2026-12-26 패턴 재설계)
     ('boss45', 'KegBlast', 'static int'), ('boss45', 'BellStart', 'static int'), ('boss45', 'BellStart2', 'static int'), ('boss45', 'BellDmg', 'static int'), ('boss45', 'BellP2Atk', 'static int'),
     ('boss45', 'BellRewind', 'static int'), ('boss45', 'BellSummonMax', 'static int'), ('boss45', 'BellCapDiv', 'static int'), ('boss45', 'MirrorCapDiv', 'static int'),
-    ('boss45', 'FateK', 'static int'), ('boss45', 'FateAdd1', 'static int'), ('boss45', 'FateAdd2', 'static int'), ('boss45', 'FateAdd3', 'static int'), ('boss45', 'FateDoomDmg', 'static int'), ('boss45', 'FateSummonMax', 'static int'),
+    ('boss45', 'FateK', 'static int'), ('boss45', 'FateAdd1', 'static int'), ('boss45', 'FateAdd2', 'static int'), ('boss45', 'FateAdd3', 'static int'), ('boss45', 'FateDoomDmg', 'static int'), ('boss45', 'FateStart3', 'static int'), ('boss45', 'FateSummonMax', 'static int'),
 ]
 KIND = {n: k for _, n, k in CONSTS}
 SECTIONS = []
