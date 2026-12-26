@@ -787,7 +787,7 @@ namespace DiceKnight
                 var m = col[0];
                 bool half = false;
                 int mdef = 0; if (m.rune > 0 && !vals.Any(v => RuneMatch(S, v, m.rune)) && !key && dice && Ch(S).rpen > 0) mdef = Math.Max(0, m.rune - Ch(S).rpen);   // 사냥꾼: 룬 = 마법 방어력(룬 숫자), 관통 2. 룬은 남는다
-                else if (m.rune > 0 && !vals.Any(v => RuneMatch(S, v, m.rune)) && !key) { ev.Add(new Ev { k = "rune", c = c }); if (!(dice && Has(S, "halfrune"))) return 0; half = true; Flash(ev, "halfrune"); }   // 반쯤 뚫리는 룬: 룬은 남고 절반만
+                else if (m.rune > 0 && !vals.Any(v => RuneMatch(S, v, m.rune)) && !key) { ev.Add(new Ev { k = "rune", c = c }); bool soft = dice && SoftRune(m); if (!(dice && Has(S, "halfrune")) && !soft) return 0; half = true; if (Has(S, "halfrune")) Flash(ev, "halfrune"); }   // 마지막 눈 3페이즈는 무른 룬 (Core/Acts45.cs)   // 반쯤 뚫리는 룬: 룬은 남고 절반만
                 else if (m.rune > 0) { if (Has(S, "shard")) S.shardQ += 2 * m.rune; m.rune = 0; ev.Add(new Ev { k = "runebreak", c = c }); }   // 룬 파편
                 bool ram = dice && vals.Count >= 3 && Has(S, "ram");   // 파성퇴: 회피·천상 보호막 무시
                 bool aim = dice && vals.Count == 1 && S.skillOn == "aim";   // 조준: 혼자 놓인 주사위는 방어도·천상 보호막·금지 눈·통과 무시
@@ -1163,7 +1163,7 @@ namespace DiceKnight
         }
 
         // 시뮬레이션 미리보기 (design/relics-50.md 0-1): 상태를 복제해 실제 해결을 돌린 결과. 미리보기 = 결과
-        public class Sim { public int[] dealt, splash; public bool[] kills, perfect; public int threat, block, hpLoss; public bool parry; }   // parry = 이번 배치로 퍼펙트 패링   // perfect = 그 열 맨 앞 적이 딱 맞게 죽는다
+        public class Sim { public int[] dealt, splash; public bool[] kills, perfect; public int threat, block, hpLoss, enemyLoss; public bool parry; }   // enemyLoss = 적 턴에 실제로 잃는 체력 (강타·파갑은 방어로 절반만 막혀 threat − block 보다 클 수 있다)   // parry = 이번 배치로 퍼펙트 패링   // perfect = 그 열 맨 앞 적이 딱 맞게 죽는다
         static Sim simCache; static State simState; static long simKey;
         static long SimKey(State S)
         {
@@ -1184,7 +1184,7 @@ namespace DiceKnight
             foreach (var e in ev) { if (e.k == "dmg" && e.b == 0 && e.c >= 0 && e.c < n) r.dealt[e.c] += e.v; if (e.k == "burst" && e.t == PerfectId) { if (e.c - 1 >= 0 && e.c - 1 < n) r.splash[e.c - 1] += e.v; if (e.c + 1 < n) r.splash[e.c + 1] += e.v; }   // 퍼펙트 파편이 갈 열
                 if (e.k == "kill" && e.c >= 0 && e.c < n) { if (!seen[e.c]) { seen[e.c] = true; r.perfect[e.c] = e.b > 0; } r.kills[e.c] = true; } }
             r.block = T.block;
-            if (!Cleared(T)) { int hp = T.hp; var en = ResolveEnemies(T); foreach (var e in en) { if (e.k == "hit") r.threat += e.v + e.b; if (e.k == "pparry") r.parry = true; } r.hpLoss = Math.Max(0, S.hp - T.hp); }
+            if (!Cleared(T)) { int hp = T.hp; var en = ResolveEnemies(T); foreach (var e in en) { if (e.k == "hit") r.threat += e.v + e.b; if (e.k == "pparry") r.parry = true; } r.hpLoss = Math.Max(0, S.hp - T.hp); r.enemyLoss = Math.Max(0, hp - T.hp); }
             simCache = r; simState = S; simKey = key; return r;
         }
         // 그 열 앞 적들이 이번 턴 받을 피해 (주사위·유물 피해 모두, 방어도·룬·빗나감 반영)

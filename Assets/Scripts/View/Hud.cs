@@ -528,12 +528,12 @@ namespace DiceKnight
             hpMax = Mathf.Max(1, s.max); if (dispHp <= 0 || dispHp > s.max) dispHp = s.hp;
             bool input = Game.I != null && Game.I.phase == Phase.Input; int healAmt = input && s.freeze && ch.skill == "heal" ? Rules.HealAmt(s) : 0, heal = Mathf.Clamp(healAmt, 0, Mathf.Max(0, s.max - s.hp)); healHp = heal;   // 회복 장전: 적 턴 전에 이만큼 찬다 (사용자 2026-12-22)
             Ui.Set(pHeal, heal > 0 ? "+" + heal : ""); if (heal > 0) pHeal.transform.localPosition = new Vector3(Layout.HpBar.x + Layout.HpBarSize.x / 2 - .1f - Ui.TextW(s.hp + "/" + s.max, .2f) - .06f, Layout.HpBar.y, 0);
-            int th = Rules.Threat(s), bp = input ? Rules.BlockPreview(s) + (Rules.Has(s, "overflowheal") ? healAmt - heal : 0) : s.block; lossHp = Mathf.Clamp(th - bp, 0, Mathf.Max(0, s.hp + heal));   // 방어칸·양손 방패·남은 숨까지 (미리보기 = 결과)
+            int th = Rules.Threat(s), bp = input ? Rules.BlockPreview(s) + (Rules.Has(s, "overflowheal") ? healAmt - heal : 0) : s.block; int hv = input ? Rules.Preview(s).enemyLoss : 0; lossHp = Mathf.Clamp(Mathf.Max(th - bp, hv), 0, Mathf.Max(0, s.hp + heal));   // 방어칸·양손 방패·남은 숨까지 (미리보기 = 결과). hv: 강타·파갑처럼 방어로 절반만 막히는 공격까지 친 실제 피해
             bool parry = Game.I != null && Game.I.phase == Phase.Input && Rules.Preview(s).parry;   // 퍼펙트 패링: 방어 == 받을 공격 (미리보기 = 결과)
             Ui.Set(blockT, "방어 " + bp); blockT.color = parry ? Pal.Gold : Pal.Blue; blockB.SetEdge(parry ? Pal.Gold : Pal.Blue);
-            bool safe = bp >= th;
+            bool safe = bp >= th && hv <= 0;
             Ui.Set(incT, parry ? "패링 가능" : safe ? "안전" : "받을 " + th); var ic = parry ? Pal.Gold : safe ? Pal.Blue : Pal.Red; incT.color = ic; incB.SetEdge(ic);
-            hotInc.s = parry ? "방어 " + bp + " = 받을 " + th + " · 피해 0, 막은 만큼 되받아친다" : safe ? "방어가 충분하다" : "방어 " + bp + " 로 " + (th - bp) + " 피해를 입는다";
+            hotInc.s = parry ? "방어 " + bp + " = 받을 " + th + " · 피해 0, 막은 만큼 되받아친다" : safe ? "방어가 충분하다" : bp >= th ? "방어 " + bp + " 로도 " + hv + " 피해가 뚫고 들어온다 (방어로 절반만 막히는 공격)" : "방어 " + bp + " 로 " + Mathf.Max(th - bp, hv) + " 피해를 입는다";
             var deb = new List<string>(); if (s.curse > 0) deb.Add("저주 " + s.curse + "개 · 1로 고정"); if (s.seal) deb.Add("봉인 · 굴리기 불가"); if (s.dull) deb.Add("무딤 · 페어 −0.5"); if (s.noDef) deb.Add("방어칸 잠김"); else if (s.defLock) deb.Add("다음 턴 방어칸 잠김");
             bool anyDeb = deb.Count > 0; hotCurse.on = anyDeb; hotCurse.t = anyDeb ? deb[0] : "저주"; hotCurse.d = "흑마법·저주 효과. 건 적을 쓰러뜨리면 풀린다 (방어칸 잠금은 한 턴).";
             Ui.Set(curseT, anyDeb ? Ui.Fit(string.Join(" / ", deb), .22f, 2.1f) : ""); curseB.t.gameObject.SetActive(anyDeb); curseT.gameObject.SetActive(anyDeb);

@@ -72,7 +72,10 @@ namespace DiceKnight
         }
 
         // 적 공격이 방어에 막히는 양. 파갑이면 절반까지만
-        public static int Sundered(State S, Mon m, int raw) => MON[m.t].sunder ? Math.Min(S.block, (raw + 1) / 2) : Math.Min(S.block, raw);
+        //  일반 몹의 파갑은 방어칸 주사위가 족보(페어 이상)면 전부 막힌다 (2026-12-26 "주변 몹도 논리적으로 파훼 가능하게": 파성추에 주사위로 푸는 답). 보스·엘리트의 파갑·강타는 그대로 절반
+        public static int Sundered(State S, Mon m, int raw) => MON[m.t].sunder && !SunderBraced(S, m) ? Math.Min(S.block, (raw + 1) / 2) : Math.Min(S.block, raw);
+        public static bool DefHand(State S) => !S.noDef && !Has(S, "oath") && S.dice != null && Hand(ComboAt(S, Def).tag);
+        public static bool SunderBraced(State S, Mon m) { var T = MON[m.t]; return !T.boss && !T.elite && !T.royal && DefHand(S); }
         // 보스 강타 (방어로 절반까지만)
         public static int HeavyHit(State S, int c, Mon m, int raw, List<Ev> ev)
         {
@@ -118,6 +121,7 @@ namespace DiceKnight
 
         public static void LateStagger(State S)
         {
+            Init45(S);   // 4·5막 엘리트·보스의 첫 턴 상태 (Core/Acts45.cs). 막과 무관하게 먼저
             if (QueueTick[Math.Min(Act(S.stage), QueueTick.Length - 1)] <= 0) return;
             for (int c = 0; c < S.cols.Count; c++) for (int r = 0; r < S.cols[c].Count; r++)
             {

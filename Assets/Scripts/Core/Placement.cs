@@ -17,7 +17,7 @@ namespace DiceKnight
         public string lateGroup;   // lateMax 를 함께 세는 묶음 (3막부터만, 비면 group 또는 같은 종류)
         public int lateMax;     // 3막부터 boardMax 대신 쓰는 판 위 최대 수 (0 = boardMax 그대로, 사용자 2026-12-24 최악 피해 상한)
         public string group;    // boardMax 를 함께 세는 묶음 이름 (예: dark = 흑마법사·흑마녀)
-        public string lane;     // 선호 열: null/any, edge 가장자리, center 가운데, near 같은 종류 옆, far 같은 종류와 떨어져
+        public string lane;     // 선호 열: null/any, edge 가장자리, center 가운데, near 같은 종류 옆, far 같은 종류와 떨어져, boss 보스 옆 열 (보스가 없으면 far)
         public string[] avoid;  // 이 몹들이 있는 열에는 서지 않는다
         public int maxRow;
         public bool pair;       // 둘이 한 쌍으로 선다 (뽑히면 짝이 예산 밖으로 같은 종류 하나 더, 보통 lane near 와 함께)      // 이 줄(1 = 맨 앞)보다 뒤에는 서지 않는다 (0 = 제한 없음)
@@ -68,6 +68,7 @@ namespace DiceKnight
                 case "center": { double mid = (n - 1) / 2.0; double best = ok.Min(c => Math.Abs(c - mid)); r = ok.Where(c => Math.Abs(c - mid) <= best + .01).ToList(); } break;
                 case "near": r = ok.Where(c => Same(c - 1) || Same(c + 1)).ToList(); break;
                 case "far": r = ok.Where(c => !Same(c - 1) && !Same(c) && !Same(c + 1)).ToList(); break;
+                case "boss": r = S.bossCol >= 0 ? ok.Where(c => Math.Abs(c - S.bossCol) == 1).ToList() : ok.Where(c => !Same(c - 1) && !Same(c) && !Same(c + 1)).ToList(); break;   // 보스 옆 열 (화약 고블린: 보스 옆에서 터뜨리는 수). 보스가 없으면 far
             }
             return r != null && r.Count > 0 ? r : ok;
         }

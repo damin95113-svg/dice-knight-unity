@@ -52,6 +52,8 @@ const CON = {
   ShopReroll: '상점 다시 뽑기', PotionPrice: '물약 값', RelicPrice: '유물 값 (일반/희귀/전설)', DiePrice: '임시 주사위 값', ActMarkup: '막별 유물 값 +', CloverPrice: '네잎클로버 값', PotionPct: '물약 회복 (최대 체력 비율)', PotionPerAct: '물약 값 막마다 +', RunFaces: '런 시작 눈', RunFaceCost: '런 눈 강화 값 (눈별)', RelicSurcharge: '유물 추가 요금', SurchargeFrom: '추가 요금 시작 층',
   TiltAmp: '던지기 끝 명중 보정', LuckAmp: '행운 1당 보정 배율', LuckMax: '행운 상한', GaugeSec: '게이지 왕복 시간(초)', HitZone: '끝 명중 구간 폭',
   MimicPct: '미믹 확률', BigPct: '큰 상자 확률', MimicDmg: '미믹 피해', MimicScrap: '미믹 쇠조각',
+  KegBlast: '화약 고블린 폭발 (기본 체력 ×)', BellStart: '종지기 자정 시계 시작', BellStart2: '종지기 2페이즈 시계', BellDmg: '타종 피해 (방어로 절반만)', BellP2Atk: '종지기 2페이즈 공격', BellRewind: '시계공 처치 시 되감기', BellSummonMax: '종지기 소환 최대', BellCapDiv: '종지기 2페이즈 한 턴 상한 (최대 체력 ÷)', MirrorCapDiv: '거울 군주 한 턴 상한 (최대 체력 ÷)',
+  FateK: '마지막 눈 공격 (눈 ×)', FateAdd1: '마지막 눈 1페이즈 공격 +', FateAdd2: '마지막 눈 2페이즈 공격 +', FateAdd3: '마지막 눈 3페이즈 공격 +', FateStart3: '마지막 눈 3페이즈 시작 눈', FateDoomDmg: '종말 피해 (방어로 절반만)', FateSummonMax: '마지막 눈 점쟁이 소환 최대',
 };
 // 곡선 낱값 묶음 (나머지는 '그 밖')
 // 본편은 막별 숫자 하나 (사용자 2026-12-26 "막별곡선 사라지게해"): 안 쓰는 옛 곡선 칸은 숨기고, 무한 탑이 쓰는 곡선 칸은 무한 탑 아래에 보인다
@@ -59,9 +61,9 @@ const CURVE_HIDE = new Set(['Act1HpF', 'Act1AtkF', 'Act2Shift', 'Act2Slope', 'Ac
 const ENDLESS_CURVE = ['HpBase', 'HpPerAct', 'HpPerFloor', 'Act3Hp', 'BossHp23', 'AtkBase', 'AtkPerAct', 'AtkPerFloor', 'Act3Atk', 'Act3AtkF', 'BossHpX', 'ActAtkX'];
 const CURVE_GROUPS = [['무한 탑 체력 곡선', ['Act1HpF', 'HpBase', 'HpPerAct', 'HpPerFloor', 'Act3Hp', 'BossHp23']], ['무한 탑 공격 곡선', ['Act1AtkF', 'AtkBase', 'AtkPerAct', 'AtkPerFloor', 'Act3Atk', 'Act3AtkF']], ['(안 씀) 옛 2막 곡선', ['Act2Shift', 'Act2Slope']], ['막 이동', ['ActHeal', 'ActHealEmber']]];
 const CURVE_ARR_GROUPS = [['체력 · 막별', ['NormHpX', 'EliteHp', 'BossHp']], ['공격 · 막별', ['NormAtkX', 'EliteAtk', 'BossAtk', 'AtkFixAdd', 'AtkFixMul', 'MinDmgFrac']], ['방어 · 막별', ['ActArmor']], ['행동·증원 · 막별', ['EveryCut', 'QueueTick']], ['최악 턴 테스트용', ['CapDefX']]];
-const SECN = { curve: '막별 배수', endless: '무한 탑', combo: '콤보 배수', scrap: '쇠조각', forge: '대장간', king: '눈먼 왕', player: '플레이어', shop: '상점', throw: '던지기', chest: '상자' };
+const SECN = { curve: '막별 배수', endless: '무한 탑', combo: '콤보 배수', scrap: '쇠조각', forge: '대장간', king: '눈먼 왕', player: '플레이어', shop: '상점', throw: '던지기', chest: '상자', boss45: '4·5막 엘리트·보스' };
 const CATS = [['mon', '몬스터'], ['stage', '층 구성'], ['curve', '막별 배수'], ['place', '배치 규칙'], ['char', '캐릭터'], ['econ', '경제·상점'], ['misc', '전투·기타']];
-const CAT_SECS = { curve: ['curve'], econ: ['scrap', 'shop', 'forge', 'player', 'chest'], misc: ['combo', 'king', 'throw', 'endless'] };
+const CAT_SECS = { curve: ['curve'], econ: ['scrap', 'shop', 'forge', 'player', 'chest'], misc: ['combo', 'king', 'boss45', 'throw', 'endless'] };
 const arrLabels = (name, n) => n === 5 ? ['1막', '2막', '3막', '4막', '5막'] : n === 6 ? ['1층', '2층', '3층', '4층', '5층', '6층'] : n === 3 && name === 'RelicPrice' ? ['일반', '희귀', '전설'] : n === 7 ? ['0', '1', '2', '3', '4', '5', '6'].map(x => '눈 ' + x) : [...Array(n)].map((_, i) => String(i + 1));
 
 // ───────────── 상태 ─────────────

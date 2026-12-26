@@ -4,7 +4,7 @@
 
   python tools/bal.py show orc                 몬스터 한 줄 (id 또는 한글 이름)
   python tools/bal.py show stage 3             3층 구성 (3-2 처럼 쓰면 3막 2층 = 14층)
-  python tools/bal.py show shop                구역 전체 (curve endless combo scrap forge king player shop throw chars)
+  python tools/bal.py show shop                구역 전체 (curve endless combo scrap forge king player shop throw chest boss45 chars)
   python tools/bal.py set orc.hp 36            몬스터 값
   python tools/bal.py set stage.3.budget 30    층 값
   python tools/bal.py set shop.RelicPrice[1] 22
@@ -65,6 +65,10 @@ CONSTS = [
     ('shop', 'RunFaces', 'static readonly int[]'), ('shop', 'RunFaceCost', 'static readonly int[]'),
     ('throw', 'TiltAmp', 'const double'), ('throw', 'LuckAmp', 'const double'), ('throw', 'LuckMax', 'const int'), ('throw', 'GaugeSec', 'const double'), ('throw', 'HitZone', 'const double'),
     ('chest', 'MimicPct', 'const double'), ('chest', 'BigPct', 'const double'), ('chest', 'MimicDmg', 'const int'), ('chest', 'MimicScrap', 'const int'),
+    # 4·5막 엘리트·보스 패턴 (Core/Acts45.cs, 2026-12-26 패턴 재설계)
+    ('boss45', 'KegBlast', 'static int'), ('boss45', 'BellStart', 'static int'), ('boss45', 'BellStart2', 'static int'), ('boss45', 'BellDmg', 'static int'), ('boss45', 'BellP2Atk', 'static int'),
+    ('boss45', 'BellRewind', 'static int'), ('boss45', 'BellSummonMax', 'static int'), ('boss45', 'BellCapDiv', 'static int'), ('boss45', 'MirrorCapDiv', 'static int'),
+    ('boss45', 'FateK', 'static int'), ('boss45', 'FateAdd1', 'static int'), ('boss45', 'FateAdd2', 'static int'), ('boss45', 'FateAdd3', 'static int'), ('boss45', 'FateDoomDmg', 'static int'), ('boss45', 'FateStart3', 'static int'), ('boss45', 'FateSummonMax', 'static int'),
 ]
 KIND = {n: k for _, n, k in CONSTS}
 SECTIONS = []
@@ -84,10 +88,10 @@ MON_FIELDS = {'id': str, 'name': str, 'desc': str, 'hp': int, 'hp1': int, 'atkL'
 # 배치 규칙 (Core/Placement.cs PlaceDef). 이름: (타입, 설명)
 PLACE_FIELDS = {'alone': (bool, '빈 열에만 선다'), 'noStack': (bool, '같은 종류 바로 뒤에 서지 않는다'), 'colMax': (int, '한 열에 이 종류 최대 수'),
                 'boardMax': (int, '판 위 동시 최대 수 (group 이 있으면 그룹 합계)'), 'lateMax': (int, '3막부터 boardMax 대신 쓰는 판 위 최대 수'), 'lateGroup': (str, 'lateMax 를 함께 세는 묶음 (3막부터)'), 'group': (str, 'boardMax 를 함께 세는 묶음 이름'),
-                'lane': (str, '선호 열: any / edge 가장자리 / center 가운데 / near 같은 종류 옆 / far 같은 종류와 떨어져'),
+                'lane': (str, '선호 열: any / edge 가장자리 / center 가운데 / near 같은 종류 옆 / far 같은 종류와 떨어져 / boss 보스 옆 열 (보스가 없으면 far)'),
                 'avoid': (list, '이 몹들이 있는 열에는 서지 않는다'), 'maxRow': (int, '이 줄(1=맨 앞)보다 뒤에는 서지 않는다'),
                 'pair': (bool, '둘이 한 쌍으로 선다 (짝은 예산 밖)')}
-LANES = ('any', 'edge', 'center', 'near', 'far')
+LANES = ('any', 'edge', 'center', 'near', 'far', 'boss')
 INJECT_FIELDS = {'id': str, 'mobs': list, 'acts': list, 'floors': list, 'first': int, 'spacing': int}
 STAGE_FIELDS = {'cols': int, 'rows': int, 'budget': int, 'start': int, 'every': int, 'wide': int, 'pool': list, 'boss': str, 'once': list, 'bosses': list}   # bosses: 런마다 하나 고르는 보스·엘리트 후보 (Core/Variants.cs), boss = 기본(첫 후보)
 CHAR_FIELDS = {'id': str, 'name': str, 'line': str, 'desc': str, 'relic': str, 'hp': int, 'dice': int, 'rerolls': int, 'cost': int,
