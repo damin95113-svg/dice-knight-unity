@@ -144,7 +144,6 @@ namespace DiceKnight
             S.rerolls += RV(S, "tripleroll") + RV(S, "rollsave") + RV(S, "rerollbank") + RV(S, "encore") + RV(S, "adrenaline");
             if (Has(S, "ambush") && S.turn == 1) S.rerolls += 2;                                          // 기습
             if (Has(S, "thinice") && S.hp * 2 <= S.max) S.block += 3;                                     // 살얼음판
-            if (Has(S, "openguard") && S.turn == 1) S.block += 10;
             if (Has(S, "tempered")) S.block += RV(S, "tempered#");
             if (Has(S, "oneshot")) S.rerolls = 0;                                                         // 단판 승부
             if (RV(S, "backlash") > 0) S.rerolls = Math.Max(0, S.rerolls - 1);                            // 마력 반동: 스킬 쓴 다음 턴 리롤 −1
