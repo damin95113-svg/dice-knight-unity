@@ -31,7 +31,7 @@ namespace DiceKnight
     // 대장간에서 정한 출정 구성. 기본값 = 웹판과 같은 6/6/6·각인 없음·견습 기사
     public class Loadout { public int[] faces = { 6, 6, 6 }; public Mark[][] marks; public string ch = "knight"; public int ember; public int[] rust; }   // ember: 불씨 단계, rust: 주사위별 녹슨 면 비트
 
-    public class StageDef { public int cols, rows, budget, start, every, wide;   // wide: 동시에 몬스터가 서는 열 수 상한 (0 = 제한 없음)
+    public partial class StageDef { public int cols, rows, budget, start, every, wide;   // wide: 동시에 몬스터가 서는 열 수 상한 (0 = 제한 없음)
         public string[] pool; public string boss; public string[] once; }   // once: 이 층 한 전투에 (처음 판 + 증원 합쳐) 한 마리만 나오는 몹 (사용자 2026-12-22 "1막 보스에서 오크 한마리")
     public class RelicDef { public string id, name, desc, tag; public uint color; public int rar, act; public Func<State, bool> cond; }   // rar 0 일반 / 1 희귀 / 2 전설, tag 대표 빌드, cond 제안 조건, act 첫 제안 막 (design/relics-50.md)
 
@@ -389,7 +389,7 @@ namespace DiceKnight
         // lo = 출정 구성 (null = 6/6/6, 각인 없음, 견습 기사 → 웹판과 같은 시드 결과). 고유 유물은 시작 시 장착
         public static State NewGame(int seed, Loadout lo = null)
         {
-            lo = lo ?? new Loadout(); var c = CHARS[lo.ch]; var S = new State { seed = seed, oseed = seed * 31 + 7, gseed = seed * 131 + 17, ch = lo.ch, hp = c.hp, max = c.hp };
+            lo = lo ?? new Loadout(); var c = CHARS[lo.ch]; var S = new State { seed = seed, oseed = seed * 31 + 7, gseed = seed * 131 + 17, vseed = seed * 977 + 53, ch = lo.ch, hp = c.hp, max = c.hp };
             S.faces = (int[])lo.faces.Clone(); S.faceStart = S.faces.Min();
             S.ember = Math.Max(0, Math.Min(EmberMax, lo.ember)); S.rust = new int[S.faces.Length]; if (S.ember > 0 && lo.rust != null) for (int i = 0; i < S.rust.Length && i < lo.rust.Length; i++) S.rust[i] = lo.rust[i] & 0x3c;   // 1·2는 녹슬지 않는다
             S.marks = new Mark[S.faces.Length][];
@@ -464,11 +464,11 @@ namespace DiceKnight
         public static void StartStage(State S)
         {
             LiveMark(S);   // 밸런스 랩: 층 시작 직전 상태를 남겨 "이 층 다시"에 쓴다 (Core/Live.cs)
-            var G = Stage(S.stage); S.pfloor = 0; S.pchain = 0; S.rows = G.rows; S.cols = new List<List<Mon>>(); for (int i = 0; i < G.cols; i++) S.cols.Add(new List<Mon>());
+            var G = Stage(S.stage); var BS = BossOf(S, S.stage); S.pfloor = 0; S.pchain = 0; S.rows = G.rows; S.cols = new List<List<Mon>>(); for (int i = 0; i < G.cols; i++) S.cols.Add(new List<Mon>());
             S.bossCol = -1; S.reinf = new List<string>(); S.hold = new bool[G.cols];
-            if (G.boss != null) { S.bossCol = G.cols >> 1; S.cols[S.bossCol].Add(Mk(G.boss, S.stage, S)); }
+            if (BS != null) { S.bossCol = G.cols >> 1; S.cols[S.bossCol].Add(Mk(BS, S.stage, S)); }   /* 바리에이션: 런마다 후보 중 하나 (Core/Variants.cs) */
             int b = G.budget, placed = 0;
-            if (G.boss != null && MON[G.boss].royal) { b = 0; Rally(S, null); }   // 눈먼 왕: 일반 몹 대신 근위대 5명, 증원은 왕이 직접 부른다
+            if (BS != null && MON[BS].royal) { b = 0; Rally(S, null); }   // 눈먼 왕: 일반 몹 대신 근위대 5명, 증원은 왕이 직접 부른다
             for (; ; )
             {
                 bool front = placed < G.start && (G.wide > 0 ? S.cols.Count(c => c.Count > 0) < G.wide : S.cols.Where((c, i) => i != S.bossCol && c.Count == 0).Any());
@@ -481,7 +481,7 @@ namespace DiceKnight
                 if (c2 < 0) S.reinf.Add(pick); else { S.cols[c2].Add(Mk(pick, S.stage, S)); placed++; if (Place(pick).pair) { int c3 = SlotFor(S, pick, true); if (c3 >= 0) { S.cols[c3].Add(Mk(pick, S.stage, S)); placed++; } } }   // 쌍으로 서는 몹 (표 place.pair): 짝은 예산 밖, 설 자리가 없으면 짝 없이
             }
             if (DarkOn) Inject(S);   // 예산 밖 끼워 넣기 (표 place.inject: 흑마법사·흑마녀). 난수 없이 층 번호로 번갈아, 증원 줄 앞쪽에 띄엄띄엄
-            S.goldTurn = GoldOn && Act(S.stage) >= 1 && G.boss == null && GRnd(S) < GoldChance ? 1 + (int)(GRnd(S) * 2) : 0;   // 황금 고블린: 1·2턴째 적 차례 끝에 빈 앞 타일로
+            S.goldTurn = GoldOn && Act(S.stage) >= 1 && BS == null && GRnd(S) < GoldChance ? 1 + (int)(GRnd(S) * 2) : 0;   // 황금 고블린: 1·2턴째 적 차례 끝에 빈 앞 타일로
             LateStagger(S);   // 3막부터 시작 대기를 엇갈리게 (한 턴에 다 같이 덤비는 몰아치기 방지)
             if (Has(S, "glass")) foreach (var col in S.cols) foreach (var m in col) m.cd += 1;   // 모래시계 +1 (2026-12-26)
             S.reinfEvery = S.reinfCd = G.every; S.twinDown = 0; S.freeze = false; S.curse = 0; S.turn = 0;

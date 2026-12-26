@@ -172,7 +172,7 @@ namespace DiceKnight
         public static void FloorClear(State S, RunStats r)
         {
             if (S == null || r == null || r.floorHurt || S.hp <= 0) return;
-            r.flawless = true; if (Rules.Stage(S.stage).boss != null && Rules.MON[Rules.Stage(S.stage).boss].boss) r.flawlessBoss = true;   // 엘리트 층 제외
+            r.flawless = true; if (Rules.BossOf(S, S.stage) != null && Rules.MON[Rules.BossOf(S, S.stage)].boss) r.flawlessBoss = true;   // 엘리트 층 제외
         }
 
         // 런 정산: 평생 기록에 합친다 (MetaRules.CommitRun 다음, 같은 저장 안에서)

@@ -38,11 +38,17 @@ namespace DiceKnight
         static int Cut(MonDef T) => T.bind ? 6 : T.hex ? 5 : T.id == "breaker" ? 6 : 0;   // 방해꾼이 줄이는 방어 (가장 큰 눈 잠금 6 · 1로 저주 5 · 가장 낮은 방어 주사위 빼기 6)
 
         public static Worst WorstTurn(int s)
+        {   // 바리에이션 층은 후보마다 재서 가장 나쁜 것 (Core/Variants.cs)
+            Worst w = null; var bc = BossCands(s);
+            foreach (var bid in bc.Length == 0 ? new string[] { null } : bc) { var x = WorstTurn(s, bid); if (w == null || x != null && x.leak > w.leak) w = x; }
+            return w;
+        }
+        public static Worst WorstTurn(int s, string boss)
         {
             var G = STAGES[s]; int a = Act(s); int lanes = G.wide > 0 ? Math.Min(G.cols, G.wide) : G.cols;
             var cand = new HashSet<string>(G.pool);
             foreach (var inj in INJECT) if ((inj.acts == null || inj.acts.Length == 0 || inj.acts.Contains(a + 1)) && inj.floors[s % 6] > 0) foreach (var t in inj.mobs) cand.Add(t);
-            if (G.boss != null) { var B = MON[G.boss]; if (B.summon != null) cand.Add(B.summon); if (G.boss == "bellkeeper") { cand.Add("clockwright"); cand.Add("keg"); } if (G.boss == "fate") { cand.Add("oddeye"); cand.Add("mirror"); } if (G.boss == "mirrorlord") cand.Add("ambusher"); if (B.royal) cand.Add("bomb"); }
+            if (boss != null) { var B = MON[boss]; if (B.summon != null) cand.Add(B.summon); if (boss == "bellkeeper") { cand.Add("clockwright"); cand.Add("keg"); } if (boss == "fate") { cand.Add("oddeye"); cand.Add("mirror"); } if (boss == "mirrorlord") cand.Add("ambusher"); if (B.royal) cand.Add("bomb"); }
             var from = new Dictionary<string, string>();   // 판에 직접 서지 않고 부화로만 생기는 몹은 알의 수를 넘지 못한다
             for (int k = 0; k < 2; k++) foreach (var t in cand.ToList()) { var T = MON[t]; if (T.summon != null) cand.Add(T.summon); if (T.split != null) cand.Add(T.split); if (T.hatch != null && cand.Add(T.hatch)) from[T.hatch] = t; }
             bool drum = cand.Any(t => MON[t].drum > 0);
@@ -51,9 +57,9 @@ namespace DiceKnight
             {
                 var T = MON[t]; if (T.boss || T.elite || T.royal || T.kguard) continue;
                 int r = WorstAtk(t, s, drum); int cut = Cut(T); if (r <= 0 && cut == 0 && !T.lockDef) continue;
-                items.Add(new WItem { t = t, g = Grp(t), raw = r, lim = G.boss != null && MON[G.boss].royal && t == "bomb" ? KingBombMax : from.TryGetValue(t, out var par) ? Lim(par, G, a) : Lim(t, G, a), cut = cut, sunder = T.sunder, jail = T.lockDef });
+                items.Add(new WItem { t = t, g = Grp(t), raw = r, lim = boss != null && MON[boss].royal && t == "bomb" ? KingBombMax : from.TryGetValue(t, out var par) ? Lim(par, G, a) : Lim(t, G, a), cut = cut, sunder = T.sunder, jail = T.lockDef });
             }
-            var bosses = BossOptions(G, s, lanes);
+            var bosses = BossOptions(boss, s, lanes);
             Worst best = null;
             foreach (var bo in bosses)
             {
@@ -69,21 +75,21 @@ namespace DiceKnight
         static WItem Plain(string t, int raw, bool sunder = false) => new WItem { t = t, raw = raw, sunder = sunder, boss = true };
 
         // 보스·엘리트 층: 보스가 차지하는 열과 그 열들의 가장 센 한 턴 (페이즈마다 하나씩 후보)
-        static List<BossOpt> BossOptions(StageDef G, int s, int lanes)
+        static List<BossOpt> BossOptions(string boss, int s, int lanes)
         {
-            var L = new List<BossOpt>(); if (G.boss == null) { L.Add(new BossOpt()); return L; }
-            var B = MON[G.boss]; int atk = Mk(G.boss, s, null).atk;
+            var L = new List<BossOpt>(); if (boss == null) { L.Add(new BossOpt()); return L; }
+            var B = MON[boss]; int atk = Mk(boss, s, null).atk;
             BossOpt O(int n, params WItem[] w) { var o = new BossOpt { lanes = n }; o.items.AddRange(w); L.Add(o); return o; }
-            switch (G.boss)
+            switch (boss)
             {
                 case "blindking":   // 1페이즈: 왕은 뒤에 숨고 근위대가 앞을 막는다 (근위대 열마다 하나) / 2페이즈: 왕이 앞에서 파갑
                     O(lanes, Enumerable.Range(0, lanes).Select(i => Plain("kguard", KingGuardAtk)).ToArray());
-                    O(1, Plain(G.boss, atk, B.sunder)); break;
-                case "bellkeeper": O(1, Plain(G.boss, atk), Heavy("bell", BellDmg)); O(1, Plain(G.boss, BellP2Atk), Heavy("bell", BellDmg)); break;
+                    O(1, Plain(boss, atk, B.sunder)); break;
+                case "bellkeeper": O(1, Plain(boss, atk), Heavy("bell", BellDmg)); O(1, Plain(boss, BellP2Atk), Heavy("bell", BellDmg)); break;
                 case "fate":
                     int rg = FateRageMax;   // 소프트 격노 상한까지
-                    O(1, Plain(G.boss, FateP1Max + rg)); O(1, Plain(G.boss, FateP2Atk + rg)); O(1, Plain(G.boss, FateP3Atk + rg), Heavy("doom", FateDoomDmg)); break;
-                default: O(1, Plain(G.boss, atk, B.sunder)); break;
+                    O(1, Plain(boss, FateP1Max + rg)); O(1, Plain(boss, FateP2Atk + rg)); O(1, Plain(boss, FateP3Atk + rg), Heavy("doom", FateDoomDmg)); break;
+                default: O(1, Plain(boss, atk, B.sunder)); break;
             }
             return L;
         }

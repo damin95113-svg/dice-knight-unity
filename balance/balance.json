@@ -201,7 +201,7 @@
     "ActMarkup": [0, 0, 0, 0, 0],
     "CloverPrice": 20,
     "PotionPct": 0.25,
-    "PotionPerAct": 5,
+    "PotionPerAct": 0,
     "RunFaces": [3, 3, 3],
     "RunFaceCost": [0, 0, 0, 0, 8, 14, 20],
     "RelicSurcharge": 0,

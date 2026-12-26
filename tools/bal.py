@@ -89,7 +89,7 @@ PLACE_FIELDS = {'alone': (bool, '빈 열에만 선다'), 'noStack': (bool, '같�
                 'pair': (bool, '둘이 한 쌍으로 선다 (짝은 예산 밖)')}
 LANES = ('any', 'edge', 'center', 'near', 'far')
 INJECT_FIELDS = {'id': str, 'mobs': list, 'acts': list, 'floors': list, 'first': int, 'spacing': int}
-STAGE_FIELDS = {'cols': int, 'rows': int, 'budget': int, 'start': int, 'every': int, 'wide': int, 'pool': list, 'boss': str, 'once': list}
+STAGE_FIELDS = {'cols': int, 'rows': int, 'budget': int, 'start': int, 'every': int, 'wide': int, 'pool': list, 'boss': str, 'once': list, 'bosses': list}   # bosses: 런마다 하나 고르는 보스·엘리트 후보 (Core/Variants.cs), boss = 기본(첫 후보)
 CHAR_FIELDS = {'id': str, 'name': str, 'line': str, 'desc': str, 'relic': str, 'hp': int, 'dice': int, 'rerolls': int, 'cost': int,
                'pair': float, 'triple': float, 'pierce': bool, 'storm': bool, 'color': 'hex', 'skill': str,
                'charges': int, 'chargeBy': str, 'recoil': bool, 'apen': int, 'rpen': int}
@@ -169,6 +169,14 @@ def validate(B):
             elif M[p].get('cost', 0) <= 0: E.append('%d층 풀: %s 는 cost 0 (예산으로 못 뽑음)' % (f, p))
         if s.get('boss') and (s['boss'] not in M or not (M[s['boss']].get('boss') or M[s['boss']].get('elite'))): E.append('%d층 boss: %s 는 보스·엘리트가 아님' % (f, s['boss']))
         if s.get('boss') and s['boss'] in M and M[s['boss']].get('elite') and f % 6 == 0: E.append('%d층: 막 마지막 층에 엘리트' % f)
+        if s.get('bosses'):
+            bl = s['bosses']
+            if not s.get('boss') or bl[0] != s['boss']: E.append('%d층 bosses: 첫 후보가 boss(%s)와 같아야 함' % (f, s.get('boss')))
+            for x in bl:
+                if x not in M: E.append('%d층 bosses: 없는 몬스터 %s' % (f, x)); continue
+                if s.get('boss') in M and bool(M[x].get('elite')) != bool(M[s['boss']].get('elite')): E.append('%d층 bosses: %s 는 %s 와 종류(엘리트/보스)가 다름' % (f, x, s['boss']))
+                if not (M[x].get('boss') or M[x].get('elite')): E.append('%d층 bosses: %s 는 보스·엘리트가 아님' % (f, x))
+            if len(set(bl)) != len(bl): E.append('%d층 bosses: 겹치는 후보' % f)
         if s.get('wide', 0) > s.get('cols', 0): E.append('%d층: wide > cols' % f)
         if s.get('every', 0) < 1: E.append('%d층: every 는 1 이상' % f)
         if not s.get('pool'): E.append('%d층: 풀이 비었음' % f)
@@ -550,7 +558,7 @@ def cmd_where(B, a):
     print('%s (%s): %s' % (m['name'], mid, m.get('desc', '')))
     fs = floors_of(B, mid)
     print('  나오는 층: ' + (', '.join('%d(%d-%d)×%d' % (f, (f - 1) // 6 + 1, (f - 1) % 6 + 1, B['stages'][f - 1]['pool'].count(mid)) for f in fs) if fs else '풀에 없음'))
-    bs = [i + 1 for i, s in enumerate(B['stages']) if s.get('boss') == mid]
+    bs = [i + 1 for i, s in enumerate(B['stages']) if s.get('boss') == mid or mid in (s.get('bosses') or [])]
     if bs: print('  보스·엘리트 층: ' + ', '.join(map(str, bs)))
     print('  표 필드: back=%s reinfOnly=%s cost=%s' % (m.get('back', False), m.get('reinfOnly', False), m.get('cost')))
     print('  배치 규칙: ' + place_str(R.get(mid, {})))

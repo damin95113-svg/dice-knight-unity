@@ -25,7 +25,7 @@ namespace DiceKnight
             if (it.kind == "relic") return RelicPrice[Math.Max(0, Math.Min(2, Rarity(it.id)))] + up;
             if (it.kind == "die") return DiePrice;   // 30 고정 (사용자 2026-12-21)
             if (it.kind == "clover") return CloverPrice;
-            return PotionPrice + PotionPerAct * Act(S.stage);   // 막마다 오른다 (사용자 2026-12-25): 15/20/25/30/35
+            return PotionPrice + PotionPerAct * Act(S.stage);   // 막마다 오르던 값은 없앰 (사용자 2026-12-26 "막마다 5씩 오르는 물약값도 없애", PotionPerAct 0)
         }
 
         // 상점 열기 (층 돌파 쇠조각을 먼저 준다). 이미 열려 있으면 그대로 (다시 그려도 진열이 안 바뀐다)
