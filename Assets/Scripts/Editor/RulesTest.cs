@@ -169,7 +169,7 @@ public static partial class RulesTest
     static void Parity()
     {
         var o = new List<string>(); int[] web = { 18, 28, 40, 50, 64, 46 }, mine = R.STAGES.Select(g => g.budget).ToArray();
-        R.DarkOn = false; for (int i = 0; i < 6; i++) R.STAGES[i].budget = web[i]; var elite3 = R.STAGES[2].boss; R.STAGES[2].boss = null; var once5 = R.STAGES[5].once; R.STAGES[5].once = null;   // 웹판엔 엘리트 없음   // 웹판 예산·리치 체력으로 대조
+        R.DarkOn = false; for (int i = 0; i < 6; i++) R.STAGES[i].budget = web[i]; var elite3 = R.STAGES[2].boss; R.STAGES[2].boss = null; var once5 = R.STAGES[5].once; R.STAGES[5].once = null; var once2 = R.STAGES[2].once; R.STAGES[2].once = null; bool hexBack = R.MON["hexer"].back, priBack = R.MON["priest"].back; R.MON["hexer"].back = R.MON["priest"].back = true;   /* 웹판: 3층 오크 제한 없음, 저주술사·사제는 뒤에서 시작 (랩 팀 수정 2026-12-27 전 값) */   // 웹판엔 엘리트 없음   // 웹판 예산·리치 체력으로 대조
         int lich = R.MON["lich"].hp, lichAtk = R.MON["lich"].atk; R.MON["lich"].hp = 150; R.MON["lich"].atk = 10; var ax = (double[])R.ActAtkX.Clone(); for (int i = 0; i < 3; i++) R.ActAtkX[i] = 1; var hpF = R.Act1HpF; R.Act1HpF = .2;   // 웹판엔 막별 공격 배수가 없고 1막 체력 곡선은 층당 +20%
         var pools = R.STAGES.Take(6).Select(g => g.pool).ToArray(); var place = new Dictionary<string, PlaceDef>(R.PLACE);   // 웹판엔 기믹 라이브러리 몹·새 배치 규칙이 없다 (2026-12-22)
         for (int i = 0; i < 6; i++) R.STAGES[i].pool = pools[i].Where(t => !GimLib.Contains(t)).ToArray(); R.PLACE.Clear(); foreach (var k in new[] { "orc", "bomb", "warlock", "witch" }) if (place.ContainsKey(k)) R.PLACE[k] = new PlaceDef { colMax = place[k].colMax, noStack = place[k].noStack, alone = place[k].alone, boardMax = place[k].boardMax, group = place[k].group };
@@ -184,7 +184,7 @@ public static partial class RulesTest
                 o.Add($"s{seed}/{st} " + string.Join("|", S.cols.Select(c => string.Join(",", c.Select(m => $"{m.t}:{m.hp}:{m.atk}:{m.cd}:{m.rune}")))) + " R " + string.Join(",", S.reinf) + " D " + string.Concat(S.dice.Select(d => d.v)));
             }
         }
-        } finally { for (int i = 0; i < 6; i++) R.STAGES[i].pool = pools[i]; R.PLACE.Clear(); foreach (var kv in place) R.PLACE[kv.Key] = kv.Value; R.DarkOn = true; R.STAGES[2].boss = elite3; R.STAGES[5].once = once5; for (int i = 0; i < 6; i++) R.STAGES[i].budget = mine[i]; R.MON["lich"].hp = lich; R.MON["lich"].atk = lichAtk; for (int i = 0; i < 3; i++) R.ActAtkX[i] = ax[i]; R.Act1HpF = hpF; }
+        } finally { for (int i = 0; i < 6; i++) R.STAGES[i].pool = pools[i]; R.PLACE.Clear(); foreach (var kv in place) R.PLACE[kv.Key] = kv.Value; R.DarkOn = true; R.STAGES[2].boss = elite3; R.STAGES[5].once = once5; R.STAGES[2].once = once2; R.MON["hexer"].back = hexBack; R.MON["priest"].back = priBack; for (int i = 0; i < 6; i++) R.STAGES[i].budget = mine[i]; R.MON["lich"].hp = lich; R.MON["lich"].atk = lichAtk; for (int i = 0; i < 3; i++) R.ActAtkX[i] = ax[i]; R.Act1HpF = hpF; }
         var T = R.NewGame(1); T.relics.Clear(); T.dice = new List<Die> { new Die { v = 3, at = 0 }, new Die { v = 3, at = 0 }, new Die { v = 1, at = 0 } }; o.Add("round " + R.PowerAt(T, 0).val);
         var js = File.ReadAllLines("tools/parity_js.txt");
         int bad = 0; for (int i = 0; i < Math.Max(js.Length, o.Count); i++) { var a = i < js.Length ? js[i] : "<none>"; var b = i < o.Count ? o[i] : "<none>"; if (a != b && bad++ < 3) Debug.LogError($"PARITY line {i}\n js: {a}\n cs: {b}"); }
@@ -312,7 +312,7 @@ public static partial class RulesTest
                     var col = Sg.cols[c]; A(col.Count <= G.rows, "rows");
                     if (c == Sg.bossCol) { A(col.Count == 1 && col[0].t == G.boss, "boss col"); continue; }
                     if (Sg.formMask != null && Sg.formMask[c]) continue;   /* 기믹 배치 열은 짠 그대로 (RulesTest.Acts45 에서 본다) */
-                    A((col.Count >= 1 || G.wide > 0) && (col.Count == 0 || !R.MON[col[0].t].back) && !col.Any(m => R.MON[m.t].reinfOnly) && col.Count(m => m.t == "orc") <= 1, $"gen col {seed}/{st}/{c}");
+                    A((col.Count >= 1 || G.wide > 0) && (col.Count == 0 || !R.MON[col[0].t].back) && !col.Any(m => R.MON[m.t].reinfOnly) && col.Count(m => m.t == "orc") <= 1, $"gen col {seed}/{st}/{c} [" + string.Join(",", col.Select(m => m.t)) + "] wide " + G.wide + " reinf " + string.Join(",", Sg.reinf) + " cols " + string.Join("|", Sg.cols.Select(x => string.Join(">", x.Select(m => m.t)))));
                     for (int i = 1; i < col.Count; i++) A(!(col[i].t == "bomb" && col[i - 1].t == "bomb"), "bomb row");
                     foreach (var g in col.GroupBy(m => m.t)) { var p = R.Place(g.Key); A(p.colMax == 0 || g.Count() <= p.colMax, $"colMax {g.Key} {seed}/{st}/{c}"); }
                 }

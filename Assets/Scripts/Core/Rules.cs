@@ -497,7 +497,7 @@ namespace DiceKnight
             {
                 bool front = placed < start && (G.wide > 0 ? S.cols.Count(c => c.Count > 0) < G.wide : S.cols.Where((c, i) => i != S.bossCol && c.Count == 0).Any());
                 bool Used(string t) => G.once != null && G.once.Contains(t) && (S.reinf.Contains(t) || S.cols.Any(col => col.Any(m => m.t == t)));
-                var opts = G.pool.Where(t => MON[t].cost <= b && !Used(t) && !(front && (MON[t].back || MON[t].reinfOnly))).ToList();
+                var opts = G.pool.Where(t => MON[t].cost <= b && !Used(t) && !(front && (MON[t].back || MON[t].reinfOnly)) && !(front && !Enumerable.Range(0, S.cols.Count).Any(c => CanPlace(S, c, t, true)))).ToList();   /* 빈 열이 남았을 땐 지금 설 자리가 있는 몹만 (사제 판 2마리 상한에 막힌 사제가 증원 줄로 예산을 다 써 열이 비던 것, 저주술사·사제 앞줄 허용 랩 팀 수정 2026-12-27) */
                 if (opts.Count == 0) opts = G.pool.Where(t => MON[t].cost <= b && !Used(t)).ToList();
                 if (opts.Count == 0) break;
                 string pick = PickR(S, opts); b -= MON[pick].cost;
