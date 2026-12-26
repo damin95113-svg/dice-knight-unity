@@ -56,7 +56,8 @@ namespace DiceKnight
                 var b = cards[i] = new Btn(root, new Vector2((i - 1) * Layout.RewardPitch, BreakCardY), Layout.RewardCardSize, Pal.Panel, col, B + 20, "card");
                 RelicFace(b, rd, col, col, null, (i + 1).ToString(), Pal.Gold, B);
                 b.offPos = new Vector3(0, -8, 0); b.scaleX = 0; StartCoroutine(CardIn(b, i));
-                b.hoverFx = null; b.hoverLift = .1f; b.hoverScale = 1.04f;   // 유물 카드의 호버 배치(설명 36px)는 끈다: 쉼터 카드는 설명이 짧아 크게 뒤바뀌기만 했다 (QA 2026-12-26) b.enabled = () => choosing && pickable[ii]; b.click = () => { if (choosing && pickable[ii] && chosen < 0) chosen = ii + 1; };
+                b.hoverFx = null; b.hoverLift = .1f; b.hoverScale = 1.04f;   // 유물 카드의 호버 배치(설명 36px)는 끈다: 쉼터 카드는 설명이 짧아 크게 뒤바뀌기만 했다 (QA 2026-12-26)
+                b.enabled = () => choosing && pickable[ii]; b.click = () => { if (choosing && pickable[ii] && chosen < 0) chosen = ii + 1; };   // 클릭으로 고르기 (주석 뒤에 붙어 꺼져 있던 줄을 살림)
                 glows[i] = Gfx.GlowSpr(b.root, A(Pal.Gold, 0), 1, B + 19); glows[i].transform.localScale = new Vector3(5.2f, 6.8f, 1);
             }
             IEnumerator TickCards()
