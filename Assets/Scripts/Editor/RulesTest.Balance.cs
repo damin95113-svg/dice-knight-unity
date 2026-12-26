@@ -20,7 +20,7 @@ public static partial class RulesTest
         var h = BalanceHashOnDisk();
         A(h != null, "balance/balance.json 없음");
         A(h == null || h == R.BalanceHash, "balance.json 이 Balance.g.cs 와 다르다 → python tools/bal.py gen (" + h + " vs " + R.BalanceHash + ")");
-        A(R.STAGES.Length == 30, "층 30개 " + R.STAGES.Length);
+        A(R.STAGES.Length == 18, "층 18개 " + R.STAGES.Length);
         for (int s = 0; s < R.STAGES.Length; s++)
         {
             var st = R.STAGES[s];

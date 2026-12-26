@@ -15,7 +15,7 @@
   "policy": {
     "K": 6, "keepCands": 6, "rollBudget": 20, "exhaustive": 200, "allKeeps": false, "margin": 0.3,
     "hpWeight": 2, "turnCost": 0.8,
-    "sensitivity": { "floors": [5, 10, 16, 22, 28], "hpWeights": [1, 3] },
+    "sensitivity": { "floors": [5, 10, 16], "hpWeights": [1, 3] },
     "startCharge": 0.5,
     "relicPick": "best",
     "maxTurns": 150
@@ -38,11 +38,7 @@
       { "floors": "13",    "bonusDice": 2, "faces": [6, 6, 6, 6, 3], "relics": 7 },
       { "floors": "14",    "bonusDice": 2, "faces": [6, 6, 6, 6, 6], "relics": 8 },
       { "floors": "15-16", "bonusDice": 2, "faces": [6, 6, 6, 6, 6], "relics": 9 },
-      { "floors": "17-18", "bonusDice": 2, "faces": [6, 6, 6, 6, 6], "relics": 10 },
-      { "floors": "19-21", "bonusDice": 2, "faces": [6, 6, 6, 6, 6], "relics": 11 },
-      { "floors": "22-24", "bonusDice": 2, "faces": [6, 6, 6, 6, 6], "relics": 12 },
-      { "floors": "25-27", "bonusDice": 2, "faces": [6, 6, 6, 6, 6], "relics": 13 },
-      { "floors": "28-30", "bonusDice": 2, "faces": [6, 6, 6, 6, 6], "relics": 14 }
+      { "floors": "17-18", "bonusDice": 2, "faces": [6, 6, 6, 6, 6], "relics": 10 }
     ]
   },
 

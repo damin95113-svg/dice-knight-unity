@@ -65,9 +65,9 @@ namespace DkEv
                 if (mode == "all" || mode == "floors")
                 {
                     int n = trials > 0 ? trials : cfg.N(cfg.nFloors);
-                    var stages = ParseFloors(Arg("--floors", "1-30"));
+                    var stages = ParseFloors(Arg("--floors", "1-" + R.STAGES.Length));
                     c["floors"] = Analysis.Floors(cfg, ch, stages, n); c["floorsFast"] = cfg.fast;
-                    if (stages.Count == 30) c["budget"] = Analysis.Budget(cfg, ch, c["floors"].AsArray()); else c.Remove("budget");
+                    if (stages.Count == R.STAGES.Length) c["budget"] = Analysis.Budget(cfg, ch, c["floors"].AsArray()); else c.Remove("budget");
                     Save(root, outDir);
                     if (cfg.sensW.Count > 0 && cfg.sensFloors.Count > 0 && !Flag("--no-sens")) c["sensitivity"] = Analysis.Sensitivity(cfg, ch, c["floors"].AsArray(), trials > 0 ? Math.Min(trials, cfg.nSens) : cfg.N(cfg.nSens));
                     Save(root, outDir);

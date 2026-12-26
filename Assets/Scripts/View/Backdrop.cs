@@ -22,7 +22,7 @@ namespace DiceKnight
         // 막별 티끌 색 (그래픽 2026-12-22): 1막 금빛 먼지, 2막 차가운 물방울빛, 3막 잿불, 4막 녹청 포자, 5막 창백한 별가루. 세기는 그대로, 색만
         static readonly Color[] ActDust = { new Color(1f, .82f, .45f), new Color(.62f, .86f, 1f), new Color(1f, .5f, .38f), new Color(.6f, 1f, .82f), new Color(.86f, .84f, 1f) };
         int act = -1, prevAct; float actK = 1;   // 막 전환은 .6초 교차 (예전엔 즉시)
-        public static void SetAct(int a) { if (I == null) return; a = Mathf.Clamp(a, 0, ActTop.Length - 1); if (I.act == a) return; I.prevAct = I.act < 0 ? a : I.act; I.act = a; I.actK = I.act == I.prevAct ? 1 : 0; I.Paint(); }
+        public static void SetAct(int a) { if (I == null) return; a = Mathf.Clamp(a, 0, Mathf.Min(Rules.STAGES.Length / 6, ActTop.Length) - 1); /* 무한 탑은 마지막 막(3막) 색. 표의 4·5번째 칸은 폐지된 4·5막 것으로 이제 안 쓴다 */ if (I.act == a) return; I.prevAct = I.act < 0 ? a : I.act; I.act = a; I.actK = I.act == I.prevAct ? 1 : 0; I.Paint(); }
         Color ActLerp(Color[] arr) => Color.Lerp(arr[prevAct], arr[Mathf.Max(0, act)], actK);
         Vector4 ActLerp(Vector4[] arr) => Vector4.Lerp(arr[prevAct], arr[Mathf.Max(0, act)], actK);
         // 막별 횃불·티끌·고유광 (그래픽 2라운드 2026-12-22, design/gfx-act-mood.md 표). 1막 열은 예전 상수 그대로. 2~5막은 1막보다 밝지 않게

@@ -23,7 +23,7 @@ const MONF = {
   desc: ['설명', 'text'],
 };
 // 몹 카드 묶음: 늘 보이는 칸
-const MON_GROUPS = [['체력', [['hp', '기본값'], ['hp1', '1막 고정값'], ['hp2', '2막 시작']]], ['공격', [['atk', '기본값'], ['atk2', '2막부터 고정'], ['atkL', '3~5막 보스']]], ['행동', [['every', '몇 턴마다'], ['cost', '등장 비용']]], ['방어', [['armor', '방어도']]]];
+const MON_GROUPS = [['체력', [['hp', '기본값'], ['hp1', '1막 고정값'], ['hp2', '2막 시작']]], ['공격', [['atk', '기본값'], ['atk2', '2막부터 고정'], ['atkL', '3막 보스']]], ['행동', [['every', '몇 턴마다'], ['cost', '등장 비용']]], ['방어', [['armor', '방어도']]]];
 const MON_CORE = ['hp', 'hp1', 'hp2', 'atk', 'atk2', 'atkL', 'every', 'cost', 'armor', 'rune', 'boss', 'elite', 'name', 'desc'];
 const STF = {
   budget: ['몹 총량', 'int', '이 층에서 뽑는 몹들의 "등장 비용" 합계. 몹마다 등장 비용(보통 1~6)이 있어서, 합이 이 값에 닿을 때까지 몹 풀에서 뽑아요. 클수록 몹이 많아요'],
@@ -65,7 +65,7 @@ const CURVE_ARR_GROUPS = [['체력 · 막별', ['NormHpX', 'EliteHp', 'BossHp']]
 const SECN = { curve: '막별 배수', endless: '무한 탑', combo: '콤보 배수', scrap: '쇠조각', forge: '대장간', king: '눈먼 왕', player: '플레이어', shop: '상점', throw: '던지기', chest: '상자', boss45: '4·5막 엘리트·보스' };
 const CATS = [['mon', '몬스터'], ['stage', '층 구성'], ['curve', '막별 배수'], ['place', '배치 규칙'], ['char', '캐릭터'], ['econ', '경제·상점'], ['misc', '전투·기타']];
 const CAT_SECS = { curve: ['curve'], econ: ['scrap', 'shop', 'forge', 'player', 'chest'], misc: ['combo', 'king', 'boss45', 'throw', 'endless'] };
-const arrLabels = (name, n) => n === 5 ? ['1막', '2막', '3막', '4막', '5막'] : n === 6 ? ['1층', '2층', '3층', '4층', '5층', '6층'] : n === 3 && name === 'RelicPrice' ? ['일반', '희귀', '전설'] : n === 7 ? ['0', '1', '2', '3', '4', '5', '6'].map(x => '눈 ' + x) : [...Array(n)].map((_, i) => String(i + 1));
+const arrLabels = (name, n) => n === 5 ? ['1막', '2막', '3막', '4막', '5막'] : n === 6 ? ['1층', '2층', '3층', '4층', '5층', '6층'] : n === 3 && name === 'RelicPrice' ? ['일반', '희귀', '전설'] : n === 3 && name !== 'RunFaces' ? ['1막', '2막', '3막'] : n === 7 ? ['0', '1', '2', '3', '4', '5', '6'].map(x => '눈 ' + x) : [...Array(n)].map((_, i) => String(i + 1));
 
 // ───────────── 상태 ─────────────
 let B = null, BUILD = null, builds = [], TH = null, EFF = null;
@@ -176,7 +176,7 @@ function realRow(m) {
   const pre = 'mon.' + m.id + '.', acts = actsOf(m.id);
   const rat = f => { const b = baseOf(pre + f), v = eff(pre + f); return b > 0 && v !== b ? v / b : 1; };
   const curveChg = [...ov.keys(), ...mine.keys()].some(k => k.startsWith('curve.'));
-  const cols = [0, 1, 2, 3, 4].map(a => {
+  const cols = [0, 1, 2].map(a => {
     const fl = EFF[m.id].filter(r => r.f > a * 6 && r.f <= a * 6 + 6); if (!fl.length) return { h: '', a: '' };
     const rh = a === 0 && baseOf(pre + 'hp1') > 0 ? rat('hp1') : a >= 1 && baseOf(pre + 'hp2') > 0 ? rat('hp2') : rat('hp');
     const ra = a >= 2 && baseOf(pre + 'atkL') > 0 && (m.boss || m.elite) ? rat('atkL') : a >= 1 && baseOf(pre + 'atk2') > 0 && !m.boss && !m.elite ? rat('atk2') : rat('atk');
@@ -184,7 +184,7 @@ function realRow(m) {
     return { h: rg(fl.map(r => r.hp), rh), a: rg(fl.map(r => r.atk), ra), est: rh !== 1 || ra !== 1, on: acts.includes(a + 1) };
   });
   const td = (c, x) => `<td class="${c.on ? 'on' : ''} ${c.est ? 'est' : ''}">${c.est ? '≈' : ''}${esc(x)}</td>`;
-  return `<table class="real"><thead><tr><th>실제${curveChg ? '<b title="곡선이 바뀌어 이 칸은 예전 곡선 기준">*</b>' : ''}</th>${['1막', '2막', '3막', '4막', '5막'].map((x, a) => `<th class="${cols[a].on ? 'on' : ''}">${x}</th>`).join('')}</tr></thead>
+  return `<table class="real"><thead><tr><th>실제${curveChg ? '<b title="곡선이 바뀌어 이 칸은 예전 곡선 기준">*</b>' : ''}</th>${['1막', '2막', '3막'].map((x, a) => `<th class="${cols[a].on ? 'on' : ''}">${x}</th>`).join('')}</tr></thead>
     <tbody><tr><th>체력</th>${cols.map(c => td(c, c.h)).join('')}</tr><tr><th>공격</th>${cols.map(c => td(c, c.a)).join('')}</tr></tbody></table>`;
 }
 
@@ -229,7 +229,7 @@ function renderBulk() {
   const keep = el.contains(document.activeElement) ? document.activeElement.id : null;
   el.innerHTML = `<div class="bh"><b>일괄 수정</b><small>여러 몹이나 여러 층을 한 번에 바꿔요. 되돌리기 한 번이면 전부 돌아가요.</small><button type="button" class="sm" id="bulkx" aria-label="닫기">닫기</button></div>
     <div class="brow"><label>대상<select id="bk">${opt([['mon', '몬스터'], ['stage', '층']], bulk.kind)}</select></label>
-    ${bulk.kind === 'mon' ? `<label>종류<select id="bmk">${opt([['all', '전체'], ['norm', '일반'], ['elite', '엘리트'], ['boss', '보스']], bulk.mk)}</select></label><label>나오는 막<select id="bact">${opt([[0, '모든 막'], [1, '1막'], [2, '2막'], [3, '3막'], [4, '4막'], [5, '5막']], bulk.act)}</select></label>`
+    ${bulk.kind === 'mon' ? `<label>종류<select id="bmk">${opt([['all', '전체'], ['norm', '일반'], ['elite', '엘리트'], ['boss', '보스']], bulk.mk)}</select></label><label>나오는 막<select id="bact">${opt([[0, '모든 막'], [1, '1막'], [2, '2막'], [3, '3막']], bulk.act)}</select></label>`
       : `<label>층<span class="rng"><input id="bfrom" type="text" inputmode="numeric" value="${esc(bulk.from)}">~<input id="bto" type="text" inputmode="numeric" value="${esc(bulk.to)}"></span></label><span class="qk">${[1, 2, 3, 4, 5].map(a => `<button type="button" class="sm" data-bact="${a}">${a}막</button>`).join('')}</span>`}</div>
     <div class="brow"><label>항목<select id="bf">${opt(fs, bulk.f)}</select></label><label>방법<select id="bop">${opt([['mul', '× 곱하기'], ['add', '+ 더하기 (빼려면 -)'], ['set', '= 이 값으로']], bulk.op)}</select></label><label>값<input id="bv" type="text" inputmode="decimal" value="${esc(bulk.v)}"></label>
       <button type="button" id="bulkgo" class="pri" ${P.length ? '' : 'disabled'}>${P.length}개 바꾸기</button></div>
@@ -329,13 +329,13 @@ function monView() {
   const sk = { hp: m => -eff('mon.' + m.id + '.hp'), atk: m => -eff('mon.' + m.id + '.atk'), every: m => eff('mon.' + m.id + '.every'), name: m => eff('mon.' + m.id + '.name') || m.name }[mf.sort];
   if (sk) list = [...list].sort((a, b) => { const x = sk(a), y = sk(b); return typeof x === 'string' ? x.localeCompare(y, 'ko') : x - y; });
   const seg = (k, arr) => `<div class="seg" role="group">${arr.map(([v, t]) => `<button type="button" data-mf="${k}:${v}" class="${String(mf[k]) === String(v) ? 'on' : ''}">${t}</button>`).join('')}</div>`;
-  return `<div class="filters">${seg('kind', [['all', '전체'], ['norm', '일반'], ['elite', '엘리트'], ['boss', '보스'], ['chg', '바뀐 것']])}${seg('act', [[0, '모든 막'], [1, '1막'], [2, '2막'], [3, '3막'], [4, '4막'], [5, '5막']])}
+  return `<div class="filters">${seg('kind', [['all', '전체'], ['norm', '일반'], ['elite', '엘리트'], ['boss', '보스'], ['chg', '바뀐 것']])}${seg('act', [[0, '모든 막'], [1, '1막'], [2, '2막'], [3, '3막']])}
     <label class="sortl">정렬 <select id="msort"><option value="list" ${mf.sort === 'list' ? 'selected' : ''}>표 순서</option><option value="name" ${mf.sort === 'name' ? 'selected' : ''}>이름</option><option value="hp" ${mf.sort === 'hp' ? 'selected' : ''}>체력 높은</option><option value="atk" ${mf.sort === 'atk' ? 'selected' : ''}>공격 높은</option><option value="every" ${mf.sort === 'every' ? 'selected' : ''}>빠른 행동</option></select></label></div>
     <p class="count">${list.length}마리</p><div class="grid">${list.map(monCard).join('')}</div>`;
 }
 function stageView() {
   let h = '<div class="legend"><b>몹 총량</b> 몹들의 등장 비용 합 (클수록 몹이 많음) · <b>처음 몹</b> 시작할 때 판에 선 마리 · <b>증원 턴</b> 몇 턴마다 증원이 내려오는지 · <b>열·줄</b> 판 크기 · <b>서는 열</b> 몹이 설 수 있는 열 수 (0 = 전부). 층 번호를 누르면 게임 아래 "지금 층"에서 자세히 보고 고쳐요.</div>';
-  for (let a = 0; a < 5; a++) {
+  for (let a = 0; a < B.stages.length / 6; a++) {
     h += `<section class="act"><h3>${a + 1}막</h3><div class="sh"><span>층</span><span>보스·엘리트</span><span>몹 총량</span><span>처음 몹</span><span>증원 턴</span><span>열</span><span>줄</span><span>서는 열</span></div>`;
     for (let i = a * 6; i < a * 6 + 6 && i < B.stages.length; i++) {
       const pre = 'stage.' + (i + 1) + '.', n = chgCount(pre), pool = eff(pre + 'pool') || [];

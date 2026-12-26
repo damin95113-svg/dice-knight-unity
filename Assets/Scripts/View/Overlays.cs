@@ -405,7 +405,7 @@ namespace DiceKnight
             Gfx.TextS(root, line, Ds.T24, Pal.Ink, B + 12, new Vector3(0, StatY, 0) + Ds.Ink(Ds.T24));
             if (gi != null && gi.S == s && gi.ActSplits.Count > 0)   // 막별 시간
             {
-                var parts = new List<string>(); float prev = 0; for (int i = 0; i < gi.ActSplits.Count; i++) { parts.Add((i + 1) + "막 " + Game.Clock(gi.ActSplits[i] - prev)); prev = gi.ActSplits[i]; }
+                var parts = new List<string>(); float prev = 0; for (int i = 0; i < gi.ActSplits.Count; i++) { parts.Add((i < Rules.STAGES.Length / 6 ? (i + 1) + "막 " : "무한 " + (i + 1 - Rules.STAGES.Length / 6) + " ") + Game.Clock(gi.ActSplits[i] - prev)); prev = gi.ActSplits[i]; }
                 Gfx.TextS(root, string.Join("  ·  ", parts), Ds.T24, A(Pal.Mute, 1), B + 12, new Vector3(0, SplitY, 0) + Ds.Ink(Ds.T24));
             }
             // 정산
