@@ -182,181 +182,147 @@ namespace DiceKnight
         // 등급 0 일반 / 1 희귀 / 2 전설 (봇 실측 위력 기준, decisions.md 2026-12-17). tag = 빌드 끌림용 대표 태그 ("대응"·"성장"은 끌림 없음)
         public static readonly RelicDef[] RELICS =
         {
-            RD("echo", "메아리 종", 0x7fd1ff, 2, "광역", "턴마다 굴린 주사위 총합의 1/4을 모든 앞줄 적에게"),
-            RD("mirror", "페어 확대경", 0xc9a7ff, 1, "모으기", "페어 칸 ×1.5"),
-            RD("crown", "트리플 왕관", 0xffc94a, 2, "모으기", "트리플 칸 ×1.5"),
+            // 2026-12-26 유물 풀 재편 (/mnt/project-files/relic-redesign/plan.md, Fable 설계): 170 → 140종, "×N"은 "배수 +(N−1)"로 표기 (족보 배수에 더한다)
+            RD("echo", "메아리 종", 0x7fd1ff, 2, "광역", "턴마다 굴린 주사위 총합의 1/7을 모든 앞줄 적에게"),
+            RD("mirror", "페어 확대경", 0xc9a7ff, 0, "모으기", "페어 칸 배수 +0.5"),
+            RD("crown", "트리플 왕관", 0xffc94a, 1, "모으기", "트리플 칸 배수 +1"),
             RD("weight", "납 추", 0xb0b8c4, 1, "리롤", "다시 굴리기 턴당 +1회"),
-            RD("fourth", "네 번째 주사위", 0xf6ecd6, 2, "주사위", "매 턴 주사위 4개"),
+            RD("fourth", "네 번째 주사위", 0xf6ecd6, 2, "주사위", "주사위 +1 (새기고 인챈트할 수 있다)"),
             RD("thorns", "가시 갑옷", 0x8fd16a, 0, "방어", "공격받을 때마다 그 적에게 4 피해"),
-            RD("iron", "철 방패", 0x6cc4ff, 1, "방어", "매 턴 방어 4를 갖고 시작"),
-            RD("fang", "흡혈 송곳니", 0xff6b6b, 0, "처치", "적을 처치할 때마다 체력 1 회복"),
-            RD("odd", "홀수 부적", 0xff9f43, 0, "눈값", "공격에 쓴 홀수 눈 주사위마다 +2 피해"),
-            RD("six", "육면 인장", 0xffd76e, 0, "눈값", "공격에 쓴 6 주사위마다 +4 피해", S => S.faces.Max() >= 6),   // 6의 눈이 없으면 제외
-            RD("glass", "모래시계", 0xe0c48c, 0, "템포", "층 시작 시 배치된 적의 행동 대기 +2턴"),
-            RD("hammer", "거인의 망치", 0xd08b5b, 1, "흩기", "열에 혼자 놓인 공격 주사위는 ×2 (다른 배수와 곱)"),
-            RD("grail", "생명의 성배", 0xff8fb1, 0, "방어", "최대 체력 +15, 즉시 15 회복"),
-            RD("arrow", "관통 화살촉", 0x9ad0c2, 1, "대응", "적의 방어도 무시"),
-            // 2026-12-16 증강 (design/decisions.md)
-            RD("shadow", "따라쟁이 주사위", 0x8a7fb5, 2, "주사위", "주사위 +1. 가장 낮은 눈을 그대로 따라 한다"),
-            RD("pouch", "하나 남겨 두기", 0xc8a26b, 2, "주사위", "남긴 가장 큰 주사위가 다음 턴에 그 눈 그대로 +1개"),
-            // 주사위 수를 늘리는 유물은 전부 전설 (사용자 2026-12-17)
+            RD("iron", "철 방패", 0x6cc4ff, 1, "방어", "방어칸에 주사위를 놓은 턴 방어 +3"),
+            RD("fang", "흡혈 송곳니", 0xff6b6b, 0, "처치", "적을 처치할 때마다 체력 1 (층당 2)"),
+            RD("six", "육면 인장", 0xffd76e, 1, "큰 눈", "공격에 쓴 6 주사위마다 +3 피해", S => S.faces.Max() >= 6),
+            RD("glass", "모래시계", 0xe0c48c, 0, "템포", "층 시작 시 배치된 적의 행동 대기 +1턴"),
+            RD("hammer", "거인의 망치", 0xd08b5b, 1, "흩기", "열에 혼자 놓인 공격 주사위는 배수 +1"),
+            RD("grail", "생명의 성배", 0xff8fb1, 0, "방어", "최대 체력 +10, 즉시 10 회복"),
+            RD("arrow", "관통 화살촉", 0x9ad0c2, 1, "대응", "적의 방어도 무시", S => PoolAhead(S, "skel", "runeknight", "ironclad", "warden")),
+            RD("shadow", "따라쟁이 주사위", 0x8a7fb5, 2, "모으기", "주사위 +1. 가장 낮은 눈을 그대로 따라 한다"),
+            RD("pouch", "하나 남겨 두기", 0xc8a26b, 2, "주사위", "트레이에 남긴 가장 큰 주사위가 다음 턴에 그 눈 그대로 하나 더 온다"),
             RD("brim", "가득 차면 하나 더", 0x7fe0d0, 2, "스킬", "스킬 충전이 1 이상이면 주사위 +1"),
-            RD("joker", "만능 1", 0xff7fb0, 2, "모으기", "눈 1은 족보 판정에서 아무 눈이 된다 (합은 1)"),
+            RD("joker", "만능 1", 0xff7fb0, 2, "낮은 눈", "눈 1은 족보 판정에서 아무 눈이 된다 (합은 1)"),
             RD("ladder", "꿰뚫는 스트레이트", 0x7fb2ff, 1, "모으기", "스트레이트 공격도 관통한다"),
             RD("fork", "쌍갈래 창", 0xe07a5f, 1, "광역", "투페어·풀하우스 피해의 절반이 양옆 앞줄에도", S => BaseDice(S) >= 4),
             RD("parry", "받아치기", 0x8fb8de, 0, "방어", "막아낸 피해만큼 그 적에게 되돌려 준다"),
             RD("spike", "가시 바닥", 0xb86f50, 0, "광역", "앞 타일로 내려온 적은 6 피해 (1은 남긴다)"),
-            // 2026-12-17 묶음 (design/augment-ideas.md 3절)
-            RD("allin", "올인", 0xf05a5a, 1, "모으기", "공격 주사위 3개 이상을 전부 한 칸에 놓으면 관통"),
-            RD("ricochet", "튕겨 나간 한 발", 0xc0c8d8, 1, "흩기", "혼자 놓인 주사위로 처치하면 남은 피해가 옆 열로 튄다"),
-            RD("buckler", "양손 방패", 0x9fb4c8, 0, "방어", "공격칸의 1·2 주사위는 그 눈만큼 방어도 준다"),
-            RD("nearrune", "대충 맞는 열쇠", 0xa48bd6, 0, "대응", "룬은 눈 ±1도 맞는 것으로 친다"),
-            RD("sandbag", "모래주머니", 0xc9a46a, 1, "방어", "적 턴 뒤 남은 방어의 절반을 다음 턴으로 (최대 10)"),
+            RD("allin", "올인", 0xf05a5a, 1, "모으기", "공격 주사위 3개 이상을 전부 한 칸에 놓으면 관통하고 배수 +0.5"),
+            RD("ricochet", "튕겨 나간 한 발", 0xc0c8d8, 0, "흩기", "혼자 놓인 주사위로 처치하면 남은 피해가 옆 열로 튄다"),
+            RD("buckler", "양손 방패", 0x9fb4c8, 0, "낮은 눈", "공격칸의 1·2 주사위는 그 눈만큼 방어도 준다", S => S.faces.Min() <= 4 || Has(S, "tiny")),
+            RD("nearrune", "대충 맞는 열쇠", 0xa48bd6, 0, "대응", "룬은 눈 ±1도 맞는 것으로 친다", S => PoolAhead(S, "rune", "runeknight")),
+            RD("sandbag", "모래주머니", 0xc9a46a, 1, "방어", "적 턴 뒤 남은 방어의 절반을 다음 턴으로 (최대 6)"),
             RD("breath", "아껴 둔 리롤 방패", 0x8ad6e6, 0, "리롤", "턴을 끝낼 때 남은 다시 굴리기마다 방어 +2"),
             RD("loot", "전리품 주머니", 0xe6b35a, 2, "처치", "한 턴에 2마리 이상 처치하면 다음 턴 주사위 +1"),
-            // 2026-12-17 유물 50종 (design/relics-50.md)
-            RD("halfstep", "아주 작은 스트레이트", 0x9bc4a8, 0, "흩기", "주사위 2개뿐인 칸의 연속한 두 눈은 ×1.5 (다른 배수와 곱)"),
-            RD("stairs", "계단 지팡이", 0x7fa8e0, 1, "모으기", "스트레이트·롱 스트레이트 칸 ×1.5"),
-            RD("twopair", "투페어 반지", 0xd4a5e8, 0, "모으기", "투페어 칸 ×1.5", S => BaseDice(S) >= 4),
-            RD("feast", "가득 찬 식탁", 0xe8b46a, 1, "모으기", "풀하우스·포카드·파이브카드 칸 ×1.5", S => BaseDice(S) >= 5),
-            RD("pairguard", "짝꿍 방패", 0x8fc0e8, 0, "방어", "족보가 선 공격칸마다 방어 +3"),
+            RD("halfstep", "아주 작은 스트레이트", 0x9bc4a8, 0, "흩기", "주사위 2개만 놓은 칸의 연속한 두 눈은 배수 +0.5"),
+            RD("stairs", "계단 지팡이", 0x7fa8e0, 1, "모으기", "스트레이트·롱 스트레이트 칸 배수 +0.5"),
+            RD("twopair", "투페어 반지", 0xd4a5e8, 0, "모으기", "투페어 칸 배수 +0.5", S => BaseDice(S) >= 4),
+            RD("feast", "가득 찬 식탁", 0xe8b46a, 1, "모으기", "풀하우스·포카드·파이브카드 칸 배수 +1.5", S => BaseDice(S) >= 5),
+            RD("pairguard", "짝꿍 방패", 0x8fc0e8, 0, "방어", "족보가 선 공격칸마다 방어 +2"),
             RD("volley", "일제 사격", 0xc9d46a, 0, "흩기", "공격칸 3곳 이상에 나눠 놓으면 칸마다 +3"),
-            RD("lonekey", "외톨이 열쇠", 0xb8a0e0, 0, "흩기", "혼자 놓인 주사위는 룬을 무시한다"),
-            RD("siege", "포위 진형", 0xa0b070, 1, "흩기", "주사위를 놓은 공격칸 1곳마다 이번 적 턴 적 공격 하나당 피해 −1 (최대 −3)"),
-            RD("domino", "도미노", 0xeeeeee, 1, "흩기", "왼쪽 열에서 처치하면 바로 오른쪽 열 피해 ×1.5"),
+            RD("lonekey", "외톨이 열쇠", 0xb8a0e0, 0, "흩기", "혼자 놓인 주사위는 룬을 무시한다", S => PoolAhead(S, "rune", "runeknight")),
+            RD("siege", "포위 진형", 0xa0b070, 1, "흩기", "공격칸 3곳 이상에 나눠 놓은 턴, 적 공격 하나당 받는 피해 −2"),
             RD("hone", "숫돌", 0xa8a8b8, 1, "흩기", "혼자 놓인 주사위로 처치할 때마다 혼자 놓인 주사위 +1 (런 동안, 최대 +3)"),
-            RD("vanguard", "선봉의 깃발", 0xe06a5a, 1, "흩기", "공격칸이 2곳 이상이면 가장 왼쪽 칸 ×1.5"),
-            RD("chase", "끈질긴 추격", 0xc08850, 0, "흩기", "처치하지 못한 공격칸의 열은 다음 턴 그 열 공격 +4"),
-            RD("tiny", "꼬마 주사위", 0x9ee0c8, 2, "주사위", "매 턴 1~3만 나오는 주사위 +1", S => S.faces.Max() >= 5),
-            RD("bigdie", "큰 주사위", 0xf0a060, 2, "주사위", "매 턴 4~6만 나오는 주사위 +1, 다시 굴리기 −1"),
-            RD("oath", "광전사의 맹세", 0xd04040, 2, "주사위", "주사위 +2. 방어칸 주사위는 방어를 주지 않는다"),
+            RD("tiny", "꼬마 주사위", 0x9ee0c8, 2, "낮은 눈", "매 턴 1~3만 나오는 주사위 +1"),
+            RD("bigdie", "큰 주사위", 0xf0a060, 2, "큰 눈", "매 턴 4~6만 나오는 주사위 +1, 다시 굴리기 −1"),
+            RD("oath", "광전사의 맹세", 0xd04040, 2, "주사위", "주사위 +2. 방어칸 주사위가 0이 된다"),
             RD("flip", "뒤집개", 0xe0d070, 0, "리롤", "턴당 1회: 트레이 주사위 하나를 반대 면(7−눈)으로 (가운데 클릭·T)", S => S.faces.Max() >= 6),
-            RD("pin", "고정하면 +1", 0xb0c0d0, 1, "리롤", "다시 굴릴 때 고정한 주사위 하나가 눈 +1 (턴당 1회)"),
-            RD("blood", "피의 계약", 0xb02030, 0, "리롤", "리롤이 떨어지면 체력 3으로 한 번 더 (턴당 1회)"),
-            RD("toss", "통째로 다시", 0xf0c040, 1, "리롤", "모든 주사위가 트레이에 있고 고정이 없으면 다시 굴리기를 쓰지 않음 (턴당 1회)"),
-            RD("calm", "한 번에 간다", 0x90d0e0, 0, "리롤", "다시 굴리지 않은 턴, 모든 공격칸 피해 ×1.5"),
-            RD("even", "짝수 부적", 0x60b0f0, 0, "눈값", "공격에 쓴 짝수 눈 주사위마다 +2"),
-            RD("smallfry", "작은 고추", 0xf05030, 0, "눈값", "주사위 2개 이상, 눈 합 5 이하인 공격칸 ×2"),
-            RD("lucky7", "행운의 7", 0x50d070, 0, "흩기", "눈 합이 정확히 7인 칸은 ×2.5 (족보 배수와 곱한다)"),
-            RD("ace", "1은 사실 4", 0xf0e0a0, 1, "눈값", "공격에 쓴 1은 합에서 4로 친다 (족보는 1)"),
-            RD("wild6", "만능 6", 0xffd040, 2, "모으기", "6은 족보 판정에서 아무 눈이 된다 (합은 6)"),
-            RD("brand", "대장장이 인두", 0xe07030, 0, "각인", "각인된 면이 나온 주사위 +3", S => S.marks.Any(m => m != null && m.Any(x => x != null))),
+            RD("blood", "피의 계약", 0xb02030, 0, "배수진", "리롤이 떨어지면 체력 2를 내고 한 번 더 (턴당 1회)"),
+            RD("calm", "한 번에 간다", 0x90d0e0, 0, "리롤", "다시 굴리지 않은 턴, 모든 공격칸 배수 +0.5"),
+            RD("smallfry", "작은 고추", 0xf05030, 0, "낮은 눈", "주사위 2개 이상, 눈 합 5 이하인 공격칸 배수 +1", S => S.faces.Min() <= 4 || Has(S, "tiny")),
+            RD("lucky7", "행운의 7", 0x50d070, 0, "흩기", "눈 합이 정확히 7인 칸(주사위 2개 이상)은 배수 +1.5"),
+            RD("ace", "1은 사실 4", 0xf0e0a0, 1, "낮은 눈", "공격에 쓴 1은 합에서 4로 친다 (족보는 1)", S => S.faces.Min() <= 4 || Has(S, "tiny")),
+            RD("wild6", "만능 6", 0xffd040, 2, "큰 눈", "6은 족보 판정에서 아무 눈이 된다 (합은 6)"),
             RD("chains", "풀린 사슬", 0x8090a0, 0, "대응", "저주받은 주사위는 6이 되고, 잠긴 주사위·방어칸도 쓸 수 있다", S => PoolAhead(S, "hexer", "thief", "jailer")),
             RD("bash", "방패 밀치기", 0x7090c0, 1, "방어", "이번 턴 공격할 적 모두에게 방어칸 눈 합만큼 피해"),
-            RD("gate", "무쇠 성문", 0x707880, 1, "방어", "공격을 전부 막아내면 그 적의 행동 대기 +1 (보스 제외, 같은 적 연속 불가)"),
-            RD("bandage", "붕대", 0xf0f0e0, 0, "방어", "공격을 받았는데 체력을 잃지 않은 적 턴마다 체력 2 (층당 4)"),
-            RD("riposte", "역습의 방패", 0x5080e0, 2, "방어", "공격을 막아낸 적 턴 뒤 남은 방어가 다음 턴 맨 왼쪽 공격칸 피해에 더해진다 (최대 8)"),
             RD("ward", "수호 부적", 0xf0e080, 1, "방어", "층마다 처음 받는 공격에서 피해 8을 막는다"),
-            RD("overkill", "남은 힘 넘기기", 0xe08040, 1, "처치", "처치하고 남은 피해의 절반이 같은 열 뒤 적에게", S => !Ch(S).pierce),
-            RD("axe", "처형인의 도끼", 0x903030, 1, "처치", "체력이 1/3 이하인 적에게 주사위 피해 ×2"),
-            RD("hydra", "연쇄 번개", 0x80e0ff, 2, "광역", "처치할 때마다 오른쪽(없으면 왼쪽) 열 앞 적에게 5 (턴당 4번)"),
-            RD("shard", "룬 파편", 0xa080f0, 1, "광역", "룬을 깨면 모든 앞줄 적에게 (룬 숫자 × 2) 피해"),
+            RD("overkill", "남은 힘 넘기기", 0xe08040, 0, "처치", "처치하고 남은 피해의 절반이 같은 열 뒤 적에게", S => !Ch(S).pierce),
+            RD("axe", "처형인의 도끼", 0x903030, 1, "처치", "체력이 1/3 이하인 적에게 주사위 피해 2배"),
+            RD("shard", "룬 파편", 0xa080f0, 1, "광역", "룬을 깨면 모든 앞줄 적에게 룬 숫자의 2배 피해", S => PoolAhead(S, "rune", "runeknight")),
             RD("twinbolt", "쌍둥이 번개", 0x70c0ff, 1, "광역", "서로 다른 두 공격칸에 족보가 서면 모든 앞줄에 6", S => BaseDice(S) >= 4),
-            RD("coil", "충전 코일", 0x60e0b0, 1, "스킬", "트리플 이상이 서면 스킬 충전 +1 (턴당 1회)"),
-            RD("horn", "사냥 나팔", 0xc0a060, 0, "스킬", "층마다 첫 스킬 충전은 처치 2번이면 된다"),
+            RD("coil", "충전 코일", 0x60e0b0, 1, "스킬", "트리플 이상이 서면 스킬 충전 +1 (층당 1회)"),
+            RD("horn", "사냥 나팔", 0xc0a060, 0, "스킬", "층마다 첫 스킬 충전은 처치 2번이면 된다", S => ChargeByKill(S)),
             RD("eye", "폭풍의 눈", 0x6080ff, 0, "스킬", "스킬을 쓸 때 모든 앞줄 적에게 6 피해"),
             RD("timethief", "시간 도둑", 0xc0b0e0, 0, "템포", "처치 뒤 내려온 적은 행동 대기 +1"),
-            RD("growcrown", "자라는 왕관", 0xffb020, 2, "성장", "공격칸에 트리플 이상을 세울 때마다 트리플 이상 배수 +0.2 (런 동안, 최대 +0.6)"),
-            RD("ram", "파성퇴", 0x806040, 1, "대응", "주사위 3개 이상 놓인 칸은 회피와 천상 보호막을 무시", null, 1),
-            RD("prism", "무지개 프리즘", 0xf080f0, 2, "모으기", "눈이 모두 다른 칸(3개 이상)은 주사위 수만큼 배수 (스트레이트와 곱한다)"),
-            RD("resonance", "같은 족보 합창", 0x90f0d0, 2, "모으기", "같은 족보가 두 공격칸 이상에 서면 그 칸들 ×1.5"),
-            RD("chainrx", "족보 릴레이", 0xf0a0c0, 2, "모으기", "족보가 선 공격칸마다 오른쪽 공격칸들 ×1.25 (쌓여서 곱)"),
-            RD("catapult", "투석기", 0xa07050, 0, "광역", "트리플 이상 피해의 1/3이 그 열 맨 뒤 적에게 (1은 남긴다)"),
+            RD("prism", "무지개 프리즘", 0xf080f0, 2, "모으기", "눈이 모두 다른 칸(3개 이상)은 배수가 주사위 수가 된다 (스트레이트면 +1, 롱 스트레이트면 +3 더)"),
+            RD("resonance", "족보 합창", 0x90f0d0, 1, "모으기", "족보가 선 공격칸이 2곳 이상이면 그 칸들 배수 +0.5", S => BaseDice(S) >= 4),
             RD("phoenix", "불사조 깃털", 0xff7040, 2, "방어", "런에 한 번, 쓰러지면 체력 절반으로 일어난다"),
-            // 2026-12-17 유물 180종 (design/relics-180.md, 사용자 "센스있게 180종", 처음부터 전부 해금)
-            RD("bigpair", "큰 짝", 0x81a4ea, 0, "모으기", "5·5나 6·6 페어 칸 ×1.5", S => S.faces.Max() >= 5),
-            RD("lowpair", "작은 짝", 0xea819a, 0, "모으기", "1·1이나 2·2 페어 칸 ×2"),
-            RD("snakeeyes", "1 두 개는 6 두 개", 0x81eac6, 1, "모으기", "1이 2개 이상인 칸은 1을 6으로 셈한다 (족보는 그대로)"),
-            RD("stepwall", "계단식 방벽", 0xea81c2, 0, "모으기", "스트레이트가 선 공격칸마다 방어 +그 칸 주사위 수×2"),
-            RD("longjump", "멀리뛰기", 0xbcea81, 2, "모으기", "롱 스트레이트 칸 피해가 양옆 열 앞 적에게도 같은 만큼"),
-            RD("oddeven", "홀짝 맞추기", 0xea81c3, 0, "모으기", "주사위 3개 이상이 모두 홀수거나 모두 짝수인 칸 ×1.25"),
-            RD("pyramid", "피라미드", 0xadea81, 2, "모으기", "페어와 트리플 이상이 서로 다른 공격칸에 함께 서면 모든 공격칸 ×1.5", S => BaseDice(S) >= 5),
-            RD("crescendo", "점점 세게", 0xac81ea, 1, "모으기", "공격칸 족보 배수가 왼쪽부터 커지면 (2곳 이상) 가장 오른쪽 칸 ×2"),
-            RD("fivefinger", "다섯 개 탑", 0x81eacf, 1, "모으기", "주사위 5개를 놓은 칸은 ×2", S => BaseDice(S) >= 5),
-            RD("fhheal", "집들이 선물", 0x81eabc, 0, "모으기", "풀하우스가 서면 체력 2 회복"),
+            RD("bigpair", "큰 짝", 0x81a4ea, 0, "큰 눈", "5·5나 6·6 페어 칸 배수 +0.5", S => S.faces.Max() >= 5),
+            RD("lowpair", "작은 짝", 0xea819a, 0, "낮은 눈", "1·1이나 2·2 페어 칸 배수 +1", S => S.faces.Min() <= 4 || Has(S, "tiny")),
+            RD("snakeeyes", "1 두 개는 6 두 개", 0x81eac6, 1, "낮은 눈", "1이 2개 이상인 칸은 1을 6으로 셈한다 (족보는 그대로)", S => S.faces.Min() <= 4 || Has(S, "tiny")),
+            RD("stepwall", "계단식 방벽", 0xea81c2, 0, "모으기", "스트레이트가 선 공격칸마다 방어 +3"),
+            RD("longjump", "멀리뛰기", 0xbcea81, 2, "모으기", "롱 스트레이트 칸 피해가 양옆 열 앞 적에게도 같은 만큼", S => BaseDice(S) >= 4),
+            RD("fivefinger", "다섯 개 탑", 0x81eacf, 1, "모으기", "주사위 5개를 놓은 칸은 배수 +1", S => BaseDice(S) >= 5),
             RD("quadwall", "네 겹 방패", 0x81b3ea, 1, "모으기", "포카드 이상이 서면 그 칸 눈 합만큼 방어", S => BaseDice(S) >= 4),
             RD("fivebell", "네 쌍둥이 종", 0xe3ea81, 2, "모으기", "포카드 이상이 서면 모든 앞줄 적에게 그 칸 피해의 절반", S => BaseDice(S) >= 4),
-            RD("tripleroll", "삼세판", 0xea81b9, 1, "모으기", "트리플 이상이 서면 다음 턴 리롤 +1"),
-            RD("lonewolf", "외로운 늑대", 0x81ea83, 2, "흩기", "공격칸이 2곳 이상이고 모두 주사위 1개씩이면 칸마다 ×2"),
-            RD("sniper", "혼자 온 6", 0xeac681, 0, "흩기", "혼자 놓인 6은 방어도를 무시한다", S => S.faces.Max() >= 6),
-            RD("scatter", "흩뿌리기", 0x8cea81, 1, "흩기", "공격칸 4곳 이상에 나눠 놓으면 칸마다 +5", S => BaseDice(S) >= 4),
-            RD("edges", "양 끝 지킴이", 0xea81b0, 0, "흩기", "맨 왼쪽·맨 오른쪽 열의 공격칸 ×1.5"),
-            RD("bullseye", "한가운데", 0xa6ea81, 0, "흩기", "가운데 열 공격칸 ×1.5 (열이 짝수면 가운데 두 열)"),
-            RD("checker", "한 칸 띄우기", 0x81a5ea, 0, "흩기", "공격칸이 2곳 이상이고 서로 붙어 있지 않으면 칸마다 ×1.3"),
-            RD("onepunch", "몰빵", 0xac81ea, 2, "흩기", "방어칸까지 비우고 공격칸 1곳에만 주사위 2개 이상을 놓으면 ×1.5"),
-            RD("twinshot", "똑같이 나눠 치기", 0x81eae2, 1, "흩기", "공격칸이 딱 2곳이고 두 칸 눈 합이 같으면 둘 다 ×2"),
-            RD("pickoff", "약한 놈부터", 0x8192ea, 0, "흩기", "앞줄 적이 2마리 이상일 때, 체력이 가장 낮은 적의 열 공격칸 ×1.5"),
-            RD("giantslayer", "센 놈부터", 0x818eea, 0, "흩기", "앞줄 적이 2마리 이상일 때, 체력이 가장 높은 적의 열 공격칸 ×1.5"),
-            RD("soloheal", "혼자서도 잘해요", 0x81ea8b, 0, "흩기", "혼자 놓인 주사위로 처치할 때마다 체력 1"),
-            RD("spreadguard", "산개 방어", 0x81eac9, 0, "흩기", "주사위를 놓은 공격칸 1곳마다 방어 +2"),
-            RD("thickskin", "두꺼운 피부", 0xead681, 1, "방어", "적 공격 하나당 받는 피해 −1"),
-            RD("heavysix", "육중한 방패", 0x8481ea, 0, "방어", "방어칸의 6은 9로 친다", S => S.faces.Max() >= 6),
+            RD("tripleroll", "삼세판", 0xea81b9, 0, "모으기", "트리플 이상이 서면 다음 턴 리롤 +1"),
+            RD("spreadguard", "산개 방어", 0x81eac9, 0, "흩기", "주사위를 놓은 공격칸 1곳마다 방어 +1"),
+            RD("heavysix", "육중한 방패", 0x8481ea, 0, "큰 눈", "방어칸의 6은 9로 친다", S => S.faces.Max() >= 6),
             RD("openguard", "선빵 방어", 0xea81e1, 0, "방어", "층 첫 턴 방어 +10"),
-            RD("tempered", "단련된 갑옷", 0xeab781, 1, "방어", "공격받을 때마다 이번 층 매 턴 시작 방어 +1 (최대 +6)"),
-            RD("ironwill", "강철 의지", 0x81ea9c, 2, "방어", "한 번에 받는 피해는 최대 8"),
-            RD("tumble", "구르기", 0x9981ea, 1, "방어", "적 공격 3번째마다 피한다"),
-            RD("stance", "반격 자세", 0xea81b4, 0, "방어", "방어칸에 놓은 주사위 1개마다 다음 턴 맨 왼쪽 공격칸 피해 +2"),
+            RD("tempered", "단련된 갑옷", 0xeab781, 1, "방어", "공격받을 때마다 이번 층 동안 매 턴 방어 +1 (최대 +2)"),
+            RD("ironwill", "강철 의지", 0x81ea9c, 1, "방어", "한 번에 받는 피해는 최대 8"),
+            RD("tumble", "구르기", 0x9981ea, 1, "방어", "적 공격 6번째마다 피한다"),
             RD("bunker", "벙커", 0xbeea81, 1, "방어", "방어칸에 주사위 3개 이상이면 이번 적 턴 받는 피해 절반"),
-            RD("killstreak", "연속 처치", 0x81eac0, 2, "처치", "한 턴에 처치한 수만큼 다음 턴 맨 왼쪽 공격칸 ×(1+0.25×처치 수, 최대 ×2)"),
-            RD("vampstaff", "흡혈 지팡이", 0xea8c81, 1, "처치", "주사위로 처치하고 남은 피해만큼 체력 회복 (턴당 최대 3)"),
-            RD("finisher", "마무리 일격", 0xea81bc, 1, "처치", "주사위 공격을 받고 체력 4 이하로 남은 적은 쓰러진다 (보스 제외, 퍼펙트는 아님)"),
+            RD("vampstaff", "흡혈 지팡이", 0xea8c81, 1, "처치", "주사위로 처치하고 남은 피해만큼 체력 회복 (턴당 2, 층당 3)"),
+            RD("finisher", "마무리 일격", 0xea81bc, 1, "처치", "주사위 공격을 맞고 체력이 4 이하로 남은 적은 쓰러진다 (보스 제외)"),
             RD("rerollbank", "3킬에 리롤 하나", 0x9eea81, 0, "처치", "층에서 처치 3번마다 다음 턴 리롤 +1"),
-            RD("bloodrage", "피의 분노", 0x819bea, 0, "처치", "처치할 때마다 이번 턴 그 오른쪽 공격칸들 +3 (쌓임)"),
-            RD("exact", "딱 맞게", 0xc0ea81, 0, "처치", "퍼펙트 처치(남은 체력과 같은 피해)마다 체력 1"),
-            RD("momentum", "탄력", 0xc3ea81, 1, "처치", "직전 턴에 처치했으면 이번 턴 모든 공격칸 ×1.25"),
-            RD("quake", "지진", 0xea81b3, 2, "광역", "트리플 이상이 서면 모든 앞줄 적에게 그 칸 눈 합"),
-            RD("splash", "물보라", 0xd381ea, 1, "광역", "공격칸 피해의 1/5이 양옆 열 앞 적에게"),
+            RD("exact", "딱 맞게", 0xc0ea81, 0, "처치", "퍼펙트 처치마다 체력 1 (층당 2)"),
+            RD("quake", "지진", 0xea81b3, 2, "광역", "트리플 이상이 서면 모든 앞줄 적에게 그 칸 눈 합의 절반"),
             RD("firecracker", "폭죽", 0xc1ea81, 1, "광역", "처치할 때마다 양옆 열 앞 적에게 3 (턴당 3번)"),
-            RD("thunderclock", "천둥 시계", 0xea81bb, 2, "광역", "5턴째마다 모든 앞줄 적에게 4"),
-            RD("meteor", "운석", 0x81c4ea, 2, "광역", "공격칸에 6이 2개 이상이면 6 하나당 모든 앞줄 적에게 5", S => S.faces.Max() >= 6),
-            RD("nova", "별빛 폭발", 0xeac281, 1, "광역", "스킬을 쓴 턴, 모든 앞줄 적에게 지금 방어의 절반 (최대 8)"),
-            RD("shock", "감전", 0xe681ea, 1, "광역", "모든 앞줄 피해를 맞은 적은 이번 적 턴 공격 −2"),
+            RD("meteor", "운석", 0x81c4ea, 2, "큰 눈", "공격칸에 6이 2개 이상이면 6 하나당 모든 앞줄 적에게 5", S => S.faces.Max() >= 6),
+            RD("shock", "감전", 0xe681ea, 1, "광역", "범위 피해를 맞은 적은 이번 적 턴 공격 −2"),
             RD("allshake", "탈탈 털기", 0x8eea81, 0, "리롤", "리롤을 모두 쓴 턴 모든 공격칸 +4"),
             RD("rollsave", "리롤 저금", 0xbb81ea, 1, "리롤", "쓰지 않은 리롤은 다음 턴으로 넘어간다 (최대 +2)"),
-            RD("rerollguard", "흔들수록 단단", 0x81c0ea, 0, "리롤", "이번 턴 리롤 1번마다 방어 +2"),
-            RD("freeroll", "첫 리롤 공짜", 0x8188ea, 2, "리롤", "턴의 첫 리롤은 횟수를 쓰지 않는다"),
-            RD("gambit", "굴릴수록 세진다", 0x81d6ea, 1, "리롤", "이번 턴 리롤 1번마다 모든 공격칸 ×1.1 (최대 ×1.5)"),
-            RD("deepbreath", "숨 고르기", 0xeada81, 0, "리롤", "리롤하지 않은 턴 체력 2 (층당 6)"),
-            RD("fiveglove", "5 좋아", 0x81eab7, 0, "눈값", "공격에 쓴 5마다 +3", S => S.faces.Max() >= 5),
-            RD("triangle", "3은 사실 6", 0xda81ea, 1, "눈값", "공격에 쓴 3은 6으로 셈한다 (족보는 그대로)"),
-            RD("lowroad", "밑바닥 인생", 0x81eacd, 0, "눈값", "눈이 모두 3 이하인 공격칸 (2개 이상) ×1.5"),
-            RD("highroad", "상류 사회", 0xea81bd, 0, "눈값", "눈이 모두 5 이상인 공격칸 ×1.3", S => S.faces.Max() >= 5),
-            RD("perfect10", "딱 10", 0xea8181, 0, "눈값", "눈 합이 정확히 10인 칸은 ×2"),
-            RD("ascending", "오름차순", 0x81a3ea, 1, "눈값", "공격칸 눈 합이 왼쪽부터 커지면 (2곳 이상) 모든 공격칸 ×1.3"),
-            RD("dicecount", "많을수록 세다", 0xdbea81, 1, "눈값", "칸에 놓은 주사위 하나당 그 칸 +2"),
+            RD("rerollguard", "흔들수록 단단", 0x81c0ea, 1, "리롤", "이번 턴 리롤했으면 방어 +1"),
+            RD("gambit", "굴릴수록 세진다", 0x81d6ea, 1, "리롤", "이번 턴 리롤 1번마다 모든 공격칸 배수 +0.1 (최대 +0.5)"),
+            RD("triangle", "3은 사실 6", 0xda81ea, 1, "낮은 눈", "공격에 쓴 3은 6으로 셈한다 (족보는 그대로)", S => S.faces.Min() <= 4 || Has(S, "tiny")),
+            RD("lowroad", "밑바닥 인생", 0x81eacd, 0, "낮은 눈", "눈이 모두 3 이하인 공격칸(2개 이상) 배수 +0.5", S => S.faces.Min() <= 4 || Has(S, "tiny")),
+            RD("highroad", "상류 사회", 0xea81bd, 0, "큰 눈", "눈이 모두 5 이상인 공격칸 배수 +0.3", S => S.faces.Max() >= 5),
+            RD("perfect10", "딱 10", 0xea8181, 0, "흩기", "눈 합이 정확히 10인 칸은 배수 +1"),
             RD("quickcharge", "급속 충전", 0xc5ea81, 1, "스킬", "층 시작 시 스킬 충전 +1"),
-            RD("spellward", "주문 방벽", 0xea81c1, 1, "스킬", "스킬을 쓴 턴 방어 +8"),
-            RD("meditate", "명상", 0x8881ea, 0, "스킬", "스킬을 쓸 때 체력 2"),
-            RD("overcharge", "과충전", 0xe1ea81, 1, "스킬", "스킬 충전이 1 이상인 동안 모든 공격칸 ×1.3"),
-            RD("spellecho", "주문 뒤끝", 0x81ea97, 2, "스킬", "스킬을 쓴 턴 모든 공격칸 ×1.5"),
+            RD("spellward", "주문 방벽", 0xea81c1, 0, "스킬", "스킬을 쓴 턴 방어 +8"),
+            RD("meditate", "명상", 0x8881ea, 0, "스킬", "스킬을 쓸 때 체력 2 (층당 1회)"),
+            RD("overcharge", "과충전", 0xe1ea81, 1, "스킬", "스킬 충전이 1 이상인 동안 모든 공격칸 배수 +0.3"),
+            RD("spellecho", "주문 뒤끝", 0x81ea97, 1, "스킬", "스킬을 쓴 턴 모든 공격칸 배수 +0.5"),
             RD("refund", "환불 정책", 0xea81d1, 1, "스킬", "스킬을 쓴 턴에 2마리 이상 처치하면 충전 +1 (층당 2회)"),
-            RD("snooze", "늦잠", 0xca81ea, 0, "템포", "층 시작 시 가장 먼저 움직일 적의 대기 +2"),
             RD("stall", "시간 끌기", 0xea81a8, 1, "템포", "공격을 전부 막아낸 적 턴 뒤 모든 앞줄 적 대기 +1 (층당 1회)"),
-            RD("alarm", "맞기 전에 때리기", 0x81eaa6, 0, "템포", "이번 적 턴에 공격할 적의 열 공격칸 ×1.5"),
+            RD("alarm", "맞기 전에 때리기", 0x81eaa6, 0, "템포", "곧 공격할 적(대기 1)의 열 공격칸 배수 +0.5"),
             RD("firstcontact", "초면에 실례", 0xead581, 1, "템포", "주사위에 처음 맞은 적은 대기 +1 (보스 제외)"),
-            RD("blitz", "선제공격", 0xea81aa, 0, "템포", "층 첫 턴 모든 공격칸 ×1.5"),
-            RD("latebloom", "늦깎이", 0xead181, 0, "템포", "층에서 5번째 턴부터 모든 공격칸 ×1.5"),
-            RD("strongbones", "튼튼한 뼈", 0xeadb81, 0, "성장", "층을 깰 때마다 최대 체력 +2"),
-            RD("training", "수련의 흔적", 0xb981ea, 1, "성장", "층을 깰 때마다 모든 공격칸 +1 (런 동안, 최대 +6)"),
-            RD("callus", "굳은살", 0xea81be, 0, "성장", "층을 깰 때마다 매 턴 시작 방어 +1 (최대 +5)"),
-            RD("fame", "보스 사냥 훈장", 0xea8193, 2, "성장", "보스를 쓰러뜨릴 때마다 모든 공격칸 ×1.5 (런 동안 곱)"),
-            RD("scars", "흉터", 0xeae181, 1, "성장", "체력을 잃은 적 턴마다 이번 층 모든 공격칸 +1 (최대 +5)"),
-            RD("collector", "수집가", 0x81beea, 1, "성장", "가진 유물 하나당 모든 공격칸 +1"),
-            RD("halfrune", "반쯤 뚫리는 룬", 0xead881, 1, "대응", "룬을 깨지 못한 주사위 공격도 절반은 들어간다", S => PoolAhead(S, "rune", "runeknight")),
-            RD("canopener", "깡통 따개", 0xea81a1, 1, "대응", "방어도가 있는 적에게 주사위 피해 ×1.5", S => PoolAhead(S, "skel", "runeknight", "ironclad", "warden")),
-            RD("lightsout", "빛 끄기", 0xeae781, 0, "대응", "회피·통과·금지 눈으로 빗나가거나 천상 보호막에 막힌 공격도 피해의 절반은 들어간다", S => PoolAhead(S, "paladin", "shade", "wraith", "blindking")),
-            RD("exorcist", "퇴마사", 0xeac181, 1, "대응", "저주·흑마법 적(저주술사·흑마법사·흑마녀·사슬 간수·대마법사·리치)의 열 공격칸 ×1.5", S => PoolAhead(S, "hexer", "jailer") || S.stage < 12),
-            RD("sparedie", "예비 주사위", 0xea8186, 2, "주사위", "체력이 절반 이하인 턴 주사위 +1"),
+            RD("blitz", "선제공격", 0xea81aa, 0, "템포", "층 첫 턴 모든 공격칸 배수 +0.5"),
+            RD("fame", "보스 사냥 훈장", 0xea8193, 2, "처치", "보스를 쓰러뜨릴 때마다 모든 공격칸 배수 +0.25 (최대 +0.75)"),
+            RD("scars", "흉터", 0xeae181, 1, "배수진", "체력을 잃은 적 턴마다 이번 층 모든 공격칸 +1 (최대 +5)"),
+            RD("lightsout", "빛 끄기", 0xeae781, 0, "대응", "빗나가거나 보호막에 막힌 공격도 피해의 절반은 들어간다", S => PoolAhead(S, "paladin", "shade", "wraith", "blindking")),
+            RD("sparedie", "예비 주사위", 0xea8186, 2, "배수진", "체력이 절반 이하인 턴 주사위 +1"),
             RD("finaldie", "출발 주사위", 0xeac481, 2, "주사위", "층 첫 턴 주사위 +1"),
-            RD("carver", "새김질 장인", 0xea81d4, 1, "각인", "각인된 면이 나온 주사위가 있는 공격칸 ×1.3", S => S.marks.Any(m => m != null && m.Any(x => x != null))),
-            RD("jackpot", "잭팟", 0x97ea81, 1, "리롤", "눈이 모두 6인 공격칸 (2개 이상) ×2", S => S.faces.Max() >= 6),
-            RD("overflowheal", "넘치는 생명", 0x81eace, 0, "방어", "체력이 가득 찬 상태에서 회복하면 그만큼 방어"),
+            RD("jackpot", "잭팟", 0x97ea81, 1, "큰 눈", "눈이 모두 6인 공격칸(2개 이상) 배수 +1", S => S.faces.Max() >= 6),
             RD("dazzle", "어지럼 폭탄", 0xc081ea, 1, "템포", "적의 대기가 늘어날 때마다 그 적에게 4"),
-            RD("stormcloud", "먹구름", 0xeace81, 1, "광역", "모든 앞줄 피해(폭풍·메아리·지진 등)는 맞는 적마다 +3"),
-            RD("bastion", "막고 나서 한 대", 0xd281ea, 2, "방어", "공격을 전부 막아낸 다음 턴 맨 왼쪽 공격칸 ×1.5"),
-            RD("pilgrim", "순례자의 지팡이", 0xa7ea81, 0, "방어", "방어칸에 족보가 서면 체력 2 (층당 6)"),
-            RD("mirage", "첫 방은 헛방", 0x81eac1, 2, "템포", "층마다 처음으로 공격할 적의 공격은 빗나간다"),
-            RD("secondwind", "아직 안 죽었다", 0xbe81ea, 1, "방어", "층마다 체력이 처음 1/3 아래로 떨어지면 체력 8"),
+            RD("stormcloud", "먹구름", 0xeace81, 1, "광역", "범위 피해는 맞는 적마다 +3"),
+            RD("secondwind", "아직 안 죽었다", 0xbe81ea, 1, "배수진", "층마다 체력이 처음 1/3 아래로 떨어지면 체력 8"),
+            RD("plague", "돌림병", 0x8fd16a, 1, "인챈트", "중독된 적이 쓰러지면 양옆 열 앞 적에게 독이 옮는다 (3턴)", S => EnchOwned(S, "poison") >= 1 || Has(S, "venom")),
+            RD("toxicblade", "독 오른 칼끝", 0x8fd16a, 1, "인챈트", "중독된 적을 때리는 공격칸 배수 +0.5", S => EnchOwned(S, "poison") >= 1 || Has(S, "venom")),
+            RD("kindling", "불쏘시개", 0xff7a3a, 1, "인챈트", "화염 주사위 2개 족보도 그 칸 배수 +0.5 (원래 3개부터)", S => EnchOwned(S, "fire") >= 1),
+            RD("ashes", "잿더미", 0xff7a3a, 1, "인챈트", "화상 입은 적이 쓰러지면 모든 앞줄 적에게 4", S => EnchOwned(S, "fire") >= 1),
+            RD("slapstick", "제 발에 걸려", 0xc58cf0, 1, "인챈트", "혼란 인챈트로 기절한 적은 자기 공격력의 절반만큼 피해를 입는다", S => EnchOwned(S, "confuse") >= 1),
+            RD("dizzy", "빙글빙글", 0xc58cf0, 0, "인챈트", "혼란 인챈트로 기절한 적은 대기 +1 (보스 제외)", S => EnchOwned(S, "confuse") >= 1),
+            RD("eclipse", "개기일식", 0x9a86d6, 1, "인챈트", "어둠 인챈트가 깎는 피해가 30%에서 60%로", S => EnchOwned(S, "dark") >= 1),
+            RD("dusk", "땅거미", 0x9a86d6, 0, "인챈트", "어둠 주사위 2개 족보로도 어둠이 걸린다 (원래 3개)", S => EnchOwned(S, "dark") >= 1),
+            RD("leyden", "번개 담은 병", 0x7fd8ff, 1, "인챈트", "번개 인챈트로 튀는 피해 2배", S => EnchOwned(S, "bolt") >= 1),
+            RD("groundwire", "피뢰침", 0x7fd8ff, 0, "인챈트", "번개 인챈트가 튀어 맞는 적마다 +3", S => EnchOwned(S, "bolt") >= 1),
+            RD("rivet", "대갈못", 0xb4c4dc, 0, "인챈트", "강철 주사위는 방어칸에서 눈 +2", S => EnchOwned(S, "steel") >= 1),
+            RD("drill", "송곳", 0xe8496a, 1, "인챈트", "관통 인챈트 공격은 열 끝까지 꿰뚫는다", S => EnchOwned(S, "pierce") >= 1),
+            RD("skewer", "꼬치 꿰기", 0xe8496a, 0, "인챈트", "관통해 뒤 적에게 넘어간 피해 +3", S => EnchOwned(S, "pierce") >= 1 || Ch(S).pierce || Has(S, "ladder") || Has(S, "allin")),
+            RD("catalyst", "촉매", 0xffd36a, 2, "인챈트", "인챈트 발동에 필요한 주사위가 1개 줄어든다", S => S.ench != null && S.ench.Any(e => e != null)),
+            RD("rawstone", "깎지 않은 원석", 0xc8c8c8, 0, "낮은 눈", "3눈까지만 열린 주사위는 공격칸에서 눈 +1", S => S.faces.Count(f => f <= 3) >= 2 || Has(S, "tiny")),
+            RD("lowguard", "낮은 자세", 0xc8c8c8, 0, "낮은 눈", "3눈까지만 열린 주사위는 방어칸에서 눈 +2", S => S.faces.Count(f => f <= 3) >= 2 || Has(S, "tiny")),
+            RD("smallgiant", "작은 거인", 0xc8c8c8, 2, "낮은 눈", "눈이 모두 3 이하인 트리플 이상 칸 배수 +2", S => S.faces.Min() <= 4 || Has(S, "tiny")),
+            RD("encore", "앙코르", 0xff6b6b, 0, "처치", "퍼펙트 처치를 한 다음 턴 다시 굴리기 +1"),
+            RD("shrapnel", "파편 폭탄", 0xff6b6b, 1, "처치", "퍼펙트 파편이 절반이 아니라 전부 튄다"),
+            RD("plumbline", "칼같이 막기", 0x8fd16a, 1, "방어", "퍼펙트 패링에 성공하면 스킬 충전 +1 (층당 1회)"),
+            RD("lastditch", "배수진", 0xc8c8c8, 1, "배수진", "체력이 절반 이하인 턴 모든 공격칸 배수 +0.5"),
+            RD("glasscannon", "유리 대포", 0xc8c8c8, 2, "배수진", "최대 체력 −15. 모든 공격칸 배수 +0.5"),
+            RD("adrenaline", "아드레날린", 0xc8c8c8, 0, "배수진", "체력을 잃은 다음 턴 다시 굴리기 +1"),
+            RD("thinice", "살얼음판", 0xc8c8c8, 0, "배수진", "체력이 절반 이하면 매 턴 방어 +3"),
+            RD("junkhand", "꽝 패", 0xd08b5b, 1, "흩기", "공격칸 어디에도 족보가 없으면 칸마다 배수 +0.5"),
+            RD("needle", "바늘 끝", 0xd08b5b, 1, "흩기", "혼자 놓인 주사위는 방어도를 무시한다", S => PoolAhead(S, "skel", "runeknight", "ironclad", "warden")),
+            RD("aftershock", "여진", 0x7fd1ff, 0, "광역", "범위 피해로 적을 처치한 턴, 모든 앞줄 적에게 3", S => Ch(S).storm || S.relics.Any(id => Relic(id).tag == "광역")),
+            RD("ambush", "기습", 0xe0c48c, 0, "템포", "층 첫 턴 다시 굴리기 +2"),
         };
         // 캐릭터 고유 유물 (제안 목록에는 안 나온다)
         public static readonly RelicDef[] UNIQUE =
@@ -365,7 +331,7 @@ namespace DiceKnight
             RD("stash", "판돈 주머니", 0xffc94a, 3, "리롤", "턴을 끝낼 때 트레이에 남긴 주사위는 그 눈 그대로 다음 턴에 고정된 채 돌아온다"),
             RD("hmark", "사냥꾼의 표식", 0x6fdc8c, 3, "흩기", "공격칸에 혼자 놓인 주사위는 기본 합 +3. 혼자 놓인 주사위로 처치하면 다음 턴 리롤 +1"),
             RD("stormrod", "뇌운의 홀", 0x6cc4ff, 3, "광역", "범위 피해는 맞는 적마다 +2. 스킬을 쓰지 않은 턴에 범위 피해로 처치하면 스킬 충전 +1 (층당 2회)"),
-            RD("phantom", "환영 거울", 0xc9a7ff, 3, "템포", "혼란에 빠진 적은 자기 공격력만큼 피해를 입고, 다른 앞줄 적은 대기 +1. 모래시계·시간 도둑·무쇠 성문으로 대기가 늘면 그 적에게 4 피해"),   // 쓰는 캐릭터 없음 (환술사 → 도적, 2026-12-24)
+            RD("phantom", "환영 거울", 0xc9a7ff, 3, "템포", "혼란에 빠진 적은 자기 공격력만큼 피해를 입고, 다른 앞줄 적은 대기 +1. 모래시계·시간 도둑으로 대기가 늘면 그 적에게 4 피해"),   // 쓰는 캐릭터 없음 (환술사 → 도적, 2026-12-24)
             RD("venom", "독 바른 단검", 0x8fd16a, 3, "독", "공격칸 주사위로 때린 적은 독: 3턴 동안 적 턴이 시작할 때마다 2 피해 (방어도 무시, 다시 맞으면 3턴으로)"),
             RD("beads", "백팔 염주", 0xff8fb1, 3, "방어", "방어칸에 족보가 서면 체력 2 회복. 한 턴에 회복한 양(넘친 양 포함)만큼 턴 끝에 모든 앞줄 적에게 피해 (방어도 무시)"),
         };
@@ -407,7 +373,7 @@ namespace DiceKnight
             t.faces = (int[])s.faces.Clone(); t.relics = new List<string>(s.relics); t.boons = new List<string>(s.boons); t.reinf = new List<string>(s.reinf); t.tossed = new List<string>(s.tossed);
             t.dice = s.dice.Select(d => new Die { u = d.u, v = d.v, at = d.at, locked = d.locked, curse = d.curse, mark = d.mark, bonus = d.bonus, shadow = d.shadow, kind = d.kind, bound = d.bound, perm = d.perm, kept = d.kept, rusty = d.rusty, ench = d.ench }).ToList(); t.ench = s.ench?.ToArray(); t.enchOffer = s.enchOffer?.ToArray();
             t.hold = s.hold?.ToArray(); t.taunt = s.taunt?.ToArray(); t.chase = s.chase?.ToArray(); t.chaseNow = s.chaseNow?.ToArray(); t.hydraQ = null; t.splashQ = null; t.fxQ = null; t.rv = new Dictionary<string, int>(s.rv ?? new Dictionary<string, int>()); t.stash = s.stash?.ToList();
-            t.cols = s.cols.Select(c => c.Select(m => new Mon { t = m.t, hp = m.hp, max = m.max, atk = m.atk, every = m.every, cd = m.cd, armor = m.armor, heal = m.heal, rune = m.rune, ban = m.ban, sc = m.sc, mode = m.mode, grown = m.grown, hurt = m.hurt, rage = m.rage, kindled = m.kindled, met = m.met, psn = m.psn, burn = m.burn, stun = m.stun, dark = m.dark, noScrap = m.noScrap, shield = m.shield, gated = m.gated, g1 = m.g1, g2 = m.g2, dr = m.dr, gx = m.gx, pl = m.pl }).ToList()).ToList();
+            t.cols = s.cols.Select(c => c.Select(m => new Mon { t = m.t, hp = m.hp, max = m.max, atk = m.atk, every = m.every, cd = m.cd, armor = m.armor, heal = m.heal, rune = m.rune, ban = m.ban, sc = m.sc, mode = m.mode, grown = m.grown, hurt = m.hurt, rage = m.rage, kindled = m.kindled, met = m.met, psn = m.psn, burn = m.burn, stun = m.stun, dark = m.dark, darkAdd = m.darkAdd, noScrap = m.noScrap, shield = m.shield, gated = m.gated, g1 = m.g1, g2 = m.g2, dr = m.dr, gx = m.gx, pl = m.pl }).ToList()).ToList();
             return t;
         }
 
@@ -517,7 +483,7 @@ namespace DiceKnight
             if (DarkOn) Inject(S);   // 예산 밖 끼워 넣기 (표 place.inject: 흑마법사·흑마녀). 난수 없이 층 번호로 번갈아, 증원 줄 앞쪽에 띄엄띄엄
             S.goldTurn = GoldOn && Act(S.stage) >= 1 && G.boss == null && GRnd(S) < GoldChance ? 1 + (int)(GRnd(S) * 2) : 0;   // 황금 고블린: 1·2턴째 적 차례 끝에 빈 앞 타일로
             LateStagger(S);   // 3막부터 시작 대기를 엇갈리게 (한 턴에 다 같이 덤비는 몰아치기 방지)
-            if (Has(S, "glass")) foreach (var col in S.cols) foreach (var m in col) m.cd += 2;
+            if (Has(S, "glass")) foreach (var col in S.cols) foreach (var m in col) m.cd += 1;   // 모래시계 +1 (2026-12-26)
             S.reinfEvery = S.reinfCd = G.every; S.twinDown = 0; S.freeze = false; S.curse = 0; S.turn = 0;
             S.mute = null; S.wardUsed = false; S.hornDone = false; S.bandHeal = 0; S.chase = null; S.riposte = 0; S.siege = 0; S.rodUsed = 0; S.healPool = 0; S.guard = false; S.phGlass = Has(S, "phantom") && Has(S, "glass");   // 층마다 (수호 부적·사냥 나팔·붕대·추격·역습)
             FxStageStart(S);
@@ -543,7 +509,7 @@ namespace DiceKnight
             if (Has(S, "shadow") && S.dice.Count < DiceCap) S.dice.Add(new Die { v = ShadowVal(S), bonus = true, shadow = true });   // 그림자 눈은 항상 마지막
             S.seal = Jinx(S, "seal"); S.dull = Jinx(S, "pair"); S.noDef = S.defLock && !Has(S, "chains"); S.defLock = false;   // 효과는 턴 시작에 정한다 (미리보기 = 결과)
             S.chaseNow = S.chase; S.chase = null;
-            S.curse = 0; S.rerolls = MaxRerolls(S); S.block = (Has(S, "iron") ? 4 : 0) + 3 * Boons(S, "boon_hand") + (Has(S, "kshield") ? 3 : 0) + S.carry; S.carry = 0;
+            S.curse = 0; S.rerolls = MaxRerolls(S); S.block = 3 * Boons(S, "boon_hand") + (Has(S, "kshield") ? 3 : 0) + S.carry; S.carry = 0;
             if (S.markRoll) { S.rerolls++; S.markRoll = false; }   // 사냥꾼의 표식: 혼자 놓은 주사위로 처치한 다음 턴
             FxTurnStart(S);
         }
@@ -553,7 +519,7 @@ namespace DiceKnight
         static int ShadowVal(State S) => S.dice.Where(x => !x.shadow && !x.rusty).Select(x => x.v).DefaultIfEmpty(1).Min();   // 그림자 눈 = 가장 작은 눈
         public static bool CanReroll(Die d) => d.at == Tray && !d.locked && !d.curse && !d.bound;
         // 피의 계약: 리롤이 떨어졌을 때 체력 3으로 한 번 더 / 던져 버려: 전부 트레이·고정 없음이면 공짜
-        public static bool BloodNext(State S) => Has(S, "blood") && !S.bloodUsed && !S.seal && S.rerolls < 1 && S.hp > 3;
+        public static bool BloodNext(State S) => Has(S, "blood") && !S.bloodUsed && !S.seal && S.rerolls < 1 && S.hp > 2;
         public static bool TossNext(State S) => Has(S, "toss") && !S.tossUsed && !S.seal && S.rerolls >= 1 && S.dice.All(d => d.at == Tray) && !S.dice.Any(d => d.locked && !d.curse && !d.kept);
 
         // 다시 굴린 주사위 번호 목록 (null = 리롤 불가: 횟수 없음·봉인·굴릴 주사위 없음). 연출 레이어는 물리 결과로 값을 덮어쓴다.
@@ -561,12 +527,7 @@ namespace DiceKnight
         public static List<int> Reroll(State S, double g = .5)
         {
             if (!RerollReady(S)) return null; bool blood = S.rerolls < 1;
-            if (TossNext(S)) S.tossUsed = true; else if (blood) { S.bloodUsed = true; S.hp -= 3; } else if (!(Has(S, "freeroll") && S.rolled == 0)) S.rerolls--;   // 첫 리롤 공짜
-            if (Has(S, "pin") && !S.pinUsed)   // 오르막 핀: 가장 큰 고정 주사위 하나 +1 (해금된 최대 눈까지, 각인은 새 면 것)
-            {
-                int pi = -1; for (int i = 0; i < S.dice.Count; i++) { var d = S.dice[i]; if (d.at == Tray && d.locked && !d.curse && !d.kept && !d.shadow && d.v < TopFace(S, i, d) && (pi < 0 || d.v > S.dice[pi].v)) pi = i; }
-                if (pi >= 0) { var d = S.dice[pi]; d.v++; if (d.kind == null) d.mark = MarkOf(S, pi, d.v - 1); Rerust(S, pi, d); if (d.rusty) d.mark = null; S.pinUsed = true; }
-            }
+            if (TossNext(S)) S.tossUsed = true; else if (blood) { S.bloodUsed = true; S.hp -= 2; } else if (!(Has(S, "freeroll") && S.rolled == 0)) S.rerolls--;   // 첫 리롤 공짜
             var o = new List<int>();
             for (int i = 0; i < S.dice.Count; i++) if (CanReroll(S.dice[i]))
                 {
@@ -614,11 +575,11 @@ namespace DiceKnight
             var best = new Power { tag = "", mult = 1 };
             void Try(bool ok, string tag, double m) { if (ok && m >= best.mult) best = new Power { tag = tag, mult = m }; }
             // 배수는 더한다: 족보 배수 + Σ(유물 배수 − 1) (사용자 2026-12-18 "더하기로 바꿔", 페어 2 + 작은 고추 2 = ×3). 고르기도 더한 값으로
-            double jx = S.dull ? .5 : 0, fx = Has(S, "feast") ? .5 : 0, st = Has(S, "stairs") ? .5 : 0, big = S.crownUp;
+            double jx = S.dull ? .5 : 0, fx = Has(S, "feast") ? 1.5 : 0, st = Has(S, "stairs") ? .5 : 0, big = 0;
             Try(n == 2, "페어", Ch(S).pair - jx + (Has(S, "mirror") ? .5 : 0));
             Try(n == 2 && n2 == 2, "투페어", TwoPairMult - jx + (Has(S, "twopair") ? .5 : 0));
             Try(run >= 3, "스트레이트", StraightMult + st);
-            Try(n == 3, "트리플", Ch(S).triple + (Has(S, "crown") ? .5 : 0) + big);
+            Try(n == 3, "트리플", Ch(S).triple + (Has(S, "crown") ? 1 : 0) + big);
             Try(run >= 4, "롱 스트레이트", LongMult + st);
             Try(n == 3 && n2 == 2, "풀하우스", FullMult + fx + big);
             Try(n == 4, "포카드", FourMult + fx + big);
@@ -670,7 +631,7 @@ namespace DiceKnight
                 if (mk != null && mk.type == "key" && mk.lv >= 2) key2 = true;
                 if (mk != null && Has(S, "brand")) v += 3;                                          // 대장장이 인두
                 bse += v;
-                if (atk) { if (Has(S, "odd") && d.v % 2 == 1) bse += 2; if (Has(S, "six") && d.v == 6) bse += 4; if (Has(S, "even") && d.v % 2 == 0) bse += 2; if (Has(S, "ace") && d.v == 1) bse += 3; }
+                if (atk) { if (Has(S, "six") && d.v == 6) bse += 3; if (Has(S, "ace") && d.v == 1) bse += 3; }
             }
             if (atk && n == 1 && Has(S, "hmark")) bse += 3;                                        // 사냥꾼의 표식
             if (atk && n == 1) bse += S.honeUp;                                                    // 숫돌
@@ -679,12 +640,10 @@ namespace DiceKnight
             if (atk)
             {
                 var cols = AtkCols(S);
-                if (Has(S, "resonance") && Hand(c.tag) && cols.Count(k => ComboAt(S, k).tag == c.tag) >= 2) cm += .5;      // 같은 족보 합창
-                if (Has(S, "chainrx")) cm += .25 * cols.Count(k => k < at && Hand(ComboAt(S, k).tag));            // 족보 릴레이
-                if (at >= 0 && EnchHand(S, at, "fire") >= FireBigNeed) cm += FireMult;                                    // 화염 인첸트 3개 족보 (Core/Enchant.cs)
+                if (Has(S, "resonance") && Hand(c.tag) && cols.Count(k => Hand(ComboAt(S, k).tag)) >= 2) cm += .5;      // 족보 합창: 족보 칸 2곳 이상
+                EnchPower(S, at, ref bse, ref cm, ref flat);                                                                 // 인첸트: 화염 3개 배수 · 관통 모으기 · 칼날 낮은 눈 (Core/Enchant.cs)
                 if (Has(S, "smallfry") && n >= 2 && sum <= 5) cm += 1;                                                       // 작은 고추
                 if (Has(S, "calm") && S.rolled == 0) cm += .5;                                                              // 평정심
-                if (Has(S, "vanguard") && cols.Count >= 2 && cols[0] == at) cm += .5;                                       // 선봉의 깃발
                 if (Has(S, "volley") && cols.Count >= 3) flat += 3;                                                          // 일제 사격
                 if (cols[0] == at) flat += S.riposte;                                                                        // 역습의 방패
                 if (S.chaseNow != null && at < S.chaseNow.Length && S.chaseNow[at]) flat += 4;                               // 끈질긴 추격
@@ -801,7 +760,7 @@ namespace DiceKnight
         // vals가 비어 있으면 유물 피해 (룬 못 뚫음, 빗나가지 않음, 도끼·여력·파성퇴 없음)
         public static int Hit(State S, int c, int dmg, bool pierce, List<Ev> ev, List<int> vals = null, bool key = false, int depth = 99)
         {
-            vals = vals ?? new List<int>(); var col = S.cols[c]; bool dice = vals.Count > 0, over = false, carry = false; int pk = 0;   // depth: 관통으로 넘어갈 수 있는 적 수 (기사 = 바로 뒤 1)
+            vals = vals ?? new List<int>(); var col = S.cols[c]; bool dice = vals.Count > 0, over = false, carry = false, skw = false; int pk = 0;   // depth: 관통으로 넘어갈 수 있는 적 수 (기사 = 바로 뒤 1)
             if (Held(S, c)) return 0;   // 앞 타일이 비어 있다 (뒤 적은 위층에서 쉬는 중)
             while (dmg > 0 && col.Count > 0)
             {
@@ -816,7 +775,7 @@ namespace DiceKnight
                 if (miss != null) { ev.Add(new Ev { k = "miss", c = c, t = miss }); if (!Has(S, "lightsout")) return 0; half = true; Flash(ev, "lightsout"); }   // 빛 끄기: 빗나가도 절반
                 int hitDmg = dice && Has(S, "axe") && m.hp * 3 <= m.max ? dmg * 2 : dmg;   // 처형인의 도끼
                 if (half) { hitDmg /= 2; dmg /= 2; }
-                bool snipe = dice && vals.Count == 1 && vals[0] == 6 && Has(S, "sniper");   // 혼자 온 6: 방어도 무시
+                bool snipe = dice && vals.Count == 1 && Has(S, "needle");   // 바늘 끝: 혼자 놓인 주사위는 방어도 무시
                 int d = Math.Max(0, hitDmg - mdef - (aim || snipe || S.pure ? 0 : Math.Max(0, ArmorAt(S, c, m) - (dice ? Ch(S).apen : 0))));   // 사냥꾼: 방어도 관통 2
                 if (d == 0) { ev.Add(new Ev { k = "armor", c = c }); return 0; }
                 if (m.shield) { m.shield = false; ev.Add(new Ev { k = "shield", c = c }); if (!ram && !aim) { if (!Has(S, "lightsout")) return 0; d /= 2; Flash(ev, "lightsout"); if (d <= 0) return 0; } }
@@ -845,7 +804,7 @@ namespace DiceKnight
                 {
                     if (dice && !over && Has(S, "overkill") && col.Count > 0 && dmg / 2 > 0) { over = true; dmg /= 2; ev.Add(new Ev { k = "relic", t = "overkill" }); continue; }   // 여력: 남은 피해 절반이 뒤 적에게 (한 번)
                     return dmg;
-                } else if (++pk > depth) return 0;
+                } else { if (++pk > depth) return 0; if (dice && !skw && dmg > 0 && col.Count > 0 && Has(S, "skewer")) { skw = true; dmg += 3; ev.Add(new Ev { k = "relic", t = "skewer" }); } }   // 꼬치 꿰기: 관통해 넘어간 피해 +3 (한 번)
             }
             return 0;
         }
@@ -856,7 +815,7 @@ namespace DiceKnight
             if (!exact) { if (dice) S.pchain = 0; return; }
             S.perfects++; S.pfloor++; S.pchain++; S.pbest = Math.Max(S.pbest, S.pchain);
             if (Ch(S).chargeBy == "perfect" && S.charge < ChargeCap(S)) { S.charge++; S.chargeEv = true; }   // 도적·도박사: 퍼펙트 한 번에 충전 1 (Ev는 Hit이 붙인다)
-            if (PerfectSplash && S.splashQ != null && d / 2 > 0) S.splashQ.Add((c, d / 2));   // 퍼펙트 파편: 처치 피해의 절반이 양옆 열 앞 적에게 (내 턴에만, 적 턴엔 큐가 null)
+            int sv = Has(S, "shrapnel") ? d : d / 2; if (PerfectSplash && S.splashQ != null && sv > 0) S.splashQ.Add((c, sv));   // 파편 폭탄: 전부   // 퍼펙트 파편: 처치 피해의 절반이 양옆 열 앞 적에게 (내 턴에만, 적 턴엔 큐가 null)
             if (!pays) return; int b = Math.Min(S.pchain, PerfectCap); S.scrap += b; S.scrapPerfect += b;
         }
         // 처치 공통: 스킬 충전(사냥 나팔은 층마다 첫 충전 2킬), 흡혈, 연쇄 번개 큐
@@ -870,7 +829,7 @@ namespace DiceKnight
         {
             S.kills++; if (ChargeByKill(S)) S.ck++; int need = KillsNeed(S);
             if (ChargeByKill(S) && S.ck >= need) { S.ck = 0; if (need != KillsPer(S)) { S.hornDone = true; ev.Add(new Ev { k = "relic", t = "horn" }); } if (S.charge < ChargeCap(S)) { S.charge++; ev.Add(new Ev { k = "charge" }); } }
-            if (Has(S, "fang")) Heal(S, 1, false, null);
+            if (Has(S, "fang") && RV(S, "fang#") < 2) { AddRV(S, "fang#", 1); Heal(S, 1, false, null); }   // 흡혈 송곳니: 층당 2 (2026-12-26 재편)
             if (S.hydraQ != null) S.hydraQ.Add(c);
         }
         // 유물 피해 묶음: Ev burst 뒤의 피해는 그 유물의 것 (메아리 꼬리 연출)
@@ -895,7 +854,6 @@ namespace DiceKnight
         static int Heal(State S, int amt, bool overflow, List<Ev> ev)
         {
             int h = Math.Max(0, Math.Min(amt, S.max - S.hp)); S.hp += h;
-            if (Has(S, "overflowheal") && amt > h) S.block += amt - h;   // 넘치는 생명: 넘친 회복은 방어로
             if (Has(S, "beads") && !S.beadsFiring) S.healPool += overflow ? amt : h;
             if (ev != null) ev.Add(new Ev { k = "mend", v = h }); return h;
         }
@@ -926,7 +884,7 @@ namespace DiceKnight
             bool allin = Has(S, "allin") && atkCols.Count == 1 && S.dice.Count(d => d.at >= 0 && !d.rusty) >= 3;
             if (Has(S, "stash")) { var left = S.dice.Where(d => d.at == Tray && !d.curse && d.kind == null && !d.shadow && !d.kept && !d.rusty).Select(d => d.v).ToList(); S.stash = left.Count > 0 ? left : null; }   // 판돈 주머니
             if (Has(S, "pouch")) S.keep = S.dice.Where(d => d.at == Tray && !d.curse && !d.rusty).Select(d => d.v).DefaultIfEmpty(0).Max();
-            S.siege = Has(S, "siege") ? Math.Min(3, atkCols.Count) : 0;   // 포위 진형: 이번 적 턴 공격마다 −공격칸 수
+            S.siege = Has(S, "siege") && atkCols.Count >= 3 ? 2 : 0;   // 포위 진형: 공격칸 3곳 이상이면 이번 적 턴 공격마다 −2
             S.shardQ = 0; S.hydraQ = Has(S, "hydra") ? new List<int>() : null; S.chainLeft = 4; S.splashQ = new List<(int c, int v)>();
             var powers = new Power[S.cols.Count]; for (int c = 0; c < S.cols.Count; c++) powers[c] = PowerAt(S, c);   // 열 루프 전에 확정 (앞 열 처치가 뒤 열 배수를 바꾸지 않게)
             S.riposte = 0;   // 역습의 방패: 이번 턴 첫 공격칸에 썼다
@@ -944,7 +902,7 @@ namespace DiceKnight
                 bool relicPierce = Has(S, "ladder") && p.tag.EndsWith("스트레이트") || allin && p.val > 0;
                 var en = vals.Count >= 2 ? EnchCounts(S, c) : null; var etg = S.cols[c].Count > 0 ? S.cols[c][0] : null;   // 인첸트: 때리기 전 앞 적
                 bool pierce = relicPierce || Ch(S).pierce && Big(p.tag) || S.guardNow && Hand(p.tag) || EnchPierces(en);   // 기사의 방패: 족보 칸 관통 · 관통 인첸트 2개 족보
-                int depth = relicPierce ? 99 : 1;   // 기사 관통은 바로 뒤 한 칸까지 (사용자 2026-12-17)
+                int depth = relicPierce || Has(S, "drill") && EnchPierces(en) ? 99 : 1;   // 송곳: 관통 인첸트는 열 끝까지   // 기사 관통은 바로 뒤 한 칸까지 (사용자 2026-12-17)
                 int kb = S.kills, val = domino ? PlusMult(p, .5) : p.val; if (domino && p.val > 0) ev.Add(new Ev { k = "relic", t = "domino" }); domino = false;   // 도미노는 바로 다음 열만
                 if (val > 0 && RV(S, "rage#") > 0) val += RV(S, "rage#");   // 피의 분노
                 bool key = S.dice.Any(d => d.at == c && !d.rusty && d.mark != null && d.mark.type == "key") || solo && Has(S, "lonekey");   // 외톨이 열쇠
@@ -960,9 +918,7 @@ namespace DiceKnight
                 // 도탄: 혼자 놓인 주사위의 남은 피해가 오른쪽(없으면 왼쪽) 앞 적에게. 유물 피해 취급 (룬 못 뚫음). Ev bounce: c → v
                 if (left > 0 && Has(S, "ricochet") && solo) { int n = BounceTo(S, c); if (n >= 0) { ev.Add(new Ev { k = "bounce", c = c, v = n }); Hit(S, n, left, false, ev); } }
                 if (Has(S, "fork") && (p.tag == "투페어" || p.tag == "풀하우스")) spill.Add((c, p.val / 2));
-                if (Has(S, "catapult") && vals.Count > 0 && Big(p.tag)) cat.Add((c, p.val / 3));
             }
-            if (Has(S, "chase")) S.chase = chase;
             EnchBolts(S, bolts, ev);   // 번개 인첸트 연쇄 (유물 피해 취급)
             // 쌍갈래 창: 유물 피해 취급 (룬 못 뚫음). Ev fork 뒤의 피해는 꼬리 연출
             if (spill.Count > 0) { ev.Add(new Ev { k = "fork", v = spill.Max(x => x.v) }); foreach (var (c, v) in spill) foreach (int n in new[] { c - 1, c + 1 }) if (n >= 0 && n < S.cols.Count && S.cols[n].Count > 0) Hit(S, n, v, false, ev); }
@@ -972,7 +928,7 @@ namespace DiceKnight
             int storms = Ch(S).storm && !S.stormUsed && tripled ? 1 : 0;
             for (int w = 0; w < storms; w++) { S.stormUsed = true; ev.Add(new Ev { k = "wave", v = half }); AoeAll(S, half, ev); }
             if (S.skillOn == "bolt") StormSkill(S, powers, atkCols, ev);   // 폭풍(폭풍술사 스킬): 공격칸 피해 총합의 1/3이 공격하지 않은 열로 (Core/Chars.cs)
-            int third = S.dice.Sum(Val) / 4;   // 메아리 종: 1/4 (2026-12-22 후반 재밸런스, 전 1/3) (절반일 때 봇 승률 80%로 혼자 튐, 2026-12-17)
+            int third = S.dice.Sum(Val) / 7;   // 1/7 (2026-12-26 재편 2차, 1/5에서 층당 +3.7)   // 메아리 종: 1/4 (2026-12-22 후반 재밸런스, 전 1/3) (절반일 때 봇 승률 80%로 혼자 튐, 2026-12-17)
             if (Has(S, "echo")) { ev.Add(new Ev { k = "echo", v = third }); AoeAll(S, third, ev); }
             // 유물 피해 큐 (열 루프 뒤라 같은 턴 주사위가 헛치지 않는다, design/relics-50.md 0-2)
             foreach (var (c, v) in cat) Catapult(S, c, v, ev);                                                               // 투석기: 맨 뒤 적 (1은 남긴다)
@@ -982,8 +938,7 @@ namespace DiceKnight
             if (S.phGlass) { S.phGlass = false; Burst(S, "phantom", -1, 4, ev, AllCols(S)); }   // 환영 거울 + 모래시계: 층 첫 공격 때 늦춘 적마다 4
             if (Has(S, "bash") && defSum > 0 && !(S.skillOn == "freeze" || S.skillOn == "confuse"))                                         // 방패 밀치기: 이번 적 턴에 공격할 앞 적
                 Burst(S, "bash", -1, defSum, ev, AllCols(S).Where(c => S.cols[c].Count > 0 && !Held(S, c) && !IceAt(S, c) && S.cols[c][0].cd == 1 && S.cols[c][0].atk > 0).ToList(), true);
-            if (Has(S, "coil") && tripled && S.charge < ChargeCap(S)) { S.charge++; ev.Add(new Ev { k = "relic", t = "coil" }); ev.Add(new Ev { k = "charge" }); }   // 충전 코일
-            if (Has(S, "growcrown") && bigCols > 0 && S.crownUp < .6) { S.crownUp = Math.Min(.6, Math.Round(S.crownUp + .2 * bigCols, 2)); ev.Add(new Ev { k = "relic", t = "growcrown" }); }   // 자라는 왕관 (다음 공격부터)
+            if (Has(S, "coil") && tripled && S.charge < ChargeCap(S) && RV(S, "coil#") < 1) { AddRV(S, "coil#", 1); S.charge++; ev.Add(new Ev { k = "relic", t = "coil" }); ev.Add(new Ev { k = "charge" }); }   // 충전 코일
             if (S.hydraQ != null) { while (S.hydraQ.Count > 0 && S.chainLeft > 0) { int c = S.hydraQ[0]; S.hydraQ.RemoveAt(0); int n = BounceTo(S, c); if (n < 0) continue; S.chainLeft--; Burst(S, "hydra", c, 5, ev, new[] { n }); } S.hydraQ = null; }   // 연쇄 번개
             if (Has(S, "beads") && S.healPool > 0) { int v = S.healPool; S.healPool = 0; S.beadsFiring = S.pure = true; Burst(S, "beads", -1, v, ev, AllCols(S), true); S.beadsFiring = S.pure = false; }   // 백팔 염주 파동 (방어도 무시)
             if (Has(S, "stormrod") && S.aoeKill && S.skillOn == null && S.rodUsed < 2 && S.charge < ChargeCap(S)) { S.rodUsed++; S.charge++; ev.Add(new Ev { k = "relic", t = "stormrod" }); ev.Add(new Ev { k = "charge" }); }   // 뇌운의 홀 환급
@@ -1009,7 +964,7 @@ namespace DiceKnight
 
         // 방어칸 밖에서 이번 턴에 얻는 방어 (양손 방패·남은 숨·짝꿍 방패)
         public static int BonusBlock(State S) => (Has(S, "buckler") ? S.dice.Where(d => d.at >= 0 && !d.rusty && d.v <= 2).Sum(d => d.v) : 0) + (Has(S, "breath") ? 2 * S.rerolls : 0)
-            + (Has(S, "pairguard") ? 3 * AtkCols(S).Count(c => Hand(ComboAt(S, c).tag)) : 0) + FxBlock(S);
+            + (Has(S, "pairguard") ? 2 * AtkCols(S).Count(c => Hand(ComboAt(S, c).tag)) : 0) + FxBlock(S);
         // 적 턴에 실제로 쓸 방어 (미리보기 = 결과)
         public static int BlockPreview(State S) => S.block + PowerAt(S, Def).val + BonusBlock(S);
 
@@ -1045,7 +1000,7 @@ namespace DiceKnight
         public static List<Ev> ResolveEnemies(State S)
         {
             var ev = new List<Ev>(); ArmSkill(S, ev); string on = S.skillOn; bool confuse = on == "confuse"; VenomTick(S, ev); BurnTick(S, ev); Pre45(S, ev);   // 파쇄병: 방어칸 가장 낮은 주사위
-            var phq = new List<(int c, int v)>(); var phCols = new HashSet<int>();   // 환영 거울: 적 행동 루프 뒤에 처리
+            var phq = new List<(int c, int v)>(); var phCols = new HashSet<int>(); var slq = new List<(int c, int v)>();   // 환영 거울: 적 행동 루프 뒤에 처리
             int hp0 = S.hp; bool attacked = false;
             int inc = 0, blk0 = S.block; var atkd = new List<(int c, Mon m, int v)>();   // 퍼펙트 패링: 이번 적 턴 공격 합과 그 공격자들
             if (on != null && Has(S, "eye")) Burst(S, "eye", -1, 6, ev, AllCols(S), true);   // 폭풍의 눈
@@ -1059,7 +1014,7 @@ namespace DiceKnight
                     for (int r = 0; r < col.Count; r++)   // 앞줄 + 뒷줄 궁수
                     {
                     var m = col[r]; if (r > 0 && !MON[m.t].ranged) { if (QueueTick[Math.Min(Act(S.stage), QueueTick.Length - 1)] > 0 && m.cd > 1 && !Held(S, c)) m.cd--; continue; }   // 3막부터 뒷줄도 대기가 흐른다: 앞이 쓰러지면 준비된 적이 나선다 (2026-12-22)
-                    if (m.stun) { m.stun = false; ev.Add(new Ev { k = "confuse", c = c }); continue; }   // 혼란 인첸트: 이번 적 턴 행동 없음 (대기도 그대로)
+                    if (m.stun) { m.stun = false; ev.Add(new Ev { k = "confuse", c = c }); if (r == 0 && m.atk > 0 && Has(S, "slapstick")) slq.Add((c, (m.atk + 1) / 2)); if (Has(S, "dizzy") && !MON[m.t].boss) { m.cd++; ev.Add(new Ev { k = "delay", c = c, t = "dizzy" }); } continue; }   // 제 발에 걸려 · 빙글빙글   // 혼란 인첸트: 이번 적 턴 행동 없음 (대기도 그대로)
                     if (m.sc > 0 && --m.sc <= 0) { m.sc = m.every; Summon(S, MON[m.t], c, ev); }   // 리치: 소환은 공격과 따로, summonLag턴 늦게
                     if (MON[m.t].royal && m.mode != 2) continue;   // 눈먼 왕: 1페이즈(숨음·비틀거림)엔 KingTurn만
                     if (--m.cd > 0) continue; m.cd = m.every; var T = MON[m.t];
@@ -1071,10 +1026,9 @@ namespace DiceKnight
                     int dealt = 0;
                     if (m.atk > 0 && !altSum)
                     {
-                        attacked = true; int raw = DarkHit(m, FxIncoming(S, m, c, Math.Max(0, m.atk - S.siege), ev));   // 포위 진형 → 새 유물 (RelicFx)
+                        attacked = true; int raw = DarkHit(S, m, FxIncoming(S, m, c, Math.Max(0, m.atk - S.siege), ev));   // 포위 진형 → 새 유물 (RelicFx)
                         if (Has(S, "ward") && !S.wardUsed && raw > 0) { int w = Math.Min(8, raw); raw -= w; S.wardUsed = true; ev.Add(new Ev { k = "ward", c = c, v = w }); }   // 수호 부적
                         int b = Sundered(S, m, raw); S.block -= b; S.hp -= raw - b; dealt = raw - b; ev.Add(new Ev { k = "hit", c = c, v = raw - b, b = b, t = m.t }); inc += raw; if (raw > 0) atkd.Add((c, m, raw));
-                        if (Has(S, "gate") && raw > 0 && b == raw && !T.boss && !m.gated) { m.cd++; m.gated = true; ev.Add(new Ev { k = "delay", c = c, t = "gate" }); if (Has(S, "phantom") && r == 0) phq.Add((c, 4)); } else m.gated = false;   // 무쇠 성문 (같은 적 연속 불가)
                         if (Has(S, "thorns")) Hit(S, c, 4, false, ev); if (Has(S, "parry") && b > 0 && col.Count > 0 && col[0] == m) Hit(S, c, b, false, ev);
                     }
                     if (T.rune) m.rune = RuneRoll(S); // 다시 생길 때도 지금 나올 수 있는 눈 안에서
@@ -1092,11 +1046,13 @@ namespace DiceKnight
                 // 퍼펙트 패링: 공격 합이 적 턴 시작 방어와 딱 같으면(전부 막힘) 맞은 만큼 공격한 적에게 되돌린다. 그 열 맨 앞에 남은 공격자만 (뒷줄 궁수·터진 폭탄은 없음). Ev pparry ~ pparryend
                 if (PerfectParry && inc > 0 && inc == blk0 && S.block == 0)
                 {
+                    if (Has(S, "plumbline") && RV(S, "plumb#") < 1 && S.charge < ChargeCap(S)) { AddRV(S, "plumb#", 1); S.charge++; ev.Add(new Ev { k = "relic", t = "plumbline" }); ev.Add(new Ev { k = "charge" }); }   // 칼같이 막기
                     ev.Add(new Ev { k = "pparry", v = inc });   // 반사 처치도 남은 체력과 딱 같으면 퍼펙트 (콤보·쇠조각, 사용자 2026-12-22). 넘쳐도 콤보는 안 끊긴다 (유물 피해), 파편은 적 턴이라 없음
                     foreach (var (c, m, v) in atkd) if (S.cols[c].Count > 0 && S.cols[c][0] == m) { ev.Add(new Ev { k = "reflect", c = c, v = v }); Hit(S, c, v, false, ev); }
                     ev.Add(new Ev { k = "pparryend" });
                 }
                 if (confuse && Has(S, "phantom")) for (int c = 0; c < S.cols.Count; c++) if (!phCols.Contains(c) && S.cols[c].Count > 0 && !Held(S, c)) { S.cols[c][0].cd++; ev.Add(new Ev { k = "delay", c = c, t = "phantom" }); }   // 환영 거울: 나머지 앞줄 대기 +1
+                foreach (var (c, v) in slq) Burst(S, "slapstick", c, v, ev, new[] { c });   // 제 발에 걸려: 기절한 적이 자기 공격 절반
                 var phDone = new HashSet<int>(); foreach (var (c, v) in phq) if (phDone.Add(c)) Burst(S, "phantom", c, v, ev, new[] { c });   // 열마다 턴당 1회
                 // 구울: 이번 턴 안 맞았으면 공격 +grow (최대 3번). 행동 뒤라 다음 턴 표시값 = 실제값
                 for (int c = 0; c < S.cols.Count; c++) if (S.cols[c].Count > 0) { var g = S.cols[c][0]; int gr = MON[g.t].grow; if (gr > 0 && !g.hurt && g.grown < 3) { g.grown++; g.atk += gr; ev.Add(new Ev { k = "grow", c = c, v = gr }); } }
@@ -1112,11 +1068,10 @@ namespace DiceKnight
             Post45(S, ev);   // 매복 암살자·피해 상한 초기화
             GimPost(S, ev);   // 쌍둥이 부활
             if (S.cols.All(c => c.Count == 0)) DropWave(S, ev, true);
-            S.carry = Has(S, "sandbag") ? Math.Min(10, S.block / 2) : 0;
+            S.carry = Has(S, "sandbag") ? Math.Min(6, S.block / 2) : 0;
             bool clean = attacked && S.hp >= hp0;   // 공격을 받았는데 체력을 잃지 않음
             S.riposte = Has(S, "riposte") && clean ? Math.Min(8, S.block) : 0;   // 역습의 방패
             S.guard = Has(S, "kshield") && clean;                                 // 기사의 방패: 다음 턴 반격
-            if (Has(S, "bandage") && clean && S.bandHeal < 4 && S.hp < S.max) { int h = Math.Min(Math.Min(2, 4 - S.bandHeal), S.max - S.hp); S.hp += h; S.bandHeal += h; if (Has(S, "beads")) S.healPool += h; ev.Add(new Ev { k = "mend", v = h }); ev.Add(new Ev { k = "relic", t = "bandage" }); }   // 붕대
             FxAfterEnemies(S, ev, attacked, Math.Max(0, hp0 - S.hp), clean, 0);
             S.siege = 0; S.skillOn = null;
             if (S.hp <= 0 && Has(S, "phoenix") && !S.phoenixUsed) { S.phoenixUsed = true; int h = JsRound(S.max * .5); S.hp = h; ev.Add(new Ev { k = "revive", v = h }); }   // 불사조 깃털
@@ -1223,31 +1178,36 @@ namespace DiceKnight
         // 빌드 끌림: 가진 유물과 대표 태그가 같은 후보가 그 등급에 있으면 30%로 그 안에서. 난수는 제안 전용 시드 (design/relics-50.md 0-4)
         public static List<RelicDef> Offer(State S, int n = 3)   // n: 큰 보물상자 5 (Core/Chest.cs)
         {
-            bool capped = BaseDice(S) >= DiceCap;
-            var pool = RELICS.Where(r => !Has(S, r.id) && !S.tossed.Contains(r.id) && Act(S.stage) >= r.act && (r.cond == null || r.cond(S)) && !(capped && r.tag == "주사위")).ToList(); var o = new List<RelicDef>();
-            var tags = new HashSet<string>(S.relics.Select(id => RELICS.Concat(UNIQUE).FirstOrDefault(x => x.id == id)?.tag).Where(t => t != null && t != "대응" && t != "성장"));
+            bool capped = BaseDice(S) >= DiceCap; int extra = S.relics.Sum(id => DiceGive.TryGetValue(id, out var g) ? g : 0);
+            var pool = RELICS.Where(r => !Has(S, r.id) && !S.tossed.Contains(r.id) && Act(S.stage) >= r.act && (r.cond == null || r.cond(S)) && !(DiceGive.TryGetValue(r.id, out var g) && (capped || extra + g > DiceGiveMax))).ToList(); var o = new List<RelicDef>();
+            var owned = S.relics.Select(id => RELICS.Concat(UNIQUE).FirstOrDefault(x => x.id == id)?.tag).Where(t => t != null && t != "대응" && t != "성장" && t != "주사위").ToList();
+            var tags = new HashSet<string>(OfferPullTop > 0 ? owned.GroupBy(t => t).OrderByDescending(g => g.Count()).Take(OfferPullTop).Select(g => g.Key) : owned);   // 가장 많이 가진 태그 OfferPullTop개 쪽으로 (동률은 먼저 얻은 순)
             double rare = RareOdds(S.stage), leg = LegendOdds(S.stage);
             while (o.Count < n && pool.Count > 0)
             {
                 double r = ORnd(S) * 100; int t = r < leg ? 2 : r < leg + rare ? 1 : 0;
                 var tier = pool.Where(x => x.rar == t).ToList(); while (tier.Count == 0 && t > 0) { t--; tier = pool.Where(x => x.rar == t).ToList(); } if (tier.Count == 0) tier = pool;   // 바닥나면 한 등급 아래
-                var near = tier.Where(x => tags.Contains(x.tag)).ToList(); if (near.Count > 0 && ORnd(S) < .3) tier = near;
+                var near = tier.Where(x => tags.Contains(x.tag)).ToList(); if (near.Count > 0 && ORnd(S) < OfferPull) tier = near;
                 var p = tier[(int)Math.Floor(ORnd(S) * tier.Count)]; o.Add(p); pool.Remove(p);
             }
             return o;
         }
+        // 유물 재편 (2026-12-26, relic-redesign/plan.md): 주사위를 늘리는 유물은 런 전체 +2개까지만 제안. 끌림 = 가진 태그 쪽으로 기울 확률
+        static readonly Dictionary<string, int> DiceGive = new Dictionary<string, int> { { "fourth", 1 }, { "shadow", 1 }, { "tiny", 1 }, { "bigdie", 1 }, { "oath", 2 } };
+        public const int DiceGiveMax = 2;
+        public static double OfferPull = .5; public static int OfferPullTop = 2;   // 50%·상위 2태그 (진행 중 정한 값, 사용자 확인 전)
         public static int Rarity(string id) => RELICS.Concat(UNIQUE).FirstOrDefault(r => r.id == id)?.rar ?? 0;
         public static readonly string[] RarityName = { "일반", "희귀", "전설", "고유" };
         // 첫 상점(0층)은 일반만, 뒤로는 층마다 조금씩 (사용자 2026-12-20): 희귀 5%+2%p/층 최대 35, 전설 1%+0.7%p/층 최대 12
         public static double RareOdds(int stage) => stage <= 0 ? 0 : Math.Min(35, 5 + 2.0 * (stage - 1));
         public static double LegendOdds(int stage) => stage <= 0 ? 0 : Math.Min(12, 1 + .7 * (stage - 1));
-        public static void PickRelic(State S, string id) { S.relics.Add(id); if (id == "grail") { S.max += 15; S.hp += 15; } }
+        public static void PickRelic(State S, string id) { S.relics.Add(id); if (id == "grail") { S.max += 10; S.hp += 10; } if (id == "glasscannon") { S.max = Math.Max(1, S.max - 15); S.hp = Math.Min(S.hp, S.max); } }
         // 유물 교체: 고유 유물은 못 버린다. 버린 유물은 다시 제안되지 않는다 (성배 회복 반복 차단)
         public static bool SwapRelic(State S, string outId, string inId)
         {
             if (UNIQUE.Any(u => u.id == outId) || !S.relics.Remove(outId)) return false;
             S.tossed.Add(outId);
-            if (outId == "grail") { S.max -= 15; S.hp = Math.Min(S.hp, S.max); }
+            if (outId == "grail") { S.max -= 10; S.hp = Math.Min(S.hp, S.max); } if (outId == "glasscannon") S.max += 15;
             if (outId == "pouch") S.keep = 0; if (outId == "sandbag") S.carry = 0; if (outId == "loot") S.loot = 0; if (outId == "chase") S.chase = S.chaseNow = null; if (outId == "riposte") S.riposte = 0; if (outId == "hone") S.honeUp = 0; if (outId == "growcrown") S.crownUp = 0; S.rv.Remove(outId); S.rv.Remove(outId + ">");
             PickRelic(S, inId); return true;
         }

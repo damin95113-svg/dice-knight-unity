@@ -16,7 +16,7 @@ namespace DiceKnight
         static readonly string[] KeeperHi = { "황금마차에 어서 옵쇼!", "쇠조각만 있으면 뭐든 드립죠.", "오늘 물건은 쓸 만합니다요.", "둘러보세요. 흥정은 안 받습니다요.", "유물은 귀하신 몸이라 좀 비쌉죠." };
         static readonly string[] KeeperThx = { "탁월한 안목이십니다요!", "잘 쓰시라굽쇼.", "거래 감사합니다요." };
 
-        // ───────────────────────── 층 사이 쉼터: 주사위로 셋 중 하나 (Game.BetweenFloors → Hud.FloorBreak → 여기, 굴림 화면은 BreakView.cs) ─────────────────────────
+        // ───────────────────────── 층 사이 쉼터: 주사위 2개로 나온 곳 중 하나 (같은 눈이면 덤) (Game.BetweenFloors → Hud.FloorBreak → 여기, 굴림 화면은 BreakView.cs) ─────────────────────────
         public IEnumerator FloorBreak(State S)
         {
             Rules.PayFloor(S); hud.Sync(S);
@@ -24,7 +24,7 @@ namespace DiceKnight
             Rules.MarkReceipt(S);
             string dest;
             if (Rules.RestBreak(S.stage)) { bool rest = false; yield return RestChoice(S, r => rest = r); dest = rest ? Rules.BreakRest : Rules.BreakSmith; }   // 보스 앞: 휴식 / 대장장이 고르기 (사용자 2026-12-25)
-            else { int roll = 1; yield return BreakRoll(S, r => roll = r); dest = Rules.BreakOf(roll); }   // 1 황금마차 · 2 대장장이 · 3 보물상자 (사용자 2026-12-23)
+            else { int roll = 1; yield return BreakRoll(S, r => roll = r); dest = Rules.BreakOf(roll); }   // 1 황금마차 · 2 대장장이 · 3 보물상자 (사용자 2026-12-23). 주사위 2개 중 고른 눈, 같은 눈 덤은 BreakRoll이 건다 (2026-12-26)
             StartCoroutine(DropBreakDim());
             if (dest == Rules.BreakRest) { hud.Sync(S); yield break; }
             if (dest == Rules.BreakShop) yield return Shop(S);
@@ -51,7 +51,7 @@ namespace DiceKnight
             var dim = Ui.Rect(root, new Vector2(20, 12), A(Layout.Dim, 0), B);
             var og = Gfx.Go("shop", root).transform;   // 유물 교체 단계에서 통째로 숨긴다
             Gfx.TextS(og, "황금마차", Ds.D72, Pal.Gold, B + 10, new Vector3(0, 4.05f, 0));   // 제목 72 · 12 · 부제 24
-            Gfx.Text(og, "1~" + n + " 키 사기 · R 리롤 · Space 떠나기", Ds.T24, Pal.Mute, B + 10, new Vector3(0, 3.45f, 0));
+            Gfx.Text(og, (Rules.BreakBonus(S, Rules.BreakShop) ? "덤: 모든 값 " + Rules.BonusShopOff + "% 할인   ·   " : "") + "1~" + n + " 키 사기 · R 리롤 · Space 떠나기", Ds.T24, Rules.BreakBonus(S, Rules.BreakShop) ? Pal.Gold : Pal.Mute, B + 10, new Vector3(0, 3.45f, 0));
             // 보유 쇠조각
             Ui.ArtBox(Ui.MakeBox(og, new Vector2(2.76f, 1.02f), Pal.Panel, Pal.Ember, B + 10, new Vector3(7.7f, 4.05f, 0)), "shop_scrap_chip");   // 오른쪽 여백 52, 위 84
             Ui.Diamond(og, .26f, Pal.Ember, B + 14, new Vector3(6.82f, 4.08f, 0));

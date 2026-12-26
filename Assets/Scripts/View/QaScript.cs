@@ -69,7 +69,8 @@ namespace DiceKnight
                 ("UI_forge2", UiShot("UI_forge2", new[] { 4, 4, 3 }, ov => { foreach (var id in new[] { "oath", "fourth" }) if (!S.relics.Contains(id)) S.relics.Add(id); S.smithStage = -1; S.scrap = 10; Overlays.QaForgeStep = 1; return ov.QaForge(S); })),   // 새기기 화면, 주사위 6개 → 2단. 쇠조각 10: 값 15가 모두 붉다 (살 수 있는 2단은 FORGE_fx2_end)
                 ("UI_enchant6", UiShot("UI_enchant6", new[] { 4, 4, 3 }, ov => { foreach (var id in new[] { "oath", "fourth" }) if (!S.relics.Contains(id)) S.relics.Add(id); S.smithStage = -1; S.scrap = 80; S.enchOffer = new[] { "pierce", "steel", "bolt" }; S.enchOfferStage = S.stage; Overlays.QaForgeStep = 2; return ov.QaForge(S); })),   // 인첸트 팝업, 주사위 6개 (유물을 스스로 더한다): 주사위 칸이 두 줄 (3 + 3, 작은 칸)
                 ("UI_break", BreakShot()),
-                ("UI_break_reroll", BreakRerollShot()),   // 쉼터 다시 굴리기: 고를 차례(1 → 들어가기/다시 굴리기) → 다시 굴려 3, 버튼 잠김
+                ("UI_break_reroll", BreakRerollShot()),
+                ("UI_break_two", BreakTwoShot()),   // 쉼터 주사위 2개 다른 눈 (1·3): 황금마차·보물상자가 떠오르고 대장장이는 가라앉음, "하나를 고른다 [1·3 · 클릭]"   // 쉼터 다시 굴리기: 고를 차례(1 → 들어가기/다시 굴리기) → 다시 굴려 3, 버튼 잠김
                 ("BREAK_flow", BreakFlow()),   // 쉼터 굴림 → 보물상자 화면 넘어가는 사이 (전투판 네모 비침 수정 확인)
                 ("CHEST_plain", ChestShot("CHEST_plain", r => !r.mimic && !r.big && r.grade == 0)),   // 쉼터 상자: 씨앗을 찾아 그 결과가 나오게 (등급·5개·미믹)
                 ("CHEST_rare", ChestShot("CHEST_rare", r => !r.mimic && !r.big && r.grade == 1)),
@@ -533,6 +534,12 @@ namespace DiceKnight
             Overlays.QaBreakRoll = 1; Overlays.QaBreakReroll = 3; Overlays.QaBreakLit = false; Overlays.QaBreakAsk = false; G.StartCoroutine(G.hud.GetComponent<Overlays>().QaBreak(S));
             while (!Overlays.QaBreakAsk) yield return null; yield return Wait(.5f); yield return Qa.ShotWait("UI_break_choice");
             while (Overlays.QaBreakAsk || !Overlays.QaBreakLit) yield return null; yield return Wait(.3f); yield return Qa.ShotWait("UI_break_reroll"); yield return Wait(3f); Overlays.QaBreakRoll = Overlays.QaBreakReroll = -1;
+        }
+        static IEnumerator BreakTwoShot()
+        {
+            if (S == null) yield return NewFloor(7, new[] { 4, 4, 3 }, "knight", 0);
+            Overlays.QaBreakRoll = 1; Overlays.QaBreakRoll2 = 3; Overlays.QaBreakPick = 3; Overlays.QaBreakAsk = false; G.StartCoroutine(G.hud.GetComponent<Overlays>().QaBreak(S));
+            while (!Overlays.QaBreakAsk) yield return null; yield return Wait(.6f); yield return Qa.ShotWait("UI_break_two"); yield return Wait(3f); Overlays.QaBreakRoll = Overlays.QaBreakRoll2 = Overlays.QaBreakPick = -1;
         }
         static IEnumerator BreakShot()
         {
